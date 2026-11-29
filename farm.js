@@ -103,9 +103,9 @@
     const d = CROPDIM[id][st], k = cropK(id);
     return [d[0] * k, d[1] * k];
   };
-  const cropSrc = (id, st) => CROPS[id].zone ? `${NEW}${id}-${st}.png` : `${IMG}${id}-${st}.webp`;
-  const produceSrc = id => CROPS[id].zone ? `${NEW}pr-${id}.png` : `${IMG}pr-${id}.webp`;
-  const newIcon = id => `<img class="f100-icon" src="${NEW}farm-ic-${id}.png" alt="">`;
+  const cropSrc = (id, st) => CROPS[id].zone ? `${NEW}${id}-${st}.webp` : `${IMG}${id}-${st}.webp`;
+  const produceSrc = id => CROPS[id].zone ? `${NEW}pr-${id}.webp` : `${IMG}pr-${id}.webp`;
+  const newIcon = id => `<img class="f100-icon" src="${NEW}farm-ic-${id}.webp" alt="">`;
   const cropBottom = (id, h) => CROPS[id].zone ? h * 409 / 448 : h;
   const imgT = (href, x, y, w, h, cls) => `<image href="${href}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${cls ? ` class="${cls}"` : ''} preserveAspectRatio="xMidYMid meet"/>`;
   /* 作物（給 SVG 用）：原點＝作物底部中間 */
@@ -140,9 +140,10 @@
     const lv = lvOf(F.xp).lv, out = [], area = o.zone || 0, Z = zones[area], D = o.d !== undefined ? o.d : F.d;
 
     const scene = area === 1 ? 'backyard' : area === 2 ? 'greenhouse' : lv >= 100 ? 'century-estate' : lv >= 60 ? 'harvest-estate' : '';
-    const backdrop = scene ? NEW + 'farm-bg-' + scene + '.png' : IMG + 'bg.webp';
+    const backdrop = o.mini && !area ? NEW + 'farm-bg-' + (scene || 'original') + '-mini.webp' :
+      scene ? NEW + 'farm-bg-' + scene + '.webp' : IMG + 'bg.webp';
     out.push(`<image href="${backdrop}" x="0" y="${scene ? 80 : 0}" width="${BGW}" height="${scene ? 864 : BGH}" preserveAspectRatio="none"/>`);
-    const prop = (id, x, y, w) => imgT(NEW + 'farm-prop-' + id + '.png', x, y, w, w, 'fdeco');
+    const prop = (id, x, y, w) => imgT(NEW + 'farm-prop-' + id + '.webp', x, y, w, w, 'fdeco');
     if (area === 1) {
       out.push(prop('backyard-arch', 213, 240, 220));
       out.push(prop('orchard-fence', 285, 690, 205));
@@ -162,7 +163,7 @@
       const [x, y] = plotC(k), lock = !plotOpen(k, lv), P = F.p && F.p[k], S = lock ? null : stat(P);
       const halfW = area ? 143 : TW / 2, halfH = area ? 75 : TW * TH;
       const dia = `${x},${y - halfH} ${x + halfW},${y} ${x},${y + halfH} ${x - halfW},${y}`;
-      const tile = (state, old) => area ? imgT(NEW + `farm-tile-${area === 1 ? "backyard" : "greenhouse"}-${state}.png`, x - 160, y - 104, 320, 240, `f100-tile ${state === "open" && S && !S.empty && !S.thirsty ? "wet" : ""}`) : old;
+      const tile = (state, old) => area ? imgT(NEW + `farm-tile-${area === 1 ? "backyard" : "greenhouse"}-${state}.webp`, x - 160, y - 104, 320, 240, `f100-tile ${state === "open" && S && !S.empty && !S.thirsty ? "wet" : ""}`) : old;
       if (lock) {
         out.push(`<g data-k="${k}" class="flock">${tile('locked', imgT(IMG + 'soil-lock.webp', x - TW / 2, y - TW * .367, TW, TW * .79))}<polygon points="${dia}" fill="transparent"/>`
           + (o.mini ? '' : `<g transform="translate(${x + 4} ${y - 30})"><rect x="-30" y="-15" width="60" height="26" rx="13" fill="#fff" opacity=".92"/><image href="img/ui/ic-lock-closed.webp" x="-27" y="-12" width="20" height="20"/><text x="8" y="5" text-anchor="middle" font-size="16" font-weight="900" fill="#7a4f22">Lv${plotLevels[k]}</text></g>`) + '</g>');
@@ -609,7 +610,7 @@
   }
   function awardsModal() {
     const lv = lvOf(F().xp).lv, labels = [[50, '開闢後院'], [60, '豐收農莊'], [80, '溫室開幕'], [100, '百級農莊']];
-    const m = modal(`<div class="pmh">農場里程碑</div><div class="f100-cards f100-awards">${labels.map(([level, name]) => `<article class="${lv < level ? 'f100-unseen' : ''}"><img src="${NEW}farm-badge-lv${level}.png" alt=""><b>${name}</b><small>${lv < level ? 'Lv.' + level + ' 解鎖' : '已達成'}</small></article>`).join('')}</div><button class="pmx">關閉</button>`);
+    const m = modal(`<div class="pmh">農場里程碑</div><div class="f100-cards f100-awards">${labels.map(([level, name]) => `<article class="${lv < level ? 'f100-unseen' : ''}"><img src="${NEW}farm-badge-lv${level}.webp" alt=""><b>${name}</b><small>${lv < level ? 'Lv.' + level + ' 解鎖' : '已達成'}</small></article>`).join('')}</div><button class="pmx">關閉</button>`);
     tap(m.querySelector('.pmx'), () => m.remove());
   }
 
