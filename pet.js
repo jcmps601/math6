@@ -1025,9 +1025,9 @@
     if (tab === 'food') {
       const Fm = window.FARM && FARM.F(), crops = Fm ? Object.keys(FARM.CROPS).filter(id => Fm.store[id] > 0) : [];
       C.innerHTML = `<div class="pgrid">${FOODS.map((F, i) => `<button class="pitem${(p.coin || 0) < F.p ? ' poor' : ''}" data-f="${i}"><img class="fii" src="${IMG}food-${F.id}.webp" alt=""><b>${F.n}</b><small>🍙+${F.f}${F.j ? ` 💖+${F.j}` : ''}</small><em>🪙 ${F.p}</em></button>`).join('')}</div>
-        <div class="psec">🌾 農場收成的菜 <small>便宜的菜餵牠划算，貴的菜賣掉划算</small></div>${crops.length ? `<div class="pgrid">${crops.map(id => { const V = cropFood(id); return `<button class="pitem" data-c="${id}"><img class="fci" src="img/farm/pr-${id}.webp" alt=""><b>${FARM.CROPS[id].n} ×${Fm.store[id]}</b><small>🍙+${V.f}${V.j ? ` 💖+${V.j}` : ''}</small><em>免費</em></button>`; }).join('')}</div>` : '<div class="pnone">倉庫裡還沒有菜。去「農場」種菜，收成以後可以拿來餵寵物！</div>'}`;
+        <div class="psec">🌾 農場收成的菜 <small>便宜的菜餵牠划算，貴的菜賣掉划算</small></div>${crops.length ? `<div class="pgrid">${crops.map(id => { const V = cropFood(id); return `<button class="pitem" data-c="${id}"><img class="fci" src="${FARM.produceSrc(id)}" alt=""><b>${FARM.CROPS[id].n} ×${Fm.store[id]}</b><small>🍙+${V.f}${V.j ? ` 💖+${V.j}` : ''}</small><em>免費</em></button>`; }).join('')}</div>` : '<div class="pnone">倉庫裡還沒有菜。去「農場」種菜，收成以後可以拿來餵寵物！</div>'}`;
       C.querySelectorAll('[data-f]').forEach(b => tap(b, () => feed(FOODS[+b.dataset.f])));
-      C.querySelectorAll('[data-c]').forEach(b => tap(b, () => { const id = b.dataset.c, t = feedCrop(id); if (t.startsWith('😋')) { eatFx(`<img src="img/farm/pr-${id}.webp" alt="">`, FARM.CROPS[id].n); refresh(); paintTab(); } else say(t, 2200); }));
+      C.querySelectorAll('[data-c]').forEach(b => tap(b, () => { const id = b.dataset.c, t = feedCrop(id); if (t.startsWith('😋')) { eatFx(`<img src="${FARM.produceSrc(id)}" alt="">`, FARM.CROPS[id].n); refresh(); paintTab(); } else say(t, 2200); }));
     } else if (tab === 'wear') {
       const own = p.own, ML = maxLv(p), L = lvOf(p.xp || 0).lv; let h = '<div class="ptryh">👀 還沒買的點一下，可以先試穿看看</div>';
       SLOTS.forEach(([k, n]) => {

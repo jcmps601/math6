@@ -1831,8 +1831,7 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
   if(r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...(a.vg||[]),...(b.vg||[])])]};if(a.ach||b.ach)sum.look.ach=Object.assign({},a.ach||{},b.ach||{})}
   if(r.amd)sum.amd=Object.assign({},sum.amd||{},r.amd);   // 早自修完成的日子
   if(r.fdc){const a=sum.fdc||{},b=r.fdc,nw=(b.u||0)>(a.u||0)?b:a;sum.fdc={own:Object.assign({},a.own||{},b.own||{}),s:Array.from({length:6},(_,k)=>(nw.s&&nw.s[k])||''),u:Math.max(a.u||0,b.u||0)}}   // 農場裝飾：買過的兩邊合起來，擺法以最後擺的那台為準
-  if(r.farm){const A=sum.farm,xa=A&&A.xl,xb=r.farm.xl;if(!A||!A.p||typeof A.p!=='object')sum.farm=r.farm;else if((r.farm.xp||0)!==(A.xp||0)){if((r.farm.xp||0)>(A.xp||0))sum.farm=r.farm}else if((r.farm.u||0)>(A.u||0))sum.farm=r.farm;
-    if(xa||xb){const f=sum.farm,X={b:Math.max(+(xa||{}).b||0,+(xb||{}).b||0),e:{}};for(const Y of [xa,xb])for(const d in (Y&&Y.e)||{})X.e[d]=Math.max(X.e[d]||0,+Y.e[d]||0);f.xl=X;const t=X.b+Object.values(X.e).reduce((a,v)=>a+(+v||0),0);if(t>(f.xp||0))f.xp=t}}   // 農場經驗帳本：兩台加的經驗都算   /* 農場經驗只會增加：留經驗比較多的那份（另一台的舊資料、空農場都蓋不過來）；一樣多才看誰比較新 */
+  if(r.farm)sum.farm=FARM.mergeFarm(sum.farm,r.farm);
   /* 隱藏成就：找到的、累計的取大；今天摸了幾下看同一天取大；現在連續答對幾題看比較新的那台 */
   if(r.egg){const a=sum.egg||{},b=r.egg,o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
       if(k==='pd'){const x=a.pd||{},y=b.pd||{};o.pd=x.d===y.d?{d:x.d,n:mx(x.n,y.n)}:(String(x.d||'')>String(y.d||'')?x:y)}
@@ -4056,13 +4055,13 @@ tap($('#wkload'),()=>wkTeacher());tap($('#wkfset'),()=>wkFocusSet());
 async function bkLoad(){const pins=LS.get('learn601_pins',null),M=$('#bkmsg'),O=$('#bkout'),s=$('#bkseat').value;O.innerHTML='';
   if(!pins||!pins[s]){M.textContent='請先到「帳號資料」分頁選擇 pins.json';return}M.textContent='讀取中…';await fbReady;if(!db){M.textContent='連不上 Firebase';return}
   const B=`${ROOT}/u/${s}/${pins[s]}`;let cur,bk;try{[cur,bk]=await Promise.all([timeout(db.ref(B+'/sum').get(),10000).then(x=>x.val()||{}),timeout(db.ref(B+'/bk').get(),10000).then(x=>x.val()||{})])}catch(e){M.textContent='讀取失敗，再按一次';return}
-  const desc=v=>{const p=v.pet||{},f=v.farm||{},pets=[p.st==='pet'?`${(PET.SPECIES[p.sp]||{}).n||p.sp} Lv.${PET.lvOf(p.xp||0).lv}`:'🥚 蛋'].concat(Object.entries(p.box||{}).filter(([,x])=>x&&(x.xp||0)>0).map(([k,x])=>`${(PET.SPECIES[k]||{}).n||k} Lv.${PET.lvOf(x.xp||0).lv}`));return `寵物：${pets.join('、')}　農場 Lv.${FARM.lvOf(f.xp||0).lv}（${(f.p||[]).filter(Boolean).length} 塊田有種）`};
+  const desc=v=>{const p=v.pet||{},f=v.farm||{},pets=[p.st==='pet'?`${(PET.SPECIES[p.sp]||{}).n||p.sp} Lv.${PET.lvOf(p.xp||0).lv}`:'🥚 蛋'].concat(Object.entries(p.box||{}).filter(([,x])=>x&&(x.xp||0)>0).map(([k,x])=>`${(PET.SPECIES[k]||{}).n||k} Lv.${PET.lvOf(x.xp||0).lv}`));return `寵物：${pets.join('、')}　農場 Lv.${FARM.lvOf(f.xp||0).lv}（${Object.values(f.p||{}).filter(Boolean).length} 塊田有種）`};
   const ds=Object.keys(bk).sort().reverse();M.textContent=ds.length?'':'還沒有備份（明天開始會有）';
   O.innerHTML=`<div class="bkr now"><b>現在</b>${desc(cur)}</div>`+ds.map(d=>`<div class="bkr"><b>${d.slice(5).replace('-','/')}</b>${desc(bk[d])}<button data-d="${d}">還原成這天</button></div>`).join('');
   O.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const d=b.dataset.d,v=bk[d];if(!confirm(`要把 ${s} 號的寵物、農場還原成 ${d} 的樣子嗎？\n（金幣、題數不會動；那天之後新種的田、新的經驗會回到那天）`))return;
     try{const now=Date.now(),c=(await timeout(db.ref(B+'/sum').get(),10000)).val()||{},cp=c.pet||{},np=JSON.parse(JSON.stringify(v.pet||{}));
       np.cl=cp.cl||np.cl;np.coin=cp.coin;np.own=Object.assign({},np.own||{},cp.own||{});np.rooms=Object.assign({},np.rooms||{},cp.rooms||{});np.dex=Object.assign({},np.dex||{},cp.dex||{});np.pb=now;np.u=now;np.lu=now;   // 金幣帳本、買過的東西、圖鑑用現在的
-      const nf=Object.assign({},v.farm||{},{water:(c.farm&&c.farm.water)||((v.farm||{}).water)||0,b:now,u:now});nf.log=[{t:now,m:`✨ 老師幫你把農場恢復到 ${d.slice(5).replace('-','/')} 的樣子了`}].concat(nf.log||[]);
+      const nf=FARM.restoreFarm(v.farm,c.farm,now);nf.log=[{t:now,m:`✨ 老師幫你把農場恢復到 ${d.slice(5).replace('-','/')} 的樣子了`}].concat(nf.log||[]);
       await timeout(db.ref(B+'/sum/pet').set(np),10000);await timeout(db.ref(B+'/sum/farm').set(nf),10000);await bkLoad();M.textContent=`✅ 已還原 ${s} 號（${d}）：請他重新整理平台`}catch(e){M.textContent='還原失敗：'+(e.message||e)}})}
 /* 老師頁：發禮物（金幣、遊戲券、留言）。寫在 learn/u/座號/密碼/gift/編號 = {c 金幣, t 遊戲券, m 留言, ts 時間}；
    學生按「領取」才入帳（got＝領取時間）。還沒領的可以收回（整筆刪掉） */
@@ -4210,7 +4209,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v210';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v211';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
