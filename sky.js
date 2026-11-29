@@ -196,6 +196,8 @@ let doubleReady=true, airTime=0, departY=0, tagStage=0, shockLock=0;
 let lastPassTick=0,busy=false,recAt=0,recM=0,runBest=null,recDone=false,warned=false,lastTick=0;
 let x=120,y=0,vx=0,vy=0,standing=path[0],facing=1,walk=0,grace=0,queued=0,noteUntil=0;
 let lastTime=0,accumulator=0;
+/* 雲階競速（skyrace.js）：連線比賽時這裡會有東西；一個人玩時是 null */
+let RACE=null;
 const keys=new Set(), pointers=new Map(), controls=[...document.querySelectorAll('[data-action]')];
 const canvasBox=()=>canvas.getBoundingClientRect();
 let mapKey='';
@@ -332,7 +334,7 @@ function openCover(state,tag,title,description,button){
   musicSync();
 }
 function play(){
-  if(!passLeft()){settle(true);return;}
+  if(!RACE&&!passLeft()){settle(true);return;}
   mode='play';
   el('veil').hidden=true;
   el('pause').hidden=false;
@@ -340,6 +342,7 @@ function play(){
   musicSync();
 }
 function pause(){
+  if(RACE)return;   // 競速不能暫停
   if(mode==='play')openCover('pause','稍作休息','攀登暫停','繼續後會從原本的位置接著跳。','繼續攀登');
 }
 function restart(){
@@ -381,8 +384,9 @@ function land(p){
     SFX.stage();musicSync();
   }
   if(p.type==='crumble'&&(p.born===null||clock-p.born>2.7))p.born=clock;
+  if(RACE)raceLanded(p);
   if(p.y>peak){
-    peak=p.y;
+    peak=p.y;if(RACE)RACE.pkT=raceNow();
     if(peak>best)best=peak;
     record(false);
     /* 這一局第一次超過自己的最佳紀錄：音效＋提示（一局只響一次） */
@@ -512,6 +516,7 @@ function step(dt){
   }
   camera+=(Math.max(0,y-look())-camera)*Math.min(1,dt*13);
   cameraX+=(clamp(x-W*.5+vx*.13,0,WORLD-W)-cameraX)*Math.min(1,dt*10);
+  if(RACE&&raceFell())return;   // 競速：掉下去回到最近的休息平台
   if(y< -95){
     falls++;SFX.fall();
     settle(false);return;
@@ -770,6 +775,7 @@ function frame(now){
   refreshSegments(y);
   for(const p of nearby)platform(p);
   drawAirObstacles();
+  if(RACE)raceDraw(dt);
   drawPet();
   ctx.restore();
   requestAnimationFrame(frame);
@@ -888,6 +894,7 @@ function kOpen(){
 function kClose(){
   kEdit=false;ctlBox.classList.remove('edit');el('kset').hidden=true;kSave();kApply();
   if(kBack)el('veil').hidden=false;
+  if(typeof raceAfterKeys==='function')raceAfterKeys();
 }
 for(const x of document.querySelectorAll('#ksz button'))x.onclick=()=>{ks.s=+x.dataset.k;kApply();};
 el('kopen').onclick=kOpen;el('kdone').onclick=kClose;
@@ -914,6 +921,7 @@ function startText(again){
   return tickets()>0?'用 1 張券'+again:'遊戲券用完了';
 }
 function updatePass(){
+  if(RACE){raceTick();return;}
   const left=passLeft(),seconds=Math.ceil(left/1000);
   const timer=left?format(seconds):mode==='ready'||mode==='end'?'5:00':'0:00';
   if(el('clock').textContent!==timer)el('clock').textContent=timer;
