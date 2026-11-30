@@ -1,6 +1,6 @@
 'use strict';
 /* 無盡雲階（2026-11-27 加入 601 學習平台）：帶著自己的寵物往上爬，比「站穩的最高高度」。
-   - 用平台共用的 5 分鐘遊戲時間（__learn601.startPlay）：5 分鐘內掉下去可以馬上再挑戰，不再扣券。
+   - 一張券可玩 5 分鐘。暫停時剩餘時間保留在目前的遊戲畫面，離開後不能再使用。
    - 時間到這一局就直接結算，不能用券接關（老師決定：排行榜比的是一張券 5 分鐘內爬多高，比較公平）。
    - 成績交給平台記（skyRec：歷史最佳、本週最佳；雲端 lb/skyclimb/座號）；測試帳號不扣券、不上榜。
    玩法、關卡、機關沿用 GPT 做的試玩版（無盡關卡、寵物動作圖、會先預警的空中障礙）。 */
@@ -335,6 +335,11 @@ function openCover(state,tag,title,description,button){
 }
 function play(){
   if(!RACE&&!passLeft()){settle(true);return;}
+  if(soloPass?.paused){
+    soloPass.until=performance.now()+soloPass.remaining;
+    soloPass.paused=false;
+  }
+  lastTime=0;accumulator=0;
   mode='play';
   el('veil').hidden=true;
   el('pause').hidden=false;
@@ -343,7 +348,19 @@ function play(){
 }
 function pause(){
   if(RACE)return;   // 競速不能暫停
-  if(mode==='play')openCover('pause','稍作休息','攀登暫停','繼續後會從原本的位置接著跳。','繼續攀登');
+  if(mode!=='play')return;
+  let left=0;
+  if(soloPass)left=passLeft();
+  else if(P?.holdSkyPass)left=P.holdSkyPass(window);
+  else {
+    openCover('pause','稍作休息','攀登暫停','繼續後會從原本的位置接著跳。','繼續攀登');
+    return;
+  }
+  if(!left){settle(true);return;}
+  soloPass={remaining:left,paused:true,until:0};
+  record(true);
+  openCover('pause','倒數已暫停','攀登暫停','繼續會從原處接著爬。現在返回平台或上一頁，這張券就結束。','繼續攀登');
+  updatePass();
 }
 function restart(){
   clock=peak=falls=walk=camera=cameraX=tagStage=shockLock=0;recDone=false;warned=false;lastTick=0;
@@ -463,6 +480,7 @@ function shockPhase(p,t){
 /* 結算：掉到最底下、按「結算」、5 分鐘到了（timeUp） */
 function settle(timeUp){
   const before=runBest||myBest();
+  if(timeUp)soloPass=null;
   record(true);updateHud();
   const now=myBest(),m=meters(peak);best=Math.max(best,now.a*10);
   const isNew=m>0&&m>before.a, wkNew=m>0&&m>before.ws;
@@ -910,7 +928,11 @@ addEventListener('resize',()=>kApply());
 kApply();
 let mp=null;try{mp=P&&P.myPet()}catch(e){}
 selectPet(mp?mp.sp+'-'+mp.st:'');
-const passLeft=()=>{try{return P?Math.max(0,P.left()||0):0}catch(e){return 0}};
+let soloPass=null;
+function passLeft(){
+  if(soloPass)return soloPass.paused?soloPass.remaining:Math.max(0,soloPass.until-performance.now());
+  try{return P?Math.max(0,P.left()||0):0}catch(e){return 0;}
+}
 const tickets=()=>{try{return P?P.tickets()||0:0}catch(e){return 0}};
 const isTest=()=>{try{return !!(P&&P.isTest())}catch(e){return false}};
 const canStart=()=>!!P&&(passLeft()>0||tickets()>0||isTest());
@@ -943,6 +965,7 @@ el('start').onclick=()=>{
   if(!passLeft()){
     busy=true;let r=null;try{r=P.startPlay('sky',0)}catch(e){}busy=false;
     if(!r||!r.ok){el('detail').textContent='遊戲券用完了！去練習題目可以拿到新的遊戲券。';updatePass();return;}
+    soloPass=null;
   }
   runBest=myBest();acGet();SFX.go();
   restart();
@@ -957,7 +980,19 @@ el('end').onclick=()=>{if(mode==='play')settle(false);};
 window.addEventListener('blur',()=>{keyboardEvents.clear();clearInput();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keyboardEvents.clear();pause();record(true);}else updatePass();});
 /* 關掉遊戲（回平台）時，爬到的最高高度一定要記下來 */
-window.addEventListener('pagehide',()=>{if(mode==='play'||mode==='pause')record(true);});
+let leftPausedPass=false;
+window.addEventListener('pagehide',()=>{
+  if(mode==='play'||mode==='pause')record(true);
+  if(soloPass){soloPass=null;leftPausedPass=true;}
+});
+window.addEventListener('pageshow',e=>{
+  if(!e.persisted||!leftPausedPass)return;
+  leftPausedPass=false;
+  if(RACE)return;
+  el('board').hidden=true;
+  openCover('ready','601 挑戰樂園','你能爬多高？','離開前的遊戲券已結束。開始新挑戰可以再使用一張券。',startText('開始'));
+  updatePass();
+});
 
 /* ===== 雲階排行榜：本週／歷史最佳，前 10 名＋自己；只顯示座號和寵物 ===== */
 let boardTab='week',boardData=null;
