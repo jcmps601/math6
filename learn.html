@@ -1817,6 +1817,7 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
   /* 2026-11 做題數改成「每台各記各的再加起來」：同一個人用兩台平板（或 iPad 的主畫面＋Safari）輪流做題，兩邊的題數都算（以前取大的，會少算一邊） */
   if(r.cb&&typeof r.cb==='object'){const c=sum.cb||{};sum.cb={n:mx(c.n,r.cb.n),f:mx(c.f,r.cb.f)}}
   if(r.ct&&typeof r.ct==='object'){sum.ct=sum.ct||{};for(const d in r.ct){const a=sum.ct[d]=sum.ct[d]||{},b=r.ct[d]||{};a.n=mx(a.n,b.n);a.f=mx(a.f,b.f)}}ctFix();
+  if(Array.isArray(r.sharp))sum.sharp=sharpMerge(sum.sharp,r.sharp);
   const myLast=sum.fresh?0:(sum.last||0);delete sum.fresh;   // 還沒讀過雲端的新平板：雲端的一律比較新
   {const g0=sum.tkg||{},g1=r.tkg||{};   // sum.tkg：發過的獎勵券（每週任務）。兩台各自發的券，蓋過來時不會不見，也不會多算
   if((r.last||0)>myLast){sum.tk=r.tk||0;sum.tc=r.tc||0;sum.tco=r.tco||0;sum.trs=r.trs||0;sum.se=r.se||0;for(const k in g0)if(!g1[k])sum.tk+=tkgN(g0[k])}   // 遊戲券以最後更新的那台為準
@@ -2214,7 +2215,7 @@ let sumRef=null,sumCb=null;
 function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p)return;unlistenSum();
   sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat;
   sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user.seat!==s0)return;const before=JSON.stringify(sum.days)+(sum.amr||0);
-    mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);
+    mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);sharpUnlock();
     if(JSON.stringify(sum.days)+(sum.amr||0)!==before&&view==='home'&&$('#home').classList.contains('on'))render()},()=>{})}
 function unlistenSum(){if(sumRef&&sumCb)try{sumRef.off('value',sumCb)}catch(e){}sumRef=null;sumCb=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user){listenSum();flush();wbPull()}});
@@ -2407,6 +2408,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v216',d:'11/30',it:[['🎯','神準射手改看最近的表現：累計滿 500 題，最近 50 題中有 45 題第一次就答對，就能解鎖'],['⭐','閃亮之星會記住已解鎖的稱號。挑戰樂園也多藏了一個彩蛋！']]},
   {v:'v215',d:'11/30',it:[['🚂','601 彩蛋列車現在會車頭朝前，從左邊開進來，最後一節車廂也會完整開出右側畫面']]},
   {v:'v214',d:'11/30',it:[['🏆','新增成就排行！解鎖越多成就，排名越高。數量相同時，先達到的人排前面'],['🎖️','首頁可以看前三名，學習頁可以看詳細排名。之前解鎖的成就也會算進去']]},
   {v:'v213',d:'11/30',it:[['☁️','無盡雲階單人挑戰按暫停，倒數也會停下。按繼續就從原位置接著爬'],['🎟️','暫停後回平台、按上一頁或重新整理，這張券的剩餘時間就結束']]},
@@ -3037,17 +3039,42 @@ const lkU3=s=>{try{return UN.filter(u=>u.g&&!u.hid&&u.s===s&&((sum.best||{})[u.k
   lkA=k=>{try{return (PET.P().ach||{})[k]||0}catch(e){return 0}},
   lkDex=()=>{try{return Object.keys(PET.P().dex||{}).length}catch(e){return 0}},
   lkLim=()=>{try{const o=PET.P().own||{};return Object.keys(o).filter(id=>PET.ITEMS[id]&&PET.ITEMS[id].lim).length}catch(e){return 0}},
-  lkTot=()=>(sum&&sum.total)||0,lkFmx=()=>(sum&&sum.fmx)||0,lkFirst=()=>(sum&&sum.first)||0,lkRate=()=>lkTot()?Math.round(lkFirst()/lkTot()*100):0,
+  lkTot=()=>(sum&&sum.total)||0,lkFmx=()=>(sum&&sum.fmx)||0,
   lkAm=()=>Object.keys((sum&&sum.amd)||{}).length,lkWin=()=>(sum&&sum.look&&sum.look.vw)||0,
   lkGames=()=>{if(!sum)return 0;const g=new Set(Object.keys(sum.gb2||{}));Object.keys(sum.gb3||{}).forEach(k=>g.add(k.slice(0,k.lastIndexOf('_'))));((sum.look&&sum.look.vg)||[]).forEach(x=>g.add('vs-'+x));return g.size};
 const LK_CAT=[['study','學習','pr-pen'],['pet','寵物','nav-pet'],['farm','農場','nav-farm'],['game','遊戲','nav-game'],['all','總成就','rw-star'],['egg','隱藏成就','egg-lock']];
 const lkP=(a,n,u)=>()=>`${Math.min(a(),n).toLocaleString()} / ${n.toLocaleString()} ${u}`;
+const SHARP_TOTAL=500,SHARP_WINDOW=50,SHARP_NEED=45;
+const sharpRecent=()=>Array.isArray(sum&&sum.sharp)?sum.sharp:[];
+const sharpFirst=()=>sharpRecent().reduce((n,answer)=>n+answer[3],0);
+const sharpReady=()=>lkTot()>=SHARP_TOTAL&&sharpRecent().length===SHARP_WINDOW&&sharpFirst()>=SHARP_NEED;
+function sharpUnlock(){if(!sum?.look?.ach?.['t-sharp']&&sharpReady())lkAch()}
+function sharpProgress(){
+  const total=`累計 ${Math.min(lkTot(),SHARP_TOTAL)} / ${SHARP_TOTAL} 題`;
+  const n=sharpRecent().length,first=sharpFirst();
+  return n<SHARP_WINDOW?`${total}・已記錄 ${n} / ${SHARP_WINDOW} 題（首次答對 ${first} 題）`:`${total}・最近 ${SHARP_WINDOW} 題首次答對 ${first} 題（需 ${SHARP_NEED} 題）`;
+}
+/* 每題以裝置與該裝置的累計題數識別。各裝置同步時去重，再依作答時間取最近 50 題。 */
+function sharpMerge(local,remote){
+  const answers=new Map();
+  for(const row of [...(Array.isArray(local)?local:[]),...remote]){
+    if(!Array.isArray(row)||row.length!==4)continue;
+    const [t,device,seq,correct]=row;
+    if(Number.isSafeInteger(t)&&typeof device==='string'&&Number.isSafeInteger(seq)&&(correct===0||correct===1))answers.set(`${device}:${seq}`,row);
+  }
+  return [...answers.values()].sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1])||a[2]-b[2]).slice(-SHARP_WINDOW);
+}
+function sharpRecord(correct){
+  const answers=sharpRecent();
+  const t=Math.max(srvNow(),answers.length?answers[answers.length-1][0]+1:0);
+  sum.sharp=[...answers,[t,DEV,sum.ct[DEV].n,correct?1:0]].slice(-SHARP_WINDOW);
+}
 const LK_TT=[
   ['t-practice','練習小達人',0,'study','累計練習 300 題',()=>lkTot()>=300,lkP(lkTot,300,'題'),'practice'],
   ['t-math','數學小博士',1,'study','數學 5 個單元拿到 3 顆星',()=>lkU3('math')>=5,lkP(()=>lkU3('math'),5,'個單元'),'math'],
   ['t-zh','國語小書蟲',1,'study','國語 5 個單元拿到 3 顆星',()=>lkU3('zh')>=5,lkP(()=>lkU3('zh'),5,'個單元'),'zh'],
   ['t-morning','早自修模範生',1,'study','早自修完成 20 天（11/20 起算）',()=>lkAm()>=20,lkP(lkAm,20,'天'),'morning'],
-  ['t-sharp','神準射手',2,'study','答滿 500 題，一次就答對 90% 以上',()=>lkTot()>=500&&lkRate()>=90,()=>`${Math.min(lkTot(),500)} / 500 題・一次答對 ${lkRate()}%`,'sharp'],
+  ['t-sharp','神準射手',2,'study','累計練習滿 500 題，最近 50 題中至少 45 題第一次就答對',sharpReady,sharpProgress,'sharp'],
   ['t-focus','專心小達人',1,'study','一天認真答對 50 題（第一次就答對、有獎勵的題目）',()=>lkFmx()>=50,lkP(lkFmx,50,'題（一天最多）'),'focus'],
   ['t-focus2','認真學霸',3,'study','一天認真答對 150 題',()=>lkFmx()>=150,lkP(lkFmx,150,'題（一天最多）'),'focus2'],
   ['t-wb','錯題剋星',2,'study','錯題本練會 50 題',()=>lkA('wb')>=50,lkP(()=>lkA('wb'),50,'題'),'wb'],
@@ -3073,13 +3100,14 @@ const LK_TT=[
   ['t-egg-pat','摸摸大師',2,'egg','摸寵物的頭累計 601 下（一天最多算 50 下）',()=>eggN('pt')>=601,()=>'','egg-pat','多陪陪寵物，牠都記得'],
   ['t-egg-barn','豐收穀倉',2,'egg','12 塊田同時種同一種作物',()=>eggN('barn')>=1,()=>'','egg-barn','田裡全部都是同一種作物時……'],
   ['t-egg-gold','金色作物',3,'egg','農場累計收成 601 次',()=>lkA('hv')>=601,()=>'','egg-gold','收成很多很多次以後，會出現閃亮亮的東西'],
-  ['t-egg-sky','登上 601',2,'egg','無盡雲階站上 601 公尺的雲台',()=>eggN('s601')>=1,()=>'','egg-sky','雲階上有一個跟我們班有關的高度']];
-const lkTtN=()=>LK_TT.filter(x=>x[0]!=='t-star'&&x[3]!=='egg'&&x[5]()).length;   // 閃亮之星不算隱藏成就
+  ['t-egg-sky','登上 601',2,'egg','無盡雲階站上 601 公尺的雲台',()=>eggN('s601')>=1,()=>'','egg-sky','雲階上有一個跟我們班有關的高度'],
+  ['t-egg-blocks','方塊快遞員',1,'egg','在方塊 40 排競速中，3 分鐘內消完 40 排',()=>sum&&sum.bksp>0&&sum.bksp<=180000,()=>'','img/bk/bk-ui-crown.webp','方塊一排一排消失，快遞也要趕在三分鐘內送到']];
+const lkTtN=()=>{const earned=(sum&&sum.look&&sum.look.ach)||{};return LK_TT.filter(x=>x[0]!=='t-star'&&x[3]!=='egg'&&(earned[x[0]]||x[5]())).length};   // 已解鎖的稱號永久算入，隱藏成就除外
 /* 以前用金幣買的稱號（現在改成成就）：買過的把錢退回去 */
 const LK_OLDTT={'t-practice':100,'t-math':200,'t-zh':200,'t-farm':150,'t-pet':150,'t-battle':200,'t-morning':150,'t-star':300};
 const LK={};LK_FR.forEach(([id,n,t])=>LK[id]={k:'fr',n,t,p:LK_TIER[t][1]});LK_NP.forEach(([id,n,p],i)=>LK[id]={k:'np',n,p,t:p>=800?3:p>=600?2:p>=400?1:0});
 LK_TT.forEach(([id,n,t,cat,how,ok,prog,img,hint])=>LK[id]={k:'tt',n,p:0,t,cat,how,ok,prog,img,hint});
-const lkBadge=(id,cls)=>{const I=LK[id],C=LK_CAT.find(c=>c[0]===I.cat);return `<img class="${cls||'lkbg'}" src="img/look/ach-${I.img}.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='img/ui/${C[2]}.webp';this.classList.add('fb')">`};
+const lkBadge=(id,cls)=>{const I=LK[id],C=LK_CAT.find(c=>c[0]===I.cat),src=I.img.startsWith('img/')?I.img:`img/look/ach-${I.img}.webp`;return `<img class="${cls||'lkbg'}" src="${src}" alt="" draggable="false" onerror="this.onerror=null;this.src='img/ui/${C[2]}.webp';this.classList.add('fb')">`};
 /* ===================== 隱藏成就（彩蛋，2026-11-27）=====================
    sum.egg = { st 現在連續第一次就答對幾題, sx 最多連續, tap 1＝找到秘密開關, wb10 1＝錯題本曾經有 10 題以上, wbz 1＝清空了,
                pt 摸寵物累計（每天最多算 EGG_PAT_DAY 下）, pd {d 日期, n 今天算了幾下}, barn 1, s601 1, u 最後更新 }
@@ -3125,7 +3153,7 @@ function eggGold(next){
   {const m=el('div','pmod','');m.innerHTML=`<div class="pmc rwh eggm"><img src="img/ui/egg-goldcarrot.webp" alt=""><div class="pmh">金色蘿蔔！</div><div class="rws">你在農場收成了第 601 次，長出一根閃亮亮的金色蘿蔔！<br>商人用 ${ico('rw-coin','ii')}100 跟你買走了</div><button class="go rwok">太棒了</button></div>`;
     document.body.appendChild(m);tap(m.querySelector('.rwok'),()=>{m.remove();if(next)next()});try{confetti(80)}catch(e){}}}
 /* 找到隱藏成就：大大的徽章跳出來 */
-function eggFound(L){if(!L.length)return;const x=L[0];const m=el('div','pmod','');m.innerHTML=`<div class="pmc rwh eggm"><img src="img/look/ach-${x[7]}.webp" alt=""><div class="pmh">發現隱藏成就！</div><div class="rws"><b>${x[1]}</b><br>${x[4]}${L.length>1?`<br>（還有 ${L.length-1} 個也一起找到了）`:''}<br><small>可以到名片把稱號裝上</small></div><button class="go rwok">好耶</button></div>`;
+function eggFound(L){if(!L.length)return;const x=L[0];const m=el('div','pmod','');m.innerHTML=`<div class="pmc rwh eggm">${lkBadge(x[0])}<div class="pmh">發現隱藏成就！</div><div class="rws"><b>${x[1]}</b><br>${x[4]}${L.length>1?`<br>（還有 ${L.length-1} 個也一起找到了）`:''}<br><small>可以到名片把稱號裝上</small></div><button class="go rwok">好耶</button></div>`;
   document.body.appendChild(m);tap(m.querySelector('.rwok'),()=>{m.remove();if(L.length>1)eggFound(L.slice(1))});try{sfx.win();confetti(80)}catch(e){}}
 /* 每次畫面更新時檢查：有新達成的稱號就跳通知；早自修做完記下這一天；以前買稱號的退錢 */
 let lkRfT=0;function lkAch(){if(!user||!sum||isTest(user.seat))return;const L=lkMe();
@@ -3144,7 +3172,7 @@ let lkWinT=0;async function lkWinLoad(){if(!user||!sum||Date.now()-lkWinT<10*600
   const L=lkMe(),w=H.filter(x=>x.w===1&&!String(x.k).startsWith('pb')).length,g=[...new Set(H.map(x=>{try{return xqG(x)}catch(e){return x.g}}).filter(Boolean))];
   if(w!==(L.vw||0)||g.length!==((L.vg||[]).length)){L.vw=Math.max(L.vw||0,w);L.vg=[...new Set([...(L.vg||[]),...g])];saveSum(true);lkAch()}}catch(e){}}
 function lkMe(){if(!sum)return {own:{}};sum.look=sum.look||{own:{}};sum.look.own=sum.look.own||{};return sum.look}
-const lkHas=id=>{const I=LK[id];if(!I||!user)return false;if(isTest(user.seat))return true;if(I.ok)return !!I.ok();return !!lkMe().own[id]};
+const lkHas=id=>{const I=LK[id];if(!I||!user)return false;if(isTest(user.seat))return true;const L=lkMe();if(I.ok)return !!(L.ach?.[id]||I.ok());return !!L.own[id]};
 /* 同學的名片：讀 learn/pet（記 30 秒） */
 let LKC=null;
 async function lkLoad(){if(LKC&&Date.now()-LKC.t<30000)return LKC.v;try{await fbReady;if(!db)return {};const v=(await timeout(db.ref(`${ROOT}/pet`).get(),8000)).val()||{};LKC={t:Date.now(),v};return v}catch(e){return LKC?LKC.v:{}}}
@@ -3345,7 +3373,7 @@ function openTool(t,from){vt=t;vtStart=Date.now();vtFrom=from||'home';document.g
   document.getElementById('viewer').classList.add('on');document.body.classList.add('vw');history.pushState({v:1},'')}
 function closeTool(){if(!vt)return;const sec=Math.round((Date.now()-vtStart)/1000);
   sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec});vt=null;
-  document.getElementById('viewer').classList.remove('on');document.body.classList.remove('vw');frameGo('about:blank');if(vtFrom==='home')render();setTimeout(resolveXqPending,2500)}
+  document.getElementById('viewer').classList.remove('on');document.body.classList.remove('vw');frameGo('about:blank');if(vtFrom==='home')render();else lkAch();setTimeout(resolveXqPending,2500)}
 tap(document.getElementById('vback'),()=>history.back());
 addEventListener('popstate',()=>{if(vt){
     /* 下棋下到一半按上一頁/回平台:先問,確定就算輸 */
@@ -3671,7 +3699,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   round.det[cur].s=Math.round((Date.now()-qStart)/1000);
   const uk=ukeyOf(pu),dup=qdHas(q),wbe=pu==='wb'&&wbLoad().find(x=>x.k===qKey(q)),wnr=!!(pu==='wb'&&(q.nr||wbe&&wbe.q.nr)),over=!!uk&&uqN(uk)>=UNIT_CAP;if(uk&&!dup&&!wnr)uqPush(uk,round.res[cur]==='ok');
   const rew=!dup&&!wnr&&(!over||uqHit(uk)>=UQ_NEED);/* 超過 20 題：最近 10 題答對 8 題以上才有獎勵 */if(uk&&!dup){const uq=uqDay();uq.u[uk]=(uq.u[uk]||0)+1}if(!dup)qdAdd(q);   // 防刷題：這個單元今天前 UNIT_CAP 題才有獎勵；同一題今天做過就不再加
-  const k=dkey();if(rew){dvAdd(k);ctAdd(round.res[cur]==='ok');sum.total++;if(round.res[cur]==='ok'){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k)}}
+  const k=dkey();if(rew){const first=round.res[cur]==='ok';dvAdd(k);ctAdd(first);sharpRecord(first);sum.total++;if(first){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k)}}
   if(rew&&!isTest(user.seat)){try{eggAns(round.res[cur]==='ok')}catch(e){}if(sum.total===601)setTimeout(egg601,600)}   // 隱藏成就：連續答對、第 601 題
   const tkp=!ok||!rew?0:round.res[cur]==='ok'?1:q.type==='mc'?(q.opts.length>=3?0.5:0):q.type==='grp'?0.5:1;   // 這題的遊戲券分數
   let rushed=false;if(rew)sum.tc=(sum.tc||0)+1;sum.tco=(sum.tco||0)+tkp;
@@ -3695,6 +3723,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
     else{const r=$('#rev');r.innerHTML=q.type==='frac'?mx(q.ans.n,q.ans.d):q.type==='ratio'?q.ans.join('：'):f(q.ans);r.style.display='inline-block';$('#box').style.display='none';$('#fbx').style.display='none'}}
   if(q.id)bankReveal(q);if(q.type==='grp')grpShow(q);if(q.ev)evShow(q);
   dis($('#next'),false);$('#next').textContent=cur===N-1?'看結果 ▶':'下一題 ▶';paintDots();paintP();
+  if(rew)sharpUnlock();
   setTimeout(()=>{const s=$('#steps').lastElementChild;if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'})},50)}
 /* 題庫題答完:答案填進底線;聽力題把聽到的內容、或答完才給看的字,放在播音鍵下面 */
 function bankReveal(q){const c=$('#bigc');let filled=false;
@@ -4265,7 +4294,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v215';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v216';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
