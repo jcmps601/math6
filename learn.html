@@ -919,6 +919,8 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 @media (max-width:520px){#sboard{grid-template-columns:minmax(0,1fr)}}
 #shome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;position:relative;padding-top:.9rem}
 #shome>.ld{grid-column:1/-1}
+@media (min-width:900px){#shome{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:521px) and (max-width:899px){#shome .shc:nth-child(3){grid-column:1/-1}}
 #shome .hmore{position:absolute;right:.8rem;top:-2.6rem}
 #shome .shc{background:#fffaf0;border-radius:18px;padding:.6rem .7rem;border-top:.4rem solid var(--dc)}
 #shome .sht{display:flex;align-items:center;gap:.35rem;font-size:1.2rem;font-weight:900;color:var(--dc);flex-wrap:wrap}#shome .sht small{font-size:.8rem;color:#9a8a6a;font-weight:800}
@@ -1767,7 +1769,7 @@ async function ensureBind(){if(!user||!db||!fauth)return false;
 /* 公開給同學看的（農場、寵物）：進度上傳成功後，用合併好的最新資料檢查一次（2026-11-27：有同學的公開農場停在好幾天前）
    每次打開平台第一次一定重新公開；之後有變才公開 */
 let pubOnce='';function pubSync(){if(!user||!sum)return;const f=pubOnce!==user.seat;pubOnce=user.seat;
-  try{FARM.pub(f)}catch(e){}try{const p=PET.P();if(p)PET.pub(p,f)}catch(e){}}
+  try{FARM.pub(f)}catch(e){}try{const p=PET.P();if(p)PET.pub(p,f)}catch(e){}try{statPush()}catch(e){}}
 /* 上傳被拒絕或資料有問題而丟掉的：記在學生的紀錄裡（老師後台查得到原因），同一種一天只記一次 */
 const qErrSeen={};function qErr(it,em){try{const w=String(it.p).replace(/^[^/]+\//,'').replace(/^u\/[^/]+\/[^/]+\//,'').split('/')[0];if(w==='log')return;const k=dkey()+w+em.slice(0,30);if(qErrSeen[k])return;qErrSeen[k]=1;logPush({k:'qerr',w,e:em.slice(0,120)})}catch(x){}}
 async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!Q.length)return;flushing=true;
@@ -1781,7 +1783,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!Q.le
       if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){mergeSum(cv);LS.set('learn601_sum_'+user.seat,sum)}it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){break}
       if(newer){verMust();break}}   // sy：這台平板最後一次把進度傳上雲端的時間（老師頁看誰很久沒同步）
     if(user&&it.p===base()+'/wbq'){try{const cm=(await timeout(db.ref(it.p).get(),10000)).val();if(cm)wbMerge(cm);it.v=wbMap(wbLoad(),wbTomb())}catch(e){break}}   // 錯題本：先合併別台的再上傳
-    try{await timeout(db.ref(it.p).set(it.v),12000);drop();if(it.p===base()+'/sum'){bkDaily(it.v);try{wkConfirm(it.v)}catch(e){}pubSync()}}
+    try{const ref=db.ref(it.p);await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);drop();if(user&&it.p===base()+'/sum'){bkDaily(it.v);try{wkConfirm(it.v)}catch(e){}pubSync()}}
     catch(e){const em=String(e&&(e.code||e.message));
       if(/permission/i.test(em)){if(isLb&&!it.r){it.r=1;boundKey='';continue}drop();qErr(it,em);continue}
       /* 2026-11-27 資料本身有問題（undefined、NaN、不能用的名字）：重送也不會成功，丟掉並記下來，不要卡住後面的上傳 */
@@ -1829,7 +1831,7 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
   if(r.pet){const m=PET.mergePet(sum.pet,r.pet);if(sum.pet&&m!==sum.pet&&typeof sum.pet==='object'){for(const k of Object.keys(sum.pet))delete sum.pet[k];Object.assign(sum.pet,m)}else sum.pet=m}   // 2026-11-26 合併後還是同一個物件（畫面上正在用的寵物資料不會變成舊的，換寵物、改裝扮才不會被蓋回去）   // 寵物:比較新的那份為準,金幣帳本兩邊合起來(不會被另一台蓋掉)
   /* 農場：同一個農場（b 一樣）看誰比較新；不是同一個（新平板先開了一份空的）就留經驗比較多的，免得高等農場被空的蓋掉 */
   /* 名片：買過的兩邊合起來；穿戴看哪一邊最後換的 */
-  if(r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...(a.vg||[]),...(b.vg||[])])]};if(a.ach||b.ach)sum.look.ach=Object.assign({},a.ach||{},b.ach||{})}
+  if(r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...(a.vg||[]),...(b.vg||[])])]};if(a.ach||b.ach)sum.look.ach=achMerge(a.ach,b.ach)}
   if(r.amd)sum.amd=Object.assign({},sum.amd||{},r.amd);   // 早自修完成的日子
   if(r.fdc){const a=sum.fdc||{},b=r.fdc,nw=(b.u||0)>(a.u||0)?b:a;sum.fdc={own:Object.assign({},a.own||{},b.own||{}),s:Array.from({length:6},(_,k)=>(nw.s&&nw.s[k])||''),u:Math.max(a.u||0,b.u||0)}}   // 農場裝飾：買過的兩邊合起來，擺法以最後擺的那台為準
   if(r.farm)sum.farm=FARM.mergeFarm(sum.farm,r.farm);
@@ -2405,6 +2407,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v214',d:'11/30',it:[['🏆','新增成就排行！解鎖越多成就，排名越高。數量相同時，先達到的人排前面'],['🎖️','首頁可以看前三名，學習頁可以看詳細排名。之前解鎖的成就也會算進去']]},
   {v:'v213',d:'11/30',it:[['☁️','無盡雲階單人挑戰按暫停，倒數也會停下。按繼續就從原位置接著爬'],['🎟️','暫停後回平台、按上一頁或重新整理，這張券的剩餘時間就結束']]},
   {v:'v212',d:'11/29',it:[['🌾','農場圖片變小了！首頁用縮圖，點進農場才載入完整場景']]},
   {v:'v211',d:'11/29',it:[['🌾','農場可以升到 Lv.100！Lv.50 開後院，Lv.80 開溫室，最多 24 塊田，原本累積的經驗接著算'],['🌱','新增 8 種農作物、穀倉訂單和作物圖鑑'],['💧','全部澆水可以選只澆本區或所有區域，也可以去同學的後院和溫室幫忙']]},
@@ -2551,25 +2554,57 @@ const STAT_RULE=`"stat": {
   }
 }`;
 const weekQ=()=>weekKeys(0).reduce((a,k)=>a+(sum.days[k]||0),0);
-function statMine(){return {w:bossWk(),tw:weekQ(),tf:weekF(),n:sum.total||0,f:Math.min(sum.first||0,sum.total||0),st:streak(),cd:doneDays(),t:Date.now()}}
+// 舊紀錄只有 1，表示已得到但沒有時間。新紀錄用取得時的毫秒。
+function achMerge(a,b){
+  const combined={};
+  for(const [id] of LK_TT){
+    const times=[a?.[id],b?.[id]].map(Number).filter(t=>Number.isSafeInteger(t)&&t>0);
+    if(times.length)combined[id]=Math.min(...times);
+  }
+  return combined;
+}
+function achievementScore(){
+  if(!user||isTest(user.seat))return {n:0,t:0};
+  const values=Object.values(achMerge(sum?.look?.ach));
+  return {n:values.length,t:Math.max(1,...values)<=1?0:Math.max(...values)};
+}
+function cleanAchievement(o){
+  const n=Number(o?.n),t=Number(o?.t);
+  return Number.isInteger(n)&&n>0&&n<=LK_TT.length&&Number.isSafeInteger(t)&&t>=0?{n,t}:{n:0,t:0};
+}
+const compareAchievement=(a,b)=>b.n-a.n||a.t-b.t;
+function statPayload(current,next){
+  const a=cleanAchievement(current?.ach),b=cleanAchievement(next.ach);
+  const best=compareAchievement(a,b)<0?a:b;
+  return {...next,ach:best};
+}
+function statMine(){return {w:bossWk(),tw:weekQ(),tf:weekF(),n:sum.total||0,f:Math.min(sum.first||0,sum.total||0),st:streak(),cd:doneDays(),ach:achievementScore(),t:Date.now()}}
 /* 練完一輪、打開平台時更新（數字沒變就不送） */
-function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.w,v.tw,v.tf,v.n,v.f,v.st,v.cd].join('|');if(statPush.k===user.seat+k)return;statPush.k=user.seat+k;
+function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.w,v.tw,v.tf,v.n,v.f,v.st,v.cd,v.ach.n,v.ach.t].join('|');if(statPush.k===user.seat+k)return;statPush.k=user.seat+k;
   enqueue(`${ROOT}/stat/${user.seat}`,v,true)}
 let STATC=null;
 async function statAll(){if(STATC&&Date.now()-STATC.at<30000)return STATC;if(!(await fbOnline()))return null;
   let v,denied=false;try{v=(await timeout(db.ref(`${ROOT}/stat`).get(),8000)).val()||{}}catch(e){denied=/permission/i.test(String(e&&(e.code||e.message)));if(denied)return {denied:true};throw e}
   const wk=bossWk(),today=dkey(),ld=(()=>{const d=new Date();do d.setDate(d.getDate()-1);while(d.getDay()%6===0);return dkey(d)})(),rows=[];
   for(const [st,o] of Object.entries(v)){const seat=+st;if(!o||isTest(seat))continue;const day=dkey(new Date(+o.t||0));
-    rows.push({seat,tw:o.w===wk?(+o.tw||0):0,tf:o.w===wk?(+o.tf||0):0,n:+o.n||0,f:+o.f||0,st:day>=ld?(+o.st||0):0,cd:+(o.cd!=null?o.cd:o.st)||0})}   // 連續天數：上一個上學日之後都沒更新就斷了
-  if(user&&!isTest(user.seat)){const m=statMine(),i=rows.findIndex(r=>r.seat===user.seat),me={seat:user.seat,tw:m.tw,tf:m.tf,n:m.n,f:m.f,st:m.st,cd:m.cd};if(i>=0)rows[i]=me;else rows.push(me)}   // 自己的用這台平板上最新的
+    rows.push({seat,tw:o.w===wk?(+o.tw||0):0,tf:o.w===wk?(+o.tf||0):0,n:+o.n||0,f:+o.f||0,st:day>=ld?(+o.st||0):0,cd:+(o.cd!=null?o.cd:o.st)||0,ach:cleanAchievement(o.ach)})}   // 連續天數：上一個上學日之後都沒更新就斷了
+  if(user&&!isTest(user.seat)){const m=statMine(),i=rows.findIndex(r=>r.seat===user.seat),me={seat:user.seat,tw:m.tw,tf:m.tf,n:m.n,f:m.f,st:m.st,cd:m.cd,ach:statPayload({ach:rows[i]?.ach},m).ach};if(i>=0)rows[i]=me;else rows.push(me)}   // 自己的用這台平板上最新的
   STATC={at:Date.now(),rows};return STATC}
 const STAT_BOARDS=[
   {k:'tw',n:'本週練習',img:'pr-pen',c:'#1c7ed6',u:'題',sub:'這週做了幾題',v:r=>r.tw,on:r=>r.tw>0},
   {k:'tf',n:'本週認真答對',img:'pr-ok',c:'#7048e8',u:'題',sub:'這週第一次就答對幾題',v:r=>r.tf,on:r=>r.tf>0},
   {k:'n',n:'累計練習',img:'rw-trophy',c:'#2e7554',u:'題',sub:'全部做了幾題',v:r=>r.n,on:r=>r.n>0},
   {k:'acc',n:'一次就答對',img:'pr-ok',c:'#e8590c',u:'%',sub:`做滿 ${STAT_MIN} 題才上榜`,v:r=>r.n?Math.round(r.f/r.n*1000)/10:0,on:r=>r.n>=STAT_MIN},
-  {k:'st',n:'完成天數',img:'rw-fire',c:'#c2255c',u:'天',sub:`做滿 ${GOAL} 題的天數，一直累計`,v:r=>r.cd,on:r=>r.cd>0}];
-function statRank(B,rows){const on=rows.filter(B.on).map(r=>({seat:r.seat,v:B.v(r),n:r.n})).sort((a,b)=>b.v-a.v||b.n-a.n||a.seat-b.seat);
+  {k:'st',n:'完成天數',img:'rw-fire',c:'#c2255c',u:'天',sub:`做滿 ${GOAL} 題的天數，一直累計`,v:r=>r.cd,on:r=>r.cd>0},
+  {k:'ach',n:'成就排行',img:'rw-star',c:'#7850b0',u:'個',sub:'同數量比達成時間；舊紀錄無時間則並列',v:r=>r.ach.n,on:r=>r.ach.n>0}];
+function statRank(B,rows){
+  if(B.k==='ach'){
+    const on=rows.filter(r=>B.on(r)&&SEATS.some(group=>group.includes(r.seat)))
+      .sort((a,b)=>compareAchievement(a.ach,b.ach)||a.seat-b.seat);
+    let rank=0;
+    return on.map((r,i)=>{if(i===0||compareAchievement(r.ach,on[i-1].ach))rank=i+1;return {seat:r.seat,v:r.ach.n,rank};});
+  }
+  const on=rows.filter(B.on).map(r=>({seat:r.seat,v:B.v(r),n:r.n})).sort((a,b)=>b.v-a.v||b.n-a.n||a.seat-b.seat);
   on.forEach(x=>x.rank=1+on.filter(y=>y.v>x.v).length);return on}
 const statFmt=(B,x)=>B.k==='acc'?`${x.v}%<small>${x.n} 題</small>`:`${x.v} ${B.u}`;
 /* 學習頁：五個榜 */
@@ -2587,9 +2622,9 @@ function ldWatch(box,retry){setTimeout(()=>{if(!box.isConnected)return;const l=b
   tap(l.querySelector('.ldr'),()=>{l.innerHTML='讀取中…';retry();ldWatch(box,retry)})},12000)}
 function statCardHome(){const c=el('div','cd');c.id='shome';c.innerHTML='<div class="ld">讀取中…</div>';
   lkLoad().then(()=>statAll()).then(S=>{if(!c.isConnected)return;if(!S||S.denied){c.innerHTML=`<div class="ld">${S&&S.denied?'⏳ 學習排行榜還沒開通':'📴 連上網路才看得到排行榜'}</div>`;return}
-    c.innerHTML=['tw','acc'].map(k=>STAT_BOARDS.find(B=>B.k===k)).map(B=>{const on=statRank(B,S.rows),me=user&&on.find(x=>x.seat===user.seat);
+    c.innerHTML=['tw','acc','ach'].map(k=>STAT_BOARDS.find(B=>B.k===k)).map(B=>{const on=statRank(B,S.rows),me=user&&on.find(x=>x.seat===user.seat);
       return `<div class="shc" style="--dc:${B.c}"><div class="sht">${ico(B.img,'shi')}${B.n}<small>${B.sub}</small></div>${on.slice(0,3).map(x=>`<div class="shr${user&&x.seat===user.seat?' me':''}"><b>${['🥇','🥈','🥉'][x.rank-1]||x.rank}</b><span>${lkName(x.seat,x.seat+' 號')}</span><i>${statFmt(B,x)}</i></div>`).join('')||'<div class="shn">還沒有人上榜，快去練習！</div>'}
-        <div class="shm">${me?`我第 <b>${me.rank}</b> 名・${statFmt(B,me).replace(/<small>.*<\/small>/,'')}`:isTest(user.seat)?'測試帳號不上榜':B.k==='acc'?`做滿 ${STAT_MIN} 題就上榜（我做了 ${sum.total||0} 題）`:'練習 1 題就上榜！'}</div></div>`}).join('');
+        <div class="shm">${me?`我第 <b>${me.rank}</b> 名・${statFmt(B,me).replace(/<small>.*<\/small>/,'')}`:isTest(user.seat)?'測試帳號不上榜':B.k==='acc'?`做滿 ${STAT_MIN} 題就上榜（我做了 ${sum.total||0} 題）`:B.k==='ach'?'解鎖成就就能上榜！':'練習 1 題就上榜！'}</div></div>`}).join('');
     const more=el('button','hmore','完整排行榜 ▶');tap(more,()=>{goView('learn');setTimeout(()=>{const e=document.getElementById('sboard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},300)});c.appendChild(more)}).catch(()=>{c.innerHTML='<div class="ld">讀取失敗，等一下再試</div>'});
   return c}
 /* 學習頁：科目 → 單元 */
@@ -3088,7 +3123,7 @@ let lkRfT=0;function lkAch(){if(!user||!sum||isTest(user.seat))return;const L=lk
   try{const p=PET.P();if(p&&!(p.cl&&p.cl.e&&p.cl.e.ttrf)){const n=Object.keys(L.own||{}).reduce((a,id)=>a+(LK_OLDTT[id]||0),0);if(n){p.cl=p.cl||{b:p.coin||0};p.cl.e=p.cl.e||{};p.cl.e.ttrf=n;p.coin=PET.coinOf(p);saveSum(true);lkRfT=1;setTimeout(()=>toast(`🎁 稱號改成「做到就解鎖」，以前買稱號的 🪙${n} 退還給你了`),900)}}}catch(e){}
   try{eggCheck()}catch(e){}
   const first=!L.ach;L.ach=L.ach||{};const nw=LK_TT.filter(x=>!L.ach[x[0]]&&x[5]());if(!nw.length){if(first)saveSum(true);return}
-  nw.forEach(x=>L.ach[x[0]]=1);saveSum(true);
+  const achievedAt=srvNow();nw.forEach(x=>L.ach[x[0]]=achievedAt);saveSum(true);STATC=null;statPush();
   const eg=nw.filter(x=>x[3]==='egg'),nm=nw.filter(x=>x[3]!=='egg');
   const gold=eg.some(x=>x[0]==='t-egg-gold')&&eggGoldPay();
   setTimeout(()=>{lkRfT=0;if(nm.length)toast(nm.length===1?`🎖️ 解鎖稱號「${nm[0][1]}」！到名片裝上吧`:`🎖️ 解鎖了 ${nm.length} 個稱號：${nm.map(x=>x[1]).join('、')}`);try{sfx.win();confetti(60)}catch(e){}
@@ -4220,7 +4255,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v213';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v214';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
