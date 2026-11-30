@@ -1793,7 +1793,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!Q.le
 /* 每天自動備份一次（那天第一次上傳時）：u/座號/密碼/bk/日期，留 14 天；萬一進度被蓋掉，老師頁可以還原 */
 let bkDay='';async function bkDaily(v){if(!user||!db)return;const d=dkey(),k=user.seat+d;if(bkDay===k)return;bkDay=k;
   try{const ref=db.ref(`${base()}/bk/${d}`);if((await timeout(ref.get(),10000)).val())return;
-    await timeout(ref.set({t:Date.now(),total:v.total||0,first:v.first||0,tk:v.tk||0,pet:v.pet||null,farm:v.farm||null,fdc:v.fdc||null,look:v.look||null,tks:v.tks||null}),12000);
+    await timeout(ref.set({t:Date.now(),total:v.total||0,first:v.first||0,tk:v.tk||0,tl:v.tl||null,tkg:v.tkg||null,pet:v.pet||null,farm:v.farm||null,fdc:v.fdc||null,look:v.look||null,tks:v.tks||null}),12000);
     const all=(await timeout(db.ref(`${base()}/bk`).get(),10000)).val()||{},old=dkey(new Date(Date.now()-14*864e5));for(const x in all)if(x<old)db.ref(`${base()}/bk/${x}`).remove()}catch(e){bkDay=''}}
 /* 省電模式：沒設定過時，比較舊的裝置（CPU 4 核以下或記憶體 4GB 以下）、或系統設了「減少動態效果」就自動開 */
 function liteOn(){const v=LS.get('learn601_lite',null);if(v!=null)return !!v;try{return (navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
@@ -1805,10 +1805,10 @@ function paintSync(){const s=document.getElementById('sync');if(!s)return;   // 
 
 /* ===================== 使用者與紀錄 ===================== */
 let user=LS.get('learn601_user',null);              // {seat,pin}
-let sum=null;
+let sum=null,tkCloudReady=false,tkCachedAt=0;
 const base=()=>`${ROOT}/u/${user.seat}/${user.pin}`;
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
-function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});if(!L)sum.fresh=1}   // fresh：這台第一次登入、還沒讀過雲端（2026-11-23：以前新平板一登入，遊戲券會被這台的 0 蓋掉）
+function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1}
 function saveSum(remote){if(!user||!sum)return;sum.last=Date.now();dvPrune();rvPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
 function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
@@ -1819,15 +1819,9 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
   if(r.ct&&typeof r.ct==='object'){sum.ct=sum.ct||{};for(const d in r.ct){const a=sum.ct[d]=sum.ct[d]||{},b=r.ct[d]||{};a.n=mx(a.n,b.n);a.f=mx(a.f,b.f)}}ctFix();
   if(Array.isArray(r.sharp))sum.sharp=sharpMerge(sum.sharp,r.sharp);
   const myLast=sum.fresh?0:(sum.last||0);delete sum.fresh;   // 還沒讀過雲端的新平板：雲端的一律比較新
-  {const g0=sum.tkg||{},g1=r.tkg||{};   // sum.tkg：發過的獎勵券（每週任務）。兩台各自發的券，蓋過來時不會不見，也不會多算
-  if((r.last||0)>myLast){sum.tk=r.tk||0;sum.tc=r.tc||0;sum.tco=r.tco||0;sum.trs=r.trs||0;sum.se=r.se||0;for(const k in g0)if(!g1[k])sum.tk+=tkgN(g0[k])}   // 遊戲券以最後更新的那台為準
-  else for(const k in g1)if(!g0[k])sum.tk=(sum.tk||0)+tkgN(g1[k]);
-  if(Object.keys(g1).length)sum.tkg=Object.assign({},g1,g0)}
+  if((r.last||0)>myLast){sum.tc=r.tc||0;sum.tco=r.tco||0;sum.trs=r.trs||0;sum.se=r.se||0}
+  tkMerge(r,myLast);tkCloudReady=true;
   if(sum.skySpentUntil||r.skySpentUntil){sum.skySpentUntil=mx(sum.skySpentUntil,r.skySpentUntil);if((sum.se||0)<=sum.skySpentUntil)sum.se=0}
-  /* 2026-11 遊戲券改成記帳（跟金幣一樣）：每台各記拿了幾張、用了幾張，合起來算。以前看最後存檔的那台，停在舊畫面的那台會把張數蓋掉 */
-  if(r.tl&&typeof r.tl==='object'){const B=r.tl,A=sum.tl;if(!A)sum.tl=JSON.parse(JSON.stringify(B));else{if((+B.t||0)<(+A.t||0)){A.t=B.t;A.b=B.b;A.g=Object.assign({},B.g||{})}   // 起點：用最早開始記帳的那台（它是讀過雲端才開始的）
-    for(const w of ['e','s']){A[w]=A[w]||{};for(const d in B[w]||{})A[w][d]=mx(A[w][d],B[w][d])}}}
-  tkL();tkFix();
   sum.gb2=sum.gb2||{};for(const g in r.gb2||{}){if(gBetter(g,r.gb2[g],sum.gb2[g]))sum.gb2[g]=r.gb2[g]}
   if(r.pet){const m=PET.mergePet(sum.pet,r.pet);if(sum.pet&&m!==sum.pet&&typeof sum.pet==='object'){for(const k of Object.keys(sum.pet))delete sum.pet[k];Object.assign(sum.pet,m)}else sum.pet=m}   // 2026-11-26 合併後還是同一個物件（畫面上正在用的寵物資料不會變成舊的，換寵物、改裝扮才不會被蓋回去）   // 寵物:比較新的那份為準,金幣帳本兩邊合起來(不會被另一台蓋掉)
   /* 農場：同一個農場（b 一樣）看誰比較新；不是同一個（新平板先開了一份空的）就留經驗比較多的，免得高等農場被空的蓋掉 */
@@ -1870,7 +1864,7 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
 function resetIfCleared(remote){if(remote!=null||!user||!sum)return false;
   const local=(sum.total||0)+(sum.tk||0)+(sum.tc||0)+Object.keys(sum.gb2||{}).length+wbLoad().length;
   if(!local||Q.some(x=>x.p.startsWith(base())))return false;
-  sum=blankSum();LS.set('learn601_sum_'+user.seat,sum);LS.del('learn601_wb_'+user.seat);LS.del('learn601_wbx_'+user.seat);return true}
+  sum=blankSum();tkCloudReady=false;tkCachedAt=0;LS.set('learn601_sum_'+user.seat,sum);LS.del('learn601_wb_'+user.seat);LS.del('learn601_wbx_'+user.seat);return true}
 function logPush(v){if(!user)return;enqueue(`${base()}/log/${uid()}`,Object.assign({d:dkey(),ts:Date.now()},v))}
 
 /* ===================== 登入 ===================== */
@@ -1926,7 +1920,7 @@ function pwModal(force){const m=el('div','pmod','');m.id='pwm';let a='',b='',ste
     else{if(b.length<4)b+=k;paint();if(b.length===4){if(a!==b)return fail('兩次不一樣，重新設一次');done()}}});pad.appendChild(bt)});
   const x=m.querySelector('.pwx');if(x)tap(x,()=>m.remove());paint()}
 async function verify(seat,pin){await fbReady;if(!db)return {ok:false,why:'off'};
-  try{const s=await timeout(db.ref(`${ROOT}/u/${seat}/${pin}/sum`).get(),10000);return {ok:true,val:s.val()}}
+  try{const s=await timeout(db.ref(`${ROOT}/u/${seat}/${pin}/sum`).get(),10000),v=s.val();return v==null&&!online?{ok:false,why:'off'}:{ok:true,val:v}}
   catch(e){if(!/permission/i.test(String(e&&(e.code||e.message))))return {ok:false,why:'off'};return {ok:false,why:(await rulesOK())===false?'rules':'bad'}}}
 /* 規則有沒有生效:新規則讓 learn/lb(排行榜)可以讀 */
 async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.ref(`${ROOT}/lb`).limitToFirst(1).get(),8000);return true}catch(e){return /permission/i.test(String(e&&(e.code||e.message)))?false:null}}
@@ -2030,7 +2024,7 @@ function giftShow(L){if(document.getElementById('giftm'))return;const tc=L.reduc
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(giftCheck,1200)});
 setInterval(()=>{if(document.visibilityState==='visible')giftCheck()},120000);
 function enterHome(){cfgApply();show$('home');presence();listenInv();listenSum();amLoad();wfLoad();setTimeout(resolveXqPending,1500);setTimeout(bkResync,5000);setTimeout(giftCheck,2500);setTimeout(newsCheck,4000);const isT=isTest(user.seat);document.getElementById('meav').textContent=isT?'🧪':user.seat;document.getElementById('menm').innerHTML=isT?'測試<small>不上排行榜</small>':`${user.seat} 號<small>601</small>`;paintNavs();paintMeLook();lkLoad();render();paintSync();
-  verify(user.seat,user.pin).then(r=>{if(r.ok){resetIfCleared(r.val);mergeSum(r.val);saveSum(true);wbPull();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
+  const account=user;verify(account.seat,account.pin).then(r=>{if(user!==account)return;if(r.ok){resetIfCleared(r.val);mergeSum(r.val);saveSum(true);wbPull();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
 /* 選單（2026-11-05 改版）
    ・寬版左側：首頁、學習、寵物、農場、遊戲，下面「其他」放錯題
    ・窄版（手機、直拿平板）：上方只留頭像和資源（金幣、水、遊戲券），底部固定 5 個：首頁、學習、寵物、農場、更多
@@ -2149,7 +2143,42 @@ function dvFix(k){const t=dvSum(k);if(t>(sum.days[k]||0))sum.days[k]=t}
 function ctFix(){const c=sum.cb;if(!c)return;let n=+c.n||0,f=+c.f||0;for(const v of Object.values(sum.ct||{})){n+=(v&&+v.n)||0;f+=(v&&+v.f)||0}if(n>(sum.total||0))sum.total=n;if(f>(sum.first||0))sum.first=f}
 function ctAdd(ok){if(!sum.cb)sum.cb={n:sum.total||0,f:sum.first||0};sum.ct=sum.ct||{};const m=sum.ct[DEV]=sum.ct[DEV]||{n:0,f:0};m.n=(m.n||0)+1;if(ok)m.f=(m.f||0)+1}
 /* 遊戲券帳本 sum.tl：b＝開始記帳時的張數、g＝那時已經算進去的獎勵券、e[裝置]＝這台拿到幾張、s[裝置]＝這台用掉幾張；張數＝b＋e－s＋之後的獎勵券 */
-function tkL(){if(!sum.tl)sum.tl={t:Date.now(),b:Math.max(0,+sum.tk||0),g:Object.fromEntries(Object.keys(sum.tkg||{}).map(k=>[k,1])),e:{},s:{}};return sum.tl}
+const tkBase=(n,g,t)=>({t,b:tkgN(n),g:Object.fromEntries(Object.keys(g).map(k=>[k,1]))});
+const tkEmptyStart=L=>!L.b&&['g','e','s'].every(k=>!Object.values(L[k]||{}).some(Boolean));
+function tkL(){
+  if(sum.tl)return sum.tl;
+  const L=sum.tl=tkBase(sum.tk,sum.tkg||{},Date.now());
+  if(!tkCloudReady){L.p=1;L.lt=tkCachedAt}
+  return L;
+}
+function tkMerge(r,myLast){
+  const leftGifts=sum.tkg||{},rightGifts=r.tkg||{};
+  const A=sum.tl,B=r.tl;
+  const gifts=Object.assign({},rightGifts,leftGifts);
+  if(Object.keys(gifts).length)sum.tkg=gifts;
+  if(!A&&!B){
+    const useRemote=r.tk!=null&&(myLast===0||(+r.last||0)>myLast);
+    const included=useRemote?rightGifts:leftGifts;
+    sum.tk=tkgN(useRemote?r.tk:sum.tk)+Object.keys(gifts).reduce((n,k)=>n+(included[k]==null?tkgN(gifts[k]):0),0);
+    return;
+  }
+  let checkpoint=B||A;
+  if(A&&B){
+    // 已確認的起點優先。舊版只存空的 0、沒有任何收支時，不能蓋過另一份真正的帳本。
+    if(!!A.p!==!!B.p)checkpoint=A.p?B:A;
+    else if(tkEmptyStart(A)!==tkEmptyStart(B))checkpoint=tkEmptyStart(A)?B:A;
+    else if(A.p&&(+A.lt||0)!==(+B.lt||0))checkpoint=(+A.lt||0)>(+B.lt||0)?A:B;
+    else checkpoint=(+A.t||0)<=(+B.t||0)?A:B;
+  }else if(A&&r.tk!=null&&(A.p&&(+r.last||0)>=(+A.lt||0)||tkEmptyStart(A)&&tkgN(r.tk)>0)){
+    checkpoint=tkBase(r.tk,rightGifts,A.t);
+  }else if(B&&myLast>0&&(B.p&&myLast>=(+B.lt||0)||tkEmptyStart(B)&&tkgN(sum.tk)>0)){
+    checkpoint=tkBase(sum.tk,leftGifts,B.t);
+  }
+  // 分裝置合併收入和支出；同步同一份帳本多次，券數也只算一次。
+  const L={...checkpoint,e:{},s:{}};
+  for(const kind of ['e','s'])for(const ledger of [A,B])for(const [d,n] of Object.entries(ledger?.[kind]||{}))L[kind][d]=Math.max(L[kind][d]||0,tkgN(n));
+  sum.tl=L;tkFix();
+}
 function tkFix(){const L=sum.tl;if(!L)return;let n=+L.b||0;for(const v of Object.values(L.e||{}))n+=+v||0;for(const v of Object.values(L.s||{}))n-=+v||0;for(const k in sum.tkg||{})if(!(L.g||{})[k])n+=tkgN(sum.tkg[k]);sum.tk=Math.max(0,n)}
 function tkAdd(n){const L=tkL();L.e=L.e||{};L.e[DEV]=(L.e[DEV]||0)+n;tkFix()}
 function tkUse(n){const L=tkL();L.s=L.s||{};L.s[DEV]=(L.s[DEV]||0)+n;tkFix()}
@@ -2214,9 +2243,11 @@ function renderHome(P){const n=todayN(),done=n>=GOAL;
 let sumRef=null,sumCb=null;
 function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p)return;unlistenSum();
   sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat;
-  sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user.seat!==s0)return;const before=JSON.stringify(sum.days)+(sum.amr||0);
+  sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user.seat!==s0)return;const before=JSON.stringify(sum.days)+(sum.amr||0),beforeTickets=tkN();
     mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);sharpUnlock();
-    if(JSON.stringify(sum.days)+(sum.amr||0)!==before&&view==='home'&&$('#home').classList.contains('on'))render()},()=>{})}
+    const ticketsChanged=tkN()!==beforeTickets;
+    if(ticketsChanged)paintRes();
+    if($('#home').classList.contains('on')&&((view==='home'&&(ticketsChanged||JSON.stringify(sum.days)+(sum.amr||0)!==before))||(view==='game'&&ticketsChanged)))render()},()=>{})}
 function unlistenSum(){if(sumRef&&sumCb)try{sumRef.off('value',sumCb)}catch(e){}sumRef=null;sumCb=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user){listenSum();flush();wbPull()}});
 /* 2026-11-27 切到背景、關掉頁面時：農場還沒送出的公開那份馬上送出（排進上傳清單，存在平板上，下次一定送） */
@@ -2408,6 +2439,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v217',d:'12/1',it:[['🎟️','修正部分裝置同步時遊戲券顯示為 0 的問題。連上網路後，遊戲券餘額會隨進度一起更新。']]},
   {v:'v216',d:'11/30',it:[['🎯','神準射手改看最近的表現：累計滿 500 題，最近 50 題中有 45 題第一次就答對，就能解鎖'],['⭐','閃亮之星會記住已解鎖的稱號。挑戰樂園也多藏了一個彩蛋！']]},
   {v:'v215',d:'11/30',it:[['🚂','601 彩蛋列車現在會車頭朝前，從左邊開進來，最後一節車廂也會完整開出右側畫面']]},
   {v:'v214',d:'11/30',it:[['🏆','新增成就排行！解鎖越多成就，排名越高。數量相同時，先達到的人排前面'],['🎖️','首頁可以看前三名，學習頁可以看詳細排名。之前解鎖的成就也會算進去']]},
@@ -4140,7 +4172,7 @@ tap($('#wkload'),()=>wkTeacher());tap($('#wkfset'),()=>wkFocusSet());
 async function bkLoad(){const pins=LS.get('learn601_pins',null),M=$('#bkmsg'),O=$('#bkout'),s=$('#bkseat').value;O.innerHTML='';
   if(!pins||!pins[s]){M.textContent='請先到「帳號資料」分頁選擇 pins.json';return}M.textContent='讀取中…';await fbReady;if(!db){M.textContent='連不上 Firebase';return}
   const B=`${ROOT}/u/${s}/${pins[s]}`;let cur,bk;try{[cur,bk]=await Promise.all([timeout(db.ref(B+'/sum').get(),10000).then(x=>x.val()||{}),timeout(db.ref(B+'/bk').get(),10000).then(x=>x.val()||{})])}catch(e){M.textContent='讀取失敗，再按一次';return}
-  const desc=v=>{const p=v.pet||{},f=v.farm||{},pets=[p.st==='pet'?`${(PET.SPECIES[p.sp]||{}).n||p.sp} Lv.${PET.lvOf(p.xp||0).lv}`:'🥚 蛋'].concat(Object.entries(p.box||{}).filter(([,x])=>x&&(x.xp||0)>0).map(([k,x])=>`${(PET.SPECIES[k]||{}).n||k} Lv.${PET.lvOf(x.xp||0).lv}`));return `寵物：${pets.join('、')}　農場 Lv.${FARM.lvOf(f.xp||0).lv}（${Object.values(f.p||{}).filter(Boolean).length} 塊田有種）`};
+  const desc=v=>{const p=v.pet||{},f=v.farm||{},pets=[p.st==='pet'?`${(PET.SPECIES[p.sp]||{}).n||p.sp} Lv.${PET.lvOf(p.xp||0).lv}`:'🥚 蛋'].concat(Object.entries(p.box||{}).filter(([,x])=>x&&(x.xp||0)>0).map(([k,x])=>`${(PET.SPECIES[k]||{}).n||k} Lv.${PET.lvOf(x.xp||0).lv}`));return `寵物：${pets.join('、')}　農場 Lv.${FARM.lvOf(f.xp||0).lv}（${Object.values(f.p||{}).filter(Boolean).length} 塊田有種）　遊戲券 ${v.tk==null?'—':tkgN(v.tk)+' 張'}`};
   const ds=Object.keys(bk).sort().reverse();M.textContent=ds.length?'':'還沒有備份（明天開始會有）';
   O.innerHTML=`<div class="bkr now"><b>現在</b>${desc(cur)}</div>`+ds.map(d=>`<div class="bkr"><b>${d.slice(5).replace('-','/')}</b>${desc(bk[d])}<button data-d="${d}">還原成這天</button></div>`).join('');
   O.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const d=b.dataset.d,v=bk[d];if(!confirm(`要把 ${s} 號的寵物、農場還原成 ${d} 的樣子嗎？\n（金幣、題數不會動；那天之後新種的田、新的經驗會回到那天）`))return;
@@ -4294,7 +4326,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v216';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v217';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
