@@ -814,7 +814,7 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 /* 名片商店 */
 /* 隱藏成就（彩蛋） */
 .eggtrain{position:fixed;left:0;bottom:.4rem;height:min(18vh,9rem);z-index:90;pointer-events:none;animation:eggtrain 6s linear forwards}
-@keyframes eggtrain{from{transform:translateX(100vw)}to{transform:translateX(-110%)}}
+@keyframes eggtrain{from{transform:translateX(calc(-100% - 2px))}to{transform:translateX(calc(100vw + 2px))}}
 .eggrun{position:fixed;left:0;bottom:12vh;z-index:90;pointer-events:none;display:flex;align-items:flex-end;gap:.4rem;animation:eggrun 4.2s ease-in-out forwards}
 .eggrun .eggpet{width:min(26vw,10rem);height:min(26vw,10rem);animation:eggbob .35s ease-in-out infinite alternate}.eggrun .eggpet svg{width:100%;height:100%}
 .eggrun .eggsay{background:#fff;border:3px solid #ffd43b;border-radius:18px;padding:.4rem .8rem;font-weight:900;font-size:1.2rem;white-space:nowrap;margin-bottom:60%}
@@ -2407,6 +2407,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v215',d:'11/30',it:[['🚂','601 彩蛋列車現在會車頭朝前，從左邊開進來，最後一節車廂也會完整開出右側畫面']]},
   {v:'v214',d:'11/30',it:[['🏆','新增成就排行！解鎖越多成就，排名越高。數量相同時，先達到的人排前面'],['🎖️','首頁可以看前三名，學習頁可以看詳細排名。之前解鎖的成就也會算進去']]},
   {v:'v213',d:'11/30',it:[['☁️','無盡雲階單人挑戰按暫停，倒數也會停下。按繼續就從原位置接著爬'],['🎟️','暫停後回平台、按上一頁或重新整理，這張券的剩餘時間就結束']]},
   {v:'v212',d:'11/29',it:[['🌾','農場圖片變小了！首頁用縮圖，點進農場才載入完整場景']]},
@@ -3089,8 +3090,17 @@ const eggN=k=>{try{return +(sum&&sum.egg&&sum.egg[k])||0}catch(e){return 0}};
 const eggRM=()=>{try{return cfgRM()}catch(e){return false}};
 /* 1. 答題：第一次就答對連續 6 的倍數，開過一列 601 號列車（一輪最多一次）；答錯就重算 */
 function eggAns(ok){const E=eggMe();if(ok){E.st=(E.st||0)+1;if(E.st>(E.sx||0))E.sx=E.st;if(E.st%6===0&&round&&!round.egtr){round.egtr=1;eggTrain()}}else E.st=0;E.u=Date.now()}
-function eggTrain(){if(eggRM())return;const t=document.createElement('img');t.className='eggtrain';t.src='img/ui/egg-train.webp';t.alt='';document.body.appendChild(t);
-  try{[523,659,784].forEach((f,i)=>tone(f,.18,'triangle',.05,i*.12));setTimeout(()=>{tone(1047,.35,'sine',.05);tone(1319,.35,'sine',.04,.05)},450)}catch(e){}setTimeout(()=>t.remove(),6200)}
+async function eggTrain(){
+  if(eggRM())return;
+  const t=new Image();t.className='eggtrain';t.src='img/ui/egg-train.webp';t.alt='';
+  try{await t.decode()}catch(e){return}
+  if(eggRM())return;
+  const remove=()=>t.remove();
+  t.addEventListener('animationend',remove,{once:true});
+  t.addEventListener('animationcancel',remove,{once:true});
+  document.body.appendChild(t);
+  try{[523,659,784].forEach((f,i)=>tone(f,.18,'triangle',.05,i*.12));setTimeout(()=>{tone(1047,.35,'sine',.05);tone(1319,.35,'sine',.04,.05)},450)}catch(e){}
+}
 /* 2. 第 601 題：特別慶祝 */
 function egg601(){try{confetti(120);sfx.win()}catch(e){}toast('🎉 這是你練習的第 601 題！跟我們班一樣的數字！')}
 /* 3. 首頁連點小幫手 6 下：自己的寵物從畫面跑過去 */
@@ -4255,7 +4265,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v214';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v215';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
