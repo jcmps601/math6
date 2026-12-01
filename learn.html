@@ -3,6 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="601學習">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#fff9f0">
 <title>601 學習平台</title>
+<link rel="stylesheet" href="honor-v58-trial.css">
 <style>
 :root{--g:#22b573;--gd:#0c8a50;--o:#ff922b;--bg:#fff9f0;--line:#f1e3cf}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1137,6 +1138,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   <div id="pwout" class="chips"></div>
  </div>
  <div class="cd" id="gift" data-tab="reward">
+  <p><a href="honor-v58-teacher.html">開啟榮譽卡教師試用（98、99 號）</a></p>
   <div class="dhead"><b>🎁 發禮物給學生</b><button id="glist">看發送紀錄</button><span id="gmsg2"></span></div>
   <div class="hrow" style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;font-weight:800">座號 <select id="gseat" style="font-size:1.1rem"></select>
    🪙 金幣 <input id="gamt" type="number" value="0" min="0" max="3000" style="width:6rem;font-size:1.1rem">
@@ -1226,7 +1228,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   setInterval(()=>p('learn601_tmax',now()),30000);
 })();
 </script>
-<script src="ico.js"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
+<script src="ico.js"></script><script src="honor-v58-home.js"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
 <script>
 const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
 function mk(p,t,a={},s){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;if(p)p.appendChild(e);return e}
@@ -2221,6 +2223,15 @@ function render0(){const P=document.getElementById('pane');P.innerHTML='';
 function renderHome(P){const n=todayN(),done=n>=GOAL;
   P.appendChild(el('div','hello',`<span class="mascot">${ico(PET.night()?'mascot-sleep':done?'mascot-yay':'mascot-hi')}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${pick(done?CHEER_DONE:CHEER)}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
   {const b=P.querySelector('#rwbtn');if(b)tap(b,rewardHelp)}
+  if(isTest(user.seat)&&window.HONOR_V58_HOME){
+    const signedInUser=user;
+    window.HONOR_V58_HOME.mountStudent(P,signedInUser.seat,async()=>{
+      if(!(await fbReady)||user!==signedInUser||!(await ensureBind())||user!==signedInUser||!fauth?.currentUser){
+        throw new Error('請連上網路並重新登入 601');
+      }
+      return fauth.currentUser.getIdToken();
+    });
+  }
   {const ms=P.querySelector('.hello .mascot');if(ms&&!isTest(user.seat))ms.addEventListener('pointerdown',eggTap)}   // 隱藏成就：連點 6 下
   /* 今日任務＋連續天數：同一張卡片 */
   const t=el('div','cd');t.id='today';t.innerHTML=ringSVG(n/GOAL)+`<div class="tinfo"><div class="t1">今日任務</div><div class="t2">${Math.min(n,999)} <small>/ ${GOAL} 題</small></div></div>`;
