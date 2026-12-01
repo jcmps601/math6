@@ -3,6 +3,18 @@
   const preview=new URLSearchParams(location.search).get('honorTrial')==='1';
   if(!preview||location.hostname!=='jcmps601.github.io')return;
   let active;
+  function warnBeforeLeaving(event){
+    event.preventDefault();
+    event.returnValue='';
+  }
+  function setRoundBusy(caller,busy){
+    if(!active||caller!==active.frame.contentWindow)return;
+    active.busy=Boolean(busy);
+    active.close.disabled=active.busy;
+    active.close.textContent=active.busy?'抽獎進行中，請稍候':'返回 601';
+    if(active.busy)window.addEventListener('beforeunload',warnBeforeLeaving);
+    else window.removeEventListener('beforeunload',warnBeforeLeaving);
+  }
   async function request(caller,action,args){
     const current=active;
     if(!current||caller!==current.frame.contentWindow||!['v58-state','v58-luck','v58-cancel'].includes(action)){
@@ -34,11 +46,17 @@
       const label=document.createElement('h2');label.textContent='我的榮譽卡';
       const close=document.createElement('button');close.type='button';close.textContent='返回 601';
       const frame=document.createElement('iframe');frame.title='榮譽卡 v58 抽獎';
-      frame.src='honor-v58-student.html';
+      frame.src='honor-v58-student.html?view=2';
       wrapper.append(label,close);dialog.append(wrapper,frame);
-      active={frame,seat:String(seat),getToken};
-      close.onclick=()=>dialog.close();
-      dialog.addEventListener('close',()=>{active=null;dialog.remove();},{once:true});
+      active={frame,seat:String(seat),getToken,close,busy:false};
+      close.onclick=()=>{if(!active.busy)dialog.close();};
+      dialog.addEventListener('cancel',event=>{if(active.busy)event.preventDefault();});
+      dialog.addEventListener('close',()=>{
+        window.removeEventListener('beforeunload',warnBeforeLeaving);
+        active=null;
+        dialog.remove();
+        button.focus();
+      },{once:true});
       document.body.append(dialog);dialog.showModal();
     };
     container.append(button);
@@ -50,6 +68,6 @@
     container.append(link);
   }
   window.HONOR_PREVIEW=Object.freeze({mountStudent:studentButton,mountTeacher:teacherButton});
-  window.HONOR_V58_STUDENT=Object.freeze({request});
+  window.HONOR_V58_STUDENT=Object.freeze({request,setRoundBusy});
 })();
 

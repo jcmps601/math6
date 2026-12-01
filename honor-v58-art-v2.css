@@ -1,0 +1,111 @@
+
+/* 601 榮譽卡抽獎區 */
+.v58-student #view-wheel {
+  --art-ink:#624328;
+  --art-wash:#fff4cf;
+  --art-edge:#eac98b;
+  --art-accent:#936021;
+}
+.v58-student #view-wheel[data-art-mode="scratch"] {--art-wash:#e7f5ff;--art-edge:#b5d9eb;--art-accent:#245f80}
+.v58-student #view-wheel[data-art-mode="slot"] {--art-wash:#ffebe3;--art-edge:#f1c1b0;--art-accent:#95402f}
+.v58-student #view-wheel[data-art-mode="wheel"] {--art-wash:#e7f6e3;--art-edge:#bbdcae;--art-accent:#326943}
+.v58-student #view-wheel[data-art-mode="eggs"] {--art-wash:#f4eaff;--art-edge:#dbc6ee;--art-accent:#6b4482}
+.v58-student #view-wheel[data-art-mode="claw"] {--art-wash:#dff6f2;--art-edge:#a9dcd3;--art-accent:#1b6761}
+.v58-student #view-wheel[data-art-mode="plinko"] {--art-wash:#fff0db;--art-edge:#e9c79f;--art-accent:#82522c}
+.v58-student #view-wheel[data-art-mode="race"] {--art-wash:#edf6df;--art-edge:#ccdca5;--art-accent:#486325}
+.v58-student #view-wheel[data-art-mode="qian"] {--art-wash:#fae8f0;--art-edge:#e8bacc;--art-accent:#8a345b}
+.v58-student #view-wheel[data-art-mode="rocket"] {--art-wash:#e9edff;--art-edge:#bdcaef;--art-accent:#3c5296}
+.v58-student .wstage {
+  border-color:var(--art-edge);
+  background:radial-gradient(ellipse at 50% 49%,var(--art-wash),#fffdfa 76%);
+}
+.v58-student .honor-hero.v58-mode-banner {
+  position:relative;
+  min-height:84px;
+  height:auto;
+  padding:.45rem .8rem;
+  margin-bottom:.55rem;
+  overflow:hidden;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  color:var(--art-ink);
+  background:linear-gradient(112deg,#fffdf3,var(--art-wash));
+  border:1px solid var(--art-edge);
+  border-radius:16px;
+}
+.v58-student .v58-mode-banner h2 {color:var(--art-ink);font-size:1.2rem;margin:0;text-shadow:none}
+.v58-student #v58-current-mode {margin:.18rem 0 0;color:var(--art-accent);font-size:.92rem;font-weight:800}
+.v58-student .v58-mode-banner #v58-mode-art {
+  position:static;
+  width:78px;
+  height:78px;
+  flex:0 0 78px;
+  object-fit:contain;
+  filter:none;
+  transform:none;
+  align-self:center;
+}
+.v58-student #dMode {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:.3rem;
+  overflow:visible;
+}
+.v58-student #dMode button {
+  min-width:0;
+  min-height:53px;
+  height:auto;
+  padding:.2rem .1rem;
+  flex-direction:column;
+  justify-content:center;
+  gap:1px;
+  border-radius:10px;
+  font-size:clamp(.62rem,2.45vw,.78rem);
+  line-height:1.18;
+  white-space:normal;
+}
+.v58-student #dMode button .honor-icon {width:33px;height:31px;object-fit:contain;margin:0}
+.v58-student #dMode button.on {background:var(--art-wash);border-color:var(--art-accent);color:var(--art-accent)}
+.v58-student #dMode button:disabled,.v58-student [data-student-page]:disabled {cursor:default}
+.v58-student #dMode button:focus-visible,.v58-student [data-student-page]:focus-visible {outline:2px solid #256347;outline-offset:1px}
+.v58-student #wAct {border-color:var(--art-edge)}
+.v58-student #wResult.show {background:#fff9e5;border-color:var(--art-edge);color:var(--art-ink)}
+.v58-student #view-wheel :is(#stageEggs,#stageRace,#stageQian,#stageRocket) {--stage-accent:var(--art-accent)}
+@media (max-width:400px){
+  .v58-student .honor-hero.v58-mode-banner {min-height:66px}
+  .v58-student .v58-mode-banner #v58-mode-art {width:56px;height:56px;flex-basis:56px}
+  .v58-student #dMode button {min-height:48px}
+  .v58-student #dMode button .honor-icon {width:26px;height:25px}
+}
+
+
+/* 裝飾放在機台外框、銘牌和抽獎盤中心，保留互動區。 */
+.v58-student #view-wheel :is(.gbody,.scard,.sltbox,.cmach,.pmach,#stageRace .rmach,#stageQian .qmach,#stageRocket .rkmach) {
+  border-color:var(--art-accent);
+  outline:2px solid var(--art-edge);
+  outline-offset:2px;
+}
+.v58-student #view-wheel :is(.gplate,.stitle,.sltplate,#stageClaw .cplate>span,#stagePlinko .cplate>span,#stageRace .cplate>span,#stageQian .cplate>span,#stageRocket .cplate>span)::before {
+  content:"";
+  display:inline-block;
+  width:1.55em;
+  height:1.55em;
+  margin-inline-end:.24em;
+  vertical-align:middle;
+  background:var(--mode-art) center / contain no-repeat;
+}
+.v58-student #whub {
+  background:var(--mode-art) center / 73% no-repeat,var(--art-wash);
+  border-color:var(--art-accent);
+  color:transparent;
+}
+.v58-student #stageEggs .eggrid {
+  padding:.4rem;
+  border-radius:18px;
+  border:1px solid var(--art-edge);
+  background:linear-gradient(#fffdfa,var(--art-wash));
+}
+.v58-student #qField {background-color:var(--art-wash)}
+.v58-student #qTube .qbody {background:var(--mode-art) center / 90% no-repeat,linear-gradient(125deg,#8e385b,#693049)}
+
