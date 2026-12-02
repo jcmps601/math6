@@ -2462,6 +2462,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v220',d:'12/2',it:[['☁️','無盡雲階單人模式掉落後會回到最近的紀錄點，保留本局成績及遊戲券剩餘時間。']]},
   {v:'v219',d:'12/2',it:[['📕','修正錯題本跨裝置回朔、共用平板切換帳號及舊錯題讀取。'],['🎮','修正離線排行榜與獨立遊戲頁排版，補上無盡雲階離線圖片，並減少對戰大廳的背景計時。']]},
   {v:'v218',d:'12/2',it:[['🌾','修正偷菜模式在更新、跨裝置同步或還原農場後可能被舊設定覆蓋的問題。']]},
   {v:'v217',d:'12/1',it:[['🎟️','修正部分裝置同步時遊戲券顯示為 0 的問題。連上網路後，遊戲券餘額會隨進度一起更新。']]},
@@ -4410,7 +4411,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v219';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v220';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

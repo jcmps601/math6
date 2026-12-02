@@ -221,11 +221,6 @@ function raceTick(){if(!RACE)return;const now=raceNow();
   pushPos(false);paintLive();checkEnd();watchSilent()}
 function raceTimeUp(){if(!RACE||RACE.fin)return;RACE.fin=true;mode='fin';clearInput();SFX.whistle();record(true);countShow('時間到！');musicSync();
   const m=meters(peak);if(G.st&&G.st.phase==='play')SN.update(`rooms/${G.pin}/state/fin`,{[G.slot]:{m,k:RACE.pkT||0}}).catch(()=>{});pushPos(true)}
-/* 落地：踩到休息平台（存檔點）就記下來，掉下去會回到這裡 */
-function raceLanded(p){if((p.type==='save'||p.type==='beacon'||p.type==='p601')&&p.y>checkpoint.y){checkpoint=p;tell('記錄點：掉下去會回到這裡')}}
-/* 掉到最近的休息平台下面：回到休息平台（不會出局） */
-function raceFell(){if(standing)return false;if(y>=-95&&y>=checkpoint.y-90)return false;
-  falls++;SFX.fall();place();tell('回到休息平台，繼續爬！');return true}
 function petFrame(st,vx0,vy0,wk){return st?(Math.abs(vx0)>9?Math.floor(wk/58*4):0):vy0>26?4:5}
 function pushPos(force){if(!RACE||!G.pin||myIdx()<0)return;const now=Date.now();if(!force&&now-RACE.lastPush<250)return;RACE.lastPush=now;RACE.n++;
   SN.set(`rooms/${G.pin}/pos/${G.slot}`,{g:RACE.g,x:Math.round(x),y:Math.round(y),f:facing,a:petFrame(standing,vx,vy,walk),m:meters(peak),k:RACE.pkT||0,n:RACE.n}).catch(()=>{})}

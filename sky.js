@@ -379,6 +379,16 @@ function place(){
   camera=Math.max(0,y-look());cameraX=clamp(x-W/2,0,WORLD-W);
   doubleReady=true;airTime=0;departY=y;
 }
+/* 單人和競速都使用這些重生點。開新一局才清除紀錄。 */
+function saveCheckpoint(p){
+  if(p.y<=checkpoint.y||!['save','beacon','p601'].includes(p.type))return;
+  checkpoint=p;
+  tell('紀錄點：掉下去會回到這裡');
+}
+function respawnIfFallen(){
+  if(standing||y>=Math.max(-95,checkpoint.y-90))return false;
+  falls++;SFX.fall();place();tell('回到休息平台，繼續爬！');return true;
+}
 function center(p,t){
   return p.type==='glide'?p.x+Math.sin(t*1.52+p.i*.82)*24:p.x;
 }
@@ -401,7 +411,7 @@ function land(p){
     SFX.stage();musicSync();
   }
   if(p.type==='crumble'&&(p.born===null||clock-p.born>2.7))p.born=clock;
-  if(RACE)raceLanded(p);
+  saveCheckpoint(p);
   if(p.y>peak){
     peak=p.y;if(RACE)RACE.pkT=raceNow();
     if(peak>best)best=peak;
@@ -477,7 +487,7 @@ function shockPhase(p,t){
   const phase=((t+(p.i%3)*.49)%2.8+2.8)%2.8;
   return phase>=2.03?'live':phase>=1.56?'warn':'quiet';
 }
-/* 結算：掉到最底下、按「結算」、5 分鐘到了（timeUp） */
+/* 單人結算：按「結算」或 5 分鐘到了（timeUp） */
 function settle(timeUp){
   const before=runBest||myBest();
   if(timeUp)soloPass=null;
@@ -534,11 +544,7 @@ function step(dt){
   }
   camera+=(Math.max(0,y-look())-camera)*Math.min(1,dt*13);
   cameraX+=(clamp(x-W*.5+vx*.13,0,WORLD-W)-cameraX)*Math.min(1,dt*10);
-  if(RACE&&raceFell())return;   // 競速：掉下去回到最近的休息平台
-  if(y< -95){
-    falls++;SFX.fall();
-    settle(false);return;
-  }
+  if(respawnIfFallen())return;
   if(clock>noteUntil)el('message').hidden=true;
 }
 function resize(){
