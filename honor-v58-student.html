@@ -1119,6 +1119,7 @@ body.drawview:has(#view-wheel.on){overflow-y:auto}
 </style>
 
 <style>
+body.v58-loading > :not(#v58-student-status){display:none!important}
 #v58-student-status{margin:12px auto 0;max-width:1050px;padding:0 14px;color:var(--muted)}
 body.v58-student header,body.v58-student .wundo,body.v58-student #dGrp,body.v58-student #banners,
 body.v58-student .wside .card:has(#wGrid),body.v58-student button[data-g="skill"]{display:none!important}
@@ -1128,6 +1129,7 @@ body.v58-student #view-wheel[hidden],body.v58-student [hidden]{display:none!impo
 #v58-student-menu{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}
 #v58-student-menu nav{display:flex;flex-wrap:wrap;gap:6px}
 #v58-student-menu .btn{min-height:44px}
+.v58-points-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #v58-student-menu .btn[aria-pressed="true"]{background:#197349;color:white;border-color:#197349}
 .v58-student-section{padding:clamp(12px,2.4vw,24px)}
 .v58-list-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -1138,10 +1140,12 @@ body.v58-student #view-wheel[hidden],body.v58-student [hidden]{display:none!impo
 .v58-student-list small{display:block;color:var(--muted);overflow-wrap:anywhere}
 .v58-prize-tag{font-size:.84em;white-space:nowrap;border-radius:999px;background:#ecf5ed;color:#155638;padding:3px 8px}
 .v58-prize-tag.pending{background:#fff2ca;color:#7b4a0b}
+.v58-prize-controls{display:grid;justify-items:end;gap:6px;flex:none}
+.v58-prize-controls .btn{min-height:44px;font-size:.8rem;padding:5px 9px}
 </style><link rel="stylesheet" href="honor-v58-art-v2.css">
 <link rel="stylesheet" href="honor-v58-play-v4.css">
 </head>
-<body class="v58-student"><p id="v58-student-status" role="status">正在使用 601 帳號載入…</p>
+<body class="v58-student v58-loading"><p id="v58-student-status" role="status">正在使用 601 帳號載入…</p>
 <header>
   <div class="hd">
     <div class="brand"><span class="cls">🏅</span><span class="ttl">榮譽卡點數</span></div>
@@ -1161,7 +1165,7 @@ body.v58-student #view-wheel[hidden],body.v58-student [hidden]{display:none!impo
     <button type="button" class="btn" id="v58-prize-tab" data-student-page="prizes" aria-pressed="false">我的獎品</button>
     <button type="button" class="btn" data-student-page="activity" aria-pressed="false">點數與異動紀錄</button>
   </nav>
-  <button class="btn sm" type="button" id="v58-student-refresh">立即同步</button>
+  <div class="v58-points-controls"><strong id="v58-points-balance"></strong><button class="btn sm" type="button" id="v58-student-refresh">立即同步</button></div>
 </div>
 <section class="card v58-student-section" id="v58-student-prizes" hidden>
   <div class="v58-list-header"><h2>我的獎品</h2>
@@ -4058,7 +4062,7 @@ function plStep(dt){
     pl.still=(slow?pl.still+dt:0);
     if(inCup&&(pl.still>0.35||pl.y>=g.floor-pl.r-1&&Math.abs(pl.vy)<pH*0.08)){
       pl.land=Math.max(0,Math.min(g.n-1,Math.floor(pl.x/g.cupW)));
-      pl.phase='done'; plReveal(); return;
+      pl.phase='reveal'; plCtl(); plReveal(); return;
     }
     if(pl.y>pl.bestY+pl.r*2){ pl.bestY=pl.y; pl.prog=now; }
     if(!inCup&&(pl.still>0.8||now-pl.prog>1000)){          // 卡住或原地亂彈：往旁邊推一把、讓它往下
@@ -4100,7 +4104,7 @@ function plDraw(){
   });
   // 杯子
   pl.cups.forEach((it,i)=>{
-    const x0=i*g.cupW, open=pl.showAll||i===pl.land;
+    const x0=i*g.cupW, open=pl.phase==='done'&&(pl.showAll||i===pl.land);
     const tier=open?prizeTier(it):'normal';
     let fill='rgba(255,255,255,.10)';
     if(open){
@@ -4115,7 +4119,7 @@ function plDraw(){
     c.textAlign='center'; c.textBaseline='middle';
     if(!open){
       c.fillStyle='rgba(255,255,255,.75)'; c.font=`900 ${Math.round(Math.min(g.cupW*0.42,pH*0.07))}px sans-serif`;
-      c.fillText('？',x0+g.cupW/2,(g.cupTop+g.floor)/2);
+      c.fillText(pl.phase==='reveal'&&i===pl.land?'…':'？',x0+g.cupW/2,(g.cupTop+g.floor)/2);
     }else{
       const fs=Math.max(10,Math.min(16,Math.round(g.cupW*0.17)));
       c.font=`900 ${fs}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
@@ -4184,11 +4188,15 @@ function plRelease(){
 async function plReveal(){
   if(!pl.cups[pl.land])return;
   const seg=await cloudPrize(); if(!seg)return;
-  const it=seg.it; pl.cups[pl.land]=it;
-  const tier=prizeTier(it);
+  const it=seg.it,round=cloudRound;
+  const final=round&&round.revealed===round.receipt.revealPositions.length-1;
+  const award=final?round.receipt.record:null;
+  const shown=award?{...it,label:award.label}:it;
+  const tier=award?.jackpot?'rainbow':award?.tier||prizeTier(it);
+  pl.cups[pl.land]=shown;pl.phase='done';
   const pz=$('#pPrize');
   pz.className='cprize tier-'+tier;
-  pz.innerHTML=`<span>${TIER_TXT[tier]?`<small>${TIER_TXT[tier]}</small>`:''}${labelHTML(it.label)}</span>`;
+  pz.innerHTML=`<span>${TIER_TXT[tier]?`<small>${TIER_TXT[tier]}</small>`:''}${labelHTML(shown.label)}</span>`;
   requestAnimationFrame(()=>pz.classList.add('show'));
   pl.glow=0.6; plCtl(); plKick();
   setTimeout(()=>landOn({it},pl.seat),650);
@@ -7041,15 +7049,17 @@ const manualCloudModes=new Set(['scratch','slot','eggs','claw','plinko','qian'])
 const isCloudLuck=mode=>MODE_GROUP[mode]==='luck';
 const studentStatus=$('#v58-student-status');
 let cloudRound=null, refreshInFlight=false, cloudRevision=-1;
-let studentPrizeLimit=25, studentHistoryLimit=25;
+let studentPrizeLimit=25, studentHistoryLimit=25, studentRefunding=false;
+const studentRefundIds=new Map();
+const studentRefundPoints=15;
 const pendingCloudCancels=new Map();
 
 function paintRoundControls(){
-  const busy=Boolean(spinning||cloudRound||pendingCloudCancels.size);
+  const busy=Boolean(spinning||cloudRound||pendingCloudCancels.size||studentRefunding);
   for(const control of document.querySelectorAll('#dBar button,[data-student-page],#v58-student-refresh')){
     control.disabled=busy;
   }
-  if(parent!==window)parent.HONOR_V58_STUDENT?.setRoundBusy?.(window,busy);
+  if(parent!==window)parent.HONOR_V58_STUDENT?.setRoundBusy?.(window,busy,studentRefunding?'refund':'draw');
 }
 
 function studentGateway(action,payload={}){
@@ -7080,6 +7090,12 @@ function prizeStatus(record){
   if(record.refunded)return '已退點';
   return record.done?'已兌換':'待兌換';
 }
+function studentTime(value){
+  if(!value)return '';
+  const time=new Date(value);
+  if(!Number.isFinite(time.getTime()))return '';
+  return time.toLocaleString('zh-TW',{dateStyle:'short',timeStyle:'medium',timeZone:'Asia/Taipei'});
+}
 function activityView(event){
   const d=event.data||{};
   const row=d.after||d.before||d;
@@ -7108,9 +7124,10 @@ function activityView(event){
     if(value)changes.push((value>0?'+':'')+value+' '+unit);
   }
   if(!changes.length&&event.kind==='draw_cancelled')changes.push('未扣點');
-  const where=event.kind==='record_added'&&(row.date||row.dateText);
-  const stamp=event.at?new Date(event.at).toLocaleString('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'}):'';
-  return {label,headline,changes,date:where||stamp,note:row.note||''};
+  const added=event.kind==='record_added', originalDate=row.dateText||row.date||'';
+  const stamp=studentTime(row.recordedAt);
+  const when=added?studentTime(row.drawnAt)||[originalDate,stamp?'登記於 '+stamp:''].filter(Boolean).join(' · '):studentTime(event.at);
+  return {label,headline,changes,date:when||originalDate,note:row.note?'備註：'+row.note:''};
 }
 function addStudentRow(list,entry){
   const li=document.createElement('li');
@@ -7123,12 +7140,48 @@ function addStudentRow(list,entry){
   const badge=document.createElement('span');
   badge.textContent=entry.headline;
   badge.className='v58-prize-tag'+(entry.headline==='待兌換'?' pending':'');
-  li.append(text,badge);
-  list.append(li);
+  const controls=document.createElement('div');controls.className='v58-prize-controls';controls.append(badge);
+  if(canStudentRefund(entry.record)){
+    const button=document.createElement('button');
+    button.type='button';button.className='btn sm';button.textContent='退還 '+studentRefundPoints+' 點';
+    button.setAttribute('aria-label','退還 '+entry.label+'，取回 '+studentRefundPoints+' 點');
+    button.disabled=studentRefunding;button.onclick=()=>refundStudent(entry.record);controls.append(button);
+  }
+  li.append(text,controls);list.append(li);
+}
+
+function canStudentRefund(record){
+  return !!(record&&typeof record.id==='string'&&record.type==='reward'&&
+    !record.refunded&&!record.done&&!record.instant&&!record.jackpot&&!record.jpFree);
+}
+async function refundStudent(record){
+  if(studentRefunding||!canStudentRefund(record))return;
+  const confirmed=await confirmBox('退還這份獎品？',
+    record.label+'\n\n確認後會退回 '+studentRefundPoints+' 點，這份獎品將移出待兌換。','確認退點');
+  if(!confirmed||studentRefunding)return;
+  let requestId=studentRefundIds.get(record.id);
+  if(!requestId){requestId=crypto.randomUUID();studentRefundIds.set(record.id,requestId);}
+  studentRefunding=true;
+  paintRoundControls();paintStudentHistory();
+  studentStatus.textContent='正在處理退點…';
+  try{
+    const data=await studentGateway('v58-refund',{prizeId:record.id,requestId});
+    if(data?.refundPoints!==studentRefundPoints)throw new Error('暫時無法確認退點結果，請重試。');
+    updateCloudSnapshot(data);
+    studentRefundIds.delete(record.id);
+    studentStatus.textContent='已退還 '+data.refundPoints+' 點';
+  }catch(error){
+    if(error.status>=400&&error.status<500)studentRefundIds.delete(record.id);
+    studentStatus.textContent=error.message||'暫時無法退點，請重試。';
+  }finally{
+    studentRefunding=false;paintRoundControls();paintStudentHistory();
+    refreshStudent();
+  }
 }
 function paintStudentHistory(){
   const pupil=state.students[sel];
   if(!pupil)return;
+  $('#v58-points-balance').textContent='可用 '+num(pupil.points)+' 點';
   const prizes=pupil.history.filter(r=>r.type==='reward'&&!r.instant&&!r.jpFree).slice().reverse();
   const pending=prizes.filter(r=>prizeStatus(r)==='待兌換').length;
   $('#v58-prize-tab').textContent=pending?'我的獎品（'+pending+'）':'我的獎品';
@@ -7137,8 +7190,14 @@ function paintStudentHistory(){
   const prizeList=$('#v58-prize-list');
   prizeList.replaceChildren();
   for(const record of filtered.slice(0,studentPrizeLimit)){
-    addStudentRow(prizeList,{label:record.label,headline:prizeStatus(record),date:record.date||record.dateText,
-      note:record.note,changes:record.doneDate?['兌換於 '+record.doneDate]:[]});
+    const date=studentTime(record.drawnAt)||record.dateText||record.date;
+    const redeemed=studentTime(record.redeemedAt||record.doneAt)||record.doneDate;
+    const refunded=studentTime(record.refundedAt);
+    const changes=[];
+    if(record.refunded&&refunded)changes.push('退點於 '+refunded);
+    else if(record.done&&redeemed)changes.push('兌換於 '+redeemed);
+    addStudentRow(prizeList,{label:record.label,headline:prizeStatus(record),date:date?'抽獎於 '+date:'',
+      note:record.note?'備註：'+record.note:'',changes,record});
   }
   $('#v58-prize-empty').hidden=filtered.length>0;
   $('#v58-more-prizes').hidden=filtered.length<=studentPrizeLimit;
@@ -7150,7 +7209,7 @@ function paintStudentHistory(){
   $('#v58-more-history').hidden=pupil.activity.length<=studentHistoryLimit;
 }
 function selectStudentPage(key){
-  if(spinning||cloudRound||pendingCloudCancels.size){toast('請先完成或取消這一輪抽獎');return;}
+  if(studentRefunding||spinning||cloudRound||pendingCloudCancels.size){toast('請先完成目前的操作');return;}
   for(const button of document.querySelectorAll('[data-student-page]')){
     button.setAttribute('aria-pressed',String(button.dataset.studentPage===key));
   }
@@ -7162,7 +7221,7 @@ function selectStudentPage(key){
 }
 
 async function refreshStudent(){
-  if(cloudRound||spinning||refreshInFlight || document.visibilityState==='hidden')return;
+  if(cloudRound||spinning||studentRefunding||refreshInFlight||document.visibilityState==='hidden')return;
   refreshInFlight=true;
   try{
     for(const [requestId,mode] of pendingCloudCancels){
@@ -7264,6 +7323,8 @@ function finishCloudDraw(){
   try {
     updateCloudSnapshot(await studentGateway('v58-state'));
     studentStatus.textContent='已使用 601 座號登入 · 運氣玩法驗收';
+    $('#view-main').classList.remove('on');
+    document.body.classList.remove('v58-loading');
     show('wheel');
     $('#v58-student-menu').hidden=false;
     for(const button of document.querySelectorAll('[data-student-page]')){
