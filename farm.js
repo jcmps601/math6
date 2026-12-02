@@ -679,7 +679,7 @@
       clearTimeout(go.t); go.t = setTimeout(() => { w.classList.remove('walk'); if (cb) cb(); }, ms);
       return ms;
     }
-    function say(t, ms) { const b = w.querySelector('.fpb'); b.innerHTML = t; b.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => b.classList.remove('on'), ms || 2600); }
+    function say(t, ms) { const b = w.querySelector('.fpb'); b.innerHTML = t; b.classList.add('on'); w.classList.add('talk'); clearTimeout(say.t); say.t = setTimeout(() => { b.classList.remove('on'); w.classList.remove('talk'); }, ms || 2600); }   // talk：說話時整隻寵物（含對話框）暫時排在「請寵物幫忙」按鈕上面，對話框才不會被蓋住（寵物點不到，按鈕照樣按得到）
     function hop() { w.classList.remove('hop'); void w.offsetWidth; w.classList.add('hop'); clearTimeout(hop.t); hop.t = setTimeout(() => w.classList.remove('hop'), 700); }
     function sched(ms) { clearTimeout(T); T = setTimeout(tick, ms || 2600 + Math.random() * 4200); }
     function tick() {
@@ -934,7 +934,7 @@
   #farmmini .fmv{width:7.5rem;flex:none}#farmmini .fmi{flex:1;min-width:0}#farmmini .fmt{font-size:1.4rem;font-weight:900;color:#5c940d}#farmmini .fmt small{font-size:1rem;color:#94d82d}#farmmini .fms{font-size:1.05rem;color:#666;font-weight:800;margin-top:.2rem}#farmmini .pgo{font-size:1.6rem;color:#94d82d}
   .farmend{color:#5c940d}
   .fbox{position:relative}.fpetL{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-  .fpet{position:absolute;aspect-ratio:1;transform:translate(-50%,-90%);transition-property:left,top;transition-timing-function:linear;pointer-events:none;z-index:2}   /* 2026-11：寵物常走到田上，點田會點到牠、變成叫牠幫忙（浪費次數）→ 寵物不接收點擊，點下去一定是點到田；要牠幫忙按左上角的按鈕 */
+  .fpet{position:absolute;aspect-ratio:1;transform:translate(-50%,-90%);transition-property:left,top;transition-timing-function:linear;pointer-events:none;z-index:2}.fpet.talk{z-index:4}   /* 2026-11：寵物常走到田上，點田會點到牠、變成叫牠幫忙（浪費次數）→ 寵物不接收點擊，點下去一定是點到田；要牠幫忙按左上角的按鈕 */
   .fphelp{position:absolute;left:.6rem;top:.6rem;z-index:3;display:flex;align-items:center;gap:.3rem;border:0;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 2px 6px rgba(0,0,0,.12);font-size:1rem;font-weight:900;color:#d6336c;padding:.25rem .7rem .25rem .35rem;font-family:inherit;cursor:pointer}.fphelp[hidden]{display:none}.fphelp .fphi{width:1.9rem;height:1.9rem;display:block}.fphelp .fphi svg,.fphelp .fphi img{width:100%;height:100%}.fphelp b{background:#ae3ec9;color:#fff;border-radius:99px;padding:0 .45rem;font-size:.9rem}.fphelp.off{color:#868e96}
   .fpet .fpa{width:100%;height:100%;transition:transform .25s}.fpet.flip .fpa{transform:scaleX(-1)}
   .fpet.walk .fpa>.pa{animation:fpw .3s ease-in-out infinite alternate}@keyframes fpw{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-7%) rotate(4deg)}}

@@ -338,6 +338,7 @@ function play(){
   if(soloPass?.paused){
     soloPass.until=performance.now()+soloPass.remaining;
     soloPass.paused=false;
+    try{P?.skyHold?.(0)}catch(e){}
   }
   lastTime=0;accumulator=0;
   mode='play';
@@ -358,6 +359,7 @@ function pause(){
   }
   if(!left){settle(true);return;}
   soloPass={remaining:left,paused:true,until:0};
+  try{P?.skyHold?.(left)}catch(e){}   // 暫停時另外記在平板：iPad 在背景把畫面清掉的話，下次打開還能接回來
   record(true);
   openCover('pause','倒數已暫停','攀登暫停','繼續會從原處接著爬。現在返回平台或上一頁，這張券就結束。','繼續攀登');
   updatePass();
@@ -490,7 +492,7 @@ function shockPhase(p,t){
 /* 單人結算：按「結算」或 5 分鐘到了（timeUp） */
 function settle(timeUp){
   const before=runBest||myBest();
-  if(timeUp)soloPass=null;
+  if(timeUp){soloPass=null;try{P?.skyHold?.(0)}catch(e){}}
   record(true);updateHud();
   const now=myBest(),m=meters(peak);best=Math.max(best,now.a*10);
   const isNew=m>0&&m>before.a, wkNew=m>0&&m>before.ws;
@@ -967,6 +969,7 @@ function updatePass(){
 }
 el('start').onclick=()=>{
   if(busy||!P)return;
+  if(mode==='pause'&&resumeFresh){resumeFresh=false;runBest=myBest();acGet();SFX.go();restart();updatePass();return;}   // 接回上次被清掉的那一局：從起點重新爬
   if(mode==='pause'){play();updatePass();return;}
   if(!passLeft()){
     busy=true;let r=null;try{r=P.startPlay('sky',0)}catch(e){}busy=false;
@@ -1029,6 +1032,11 @@ el('bclose').onclick=()=>{el('board').hidden=true;};
 el('board').addEventListener('pointerdown',e=>{if(e.target===el('board'))el('board').hidden=true;});
 
 if(!P)openCover('ready','601 學習平台','你能爬多高？','請從 601 學習平台的「挑戰樂園」進入。','請從學習平台進入');
+/* 上次暫停時 iPad 把畫面清掉了（沒有按返回）：剩下的時間接回來 */
+let resumeFresh=false;
+{let held=0;try{held=(!RACE&&P?.skyResume?.())||0}catch(e){}
+  if(held>0){soloPass={remaining:held,paused:true,until:0};resumeFresh=true;
+    openCover('pause','上次的攀登','接著用剩下的時間','平板剛才把遊戲關掉了，這張券還剩 '+format(Math.ceil(held/1000))+'。按下去從起點重新爬。','繼續攀登');}}
 updatePass();
 new ResizeObserver(resize).observe(canvas);
 resize();updateHud();requestAnimationFrame(frame);

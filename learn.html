@@ -1723,7 +1723,7 @@ const XQ_TOOL={id:'xq',i:'♟️',k:'對戰',n:'雙人對戰',f:'chess.html'};  
 const PU=[0,1,2,3];               // 有練習題的單元
 let N=10;                       // 一回的題數(錯題再練可能少於 10)
 const WB={key:'wb',no:'📕',ic:'📕',img:'unit-wb',name:'錯題再練',nav:'錯題',c:'#c92a2a',cb:'#fff5f5'};
-const WB_MAX=40;
+const WB_MAX=40,WB_TOMB_DAYS=120;
 
 /* ===================== 小工具 ===================== */
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -1756,7 +1756,7 @@ const fbReady=(async()=>{try{
   await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),15000);
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();fauth=firebase.auth();
   fauth.signInAnonymously().catch(()=>{});
-  db.ref('.info/connected').on('value',s=>{online=!!s.val();paintSync();if(online){flush();if(presBeat)presBeat()}});   // 一連上（或斷線後重新連上）就馬上報到「在線上」
+  db.ref('.info/connected').on('value',s=>{online=!!s.val();paintSync();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
   db.ref('.info/serverTimeOffset').on('value',s=>{const o=+s.val();if(isFinite(o))SRV_O=o;if(online&&isFinite(o)&&window.__timeFix)__timeFix(o)});
  }catch(e){db=null}paintSync();return !!db})();
 /* 要讀雲端時:等連上線(最多 ms 毫秒)。剛打開網頁時 SDK 載好了但還沒連上,直接讀會被當成「離線」 */
@@ -2036,7 +2036,11 @@ function giftShow(L){if(document.getElementById('giftm'))return;const tc=L.reduc
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(giftCheck,1200)});
 setInterval(()=>{if(document.visibilityState==='visible')giftCheck()},120000);
 function enterHome(){cfgApply();show$('home');presence();listenInv();listenSum();amLoad();wfLoad();setTimeout(resolveXqPending,1500);setTimeout(bkResync,5000);setTimeout(giftCheck,2500);setTimeout(newsCheck,4000);const isT=isTest(user.seat);document.getElementById('meav').textContent=isT?'🧪':user.seat;document.getElementById('menm').innerHTML=isT?'測試<small>不上排行榜</small>':`${user.seat} 號<small>601</small>`;paintNavs();paintMeLook();lkLoad();render();paintSync();
-  const account=user;verify(account.seat,account.pin).then(r=>{if(user!==account)return;if(r.ok){resetIfCleared(r.val);mergeSum(r.val);saveSum(true);wbPull();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
+  acctSync()}
+/* 打開平台時讀雲端的進度、錯題本。2026-12-02：學校網路慢、10 秒內沒讀到時，以前要等下次切回畫面才會再讀，
+   那台平板整節課都用舊的錯題本（學生看到昨天清掉的題目又跑回來）。改成：沒讀成功的話，一連上網路就再讀一次 */
+function acctSync(){const account=user;if(!account||acctSync.busy===account||acctSync.ok===account)return;acctSync.busy=account;
+  verify(account.seat,account.pin).then(r=>{if(acctSync.busy===account)acctSync.busy=null;if(user!==account)return;if(r.ok){acctSync.ok=account;resetIfCleared(r.val);mergeSum(r.val);saveSum(true);wbPull();listenSum();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
 /* 選單（2026-11-05 改版）
    ・寬版左側：首頁、學習、寵物、農場、遊戲，下面「其他」放錯題
    ・窄版（手機、直拿平板）：上方只留頭像和資源（金幣、水、遊戲券），底部固定 5 個：首頁、學習、寵物、農場、更多
@@ -2262,7 +2266,7 @@ function renderHome(P){const n=todayN(),done=n>=GOAL;
   P.appendChild(statCard())}
 /* 登入期間一直聽雲端的進度：另一台平板一有新紀錄，這台馬上合併（平板休眠後重新連上網路也會收到） */
 let sumRef=null,sumCb=null;
-function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p)return;unlistenSum();
+function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p)return;unlistenSum();listenWb();
   sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat;
   sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user.seat!==s0)return;const before=JSON.stringify(sum.days)+(sum.amr||0),beforeTickets=tkN();
     const beforeSteal=!!sum.farm?.sm;
@@ -2271,7 +2275,10 @@ function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRe
     const ticketsChanged=tkN()!==beforeTickets;
     if(ticketsChanged)paintRes();
     if($('#home').classList.contains('on')&&((view==='home'&&(ticketsChanged||JSON.stringify(sum.days)+(sum.amr||0)!==before))||(view==='game'&&ticketsChanged)))render()},()=>{})}
-function unlistenSum(){if(sumRef&&sumCb)try{sumRef.off('value',sumCb)}catch(e){}sumRef=null;sumCb=null}
+function unlistenSum(){if(sumRef&&sumCb)try{sumRef.off('value',sumCb)}catch(e){}sumRef=null;sumCb=null;if(wbRef&&wbCb)try{wbRef.off('value',wbCb)}catch(e){}wbRef=null;wbCb=null}
+/* 錯題本即時同步（2026-12-02）：別台平板訂正、加題，這台馬上跟著變（以前只有登入、切回畫面時才讀一次） */
+let wbRef=null,wbCb=null;
+function listenWb(){if(!db||!user)return;const account=user;wbRef=db.ref(base()+'/wbq');wbCb=wbRef.on('value',sn=>{if(user!==account)return;wbApply(sn.val()||{})},()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user){listenSum();flush();wbPull()}});
 /* 2026-11-27 切到背景、關掉頁面時：農場還沒送出的公開那份馬上送出（排進上傳清單，存在平板上，下次一定送） */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&user){try{FARM.pubFlush()}catch(e){}flush()}});addEventListener('pagehide',()=>{if(user){try{FARM.pubFlush()}catch(e){}}});
@@ -2462,6 +2469,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v221',d:'12/2',it:[['📕','修正錯題本有時會出現已經訂正過的題目：別台平板訂正的題目，這台也會馬上跟著消失'],['☁️','無盡雲階暫停時，如果平板自己把遊戲關掉了，下次打開可以接著用剩下的時間'],['🐾','農場裡寵物說的話不會再被按鈕擋住']]},
   {v:'v220',d:'12/2',it:[['☁️','無盡雲階單人模式掉落後會回到最近的紀錄點，保留本局成績及遊戲券剩餘時間。']]},
   {v:'v219',d:'12/2',it:[['📕','修正錯題本跨裝置回朔、共用平板切換帳號及舊錯題讀取。'],['🎮','修正離線排行榜與獨立遊戲頁排版，補上無盡雲階離線圖片，並減少對戰大廳的背景計時。']]},
   {v:'v218',d:'12/2',it:[['🌾','修正偷菜模式在更新、跨裝置同步或還原農場後可能被舊設定覆蓋的問題。']]},
@@ -2737,10 +2745,10 @@ function wbRow(a,b){
 function wbMergeMaps(a,b){
   const left=a||{},right=b||{};
   const keys=new Set([...Object.keys(left),...Object.keys(right)]);
-  const entries=[];
+  const entries=[],cut=Date.now()-WB_TOMB_DAYS*864e5;   // 訂正紀錄留 120 天（2026-12-02：以前永遠留著，資料會一直變大；平板離線超過 120 天才可能把舊錯題帶回來）
   for(const k of keys){
     const row=wbRow(left[k],right[k]);
-    if(row&&(row.x||typeof row.q==='string'))entries.push([k,row]);
+    if(row&&(row.x?row.x>cut:typeof row.q==='string'))entries.push([k,row]);
   }
   const active=entries.filter(([,row])=>!row.x);
   active.sort(([ak,a],[bk,b])=>wbWhen(a)-wbWhen(b)||(ak<bk?-1:ak>bk?1:0));
@@ -2776,6 +2784,13 @@ async function wbPull(){
   try{
     const cm=(await timeout(db.ref(path).get(),10000)).val()||{};
     if(user!==account)return;
+    wbApply(cm);
+  }catch(e){}
+}
+/* 把雲端的錯題本合併進這台；這台比雲端新的（還沒傳上去的訂正、加題）再排隊上傳 */
+function wbApply(cm){
+  if(!user)return;const path=base()+'/wbq';
+  try{
     const changed=wbMerge(cm),local=wbMap(wbLoad(),wbTomb());
     const pending=Object.entries(local).some(([k,x])=>{
       const cloud=cm[k];
@@ -3427,6 +3442,10 @@ window.__learn601={
   snd:()=>sndOn,   // 平台「設定 → 音效」有沒有開（無盡雲階的音效跟著它）
   /* 無盡雲階：最佳高度、記錄高度、排行榜 */
   skyBest:()=>skyGet(), skyRec:m=>skyRec(m), skyBoard:()=>skyBoard(),
+  /* 無盡雲階暫停時，剩下的時間另外記在這台平板（2026-12-02）：
+     自己按返回離開＝作廢（frameGo 會清掉）；iPad 在背景把畫面清掉（沒經過返回）＝下次打開雲階可以接回來（12 小時內、只限這台） */
+  skyHold(ms){if(!user)return;if(ms>0)LS.set('learn601_skyhold_'+user.seat,{r:Math.round(ms),t:Date.now()});else LS.del('learn601_skyhold_'+user.seat)},
+  skyResume(){if(!user)return 0;const k='learn601_skyhold_'+user.seat,h=LS.get(k,null);LS.del(k);return h&&h.r>0&&Date.now()-h.t<12*3600e3?Math.min(h.r,PLAY_MS):0},
   holdSkyPass(frame){
     if(!user||!sum||vt?.id!=='sky'||document.getElementById('vframe')?.contentWindow!==frame)return 0;
     const left=playLeft();if(!left)return 0;
@@ -3479,7 +3498,8 @@ window.__learn601={
 /* ===================== 教具檢視 ===================== */
 let vt=null,vtStart=0,vtFrom='home';
 /* 每次換一個新的 iframe:這樣 iframe 裡換頁不會多出「上一頁」的紀錄(上一頁一定是回到平台) */
-function frameGo(u){const old=document.getElementById('vframe'),fr=document.createElement('iframe');fr.id='vframe';fr.title='教具';if(u&&u!=='about:blank')fr.src=u;old.replaceWith(fr);vLoad(u&&u!=='about:blank'?u:'',fr)}
+function frameGo(u){if(user&&!/^sky\.html/.test(u||''))LS.del('learn601_skyhold_'+user.seat);   // 離開無盡雲階（回平台、換別的遊戲）：暫停保留的時間作廢（老師的規則）
+const old=document.getElementById('vframe'),fr=document.createElement('iframe');fr.id='vframe';fr.title='教具';if(u&&u!=='about:blank')fr.src=u;old.replaceWith(fr);vLoad(u&&u!=='about:blank'?u:'',fr)}
 /* 開遊戲、教具：還沒載好先寫「正在載入」；15 秒還沒好就給「重新載入」（只重載這一頁） */
 let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElementById('vload');if(!u){if(m)m.remove();return}
   if(!m){m=document.createElement('div');m.id='vload';m.setAttribute('role','status');document.getElementById('viewer').appendChild(m)}
@@ -4411,7 +4431,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v220';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v221';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
