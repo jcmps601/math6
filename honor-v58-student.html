@@ -1139,7 +1139,7 @@ body.v58-student #view-wheel[hidden],body.v58-student [hidden]{display:none!impo
 .v58-prize-tag{font-size:.84em;white-space:nowrap;border-radius:999px;background:#ecf5ed;color:#155638;padding:3px 8px}
 .v58-prize-tag.pending{background:#fff2ca;color:#7b4a0b}
 </style><link rel="stylesheet" href="honor-v58-art-v2.css">
-<link rel="stylesheet" href="honor-v58-play-v3.css">
+<link rel="stylesheet" href="honor-v58-play-v4.css">
 </head>
 <body class="v58-student"><p id="v58-student-status" role="status">正在使用 601 帳號載入…</p>
 <header>
@@ -1265,7 +1265,7 @@ body.v58-student #view-wheel[hidden],body.v58-student [hidden]{display:none!impo
           <div class="gbody">
             <div class="gplate">🏅 榮譽扭蛋</div>
             <div class="gknob" id="gKnob"><span>轉</span></div>
-            <div class="gchute"><div class="gmouth"></div></div>
+            <div class="gchute"><div class="gmouth"></div><div class="gexit" id="gExit" aria-hidden="true" hidden></div></div>
           </div>
           <div class="gcap" id="gCap">
             <div class="ghalf gtop"></div>
@@ -3045,49 +3045,63 @@ function churnSound(times){
 function thud(){ tone(120,0.22,'sine',0.13); tone(78,0.3,'triangle',0.1,0.02); }
 let gCapTok=0;                                  // 用來判斷「自動收起」時是不是還是同一顆
 async function runGacha(whoSeat){
-  const cap=$('#gCap'), prize=$('#gPrize');
+  const cap=$('#gCap'),outlet=$('#gExit'),prize=$('#gPrize');
   const tok=++gCapTok;
   const target=pickSeg(spinSeq>=4);
-  if(!target){ spinning=false; poolLock=null; document.body.classList.remove('spinning'); return; }
-  const capColor=WHEEL_COLORS[Math.floor(Math.random()*WHEEL_COLORS.length)];
-  // 重置
-  cap.className='gcap'; cap.style.transition='none';
-  cap.style.setProperty('--capc',capColor);
-  cap.style.transform='translate(0,0) scale(.55)';
-  prize.innerHTML='';
-  void cap.offsetWidth;
-  // ① 攪動
+  if(!target){spinning=false;poolLock=null;document.body.classList.remove('spinning');return;}
+  const still=reduceMotion();
+  const position=(x,y)=>'translate('+x+'px,'+y+'px) translate(-50%,-50%)';
+  cap.className='gcap';cap.style.transition='none';
+  outlet.hidden=true;prize.replaceChildren();
+
+  // 玻璃裡只看得到原本的扭蛋，搖完才從實際出口掉下來。
   document.body.classList.add('churn');
-  gChurnStart(1150); churnSound(18);
-  await wait(1250);
+  if(!still){gChurnStart(1150);churnSound(18);await wait(1250);}
   document.body.classList.remove('churn');
-  // ② 掉落到出口
-  cap.classList.add('show');
-  cap.style.transition='transform .72s cubic-bezier(.45,.05,.6,1)';
-  cap.style.transform='translate(-86px,150px) scale(1) rotate(-160deg)';
+  const chute=outlet.parentElement;
+  const diameter=Math.min(52,chute.clientHeight-8,chute.clientWidth-8);
+  cap.style.setProperty('--capsule-size',diameter+'px');
+  outlet.style.setProperty('--capsule-size',diameter+'px');
+  outlet.hidden=false;
   gPop();
-  await wait(520); thud();
-  await wait(320);
-  // ③ 彈起放大到中央
-  cap.style.transition='transform .55s cubic-bezier(.2,1.35,.4,1)';
-  cap.classList.add('big');
-  cap.style.transform='translate(0,-96px) scale(1) rotate(0deg)';
-  tone(520,0.12,'triangle',0.05); tone(700,0.14,'triangle',0.05,0.08);
-  await wait(620);
-  // ④ 打開
-  prize.innerHTML='<span>'+esc(target.it.label)+'</span>';
+  if(!still&&outlet.animate){
+    const roll=outlet.animate([
+      {transform:'translateY(-125%) rotate(-125deg)'},
+      {transform:'translateY(0) rotate(0deg)'}
+    ],{duration:650,easing:'cubic-bezier(.41,.08,.69,1)'});
+    await roll.finished;
+  }
+  thud();
+  if(!still)await wait(140);
+
+  // 交接前量出口位置，讓不同寬度下兩顆圖也能完全重合。
+  const stage=cap.parentElement.getBoundingClientRect();
+  const egg=outlet.getBoundingClientRect();
+  cap.style.transform=position(egg.left+egg.width/2-stage.left,egg.top+egg.height/2-stage.top);
+  cap.classList.add('show');outlet.hidden=true;
+  void cap.offsetWidth;
+  cap.style.transition=still?'none':'transform .47s cubic-bezier(.2,1.25,.4,1)';
+  cap.style.transform=position(stage.width/2,stage.height*.56);
+  if(!still){
+    tone(520,.12,'triangle',.05);tone(700,.14,'triangle',.05,.08);
+    await wait(500);
+  }
+  const label=document.createElement('span');
+  label.textContent=target.it.label;prize.replaceChildren(label);
   cap.classList.add('open');
-  await wait(430);
-  gRefill();
-  landOn(target,whoSeat);
-  // 結果右邊面板與下方提示都還看得到，機台中央的獎品卡 4 秒後自動收起
-  setTimeout(()=>{ if(tok===gCapTok&&!spinning) hideCapsule(); },4000);
+  await wait(still?60:420);
+  gRefill();landOn(target,whoSeat);
+  setTimeout(()=>{if(tok===gCapTok&&!spinning)hideCapsule();},4000);
 }
 function hideCapsule(){
-  const cap=$('#gCap'); if(!cap) return;
-  cap.style.transition='opacity .3s'; cap.classList.remove('show');
-  setTimeout(()=>{ cap.className='gcap'; cap.style.transition='none';
-    cap.style.transform='translate(0,0) scale(.55)'; },320);
+  const cap=$('#gCap');
+  if(!cap)return;
+  const tok=gCapTok;
+  cap.style.transition='opacity .3s';cap.classList.remove('show');
+  setTimeout(()=>{
+    if(tok!==gCapTok)return;
+    cap.className='gcap';cap.style.transition='none';
+  },320);
 }
 function runSpin(whoSeat){
   const target=pickSeg(spinSeq>=4);   // 連續免費重轉最多 4 次，第 5 轉一定開出真獎項

@@ -45,7 +45,7 @@
       const label=document.createElement('h2');label.textContent='我的榮譽卡';
       const close=document.createElement('button');close.type='button';close.textContent='返回 601';
       const frame=document.createElement('iframe');frame.title='榮譽卡 v58 抽獎';
-      frame.src='honor-v58-student.html?view=3';
+      frame.src='honor-v58-student.html?view=4';
       wrapper.append(label,close);dialog.append(wrapper,frame);
       active={frame,seat:String(seat),getToken,close,busy:false};
       close.onclick=()=>{if(!active.busy)dialog.close();};
