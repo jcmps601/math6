@@ -983,8 +983,35 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
 
+  // 偷菜選擇跟農場經驗、作物及還原紀錄各自合併。
+  function mergeStealMode(merged, local, remote) {
+    const day = farm => /^\d{4}-\d{2}-\d{2}$/.test(farm?.smd || '') ? farm.smd : '';
+    const localDay = day(local), remoteDay = day(remote);
+    const on = farm => farm?.sm === true || farm?.sm === 1;
+    const known = farm => farm?.sm === true || farm?.sm === false || farm?.sm === 1 || farm?.sm === 0;
+    let sm;
+    if (localDay !== remoteDay) sm = on(localDay > remoteDay ? local : remote);
+    else if (known(local) && known(remote)) sm = on(local) && on(remote); // 同一天衝突時，以關閉為準
+    else sm = on(local) || on(remote);
+    const latestDay = localDay > remoteDay ? localDay : remoteDay;
+    if (merged.sm === sm && (merged.smd || '') === latestDay) return merged;
+    const copy = { ...merged, sm };
+    if (latestDay) copy.smd = latestDay;
+    else delete copy.smd;
+    return copy;
+  }
+  function paintStealMode() {
+    const button = document.getElementById('fsm');
+    if (!button) return;
+    const on = !!sum?.farm?.sm;
+    button.classList.toggle('on', on);
+    button.textContent = '🥷 偷菜模式：' + (on ? '開' : '關');
+  }
   function restoreFarm(backup, current, now) {
     const restored = { ...backup, water: current?.water ?? backup?.water ?? 0, b: now, u: now, restoreAt: now };
+    restored.sm = current?.sm === true || current?.sm === 1;
+    if (current?.smd) restored.smd = current.smd;
+    else delete restored.smd;
     restored.expandedPlots = { ...backup?.expandedPlots };
     restored.p = Array.from({ length: MAXP }, (_, k) => {
       // Older backups lack the extra land. Keep its current crops rather than clearing it.
@@ -997,7 +1024,7 @@
   function mergeFarm(local, remote) {
     if (!local || !local.p || typeof local.p !== 'object') return remote;
     if (!remote || !remote.p || typeof remote.p !== 'object') return local;
-    if ((local.restoreAt || 0) !== (remote.restoreAt || 0)) return (local.restoreAt || 0) > (remote.restoreAt || 0) ? local : remote;
+    if ((local.restoreAt || 0) !== (remote.restoreAt || 0)) return mergeStealMode((local.restoreAt || 0) > (remote.restoreAt || 0) ? local : remote, local, remote);
     const remoteWins = (remote.xp || 0) > (local.xp || 0) || (remote.xp || 0) === (local.xp || 0) && (remote.u || 0) > (local.u || 0);
     const chosen = remoteWins ? remote : local;
     const other = remoteWins ? local : remote;
@@ -1028,7 +1055,7 @@
       const total = ledger.b + Object.values(ledger.e).reduce((sum, n) => sum + n, 0);
       merged.xp = Math.max(merged.xp || 0, total);
     }
-    return merged;
+    return mergeStealMode(merged, local, remote);
   }
-  window.FARM = { mergeFarm, restoreFarm, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { mergeFarm, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();
