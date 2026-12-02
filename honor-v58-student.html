@@ -1139,6 +1139,7 @@ body.v58-student #view-wheel[hidden],body.v58-student [hidden]{display:none!impo
 .v58-prize-tag{font-size:.84em;white-space:nowrap;border-radius:999px;background:#ecf5ed;color:#155638;padding:3px 8px}
 .v58-prize-tag.pending{background:#fff2ca;color:#7b4a0b}
 </style><link rel="stylesheet" href="honor-v58-art-v2.css">
+<link rel="stylesheet" href="honor-v58-play-v3.css">
 </head>
 <body class="v58-student"><p id="v58-student-status" role="status">正在使用 601 帳號載入…</p>
 <header>
@@ -2511,6 +2512,29 @@ function wheelSegs(){
   return items.map((it,i)=>{ const arc=Math.PI*2*itemWeight(it)/tot;
     const s={it, i, start:a, arc, color:WHEEL_COLORS[i%WHEEL_COLORS.length]}; a+=arc; return s; });
 }
+/* 機台的手繪道具。畫圖只取用目前的位置；碰撞與抽獎仍由原本的程式控制。 */
+const arcadeArt=new Map();
+let arcadeRepaint=0;
+for(const name of ['capsule','token','plush','marble','fox','rocket']){
+  const image=new Image();
+  arcadeArt.set(name,image);
+  image.addEventListener('load',()=>{
+    if(arcadeRepaint)return;
+    arcadeRepaint=requestAnimationFrame(()=>{
+      arcadeRepaint=0;
+      if(view==='wheel'&&!spinning)renderWheel();
+    });
+  });
+  image.src='honor-v58-play-'+name+'.webp';
+}
+function paintArcadeSprite(ctx,name,x,y,w,h){
+  const image=arcadeArt.get(name);
+  if(!image?.naturalWidth)return false;
+  const scale=Math.min(w/image.naturalWidth,h/image.naturalHeight);
+  const width=image.naturalWidth*scale,height=image.naturalHeight*scale;
+  ctx.drawImage(image,x-width/2,y-height/2,width,height);
+  return true;
+}
 function drawWheel(){
   const cv=$('#wheelCv'); if(!cv||!cv.isConnected) return;
   const box=cv.parentElement.getBoundingClientRect();
@@ -2553,8 +2577,13 @@ function drawWheel(){
   });
   ctx.restore();
   ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
-  ctx.lineWidth=5; ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#8A6410';
-  ctx.stroke();
+  ctx.lineWidth=7;ctx.strokeStyle='#734724';ctx.stroke();
+  ctx.lineWidth=3;ctx.strokeStyle='#f5cf77';ctx.stroke();
+  for(let i=0;i<20;i++){
+    const a=wheelRot+i*Math.PI/10;
+    ctx.beginPath();ctx.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,1.55,0,2*Math.PI);
+    ctx.fillStyle='#fff3b0';ctx.fill();
+  }
 }
 /* 依序貼上時保留空白行（空格＝這位學生不變動），只砍掉尾端的空行 */
 function orderedLines(text){
@@ -2745,6 +2774,7 @@ function gDraw(){
   if(!gCtx) return;
   gCtx.clearRect(0,0,gSize,gSize);
   gBalls.forEach(b=>{
+    if(paintArcadeSprite(gCtx,"capsule",b.x,b.y,b.r*1.98,b.r*1.98))return;
     const g=gCtx.createRadialGradient(b.x-b.r*0.3,b.y-b.r*0.38,b.r*0.12,b.x,b.y,b.r);
     g.addColorStop(0,'#ffffff'); g.addColorStop(0.22,b.c); g.addColorStop(1,'rgba(0,0,0,.34)');
     gCtx.beginPath(); gCtx.arc(b.x,b.y,b.r,0,Math.PI*2);
@@ -3198,13 +3228,14 @@ function scPaint(){
   cv.width=w*dpr; cv.height=h*dpr;
   const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
   const g=c.createLinearGradient(0,0,w,h);
-  g.addColorStop(0,'#d8d2c2'); g.addColorStop(.35,'#b9b2a0');
-  g.addColorStop(.55,'#e7e2d4'); g.addColorStop(1,'#a9a292');
+  g.addColorStop(0,'#eff1f7');g.addColorStop(.34,'#a8abc5');
+  g.addColorStop(.58,'#e1ddf1');g.addColorStop(1,'#8688aa');
   c.fillStyle=g; c.fillRect(0,0,w,h);
   c.fillStyle='rgba(255,255,255,.28)';
   for(let i=0;i<70;i++){ const x=Math.random()*w,y=Math.random()*h,r=Math.random()*2.4+.6;
     c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
-  c.fillStyle='rgba(90,80,50,.30)'; c.textAlign='center'; c.textBaseline='middle';
+  c.save();c.globalAlpha=.31;paintArcadeSprite(c,'token',w/2,h*.39,h*.31,h*.31);c.restore();
+  c.fillStyle='#504162'; c.textAlign='center'; c.textBaseline='middle';
   c.font=`900 ${Math.round(h*0.13)}px "Noto Sans TC",sans-serif`;
   c.fillText('刮 開 有 獎',w/2,h/2);
   c.globalCompositeOperation='destination-out';
@@ -3297,7 +3328,7 @@ function slotBuild(){
     const strip=$('#st'+i); if(!strip) return;
     let html='';
     for(let k=0;k<3;k++) html+=syms.map(it=>
-      `<div class="cell"><span class="ce">${esc(emoOf(it.label))}</span><span class="ct">${labelHTML(txtOf(it.label))}</span></div>`).join('');
+      `<div class="cell"><span class="ce">${emoOf(it.label)==='🎁'?'<img src="honor-v58-play-token.webp" alt="">':esc(emoOf(it.label))}</span><span class="ct">${labelHTML(txtOf(it.label))}</span></div>`).join('');
     strip.innerHTML=html;
   });
 }
@@ -3589,6 +3620,7 @@ function cPhys(dt){
   if(cDropBall){ cDropBall.vy+=G*dt; cDropBall.y+=cDropBall.vy*dt; }
 }
 function cBall(c,b){
+  if(paintArcadeSprite(c,"plush",b.x,b.y,b.r*1.98,b.r*1.98))return;
   const gr=c.createRadialGradient(b.x-b.r*0.3,b.y-b.r*0.38,b.r*0.12,b.x,b.y,b.r);
   gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.24,b.c); gr.addColorStop(1,'rgba(0,0,0,.34)');
   c.beginPath(); c.arc(b.x,b.y,b.r,0,Math.PI*2); c.fillStyle=b.c; c.fill();
@@ -3613,11 +3645,11 @@ function cDraw(){
   c.fillStyle='#b9c6d2'; c.fillRect(g.chuteW,cH*0.5,g.wall,g.floor-cH*0.5);
   c.fillStyle='rgba(255,255,255,.7)'; c.fillRect(g.chuteW,cH*0.5,2,g.floor-cH*0.5);
   // 地板
-  c.fillStyle='#a9bccc'; c.fillRect(g.chuteW+g.wall,g.floor,cW,cH-g.floor);
+  c.fillStyle='#bf895d'; c.fillRect(g.chuteW+g.wall,g.floor,cW,cH-g.floor);
   cBalls.forEach(b=>cBall(c,b));
   if(cDropBall) cBall(c,cDropBall);
   // 天車軌道
-  c.fillStyle='#7d8a96'; c.fillRect(0,g.rail-3,cW,6);
+  c.fillStyle='#85573b'; c.fillRect(0,g.rail-3,cW,6);
   // 爪子
   const x=claw.x, y=claw.y, r=cR, L=r*1.5;
   c.strokeStyle='#5c6670'; c.lineWidth=2.5;
@@ -3631,7 +3663,7 @@ function cDraw(){
     c.moveTo(x+sd*r*0.28,y+4);
     c.quadraticCurveTo(x+sd*(spread+r*0.3),y+L*0.45,x+sd*spread,y+L);
     c.lineTo(x+sd*(spread-r*0.32),y+L+r*0.1);
-    c.strokeStyle='#8e98a3'; c.lineWidth=Math.max(4,r*0.24); c.stroke();
+    c.strokeStyle='#c29355'; c.lineWidth=Math.max(4,r*0.24); c.stroke();
     c.strokeStyle='rgba(255,255,255,.55)'; c.lineWidth=Math.max(1.2,r*0.07); c.stroke();
   });
   c.fillStyle='#6f7b86';
@@ -4039,15 +4071,18 @@ function plDraw(){
   const c=pCtx, g=plGeo();
   c.clearRect(0,0,pW,pH);
   // 背板
-  const bg=c.createLinearGradient(0,0,0,pH); bg.addColorStop(0,'#232a55'); bg.addColorStop(1,'#141833');
+  const bg=c.createLinearGradient(0,0,0,pH); bg.addColorStop(0,'#8b5a3b');bg.addColorStop(1,'#4a2e29');
   c.fillStyle=bg; c.fillRect(0,0,pW,pH);
+  for(let i=1;i<7;i++){
+    c.fillStyle=i%2?"#fff2bd12":"#21151333";c.fillRect(i*pW/7,0,2,pH);
+  }
   // 發射軌道
   c.fillStyle='rgba(255,255,255,.12)'; c.fillRect(0,g.rail-2,pW,4);
   // 釘子
   (plPegCache||[]).forEach(p=>{
     const lit=p.hitT&&performance.now()-p.hitT<180;
     c.beginPath(); c.arc(p.x,p.y,(p.rr||g.pegR)*(lit?1.35:1),0,Math.PI*2);
-    c.fillStyle=lit?'#ffe27a':'#c9d2f5'; c.fill();
+    c.fillStyle=lit?'#ffe27a':'#f5dca0'; c.fill();
   });
   // 杯子
   pl.cups.forEach((it,i)=>{
@@ -4078,7 +4113,7 @@ function plDraw(){
     }
   });
   // 隔板
-  c.fillStyle='#c9d2f5';
+  c.fillStyle='#f5dca0';
   for(let i=1;i<g.n;i++){ const bx=i*g.cupW; c.fillRect(bx-2,g.cupTop,4,g.floor-g.cupTop);
     c.beginPath(); c.arc(bx,g.cupTop,2.5,0,Math.PI*2); c.fill(); }
   // 瞄準虛線
@@ -4087,7 +4122,7 @@ function plDraw(){
     c.beginPath(); c.moveTo(pl.x,pl.y+pl.r+4); c.lineTo(pl.x,g.top-10); c.stroke(); c.setLineDash([]);
   }
   // 彈珠
-  {
+  if(!paintArcadeSprite(c,'marble',pl.x,pl.y,pl.r*2.06,pl.r*2.06)){
     const b=pl, gr=c.createRadialGradient(b.x-b.r*0.35,b.y-b.r*0.35,b.r*0.1,b.x,b.y,b.r);
     gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.3,'#ff6b6b'); gr.addColorStop(1,'#a01c1c');
     c.beginPath(); c.arc(b.x,b.y,b.r,0,Math.PI*2); c.fillStyle=gr; c.fill();
@@ -4895,6 +4930,11 @@ function rcBody(c,x,y,r,tier,now,runT,dir){
     ['#ff5b5b','#ffb13b','#ffe45c','#5bd98a','#5bb8ff','#a77bff'].forEach((col,k,a)=>g.addColorStop(((k/(a.length-1))+sh)%1,col)); fill=g; }
   else { const t=RC_TIER[tier]||RC_TIER.normal, g=c.createRadialGradient(x-r*0.35,y-r*0.4,r*0.1,x,y,r*1.05);
     g.addColorStop(0,t[0]); g.addColorStop(0.5,t[1]); g.addColorStop(1,t[2]); fill=g; }
+  if(arcadeArt.get('fox').naturalWidth){
+    c.fillStyle=fill;c.beginPath();c.ellipse(x,y+r*.73,r*.88,r*.28,0,0,2*Math.PI);c.fill();
+    paintArcadeSprite(c,'fox',x,y-r*.12,r*2.52,r*2.10);
+    return;
+  }
   // 腿：跑步時前後擺
   const sw=Math.sin(runT)*0.6;
   c.strokeStyle='#3a2a1a'; c.lineWidth=Math.max(1.5,r*0.22); c.lineCap='round';
@@ -4917,9 +4957,13 @@ function rcDraw(now){
   c.setTransform(rc.dpr,0,0,rc.dpr,0,0); c.clearRect(0,0,W,H);
   const t=rc.phase==='run'||rc.phase==='finish'||rc.phase==='done'?now-rc.t0:0;
   // 跑道
-  c.fillStyle='#4f9a3a'; c.fillRect(0,0,W,H);
+  const meadow=c.createLinearGradient(0,0,0,H);meadow.addColorStop(0,'#a9d88d');meadow.addColorStop(1,'#5c986c');
+  c.fillStyle=meadow;c.fillRect(0,0,W,H);
+  c.fillStyle='#436f4380';for(let i=0;i<10;i++){
+    c.beginPath();c.ellipse(i*W/9,top*.78,W*.09,top*.49,0,0,2*Math.PI);c.fill();
+  }
   rc.racers.forEach((r,i)=>{ const y=top+i*lane;
-    c.fillStyle=i%2?'#d98a5b':'#e39a6b'; c.fillRect(g.colW,y,W-g.colW,lane);
+    c.fillStyle=i%2?'#b97f56':'#d09869'; c.fillRect(g.colW,y,W-g.colW,lane);
     c.fillStyle='rgba(255,255,255,.55)'; c.fillRect(g.colW,y+lane-1,W-g.colW,1); });
   c.fillStyle='rgba(255,255,255,.55)'; c.fillRect(g.colW,top-1,W-g.colW,1);
   // 起跑線、終點線（黑白格）
@@ -4932,7 +4976,7 @@ function rcDraw(now){
     const y=top+rc.win*lane, a=0.35+0.2*Math.sin(now/180);
     c.fillStyle=`rgba(255,240,150,${a})`; c.fillRect(0,y,W,lane); }
   // 左邊的獎項名牌
-  c.fillStyle='rgba(20,40,20,.35)'; c.fillRect(0,top,g.colW,lane*g.n);
+  c.fillStyle='#513d2c'; c.fillRect(0,top,g.colW,lane*g.n);
   c.textBaseline='middle'; c.textAlign='left';
   rc.racers.forEach((r,i)=>{ const y=top+i*lane, lines=rcLines(r.it.label,g.two);
     const dim=rc.win>=0&&i!==rc.win&&(rc.phase==='finish'||rc.phase==='done');
@@ -6351,7 +6395,7 @@ function rkStep(now){
   rk.parts=rk.parts.filter(q=>q.life>0);
 }
 function rkSky(a){                                                       // 依高度決定天空顏色
-  const S=[[0,[159,220,255]],[0.38,[90,167,240]],[0.6,[37,58,138]],[0.78,[11,15,46]],[1,[3,4,15]]];
+  const S=[[0,[179,228,231]],[0.38,[108,175,223]],[0.6,[71,76,155]],[0.78,[36,27,83]],[1,[15,15,48]]];
   a=Math.max(0,Math.min(1,a)); let i=0; while(i<S.length-2&&a>S[i+1][0]) i++;
   const [a0,c0]=S[i],[a1,c1]=S[i+1], k=(a-a0)/(a1-a0||1);
   return `rgb(${c0.map((v,j)=>Math.round(v+(c1[j]-v)*k)).join(',')})`;
@@ -6384,13 +6428,15 @@ function rkDraw(now){
   if(rk.thrust>0){ const fl=s*(1.1+Math.random()*0.6)*rk.thrust;
     const fg=c.createLinearGradient(0,ry,0,ry+fl); fg.addColorStop(0,'#fff6a0'); fg.addColorStop(0.5,'#ff9f1a'); fg.addColorStop(1,'rgba(255,60,0,0)');
     c.fillStyle=fg; c.beginPath(); c.moveTo(rx-s*0.28,ry); c.quadraticCurveTo(rx,ry+fl*1.3,rx+s*0.28,ry); c.closePath(); c.fill(); }
-  c.fillStyle='#d63a3a'; c.beginPath(); c.moveTo(rx-s*0.36,ry-s*0.5); c.lineTo(rx-s*0.62,ry+s*0.05); c.lineTo(rx-s*0.36,ry-s*0.05); c.fill();
-  c.beginPath(); c.moveTo(rx+s*0.36,ry-s*0.5); c.lineTo(rx+s*0.62,ry+s*0.05); c.lineTo(rx+s*0.36,ry-s*0.05); c.fill();
-  const bg=c.createLinearGradient(rx-s*0.36,0,rx+s*0.36,0); bg.addColorStop(0,'#cfd6e0'); bg.addColorStop(0.45,'#ffffff'); bg.addColorStop(1,'#aab4c2');
-  c.fillStyle=bg; c.beginPath(); c.moveTo(rx-s*0.36,ry); c.lineTo(rx-s*0.36,ry-s*1.25); c.quadraticCurveTo(rx,ry-s*2.25,rx+s*0.36,ry-s*1.25); c.lineTo(rx+s*0.36,ry); c.closePath(); c.fill();
-  c.fillStyle='#d63a3a'; c.beginPath(); c.moveTo(rx-s*0.3,ry-s*1.45); c.quadraticCurveTo(rx,ry-s*2.25,rx+s*0.3,ry-s*1.45); c.closePath(); c.fill();
-  c.fillStyle='#3b8fe0'; c.beginPath(); c.arc(rx,ry-s*0.95,s*0.17,0,6.283); c.fill(); c.strokeStyle='#8a94a6'; c.lineWidth=s*0.06; c.stroke();
-  c.fillStyle='#596273'; c.fillRect(rx-s*0.22,ry,s*0.44,s*0.12);
+  if(!paintArcadeSprite(c,'rocket',rx,ry-s*.92,s*1.46,s*2.02)){
+    c.fillStyle='#d63a3a'; c.beginPath(); c.moveTo(rx-s*0.36,ry-s*0.5); c.lineTo(rx-s*0.62,ry+s*0.05); c.lineTo(rx-s*0.36,ry-s*0.05); c.fill();
+    c.beginPath(); c.moveTo(rx+s*0.36,ry-s*0.5); c.lineTo(rx+s*0.62,ry+s*0.05); c.lineTo(rx+s*0.36,ry-s*0.05); c.fill();
+    const bg=c.createLinearGradient(rx-s*0.36,0,rx+s*0.36,0); bg.addColorStop(0,'#cfd6e0'); bg.addColorStop(0.45,'#ffffff'); bg.addColorStop(1,'#aab4c2');
+    c.fillStyle=bg; c.beginPath(); c.moveTo(rx-s*0.36,ry); c.lineTo(rx-s*0.36,ry-s*1.25); c.quadraticCurveTo(rx,ry-s*2.25,rx+s*0.36,ry-s*1.25); c.lineTo(rx+s*0.36,ry); c.closePath(); c.fill();
+    c.fillStyle='#d63a3a'; c.beginPath(); c.moveTo(rx-s*0.3,ry-s*1.45); c.quadraticCurveTo(rx,ry-s*2.25,rx+s*0.3,ry-s*1.45); c.closePath(); c.fill();
+    c.fillStyle='#3b8fe0'; c.beginPath(); c.arc(rx,ry-s*0.95,s*0.17,0,6.283); c.fill(); c.strokeStyle='#8a94a6'; c.lineWidth=s*0.06; c.stroke();
+    c.fillStyle='#596273'; c.fillRect(rx-s*0.22,ry,s*0.44,s*0.12);
+  }
   // 右邊高度條：四層顏色＋火箭位置
   const bx=0.935, bw=0.026, top=HU*0.1, bot=HU*0.92, hy=a=>bot-(bot-top)*Math.min(1,a);
   const edges=[0,...RK_BOUNDS,1], tiers=['normal','silver','gold','rainbow'];

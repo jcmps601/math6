@@ -1,0 +1,99 @@
+
+/* 601 榮譽卡遊戲機台 */
+.v58-student #view-wheel {
+  --wood-light:#ffdc9a;
+  --wood-mid:#c3854b;
+  --wood-dark:#754523;
+  --brass:linear-gradient(157deg,#fff0b4 0%,#f4c764 33%,#bb712a 72%,#81461f 100%);
+  --wood:repeating-linear-gradient(174deg,#6b3d1520 0 1px,transparent 2px 8px),linear-gradient(145deg,var(--wood-light),var(--wood-mid) 51%,var(--wood-dark));
+}
+.v58-student #view-wheel :is(.gbody,.scard,.sltbox,.cmach,.pmach,.rmach,.qmach,.rkmach) {
+  border-color:var(--wood-dark);
+  outline:1px solid #c68649;
+  box-shadow:inset 0 0 0 3px #ffdf9f72,0 5px 0 #93602d,0 12px 22px #5f3d272e;
+}
+.v58-student #view-wheel :is(.gplate,.sltplate,.cplate>span:not(:empty),.stitle) {
+  color:#fff1cd;
+  text-shadow:0 1px 2px #442610;
+}
+.v58-student #view-wheel :is(.gplate,.stitle) {
+  background:linear-gradient(180deg,#925e39,#683d28);
+  box-shadow:inset 0 1px #ffdb9a8c,0 2px 0 #49271877;
+}
+.v58-student #view-wheel .gdome {
+  border-color:#cf954d;
+  background:
+    radial-gradient(ellipse at 34% 22%,#ffffffbb 0%,transparent 38%),
+    radial-gradient(ellipse at 50% 73%,#f8e8ae77,#33ad9d44 58%,#16675a55 100%),
+    linear-gradient(140deg,#e5fcf6,#9ddbcc 62%,#4ca18c);
+  box-shadow:inset 0 0 0 4px #ffffec73,inset 0 -20px 35px #237a6857,0 5px 0 #8b5b2f66;
+}
+.v58-student #view-wheel .gbody {background:var(--wood)}
+.v58-student #view-wheel .gknob {
+  background:radial-gradient(ellipse at 35% 27%,#fff0b2,transparent 36%),var(--brass);
+  border:2px solid #855526;color:#503014;
+}
+.v58-student #view-wheel .gchute {background:linear-gradient(180deg,#4e2d20,#2f211b);border-color:#d99a56}
+.v58-student #view-wheel .gcap .gtop {background:linear-gradient(150deg,#f8ffdc,#8cdbc5 62%,#3c9d8c)}
+.v58-student #view-wheel .gcap .gbot {background:linear-gradient(140deg,#fff2bc,#e4ac57 62%,#aa632b)}
+.v58-student #view-wheel .scard {background:#fff4d4;border:5px solid #ca9453}
+.v58-student #view-wheel .sunder {background:radial-gradient(ellipse at center,#fff9d9,#f0d596)}
+.v58-student #view-wheel .shint {color:#49366b;background:#fffaf0e8;border:1px solid #dcbb8c}
+.v58-student #view-wheel .sltbox {background:linear-gradient(150deg,#fa8c63,#c94942 55%,#762b36);border-color:#9c472c}
+.v58-student #view-wheel .sltwin {background:var(--brass);border:1px solid #764624;box-shadow:inset 0 -3px 0 #9e612a}
+.v58-student #view-wheel .reel {background:linear-gradient(#d4ad76,#fff9df 29% 72%,#ddb17a);border-color:#986330}
+.v58-student #view-wheel .reel .ce {
+  display:inline-grid;place-items:center;
+  width:1.55em;height:1.55em;flex:none;margin-inline-end:.2em;
+  border-radius:50%;background:radial-gradient(circle at 37% 27%,#fff7cc,#f4d287 70%,#b98548);
+  box-shadow:inset 0 0 0 1px #b77f4b,0 1px 2px #85583055;
+}
+.v58-student #view-wheel .reel .ce img {width:88%;height:88%;object-fit:contain}
+.v58-student #view-wheel .payline {background:#a64a3e;box-shadow:0 0 0 1px #ffe1ad80}
+.v58-student #view-wheel #whub {
+  background:url('honor-v58-play-token.webp') center / 91% no-repeat,#ffe8a4;
+  box-shadow:0 0 0 2px #754329,0 3px 8px #44221077;
+}
+.v58-student #view-wheel #stageWheel .wpointer {filter:drop-shadow(0 2px 1px #44271280)}
+.v58-student #view-wheel .eggrid {
+  background:repeating-linear-gradient(8deg,#e1a75636 0 2px,transparent 3px 9px),linear-gradient(#fff3d8,#f3d79e);
+  border-color:#d2a568;
+}
+.v58-student #view-wheel .egg:not(.open) .eggb {
+  background:url('honor-v58-play-egg.webp') center / 95% 95% no-repeat;
+  text-shadow:0 1px #ffffff90;color:#233e35;
+  box-shadow:none;filter:drop-shadow(0 3px 3px #63482757);
+}
+.v58-student #view-wheel .egg:not(.open):nth-child(3n+2) .eggb {filter:hue-rotate(80deg) drop-shadow(0 3px 3px #63482757)}
+.v58-student #view-wheel .egg:not(.open):nth-child(3n+3) .eggb {filter:hue-rotate(218deg) drop-shadow(0 3px 3px #63482757)}
+.v58-student #view-wheel .egg.open .eggb {background:linear-gradient(155deg,#fff7d6,#f0d49c);border-color:#a67443}
+.v58-student #view-wheel .cmach {background:linear-gradient(148deg,#8cd7bd,#389c90 55%,#215768)}
+.v58-student #view-wheel .cbox {background:linear-gradient(155deg,#ffffe2,#c4ebdf 62%,#80cbb2);border-color:#408978}
+.v58-student #view-wheel .pmach {background:var(--wood)}
+.v58-student #view-wheel .rmach {background:linear-gradient(150deg,#b8d889,#6a9c64 55%,#426742)}
+.v58-student #view-wheel .qmach {background:linear-gradient(130deg,#f5ab66,#aa4546 50%,#75364d)}
+.v58-student #view-wheel .qfield {
+  background:
+    radial-gradient(circle at 17% 32%,#ffda80aa 0 4%,#f2a15b59 6%,transparent 19%),
+    radial-gradient(circle at 83% 32%,#ffda80aa 0 4%,#f2a15b59 6%,transparent 19%),
+    repeating-linear-gradient(90deg,#4d2e2a22 0 2%,transparent 2% 12%),
+    linear-gradient(#61374d,#994b55 58%,#ae744f 58%,#704532);
+}
+.v58-student #view-wheel .qtube .qbody {background:var(--wood);border:1px solid #b97c4c}
+.v58-student #view-wheel .qtube .qbody b {background:#f7da91;color:#703341;box-shadow:0 0 0 .35cqw #9d4c46}
+.v58-student #view-wheel .qsticks i {background:url('honor-v58-play-bamboo.webp') center / 100% 100% no-repeat}
+.v58-student #view-wheel .qfly {width:3cqw;background:url('honor-v58-play-bamboo.webp') center / 100% 100% no-repeat}
+.v58-student #view-wheel .rkmach {background:linear-gradient(145deg,#7caecd,#4e70a0 53%,#383a73)}
+.v58-student #view-wheel .ksign.open,.v58-student #view-wheel .wresult.show {
+  background:linear-gradient(150deg,#fffce7,#f8e1ae);
+  border-color:#d1a260;
+}
+.v58-student #view-wheel .wresult.show {
+  min-height:3rem;display:flex;align-items:center;gap:.5rem;padding:.45rem .7rem;
+  box-shadow:inset 0 0 0 2px #fff8e4,0 3px 0 #d1a26080;
+}
+.v58-student #view-wheel .wresult.show::before {
+  content:"";width:2.45rem;height:2.45rem;flex:none;
+  background:url('honor-v58-play-token.webp') center / contain no-repeat;
+}
+
