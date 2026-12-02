@@ -1784,8 +1784,18 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!Q.le
       /* 2026-11-27 舊版平台不能蓋掉新版存的進度：雲端是比較新的版本存的，這台先不上傳（進度留在平板上），請學生更新後再送 */
       if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){mergeSum(cv);LS.set('learn601_sum_'+user.seat,sum)}it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){break}
       if(newer){verMust();break}}   // sy：這台平板最後一次把進度傳上雲端的時間（老師頁看誰很久沒同步）
-    if(user&&it.p===base()+'/wbq'){try{const cm=(await timeout(db.ref(it.p).get(),10000)).val();if(cm)wbMerge(cm);it.v=wbMap(wbLoad(),wbTomb())}catch(e){break}}   // 錯題本：先合併別台的再上傳
-    try{const ref=db.ref(it.p);await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);drop();if(user&&it.p===base()+'/sum'){bkDaily(it.v);try{wkConfirm(it.v)}catch(e){}pubSync()}}
+    try{
+      const ref=db.ref(it.p);
+      if(it.p.endsWith('/wbq')){
+        const account=user&&it.p===base()+'/wbq'?user:null;
+        // 雲端變動時 Firebase 會重跑合併，較晚送出的舊資料也不能蓋掉訂正。
+        const result=await timeout(ref.transaction(current=>wbMergeMaps(current,it.v),undefined,false),12000);
+        if(!result.committed)break;
+        drop();
+        if(account&&user===account)wbPaint(wbMerge(result.snapshot.val()));
+        continue;
+      }
+      await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);drop();if(user&&it.p===base()+'/sum'){bkDaily(it.v);try{wkConfirm(it.v)}catch(e){}pubSync()}}
     catch(e){const em=String(e&&(e.code||e.message));
       if(/permission/i.test(em)){if(isLb&&!it.r){it.r=1;boundKey='';continue}drop();qErr(it,em);continue}
       /* 2026-11-27 資料本身有問題（undefined、NaN、不能用的名字）：重送也不會成功，丟掉並記下來，不要卡住後面的上傳 */
@@ -2452,6 +2462,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v219',d:'12/2',it:[['📕','修正錯題本跨裝置回朔、共用平板切換帳號及舊錯題讀取。'],['🎮','修正離線排行榜與獨立遊戲頁排版，補上無盡雲階離線圖片，並減少對戰大廳的背景計時。']]},
   {v:'v218',d:'12/2',it:[['🌾','修正偷菜模式在更新、跨裝置同步或還原農場後可能被舊設定覆蓋的問題。']]},
   {v:'v217',d:'12/1',it:[['🎟️','修正部分裝置同步時遊戲券顯示為 0 的問題。連上網路後，遊戲券餘額會隨進度一起更新。']]},
   {v:'v216',d:'11/30',it:[['🎯','神準射手改看最近的表現：累計滿 500 題，最近 50 題中有 45 題第一次就答對，就能解鎖'],['⭐','閃亮之星會記住已解鎖的稱號。挑戰樂園也多藏了一個彩蛋！']]},
@@ -2701,28 +2712,86 @@ function wbLoad(){return user?LS.get(wbKey(),[]):[]}
    練會、移出錯題本的題目記成 {x: 移出的時間}，別台平板合併時才會一起移掉（不會被舊的那台加回來）
    wb（只有摘要）照舊給老師頁看 */
 const wbxKey=()=>'learn601_wbx_'+user.seat;
-function wbTomb(){const T=LS.get(wbxKey(),{}),old=Date.now()-60*864e5;for(const k in T)if(T[k]<old)delete T[k];return T}
-function wbMap(W,T){const o={};W.forEach(x=>{o[x.k]={q:JSON.stringify(x.q),n:x.n||1,d:x.d||'',m:x.m||0}});for(const k in T)if(!o[k])o[k]={x:T[k]};return o}
-function wbMerge(cm){if(!user||!cm)return false;let W=wbLoad();const T=wbTomb(),before=JSON.stringify(W.map(x=>x.k+x.n));
-  for(const k in cm){const c=cm[k];if(!c)continue;
-    if(c.x){T[k]=Math.max(T[k]||0,c.x);const i=W.findIndex(x=>x.k===k);if(i>=0&&(W[i].m||0)<=c.x)W.splice(i,1);continue}
-    if((T[k]||0)>=(c.m||0))continue;const i=W.findIndex(x=>x.k===k);
-    if(i<0){try{W.push({k,q:JSON.parse(c.q),n:c.n||1,d:c.d||'',m:c.m||0})}catch(e){}}
-    else if((W[i].m||0)<(c.m||0)){W[i].n=Math.max(W[i].n||1,c.n||1);W[i].d=c.d||W[i].d;W[i].m=c.m}}
-  W.sort((a,b)=>(a.m||0)-(b.m||0));if(W.length>WB_MAX)W=W.slice(-WB_MAX);LS.set(wbxKey(),T);LS.set(wbKey(),W);
-  return JSON.stringify(W.map(x=>x.k+x.n))!==before}
-function wbSave(W){LS.set(wbKey(),W);enqueue(`${base()}/wb`,W.map(x=>({k:x.k,u:x.q.u,uk:x.q.uk||'',t:x.q.t,n:x.n,d:x.d})),true);enqueue(`${base()}/wbq`,wbMap(W,wbTomb()),true)}
-/* 登入、切回畫面時把雲端的錯題本合併進來；這台有、雲端沒有的也補上去 */
-async function wbPull(){if(!db||!user)return;try{const cm=(await timeout(db.ref(`${base()}/wbq`).get(),10000)).val()||{};const ch=wbMerge(cm),W=wbLoad();
-  if(W.some(x=>!cm[x.k]||(cm[x.k].m||0)<(x.m||0)))enqueue(`${base()}/wbq`,wbMap(W,wbTomb()),true);
-  if(ch){paintNavs();if(view==='wb'||view==='home')render()}}catch(e){}}
+// 保留訂正紀錄，避免長期離線的裝置把已移除的錯題重新上傳。
+function wbTomb(){return LS.get(wbxKey(),{})}
+function wbMap(W,T){
+  const o=Object.fromEntries(W.map(x=>[x.k,{q:JSON.stringify(x.q),n:x.n||1,d:x.d||'',m:x.m||0}]));
+  for(const [k,x] of Object.entries(T)){
+    if(x&&(!o[k]||x>=o[k].m))o[k]={x};
+  }
+  return o;
+}
+const wbWhen=row=>Number(row.x||row.m)||0;
+function wbRow(a,b){
+  if(!a)return b;
+  if(!b)return a;
+  const at=wbWhen(a),bt=wbWhen(b);
+  if(at===bt&&(a.x||b.x))return a.x?a:b;
+  const recent=bt>at?b:a;
+  if(a.x||b.x)return recent;
+  const n=Math.max(a.n||1,b.n||1);
+  return recent.n===n?recent:{...recent,n};
+}
+// Firebase 可以重跑交易函式；合併只依賴傳入資料，不讀寫頁面或本機。
+function wbMergeMaps(a,b){
+  const left=a||{},right=b||{};
+  const keys=new Set([...Object.keys(left),...Object.keys(right)]);
+  const entries=[];
+  for(const k of keys){
+    const row=wbRow(left[k],right[k]);
+    if(row&&(row.x||typeof row.q==='string'))entries.push([k,row]);
+  }
+  const active=entries.filter(([,row])=>!row.x);
+  active.sort(([ak,a],[bk,b])=>wbWhen(a)-wbWhen(b)||(ak<bk?-1:ak>bk?1:0));
+  return Object.fromEntries([...entries.filter(([,row])=>row.x),...active.slice(-WB_MAX)]);
+}
+function wbMerge(cm){
+  if(!user)return false;
+  const previous=wbLoad(), T={},W=[];
+  const merged=wbMergeMaps(cm,wbMap(previous,wbTomb()));
+  for(const [k,c] of Object.entries(merged)){
+    if(c.x){T[k]=c.x;continue}
+    try{
+      const q=JSON.parse(c.q);
+      if(q&&typeof q==='object')W.push({k,q,n:c.n||1,d:c.d||'',m:c.m||0});
+    }catch(e){}
+  }
+  LS.set(wbxKey(),T);LS.set(wbKey(),W);
+  return JSON.stringify(previous)!==JSON.stringify(W);
+}
+function wbPaint(changed){
+  if(changed){paintNavs();if(view==='wb'||view==='home')render()}
+}
+function wbSave(W){
+  LS.set(wbKey(),W);
+  enqueue(base()+'/wb',W.map(x=>({k:x.k,u:x.q.u,uk:x.q.uk||'',t:x.q.t,n:x.n,d:x.d})),true);
+  enqueue(base()+'/wbq',wbMap(W,wbTomb()),true);
+}
+/* 登入、切回畫面時補上本機較新的錯題或訂正紀錄。舊帳號的讀取結果不套用在新帳號。 */
+async function wbPull(){
+  const account=user;
+  if(!db||!account)return;
+  const path=base()+'/wbq';
+  try{
+    const cm=(await timeout(db.ref(path).get(),10000)).val()||{};
+    if(user!==account)return;
+    const changed=wbMerge(cm),local=wbMap(wbLoad(),wbTomb());
+    const pending=Object.entries(local).some(([k,x])=>{
+      const cloud=cm[k];
+      return !cloud||wbWhen(x)>wbWhen(cloud)||
+        (wbWhen(x)===wbWhen(cloud)&&((x.x&&!cloud.x)||(!x.x&&!cloud.x&&(x.n||1)>(cloud.n||1))));
+    });
+    if(pending)enqueue(path,local,true);
+    wbPaint(changed);
+  }catch(e){}
+}
 /* 錯題本「訂正成功」的紀錄：只有在錯題本裡真的答對、從錯題本拿掉那一刻才記（刪除、換範圍不算）。
    sum.wf = [[時間, 題目指紋], …]，留 35 天，跟著摘要同步；「我的進步」的「這週訂正幾題」就是數這個 */
 function wfLog(k){sum.wf=(sum.wf||[]).filter(x=>Array.isArray(x)&&x[0]>Date.now()-35*864e5);if(!sum.wf.some(x=>x[1]===k&&Date.now()-x[0]<6e4))sum.wf.push([Date.now(),k]);saveSum(true)}
 function wbUpdate(q,res,rew){if(!user)return;let W=wbLoad();const k=qKey(q),i=W.findIndex(x=>x.k===k);
-  if(res==='ok'){if(i>=0){const x=W.splice(i,1)[0];const T=wbTomb();T[k]=Date.now();LS.set(wbxKey(),T);wbSave(W);if(!x.q.nr){wfLog(k);try{PET.note('wb')}catch(e){}}if(!q.rv)rvAdd(x.q,x.k);toast('🎉 這題學會了！過幾天會再複習一次，記得更牢。')}return}
-  if(i>=0){const x=W.splice(i,1)[0];x.n++;if(rew&&pu!=='wb')delete x.q.nr;if(Array.isArray(q.wa))x.q.wa=q.wa.slice();x.d=dkey();x.m=Date.now();W.push(x)}
-  else{const c=JSON.parse(JSON.stringify(q));delete c.rv;delete c.rvs;if(!rew&&pu!=='wb')c.nr=1;else delete c.nr;W.push({k,q:c,n:1,d:dkey(),m:Date.now()});const T=wbTomb();if(T[k]){delete T[k];LS.set(wbxKey(),T)}}   // 複習題答錯：照原本的方式存進錯題本（rvk 留著，之後過關會接回同一筆複習）
+  if(res==='ok'){if(i>=0){const x=W.splice(i,1)[0];const T=wbTomb();T[k]=Math.max(srvNow(),(x.m||0)+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W);if(!x.q.nr){wfLog(k);try{PET.note('wb')}catch(e){}}if(!q.rv)rvAdd(x.q,x.k);toast('🎉 這題學會了！過幾天會再複習一次，記得更牢。')}return}
+  if(i>=0){const x=W.splice(i,1)[0];x.n++;if(rew&&pu!=='wb')delete x.q.nr;if(Array.isArray(q.wa))x.q.wa=q.wa.slice();x.d=dkey();x.m=Math.max(srvNow(),(x.m||0)+1);W.push(x)}
+  else{const c=JSON.parse(JSON.stringify(q));delete c.rv;delete c.rvs;if(!rew&&pu!=='wb')c.nr=1;else delete c.nr;const T=wbTomb();W.push({k,q:c,n:1,d:dkey(),m:Math.max(srvNow(),(T[k]||0)+1)});if(T[k]){delete T[k];LS.set(wbxKey(),T)}}   // 複習題答錯：照原本的方式存進錯題本（rvk 留著，之後過關會接回同一筆複習）
   if(W.length>WB_MAX)W=W.slice(-WB_MAX);wbSave(W)}
 function renderWB(P){const h=el('div','h1',`<span class="tag">📕</span>錯題再練`);h.style.setProperty('--c',WB.c);P.appendChild(h);
   const W=wbLoad();const c=el('div','cd');c.id='practice';c.style.setProperty('--c',WB.c);
@@ -2926,8 +2995,9 @@ function boardRows(g,arr,max){let h='';arr.forEach((r,i)=>{const me=user&&r.seat
 let LBC=null;
 async function loadBoard(L,fresh){const g=bg;let all;
   try{await lkLoad();if(!fresh&&LBC&&Date.now()-LBC.t<30000)all=LBC.v;else{all=await lbAll();if(all)LBC={t:Date.now(),v:all}}}catch(e){L.innerHTML='<div class="ld">讀取失敗，等一下再試</div>';return}
-  if(g!==bg)return;L.style.minHeight=Math.max(parseFloat(L.style.minHeight)||0,L.offsetHeight)+'px';   // 高度只會變高不會變矮，畫面不會被往上拉if(!all){L.innerHTML='<div class="ld">📴 連上網路才看得到排行榜</div>';return}
-  L.innerHTML=GDIFF.map(([k,ic,nm],d)=>{const arr=all[g][d]||[],me=arr.find(r=>r.seat===user.seat);
+  if(g!==bg)return;L.style.minHeight=Math.max(parseFloat(L.style.minHeight)||0,L.offsetHeight)+'px';   // 高度只會變高不會變矮，畫面不會被往上拉
+  if(!all){L.innerHTML='<div class="ld">📴 連上網路才看得到排行榜</div>';return}
+  L.innerHTML=GDIFF.map(([k,ic,nm],d)=>{const arr=all[g]?.[d]||[],me=arr.find(r=>r.seat===user?.seat);
     return `<div class="bcol" style="--dc:${DCOL[d]}"><div class="bh">${ico('diff-'+k,'hi2')}${nm}<small>${arr.length} 人${me?`・我第 ${me.rank} 名`:''}</small></div>${boardRows(g,arr,5)}</div>`}).join('')}
 
 /* ===================== 象棋:戰績、誰在線上、邀請同學 =====================
@@ -4340,7 +4410,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v218';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v219';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

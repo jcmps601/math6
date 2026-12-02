@@ -315,7 +315,7 @@ const words=()=>String((G.st&&G.st.wl)||'').split('\n');
 /* 第 t 題的詞：每題有兩個（第二個是「換一個詞」用的） */
 const wordOf=t=>{const st=G.st||{},sw=st.sw&&st.sw['t'+t];return parseW(words()[t*2+(sw?1:0)])};
 const tlOf=t=>(G.st&&G.st.tl&&G.st.tl['t'+t])||null;
-function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='game')fitCv()}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='game')fitCv();else watchRound(false)}
 
 /* ═════════════ 計分 ═════════════
    每一題：誰在時間內猜對（照伺服器時間排）、有沒有被檢舉作廢。大家的平板用同一份資料算，結果一樣。 */
@@ -461,7 +461,11 @@ async function tick(){const st=G.st;if(G.mode!=='net'||!st||st.phase!=='play'||b
   try{if(st.tp==='draw'){const late=R&&now>R.a+TURN_MS+8000;if(turnDue()&&(ctl||late))await endTurn(tn)}
     else if(st.tp==='show'){const e=(R&&R.e)||now;if(now>=e+SHOW_MS&&(ctl||now>e+SHOW_MS+8000))await nextTurn(tn)}}finally{busyTx=false}
   logVoid()}
-setInterval(tick,400);
+let drawTimer=0;
+function watchRound(on){
+  if(on&&!G.leaving){if(!drawTimer)drawTimer=setInterval(tick,400)}
+  else{clearInterval(drawTimer);drawTimer=0}
+}
 /* 作廢的題目：畫的人和檢舉的人各自記一筆（老師後台看得到） */
 function logVoid(){if(!inPlat()||!P.drLog)return;const me=myIdx();if(me<0)return;const c=calc(),nm=names(),seats=String(G.st.seats||'').split(',').map(Number);
   c.T.forEach(T=>{if(!T||!T.voided)return;const done=T.R.e||G.st.tn>T.t||G.st.phase==='end';if(!done)return;
@@ -494,7 +498,7 @@ function subGame(){const g=(G.st&&G.st.g)||0;if(G.gSub===g)return;G.unG.forEach(
     Net.on(b+'/dw',v=>{G.dw=v||{};G.dwReady=true;if(!amDrawer())redraw();else paintIf()}),
     Net.on(b+'/gs',v=>{G.gs=v||{};paintIf()})]}
 const paintIf=()=>{if($('#game').classList.contains('on')&&G.st&&G.st.phase==='play')paintGame()};
-function onState(){const st=G.st;if(!st)return;subGame();
+function onState(){const st=G.st;if(!st)return;watchRound(G.mode==='net'&&st.phase==='play');subGame();
   if(st.phase==='play'){const k=gameKey()+'_'+st.tn+st.tp;if(G.turnK!==k){const was=G.turnK;G.turnK=k;
       if(st.tp==='draw'){mine=[];cur=null;mineFor='';$('#gIn').value='';nearMsg='';if(was)sfx.turn()}redraw()}
     if(!$('#game').classList.contains('on')){show('game');if(myIdx()>=0)rulesOnce()}armPlay();paintGame();$('#over').classList.remove('on');return}
@@ -546,7 +550,7 @@ function sendTk(){if(G.mode!=='net'||!G.pin||!G.slot)return;const t=hasTicket();
   Net.update(`rooms/${G.pin}/players/${G.slot}`,{tk:t}).catch(()=>{G.tkSent=''})}
 window.__xqBusy=()=>G.mode==='net'&&!!G.st&&G.st.phase==='play'&&myIdx()>=0&&!isOut(myIdx());
 window.__xqQuit=()=>leave();
-async function leave(){$('#over').classList.remove('on');closePick();
+async function leave(){watchRound(false);$('#over').classList.remove('on');closePick();
   if(G.mode==='net'&&G.pin){G.leaving=true;const st=G.st,me=myIdx();
     if(st&&st.phase==='play'&&me>=0&&!isOut(me)){record(0);await markOut(me)}
     G.un.forEach(f=>f());G.un=[];G.unG.forEach(f=>f());G.unG=[];G.gSub=0;const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);
