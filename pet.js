@@ -265,13 +265,27 @@
     if (id === 'bow' || id === 'flower') { const w = hw * (id === 'bow' ? .5 : .62), x = hx + g.ex * hw * .32 - ux * hw * .1, y = hy + g.ey * hw * .32 - uy * hw * .1; return at(w, x, y, 'c', rot + (id === 'bow' ? 15 : 0)); }
     return '';
   }
-  function accImg(id, q, ht, sp, st) {
+  /* 學生自己調整的位置、大小、角度、翻轉（U＝[dx, dy, 大小, 角度, 翻轉]），以配件原本的中心點為準，疊在上面的 ADJ 之後 */
+  const pvAfter = (pv, A) => !A ? pv : Array.isArray(A) ? [pv[0] + (A[0] || 0), pv[1] + (A[1] || 0)] : [A.x, A.y];
+  function accImg(id, q, ht, sp, st, U) {
+    if (U) { const r = accImg(id, q, ht, sp, st); return wrapAdj(r, accImg.pv[0], accImg.pv[1], U); }
     if (ITEMS[id] && ITEMS[id].base && !VM[id + '-a']) { const B = ITEMS[id].base; return accImg(B, q, ht, sp, st).split(`acc-${B}.webp`).join(`acc-${id}.webp`); }
-    if (ITEMS[id] && ITEMS[id].base) { const A = adjOf(sp, st, ITEMS[id].base); if (A && !Array.isArray(A) && A.w) return absAcc(id, A); const out = accImg0(id, q, ht, sp, st); return wrapAdj(out.s, out.g.pv[0], out.g.pv[1], A); }   // 限定帽有自己的三款圖：位置照原本那頂帽子
-    const A = adjOf(sp, st, id); if (A && !Array.isArray(A) && A.w) return absAcc(id, A);
+    if (ITEMS[id] && ITEMS[id].base) { const A = adjOf(sp, st, ITEMS[id].base); if (A && !Array.isArray(A) && A.w) { accImg.pv = [A.x, A.y]; return absAcc(id, A); } const out = accImg0(id, q, ht, sp, st); accImg.pv = pvAfter(out.g.pv, A); return wrapAdj(out.s, out.g.pv[0], out.g.pv[1], A); }   // 限定帽有自己的三款圖：位置照原本那頂帽子
+    const A = adjOf(sp, st, id); if (A && !Array.isArray(A) && A.w) { accImg.pv = [A.x, A.y]; return absAcc(id, A); }
     const out = accImg0(id, q, ht, sp, st), g = out.g;
+    accImg.pv = pvAfter(g.pv, A);
     return wrapAdj(out.s, g.pv[0], g.pv[1], A);
   }
+  accImg.pv = [100, 100];
+  /* 學生的調整：檢查數字、限制範圍（不能大到蓋住整隻、移到畫面外） */
+  const AJ_LIM = { d: 60, s0: .5, s1: 1.8, r: 45 };
+  function ajClean(U) {
+    if (!Array.isArray(U)) return null; const n = (v, d) => Number.isFinite(+v) ? +v : d, c = (v, a, b) => Math.min(b, Math.max(a, v));
+    const r = [c(n(U[0], 0), -AJ_LIM.d, AJ_LIM.d), c(n(U[1], 0), -AJ_LIM.d, AJ_LIM.d), c(n(U[2], 1), AJ_LIM.s0, AJ_LIM.s1), c(n(U[3], 0), -AJ_LIM.r, AJ_LIM.r), U[4] ? 1 : 0].map((v, i) => i < 4 ? Math.round(v * 100) / 100 : v);
+    return r[0] || r[1] || r[2] !== 1 || r[3] || r[4] ? r : null;
+  }
+  /* 這次要畫的那一隻、那個階段的調整：自己的寵物看 o.ajm（每個「種類-階段」各記一份），同學的寵物看公開的 o.aj */
+  const ajOf = (o, sp, st) => { const A = o.ajm ? o.ajm[sp + '-' + st] : o.aj; return A && typeof A === 'object' ? A : null; };
   function accImg0(id, q, ht, sp, st) {
     const f = AP[id] || AP[ITEMS[id] && ITEMS[id].base]; if (!f) return { s: '', g: { pv: [100, 100] } };
     const a = q[3] * Math.PI / 180, g = { sp, st: st | 0, mx: q[0], my: q[1], d: q[2], a: q[3], es: q[4], tx: q[5], ty: q[6], hw: q[7], chin: q[8], bot: q[9], bx0: q[10], bx1: q[11], ex: Math.cos(a), ey: Math.sin(a) };
@@ -393,16 +407,17 @@
   function petArt(o) {
     const sp = SPECIES[o.sp] ? o.sp : 'chick', st = o.stage != null ? o.stage : stageOf(o.lv || 1), mood = o.mood || 'ok', id = 'p' + (++uid);
     const pic = ART.has(sp), q = pic && PA[sp] && PA[sp][st], T = pic ? '' : `translate(100 182) scale(${SC[st]}) translate(-100 -182)`, xs = XS[o.x | 0] || XS[0];
-    const AC = id => q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st) : acc(id, sp);
+    const AJ = o.sil ? null : ajOf(o, sp, st);
+    const AC = (id, k) => { const U = AJ && k ? ajClean(AJ[k]) : null; return q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st, U) : acc(id, sp); };
     const fil = o.sil ? 'brightness(0) opacity(.2)' : xs.f;
     const L = [];
     if (st === 2 && !o.sil && !pic) L.push(`<svg class="pal" viewBox="0 0 200 200"><defs><radialGradient id="${id}a"><stop offset=".55" stop-color="#fff7c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff7c2" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="118" r="84" fill="url(#${id}a)"/></svg>`);
-    if (!o.sil && o.k && ITEMS[o.k] && ITEMS[o.k].k === 'k') L.push(`<svg class="pal" viewBox="0 0 200 200"><g transform="${T}">${AC(o.k)}</g></svg>`);
+    if (!o.sil && o.k && ITEMS[o.k] && ITEMS[o.k].k === 'k') L.push(`<svg class="pal" viewBox="0 0 200 200"><g transform="${T}">${AC(o.k, 'k')}</g></svg>`);
     if (pic) L.push(`<svg class="pab" viewBox="0 0 200 200"${fil ? ` style="filter:${fil}"` : ''}><ellipse cx="100" cy="186" rx="${q ? Math.min(78, (q[11] - q[10]) * .36).toFixed(1) : 60}" ry="7" fill="#000" opacity=".13"/><image href="${IMG}${sp}-${st}.webp" x="4" y="4" width="192" height="184" preserveAspectRatio="xMidYMax meet"/></svg>`
       + (mood === 'sleep' ? '<span class="pmood">💤</span>' : ''));
     else L.push(bodySVG(sp, st, o.sil ? 'ok' : mood, id, fil, T));
     if (!o.sil) {
-      const fr = ['g', 'h', 'b'].filter(k => o[k] && ITEMS[o[k]] && ITEMS[o[k]].k === k).map(k => AC(o[k])).join('');
+      const fr = ['g', 'h', 'b'].filter(k => o[k] && ITEMS[o[k]] && ITEMS[o[k]].k === k).map(k => AC(o[k], k)).join('');
       if (fr) L.push(`<svg class="pal" viewBox="0 0 200 200"><g transform="${T}">${fr}</g></svg>`);
       if ((o.x | 0) === 4) L.push(`<span class="pspk"><i style="background-image:url(${IMG}fx-shine.webp)"></i><i style="background-image:url(${IMG}fx-shine.webp)"></i><i style="background-image:url(${IMG}fx-shine.webp)"></i></span>`);
     }
@@ -561,7 +576,7 @@
      帶在身邊的那隻：sp 種類、nm 名字、xp 經驗、h/g/k/b 配件、x 異色、xo 買過的異色、e18/e30 拿過蛋了沒
      其他：st 'egg'|'pet'、ex 第一顆蛋的經驗、coin、full/ft、joy/jt、own 買過的配件、box 其他寵物、eggs 蛋籃、dex 圖鑑、got 拿過的成就蛋、
      ach 成就計數 {wb 錯題練會、bw 打魔王幾週、bk 上次是哪一週、hv 收成次數}、rooms/room 房間、dd/dn 今天答對幾題、gd 每日任務獎勵、evo 等著看進化 */
-  const PF = ['nm', 'xp', 'h', 'g', 'k', 'b', 'x', 'xo', 'e18', 'e30'];
+  const PF = ['nm', 'xp', 'h', 'g', 'k', 'b', 'x', 'xo', 'e18', 'e30', 'ajm'];   // ajm：配件位置每隻寵物各自記
   /* 金幣帳本：每台裝置各記一本（cl.e 賺了多少、cl.s 花了多少，以裝置分開），金幣＝起始 b＋全部賺的－全部花的。
      同一個學生用兩台平板、或打開時還沒跟雲端對好資料，兩邊的帳合起來（各裝置取大的那個數字），金幣就不會被另一台蓋掉。 */
   const dev = () => { let d = LS.get('learn601_dev', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 9); LS.set('learn601_dev', d); } return d; };
@@ -584,7 +599,7 @@
     return true;
   }
   /* 平板上的和雲端的寵物資料合在一起：其他東西用比較新的那一份，金幣帳本兩邊合起來 */
-  const LOOK = ['h', 'g', 'k', 'b', 'x', 'room', 'nm'];   // 外觀：換的時候記 p.lu（最後換造型的時間）
+  const LOOK = ['h', 'g', 'k', 'b', 'x', 'room', 'nm', 'ajm'];   // 外觀：換的時候記 p.lu（最後換造型的時間）
   function mergePet(a, b) {
     if (!a) return b; if (!b) return a;
     const xa = a.xl, xb = b.xl;
@@ -658,7 +673,7 @@
   const cared = p => p.st === 'pet' && fullNow(p) >= 50 && joyNow(p) >= 50;
   function moodOf(p) { if (night()) return 'sleep'; const f = fullNow(p), j = joyNow(p); return f < 25 || j < 25 ? 'sad' : f >= 60 && j >= 60 ? 'happy' : 'ok'; }
   /* 畫一隻寵物要的資料（自己的、寵物屋裡的、同學的都可以） */
-  function look(p, extra) { return Object.assign({ sp: p.sp, h: p.h, g: p.g, k: p.k, b: p.b, x: p.x | 0, lv: p.lv != null ? p.lv : lvOf(p.xp || 0).lv }, extra || {}); }
+  function look(p, extra) { return Object.assign({ sp: p.sp, h: p.h, g: p.g, k: p.k, b: p.b, x: p.x | 0, lv: p.lv != null ? p.lv : lvOf(p.xp || 0).lv, ajm: p.ajm, aj: p.aj }, extra || {}); }   // ajm 自己調的配件位置、aj 同學公開的
   const mine = p => p.st === 'pet' ? [Object.assign({ sp: p.sp, on: 1 }, pick(p)), ...Object.entries(p.box).map(([sp, r]) => Object.assign({ sp }, r))] : [];
   const pick = p => { const r = {}; PF.forEach(k => { if (p[k] != null) r[k] = p[k]; }); return r; };
   const owned = (p, sp) => (p.st === 'pet' && p.sp === sp) || !!p.box[sp];
@@ -671,6 +686,7 @@
     if (!user || !p || p.st !== 'pet') return;
     const v = { sp: p.sp, nm: p.nm | 0, lv: lvOf(p.xp || 0).lv, c: p.x | 0, x: p.x | 0, h: p.h || '', g: p.g || '', k: p.k || '', b: p.b || '', dx: dexN() }, key0 = 0;   // 名片（頭像框、名牌、稱號）也一起發布，同學才看得到
     try { const L = window.lkOf ? lkOf(user.seat) : {}; if (L.fr) v.fr = L.fr; if (L.np) v.np = L.np; if (L.tt) v.tt = L.tt; } catch (e) { }
+    { const A = ajOf(p, p.sp, stageOf(v.lv)), o = {}; if (A) for (const k of ['h', 'g', 'k', 'b']) { const U = ajClean(A[k]); if (U) o[k] = U; } if (Object.keys(o).length) v.aj = o; }   // 自己調的配件位置也公開，同學看到的一樣
     const key = JSON.stringify(v);
     if (!force && LS.get('learn601_petpub_' + user.seat, '') === key) return;
     LS.set('learn601_petpub_' + user.seat, key); enqueue(`${ROOT}/pet/${user.seat}`, Object.assign({ t: Date.now() }, v), true);
@@ -1031,7 +1047,7 @@
     } else if (tab === 'wear') {
       const own = p.own, ML = maxLv(p), L = lvOf(p.xp || 0).lv; let h = '<div class="ptryh">👀 還沒買的點一下，可以先試穿看看</div>';
       SLOTS.forEach(([k, n]) => {
-        h += `<div class="psec">${n}</div><div class="pgrid">`;
+        h += `<div class="psec">${n}${p[k] && ITEMS[p[k]] ? ` <button class="padjb" data-adj="${k}">調整位置</button>` : ''}</div><div class="pgrid">`;
         Object.entries(ITEMS).filter(([id, I]) => I.k === k && (!I.lim || own[id] || TST())).forEach(([id, I]) => {
           const on = p[k] === id, has = own[id], lock = !has && !TST() && ML < I.lv;
           h += `<button class="pitem w${on ? ' on' : ''}${lock ? ' lock' : ''}" data-i="${id}">${itemSVG(id)}<b>${I.lim ? '🎁 ' : ''}${I.n}</b><em>${on ? '✅ 穿著' : has ? '換上' : lock ? (I.lv - L === 1 ? '🔒 再升 1 級，就能使用' : `🔒 升到 Lv.${I.lv} 解鎖`) : `🪙 ${I.p}`}</em></button>`;
@@ -1044,6 +1060,7 @@
       ROOMS.forEach(r => { const cur = (p.room || 'home') === r.id, has = !r.p || p.rooms[r.id], lock = !has && !TST() && ML < r.lv; h += `<button class="proomb${cur ? ' on' : ''}${lock ? ' lock' : ''}" data-r="${r.id}"><span class="prv">${roomArt(r.id)}</span><b>${r.n}</b><em>${cur ? '✅ 使用中' : has ? '換上' : lock ? `🔒 Lv.${r.lv}` : `🪙 ${r.p}`}</em></button>`; });
       C.innerHTML = h + '</div>';
       C.querySelectorAll('[data-i]').forEach(b => tap(b, () => wear(b.dataset.i)));
+      C.querySelectorAll('[data-adj]').forEach(b => tap(b, () => adjOpen(b.dataset.adj)));
       C.querySelectorAll('[data-x]').forEach(b => tap(b, () => shiny(+b.dataset.x)));
       C.querySelectorAll('[data-r]').forEach(b => tap(b, () => room(b.dataset.r)));
     } else if (tab === 'fur') furTab(C);
@@ -1068,6 +1085,47 @@
       m.querySelectorAll('[data-a]').forEach(b => tap(b, () => { if (b.disabled) return; m.remove(); res(b.dataset.a === '1'); }));
       tap(m, e => { if (e.target === m) { m.remove(); res(false); } });
     });
+  }
+  /* 調整配件（2026-12-03）：配件圖是全部寵物共用的，有些寵物戴起來位置、大小不剛好，學生可以自己拖曳、調大小、轉角度、左右翻轉。
+     存在 p.ajm['種類-階段'][部位] = [dx, dy, 大小, 角度, 翻轉]（每隻寵物、每個階段各記一份，進化後外型不同就從預設開始）；同學看到的一樣（公開在 pet/座號 的 aj） */
+  function adjOpen(k) {
+    const p = P(), id = p[k], I = ITEMS[id]; if (!I) return;
+    const st = stageOf(lvOf(p.xp || 0).lv), key = p.sp + '-' + st, ZERO = [0, 0, 1, 0, 0];
+    let U = ajClean(((p.ajm || {})[key] || {})[k]) || ZERO.slice();
+    const slotN = { h: '帽子', g: '眼鏡', k: '腳下', b: '身邊' }[k] || '配件';
+    const m = el('div', 'pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整${slotN}：${I.n}</div>
+      <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(p.room || 'home')}<div class="ppet" id="padjpet"></div></div>
+      <div class="ptryi">用手指在寵物身上<b>拖曳</b>，配件就會跟著移動</div>
+      <label class="padjl"><span>大小</span><input type="range" id="padjS" min="50" max="180" step="1"><b id="padjSv"></b></label>
+      <label class="padjl"><span>角度</span><input type="range" id="padjR" min="-45" max="45" step="1"><b id="padjRv"></b></label>
+      <div class="pbtns"><button class="gray" id="padjF">左右翻轉</button><button class="gray" id="padjZ">恢復原本</button></div>
+      <div class="pbtns"><button class="go" id="padjOk">完成</button><button class="gray" id="padjX">取消</button></div></div>`);
+    document.body.appendChild(m);
+    const pet = m.querySelector('#padjpet'), S = m.querySelector('#padjS'), Rg = m.querySelector('#padjR'), stg = m.querySelector('.padjst');
+    const draw = () => {
+      const ajm = Object.assign({}, p.ajm || {}), a = Object.assign({}, ajm[key] || {}); a[k] = U; ajm[key] = a;
+      pet.innerHTML = petArt(look(p, { mood: 'happy', cls: 'big', ajm }));
+      S.value = Math.round(U[2] * 100); Rg.value = Math.round(U[3]);
+      m.querySelector('#padjSv').textContent = Math.round(U[2] * 100) + '%'; m.querySelector('#padjRv').textContent = Math.round(U[3]) + '°';
+    };
+    const fix = () => { U = ajClean(U) || ZERO.slice(); draw(); };
+    S.addEventListener('input', () => { U[2] = S.value / 100; fix(); });
+    Rg.addEventListener('input', () => { U[3] = +Rg.value; fix(); });
+    tap(m.querySelector('#padjF'), () => { U[4] = U[4] ? 0 : 1; fix(); });
+    tap(m.querySelector('#padjZ'), () => { U = ZERO.slice(); draw(); });
+    /* 拖曳：手指移動的距離換成寵物圖的座標（寵物圖是 200×200） */
+    let drag = null;
+    stg.addEventListener('pointerdown', e => { const a = pet.querySelector('.pa'); if (!a) return; e.preventDefault(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, u0: U.slice(), k: 200 / (a.getBoundingClientRect().width || 200) }; try { stg.setPointerCapture(e.pointerId); } catch (_) { } });
+    stg.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; U = drag.u0.slice(); U[0] += (e.clientX - drag.x) * drag.k; U[1] += (e.clientY - drag.y) * drag.k; fix(); });
+    ['pointerup', 'pointercancel'].forEach(t => stg.addEventListener(t, e => { if (drag && e.pointerId === drag.id) drag = null; }));
+    tap(m.querySelector('#padjX'), () => m.remove());
+    tap(m.querySelector('#padjOk'), () => {
+      const q = P(), ajm = q.ajm = Object.assign({}, q.ajm || {}), a = ajm[key] = Object.assign({}, ajm[key] || {}), c = ajClean(U);
+      if (c) a[k] = c; else delete a[k];
+      if (!Object.keys(a).length) delete ajm[key]; if (!Object.keys(ajm).length) delete q.ajm;
+      q.lu = Date.now(); save(q); m.remove(); refresh(); paintTab(); say(pick2(['這樣戴剛剛好！', '好看嗎？']), 2000);
+    });
+    draw();
   }
   async function wear(id) {
     const p = P(), I = ITEMS[id];
@@ -1453,7 +1511,7 @@
   .pmod{position:fixed;inset:0;background:rgba(40,20,60,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem;animation:fade .25s}
   .pmod.pask{z-index:55}
   .pmc{background:#fff;border-radius:28px;padding:1.2rem;max-width:42rem;width:100%;max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25);text-align:center}
-  .pask .pmc{max-width:26rem}.ptrym .pmc{max-width:30rem}.pmod .pstage.ptry{height:min(18rem,46vh);margin:0 auto .7rem;border-radius:22px}.ptry .ppet{cursor:default;height:calc(100% - 2rem)}.ptryi{color:#666;font-weight:700;margin-bottom:.8rem;line-height:1.5}.ptryi b{color:#e8590c}.ptrym .go[disabled]{background:#ced4da;border-color:#ced4da;box-shadow:none;color:#fff}.ptrym .pmx{white-space:nowrap;flex:none}.ptryh{background:#fff4e6;color:#d9480f;font-weight:900;border-radius:14px;padding:.45rem .8rem;margin-bottom:.4rem}.pmh2{font-size:1.3rem;font-weight:900;color:#444;margin-bottom:.8rem}.pmh2 small{display:block;font-size:.95rem;color:#888;margin-top:.3rem}
+  .padjb{margin-left:.5rem;border:2px solid #d0bfff;background:#f3f0ff;color:#6741d9;border-radius:999px;font:inherit;font-size:.85rem;font-weight:900;padding:.1rem .7rem;cursor:pointer}.padjst{touch-action:none;cursor:grab}.padjl{display:flex;align-items:center;gap:.6rem;margin:.35rem .2rem;font-weight:900;color:#555}.padjl span{flex:none;width:2.6rem}.padjl input{flex:1;accent-color:#7048e8;height:1.6rem}.padjl b{flex:none;width:3.2rem;text-align:right;color:#7048e8}.padjm .pbtns{margin-top:.5rem;display:flex;gap:.5rem;justify-content:center}.padjm .pbtns button:not(.go){border:2px solid #dee2e6;background:#fff;color:#555;border-radius:14px;font:inherit;font-size:1rem;font-weight:900;padding:.45rem 1.1rem;cursor:pointer}.padjm .pbtns .go{padding:.45rem 1.6rem}.pask .pmc{max-width:26rem}.ptrym .pmc{max-width:30rem}.pmod .pstage.ptry{height:min(18rem,46vh);margin:0 auto .7rem;border-radius:22px}.ptry .ppet{cursor:default;height:calc(100% - 2rem)}.ptryi{color:#666;font-weight:700;margin-bottom:.8rem;line-height:1.5}.ptryi b{color:#e8590c}.ptrym .go[disabled]{background:#ced4da;border-color:#ced4da;box-shadow:none;color:#fff}.ptrym .pmx{white-space:nowrap;flex:none}.ptryh{background:#fff4e6;color:#d9480f;font-weight:900;border-radius:14px;padding:.45rem .8rem;margin-bottom:.4rem}.pmh2{font-size:1.3rem;font-weight:900;color:#444;margin-bottom:.8rem}.pmh2 small{display:block;font-size:.95rem;color:#888;margin-top:.3rem}
   .paski .isvg{width:7rem;height:5rem;object-fit:contain}.paskp{width:8rem;height:8rem;margin:0 auto .4rem}
   .pbtns{display:flex;gap:.6rem;justify-content:center}.pbtns .go{margin:0;font-size:1.3rem}.pbtns .pmx{margin:0}
   .pmh{font-size:1.6rem;font-weight:900;color:#d6336c;margin-bottom:.8rem;line-height:1.3}.pmh small{font-size:1rem;color:#999}
