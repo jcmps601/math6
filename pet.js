@@ -365,12 +365,24 @@
   };
   const fuPrice = id => FZ_ROOM[FU[id][1]][FU[id][2]][4];
   /* 房間裡擺好的東西（給 .pstage 用） */
+  /* 2026-12-03 擺設也能調整：p.fa = {擺設代號: [左右位移%, 上下位移%, 大小倍數, 角度, 翻轉]}（位移是房間寬、高的百分比；往下為正），p.fau＝最後調整時間（兩台平板看誰比較新） */
+  const FA_LIM = { d: 40, s0: .5, s1: 1.8, r: 45 };
+  function faClean(U) {
+    if (!Array.isArray(U)) return null; const n = (v, d) => Number.isFinite(+v) ? +v : d, c = (v, a, b) => Math.min(b, Math.max(a, v));
+    const r = [c(n(U[0], 0), -FA_LIM.d, FA_LIM.d), c(n(U[1], 0), -FA_LIM.d, FA_LIM.d), c(n(U[2], 1), FA_LIM.s0, FA_LIM.s1), c(n(U[3], 0), -FA_LIM.r, FA_LIM.r), U[4] ? 1 : 0].map((v, i) => i < 4 ? Math.round(v * 100) / 100 : v);
+    return r[0] || r[1] || r[2] !== 1 || r[3] || r[4] ? r : null;
+  }
+  function fuStyle(id, z, Z, U) {
+    const [, x, y, h] = Z[z], k = FU[id][3] || 1, [dx = 0, dy = 0, s = 1, r = 0, f = 0] = U || [];
+    const L = Z[z][5] === 'i' ? `calc(50% + ${x - 50} * max(1cqw, 1.5006cqh) + ${dx}%)` : `calc(${x}% + ${dx}%)`;   // 房間圖寬＝max(場景寬, 場景高×1.5)
+    const base = z === 'w' || z === 's' ? 'translate(-50%,50%)' : 'translate(-50%,6.25%)';
+    return `left:${L};bottom:${(y - dy).toFixed(2)}%;height:${(h * k * s).toFixed(1)}%${U ? `;transform:${base}${r ? ` rotate(${r}deg)` : ''}${f ? ' scaleX(-1)' : ''}` : ''}`;
+  }
   function furLayer(p, rid) {
     const Z = FZ_ROOM[rid], put = (p.fz && p.fz[rid]) || {}; if (!Z) return '';
     const own = id => FU[id] && FU[id][1] === rid && (TST() || (p.fo && p.fo[id]));
-    const imgs = FZ_ORD.filter(z => Z[z] && own(put[z]) && FU[put[z]][2] === z).map(z => { const id = put[z], [, x, y, h] = Z[z], k = FU[id][3] || 1;
-      const L = Z[z][5] === 'i' ? `calc(50% + ${x - 50} * max(1cqw, 1.5006cqh))` : x + '%';   // 房間圖寬＝max(場景寬, 場景高×1.5)
-      return `<img class="pfu z${z}" src="${IMG}${id}.webp" alt="" draggable="false" style="left:${L};bottom:${y}%;height:${(h * k).toFixed(1)}%">`; }).join('');
+    const imgs = FZ_ORD.filter(z => Z[z] && own(put[z]) && FU[put[z]][2] === z).map(z => { const id = put[z];
+      return `<img class="pfu z${z}" data-fu="${id}" src="${IMG}${id}.webp" alt="" draggable="false" style="${fuStyle(id, z, Z, faClean((p.fa || {})[id]))}">`; }).join('');
     return imgs ? `<div class="pfur">${imgs}</div>` : '';
   }
   const FOODS = [
@@ -626,6 +638,7 @@
     const un = k => { if (other[k] && typeof other[k] === 'object') pick[k] = Object.assign({}, other[k], pick[k] || {}); };
     ['own', 'rooms', 'xo', 'dex', 'got', 'fo'].forEach(un);
     if ((other.fzu || 0) > (pick.fzu || 0)) { pick.fz = other.fz; pick.fzu = other.fzu; }   // 房間擺設：看哪一台最後擺的
+    if ((other.fau || 0) > (pick.fau || 0)) { pick.fa = other.fa; pick.fau = other.fau; }   // 擺設的大小、位置：看哪一台最後調的
     /* 成就的次數（收成、錯題練會、打魔王週數）取兩邊比較大的；文字（例如這週的週次）用新的那邊 */
     const ach = Object.assign({}, other.ach || {}, pick.ach || {}); for (const k in other.ach || {}) if (typeof other.ach[k] === 'number' && typeof ach[k] === 'number') ach[k] = Math.max(ach[k], other.ach[k]); pick.ach = ach;
     /* 另一台孵出來的寵物、拿到的蛋不能被蓋掉（不然圖鑑有、寵物屋卻沒有；或任務達成了蛋卻不見） */
@@ -1183,13 +1196,51 @@
     if (!zs.includes(fuZ)) fuZ = zs.includes('b') ? 'b' : zs[0];
     const put = (p.fz && p.fz[rid]) || {}, has = id => TST() || !!(p.fo && p.fo[id]), c = p.coin || 0;
     const ids = Object.keys(FU).filter(id => FU[id][1] === rid && FU[id][2] === fuZ);
-    let h = `<div class="psec">🛋️ ${R.n}的擺設 <small>每個位置放一件・換房間在「👒 衣櫃」</small></div>
+    const cur = put[fuZ] && FU[put[fuZ]] && has(put[fuZ]) ? put[fuZ] : '';
+    let h = `<div class="psec">🛋️ ${R.n}的擺設 <small>每個位置放一件・換房間在「👒 衣櫃」</small>${cur ? ` <button class="padjb" data-fadj="${cur}">調整位置</button>` : ''}</div>
       <div class="pfuz">${zs.map(z => `<button data-z="${z}" class="${z === fuZ ? 'on' : ''}">${Z[z][0]}<small>${put[z] && FU[put[z]] && has(put[z]) ? FU[put[z]][0] : '空的'}</small></button>`).join('')}</div><div class="pgrid pfug">`;
     ids.forEach(id => { const on = put[fuZ] === id && has(id), pr = fuPrice(id);
       h += `<button class="pfuc${on ? ' on' : ''}${has(id) ? '' : ' lock'}" data-f="${id}"><img src="${IMG}${id}.webp" alt="" draggable="false"><b>${FU[id][0]}</b><em>${on ? '✅ 擺著' : has(id) ? '擺上去' : `🪙 ${pr}`}</em></button>`; });
     C.innerHTML = h + '</div>';
     C.querySelectorAll('[data-z]').forEach(b => tap(b, () => { fuZ = b.dataset.z; paintTab(); }));
     C.querySelectorAll('[data-f]').forEach(b => tap(b, () => furPut(b.dataset.f)));
+    C.querySelectorAll('[data-fadj]').forEach(b => tap(b, () => furAdj(b.dataset.fadj)));
+  }
+  /* 調整擺設：拖曳移動、大小、角度、左右翻轉。拖曳時只改那一件的 style，不重畫房間（不會閃） */
+  function furAdj(id) {
+    const p = P(), F = FU[id]; if (!F) return; const [n, rid, z] = F, Z = FZ_ROOM[rid]; if (!Z || !Z[z]) return;
+    const ZERO = [0, 0, 1, 0, 0]; let U = faClean((p.fa || {})[id]) || ZERO.slice();
+    const m = el('div', 'pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整擺設：${n}</div>
+      <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(rid)}${furLayer(p, rid)}<div class="ppet">${petArt(look(p, { mood: 'happy', cls: 'big' }))}</div></div>
+      <div class="padjc"><div class="ptryi">用手指在房間裡<b>拖曳</b>，${n}就會跟著移動</div>
+      <label class="padjl"><span>大小</span><input type="range" id="pfaS" min="50" max="180" step="1"><b id="pfaSv"></b></label>
+      <label class="padjl"><span>角度</span><input type="range" id="pfaR" min="-45" max="45" step="1"><b id="pfaRv"></b></label>
+      <div class="pbtns"><button class="gray" id="pfaF">左右翻轉</button><button class="gray" id="pfaZ">恢復原本</button></div>
+      <div class="pbtns"><button class="go" id="pfaOk">完成</button><button class="gray" id="pfaX">取消</button></div></div></div>`);
+    document.body.appendChild(m);
+    const S = m.querySelector('#pfaS'), Rg = m.querySelector('#pfaR'), stg = m.querySelector('.padjst'), lay = m.querySelector('.pfur');
+    const img = () => m.querySelector(`.pfu[data-fu="${id}"]`);
+    const fix = () => {
+      U = faClean(U) || ZERO.slice(); const g = img(); if (g) g.setAttribute('style', fuStyle(id, z, Z, U));
+      S.value = Math.round(U[2] * 100); Rg.value = Math.round(U[3]);
+      m.querySelector('#pfaSv').textContent = Math.round(U[2] * 100) + '%'; m.querySelector('#pfaRv').textContent = Math.round(U[3]) + '°';
+    };
+    S.addEventListener('input', () => { U[2] = S.value / 100; fix(); });
+    Rg.addEventListener('input', () => { U[3] = +Rg.value; fix(); });
+    tap(m.querySelector('#pfaF'), () => { U[4] = U[4] ? 0 : 1; fix(); });
+    tap(m.querySelector('#pfaZ'), () => { U = ZERO.slice(); fix(); });
+    /* 拖曳：手指移動的距離換成房間寬、高的百分比 */
+    let drag = null;
+    stg.addEventListener('pointerdown', e => { const b = (lay || stg).getBoundingClientRect(); e.preventDefault(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, u0: U.slice(), w: b.width || 1, h: b.height || 1 }; try { stg.setPointerCapture(e.pointerId); } catch (_) { } });
+    stg.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; U = drag.u0.slice(); U[0] += (e.clientX - drag.x) / drag.w * 100; U[1] += (e.clientY - drag.y) / drag.h * 100; fix(); });
+    ['pointerup', 'pointercancel'].forEach(t => stg.addEventListener(t, e => { if (drag && e.pointerId === drag.id) drag = null; }));
+    tap(m.querySelector('#pfaX'), () => m.remove());
+    tap(m.querySelector('#pfaOk'), () => {
+      const q = P(), fa = q.fa = Object.assign({}, q.fa || {}), c = faClean(U);
+      if (c) fa[id] = c; else delete fa[id]; if (!Object.keys(fa).length) delete q.fa;
+      q.fau = Date.now(); save(q); m.remove(); render(); say(pick2(['這樣擺剛剛好！', '房間變得更漂亮了！']), 2000);
+    });
+    fix();
   }
   /* 擺設預覽：把這件擺進房間（同一個位置原本的先拿開），寵物站在裡面，看完再決定買不買 */
   function tryFur(id) {
