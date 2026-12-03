@@ -177,11 +177,15 @@
     'whale-2': {halo: [0, -24], b: {x: 34, y: 62}},   // 自己就有一圈光環
   };
   const adjOf = (sp, st, id) => { const o = ADJ[sp + '-' + st] || {}, a = ADJ[sp] || {}, k = ITEMS[id] && ITEMS[id].k; return o[id] || a[id] || o[k] || a[k] || null; };
-  function wrapAdj(svg, cx, cy, A) {
+  function wrapAdj(svg, cx, cy, A, k) {
     if (!A) return svg;
     if (!Array.isArray(A)) return `<g transform="translate(${F1(A.x - cx)} ${F1(A.y - cy)})">${svg}</g>`;   // 只換位置
+    /* 學生自己調整的（陣列）：標上 data-ajk、data-pv，調整視窗拖曳時只改這一層的 transform，不重畫整隻寵物（iPad 重畫圖片會閃） */
+    return `<g${k ? ` data-ajk="${k}" data-pv="${F1(cx)} ${F1(cy)}"` : ''} transform="${ajT(cx, cy, A)}">${svg}</g>`;
+  }
+  function ajT(cx, cy, A) {
     const [dx = 0, dy = 0, s = 1, r = 0, f = 0] = A;
-    return `<g transform="translate(${F1(cx + dx)} ${F1(cy + dy)}) rotate(${F1(r)}) scale(${f ? -s : s} ${s}) translate(${F1(-cx)} ${F1(-cy)})">${svg}</g>`;
+    return `translate(${F1(cx + dx)} ${F1(cy + dy)}) rotate(${F1(r)}) scale(${f ? -s : s} ${s}) translate(${F1(-cx)} ${F1(-cy)})`;
   }
   /* 彩虹雲：原圖的彩虹在雲中間，寵物一站上去就被身體擋住，看起來跟普通雲朵一樣。
      把原圖的彩虹那一塊（360×188 裡 x 96～268、y 4～64）裁出來，放大拉高成一道拱，兩腳落在身體兩側的雲上 */
@@ -268,7 +272,7 @@
   /* 學生自己調整的位置、大小、角度、翻轉（U＝[dx, dy, 大小, 角度, 翻轉]），以配件原本的中心點為準，疊在上面的 ADJ 之後 */
   const pvAfter = (pv, A) => !A ? pv : Array.isArray(A) ? [pv[0] + (A[0] || 0), pv[1] + (A[1] || 0)] : [A.x, A.y];
   function accImg(id, q, ht, sp, st, U) {
-    if (U) { const r = accImg(id, q, ht, sp, st); return wrapAdj(r, accImg.pv[0], accImg.pv[1], U); }
+    if (U) { const r = accImg(id, q, ht, sp, st); return wrapAdj(r, accImg.pv[0], accImg.pv[1], U, ITEMS[id] && ITEMS[id].k); }
     if (ITEMS[id] && ITEMS[id].base && !VM[id + '-a']) { const B = ITEMS[id].base; return accImg(B, q, ht, sp, st).split(`acc-${B}.webp`).join(`acc-${id}.webp`); }
     if (ITEMS[id] && ITEMS[id].base) { const A = adjOf(sp, st, ITEMS[id].base); if (A && !Array.isArray(A) && A.w) { accImg.pv = [A.x, A.y]; return absAcc(id, A); } const out = accImg0(id, q, ht, sp, st); accImg.pv = pvAfter(out.g.pv, A); return wrapAdj(out.s, out.g.pv[0], out.g.pv[1], A); }   // 限定帽有自己的三款圖：位置照原本那頂帽子
     const A = adjOf(sp, st, id); if (A && !Array.isArray(A) && A.w) { accImg.pv = [A.x, A.y]; return absAcc(id, A); }
@@ -408,7 +412,7 @@
     const sp = SPECIES[o.sp] ? o.sp : 'chick', st = o.stage != null ? o.stage : stageOf(o.lv || 1), mood = o.mood || 'ok', id = 'p' + (++uid);
     const pic = ART.has(sp), q = pic && PA[sp] && PA[sp][st], T = pic ? '' : `translate(100 182) scale(${SC[st]}) translate(-100 -182)`, xs = XS[o.x | 0] || XS[0];
     const AJ = o.sil ? null : ajOf(o, sp, st);
-    const AC = (id, k) => { const U = AJ && k ? ajClean(AJ[k]) : null; return q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st, U) : acc(id, sp); };
+    const AC = (id, k) => { const U = AJ && k && Array.isArray(AJ[k]) ? (ajClean(AJ[k]) || [0, 0, 1, 0, 0, 0]) : null; return q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st, U) : acc(id, sp); };
     const fil = o.sil ? 'brightness(0) opacity(.2)' : xs.f;
     const L = [];
     if (st === 2 && !o.sil && !pic) L.push(`<svg class="pal" viewBox="0 0 200 200"><defs><radialGradient id="${id}a"><stop offset=".55" stop-color="#fff7c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff7c2" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="118" r="84" fill="url(#${id}a)"/></svg>`);
@@ -1114,11 +1118,19 @@
       m.querySelector('#padjSv').textContent = Math.round(U[2] * 100) + '%'; m.querySelector('#padjRv').textContent = Math.round(U[3]) + '°';
       const ly = U[5] || (k === 'k' ? 1 : 2); m.querySelectorAll('[data-ly]').forEach(b => b.classList.toggle('on', +b.dataset.ly === ly));
     };
-    const fix = () => { U = ajClean(U) || ZERO.slice(); draw(); };
+    /* 只動位置、大小、角度、翻轉：直接改配件那一層的 transform；找不到（或換圖層）才整個重畫 */
+    const fix = () => {
+      U = ajClean(U) || ZERO.slice();
+      const gs = pet.querySelectorAll(`[data-ajk="${k}"]`);
+      if (!gs.length) { draw(); return; }
+      gs.forEach(g => { const [cx, cy] = (g.dataset.pv || '100 100').split(' ').map(Number); g.setAttribute('transform', ajT(cx, cy, U)); });
+      S.value = Math.round(U[2] * 100); Rg.value = Math.round(U[3]);
+      m.querySelector('#padjSv').textContent = Math.round(U[2] * 100) + '%'; m.querySelector('#padjRv').textContent = Math.round(U[3]) + '°';
+    };
     S.addEventListener('input', () => { U[2] = S.value / 100; fix(); });
     Rg.addEventListener('input', () => { U[3] = +Rg.value; fix(); });
     tap(m.querySelector('#padjF'), () => { U[4] = U[4] ? 0 : 1; fix(); });
-    m.querySelectorAll('[data-ly]').forEach(b => tap(b, () => { const v = +b.dataset.ly; U[5] = v === (k === 'k' ? 1 : 2) ? 0 : v; fix(); }));   // 選回預設的那一層＝不用記
+    m.querySelectorAll('[data-ly]').forEach(b => tap(b, () => { const v = +b.dataset.ly; U[5] = v === (k === 'k' ? 1 : 2) ? 0 : v; U = ajClean(U) || ZERO.slice(); draw(); }));   // 換圖層要整個重畫   // 選回預設的那一層＝不用記
     tap(m.querySelector('#padjZ'), () => { U = ZERO.slice(); draw(); });
     /* 拖曳：手指移動的距離換成寵物圖的座標（寵物圖是 200×200） */
     let drag = null;
