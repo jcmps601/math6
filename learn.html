@@ -1228,7 +1228,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   setInterval(()=>p('learn601_tmax',now()),30000);
 })();
 </script>
-<script src="ico.js"></script><script src="honor-v58-home.js?view=7"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
+<script src="ico.js"></script><script src="honor-v58-home.js?view=7"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/m6.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
 <script>
 const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
 function mk(p,t,a={},s){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;if(p)p.appendChild(e);return e}
@@ -1513,14 +1513,23 @@ const M5_HINT={'比的記法':['「甲對乙的比」「甲和乙的比」：甲
  '比的應用':['先寫出題目的比，用 □ 表示不知道的量','相等的比：前項、後項乘以同一個數','按比分配：先算全部共有幾份，1 份是多少'],
  '圖形的比':['先算出兩個圖形的周長、面積（或體積）','再照題目的順序寫成比']};
 const txtLen=o=>String(o).replace(/<[^>]+>/g,'').length;
-function m5Q(it){const q={id:`m5|${it.q}|${it.big||''}|${it.img||''}${it.html?'|t':''}|${JSON.stringify(it.a)}`,type:it.type,text:it.q,subj:'math',kind:it.img||it.html?'look':'think',
-   big:(it.img?`<img class="qimg" src="${it.img}" alt="">`:'')+(it.html||'')+(it.big?`<div class="bx${it.bc?' '+it.bc:''}">${it.big}</div>`:''),hints:(it.hint||M5_HINT[it.t]||[]).slice(),sol:(it.exp||[]).slice(),unit:it.unit||'',pre:''};
+function m5Q(it,p){p=p||'m5';const q={id:`${p}|${it.q}|${it.big||''}|${it.img||''}${it.html?'|t':''}|${JSON.stringify(it.a)}`,type:it.type,text:it.q,subj:'math',kind:it.img||it.html?'look':'think',
+   big:(it.img?`<img class="qimg" src="${it.img}" alt="">`:'')+(it.html||'')+(it.big?`<div class="bx${it.bc?' '+it.bc:''}">${it.big}</div>`:''),hints:(it.hint||(p==='m6'?M6_HINT:M5_HINT)[it.t]||[]).slice(),sol:(it.exp||[]).slice(),unit:it.unit||'',pre:''};
   if(it.type==='mc'){q.opts=shuf(it.opts);q.ans=it.a;q.row=!!it.row||it.opts.length<=2}
   else if(it.type==='frac')q.ans={n:it.a[0],d:it.a[1]};
   else if(it.type==='ratio'){q.ans=it.a.slice();q.simp=!!it.simp}
   else q.ans=it.a;
   return q}
 const U5={};(window.M5||[]).forEach(it=>{(U5[it.t]=U5[it.t]||[]).push(it)});Object.keys(U5).forEach(t=>{const L=U5[t];U5[t]=()=>m5Q(pick(L))});
+/* ================= 第6單元 扇形 =================
+   題目來自 bank/m6.js（南一 L6 解析卷整理，答案都重新算過），格式和 m5 一樣；圖在 img/m6 */
+const M6_HINT={'扇形的認識':['扇形：兩條半徑和一段弧圍成的圖形','圓心角：以圓心為頂點、兩條半徑為邊的角'],
+ '幾分之幾圓':['扇形占圓的幾分之幾 ＝ 圓心角 ÷ 360','弧長、面積占整個圓的比，都和圓心角占 360° 的比一樣'],
+ '弧長與周長':['弧長 ＝ 半徑 × 2 × 3.14 × 圓心角 ÷ 360','扇形周長 ＝ 弧長 ＋ 兩條半徑'],
+ '扇形的面積':['扇形面積 ＝ 半徑 × 半徑 × 3.14 × 圓心角 ÷ 360','先看圓心角是整個圓的幾分之幾'],
+ '塗色部分':['把塗色部分拆成正方形、長方形、三角形、扇形來算','常用「大的面積 － 白色部分」','有時候可以把一塊移過去補，拼成簡單的圖形'],
+ '生活應用':['先畫出（或想像）扇形，找出半徑和圓心角','繩子繞過牆角後，半徑會變短']};
+const U6={};(window.M6||[]).forEach(it=>{(U6[it.t]=U6[it.t]||[]).push(it)});Object.keys(U6).forEach(t=>{const L=U6[t];U6[t]=()=>m5Q(pick(L),'m6')});
 
 /* =====================================================================
    601 學習平台 — 設定區
@@ -1565,7 +1574,9 @@ const UN=[
  {key:'u5',term:'fin',no:'5',ic:'⚖️',name:'比和比值',nav:'比和比值',c:'#7048e8',cb:'#f3f0ff',g:U5,
   types:['比的記法','比值','最簡單整數比','最簡單整數比','相等的比','求□','求□','比值比大小','比的應用','比的應用','圖形的比'].filter(t=>U5[t]),
   tools:[{id:'5-all',i:'⚖️',k:'自學',n:'比和比值',f:'t/5.html'}],
-  tt:{'比的記法':'5-all','比值':'5-all','相等的比':'5-all','最簡單整數比':'5-all','求□':'5-all','比值比大小':'5-all','比的應用':'5-all','圖形的比':'5-all'}}
+  tt:{'比的記法':'5-all','比值':'5-all','相等的比':'5-all','最簡單整數比':'5-all','求□':'5-all','比值比大小':'5-all','比的應用':'5-all','圖形的比':'5-all'}},
+ {key:'u6',term:'fin',no:'6',ic:'🍕',name:'扇形',nav:'扇形',c:'#0ca678',cb:'#e6fcf5',g:U6,
+  types:['扇形的認識','幾分之幾圓','弧長與周長','弧長與周長','扇形的面積','扇形的面積','塗色部分','塗色部分','生活應用'].filter(t=>U6[t]),tools:[]}
 ];
 /* ===================== 科目 =====================
    數學的單元在上面(UN);國語、英語、自然、社會的題目放在 bank/ 資料夾的題庫檔,題型都是選擇題。
@@ -2078,7 +2089,7 @@ async function offList(){let L;try{L=(await (await fetch('offline.json',{cache:'
   const add=p=>{if(typeof p==='string'&&/^[\w./-]+\.(webp|png|jpe?g|gif|svg|mp3|m4a|wav|ogg)$/i.test(p))S.add(p)};
   const srcs=v=>{const t=typeof v==='string'?v:JSON.stringify(v||'');(t.match(/src=["']?[^"'\s>]+/g)||[]).forEach(m=>add(m.replace(/^src=["']?/,'')))};
   const B=window.BANK||{};for(const k in B)(B[k]||[]).forEach(D=>(D.items||[]).forEach(it=>{if(!it)return;add(it.img);add(it.au);(it.opts||[]).forEach(add);srcs(it.big);srcs(it.q)}));
-  (window.M5||[]).forEach(it=>{add(it.img);srcs(it.html)});
+  [...(window.M5||[]),...(window.M6||[])].forEach(it=>{add(it.img);srcs(it.html)});
   if(CY){(CY.img||[]).forEach(n=>add(`img/cy/cy-${String(n).padStart(2,'0')}.webp`));CY.L.forEach(c=>c.p&&add(`img/cy/${c.p}.webp`))}
   return [...S]}
 async function offRun(onp,stop){if(!('caches' in window))return {err:'這個瀏覽器不能存離線資料'};const L=await offList();if(!L)return {err:'讀不到檔案清單，請確認有網路'};
@@ -2469,6 +2480,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v226',d:'12/3',it:[['🍕','數學第 6 單元〈扇形〉上線：認識扇形、幾分之幾圓、弧長和周長、扇形面積、塗色部分、生活應用，共 279 題，很多題有圖'],['📖','國語第 9 課〈戲臺上的她與他〉的題目加進來了：生字、注音、語詞、成語、句型修辭、課文理解，共 314 題']]},
   {v:'v225',d:'12/3',it:[['🏅','榮譽卡搬上平台了：首頁按「我的榮譽卡」就能看自己的點數和紀錄，也能用點數抽獎、退還還沒兌換的獎品']]},
   {v:'v224',d:'12/3',it:[['👒','調整配件多了「圖層」：可以選放在寵物後面、寵物前面或最上面，帽子也能躲到耳朵後面了']]},
   {v:'v223',d:'12/3',it:[['👒','配件可以自己調整了！到寵物的「衣櫃」，戴著的配件旁邊按「調整位置」，就能拖曳移動、調大小、轉角度、左右翻轉'],['🐾','每一隻寵物、每個進化階段各自記住，同學看到的也是你調好的樣子']]},
@@ -4437,7 +4449,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v225';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v226';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
