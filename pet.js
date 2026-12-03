@@ -281,8 +281,8 @@
   const AJ_LIM = { d: 60, s0: .5, s1: 1.8, r: 45 };
   function ajClean(U) {
     if (!Array.isArray(U)) return null; const n = (v, d) => Number.isFinite(+v) ? +v : d, c = (v, a, b) => Math.min(b, Math.max(a, v));
-    const r = [c(n(U[0], 0), -AJ_LIM.d, AJ_LIM.d), c(n(U[1], 0), -AJ_LIM.d, AJ_LIM.d), c(n(U[2], 1), AJ_LIM.s0, AJ_LIM.s1), c(n(U[3], 0), -AJ_LIM.r, AJ_LIM.r), U[4] ? 1 : 0].map((v, i) => i < 4 ? Math.round(v * 100) / 100 : v);
-    return r[0] || r[1] || r[2] !== 1 || r[3] || r[4] ? r : null;
+    const r = [c(n(U[0], 0), -AJ_LIM.d, AJ_LIM.d), c(n(U[1], 0), -AJ_LIM.d, AJ_LIM.d), c(n(U[2], 1), AJ_LIM.s0, AJ_LIM.s1), c(n(U[3], 0), -AJ_LIM.r, AJ_LIM.r), U[4] ? 1 : 0, [1, 2, 3].includes(+U[5]) ? +U[5] : 0].map((v, i) => i < 4 ? Math.round(v * 100) / 100 : v);
+    return r[0] || r[1] || r[2] !== 1 || r[3] || r[4] || r[5] ? r : null;   // 第 6 格是圖層：0 預設、1 寵物後面、2 寵物前面、3 最上面
   }
   /* 這次要畫的那一隻、那個階段的調整：自己的寵物看 o.ajm（每個「種類-階段」各記一份），同學的寵物看公開的 o.aj */
   const ajOf = (o, sp, st) => { const A = o.ajm ? o.ajm[sp + '-' + st] : o.aj; return A && typeof A === 'object' ? A : null; };
@@ -412,12 +412,16 @@
     const fil = o.sil ? 'brightness(0) opacity(.2)' : xs.f;
     const L = [];
     if (st === 2 && !o.sil && !pic) L.push(`<svg class="pal" viewBox="0 0 200 200"><defs><radialGradient id="${id}a"><stop offset=".55" stop-color="#fff7c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff7c2" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="118" r="84" fill="url(#${id}a)"/></svg>`);
-    if (!o.sil && o.k && ITEMS[o.k] && ITEMS[o.k].k === 'k') L.push(`<svg class="pal" viewBox="0 0 200 200"><g transform="${T}">${AC(o.k, 'k')}</g></svg>`);
+    /* 圖層（2026-12-03）：腳下預設在寵物後面，其他預設在前面；學生可以自己換成寵物後面、前面、最上面 */
+    const worn = o.sil ? [] : ['k', 'g', 'h', 'b'].filter(k => o[k] && ITEMS[o[k]] && ITEMS[o[k]].k === k);
+    const layOf = k => { const U = AJ ? ajClean(AJ[k]) : null; return (U && U[5]) || (k === 'k' ? 1 : 2); };
+    const bk = worn.filter(k => layOf(k) === 1).map(k => AC(o[k], k)).join('');
+    if (bk) L.push(`<svg class="pal" viewBox="0 0 200 200"><g transform="${T}">${bk}</g></svg>`);
     if (pic) L.push(`<svg class="pab" viewBox="0 0 200 200"${fil ? ` style="filter:${fil}"` : ''}><ellipse cx="100" cy="186" rx="${q ? Math.min(78, (q[11] - q[10]) * .36).toFixed(1) : 60}" ry="7" fill="#000" opacity=".13"/><image href="${IMG}${sp}-${st}.webp" x="4" y="4" width="192" height="184" preserveAspectRatio="xMidYMax meet"/></svg>`
       + (mood === 'sleep' ? '<span class="pmood">💤</span>' : ''));
     else L.push(bodySVG(sp, st, o.sil ? 'ok' : mood, id, fil, T));
     if (!o.sil) {
-      const fr = ['g', 'h', 'b'].filter(k => o[k] && ITEMS[o[k]] && ITEMS[o[k]].k === k).map(k => AC(o[k], k)).join('');
+      const fr = [2, 3].map(l => worn.filter(k => layOf(k) === l).map(k => AC(o[k], k)).join('')).join('');
       if (fr) L.push(`<svg class="pal" viewBox="0 0 200 200"><g transform="${T}">${fr}</g></svg>`);
       if ((o.x | 0) === 4) L.push(`<span class="pspk"><i style="background-image:url(${IMG}fx-shine.webp)"></i><i style="background-image:url(${IMG}fx-shine.webp)"></i><i style="background-image:url(${IMG}fx-shine.webp)"></i></span>`);
     }
@@ -1090,16 +1094,17 @@
      存在 p.ajm['種類-階段'][部位] = [dx, dy, 大小, 角度, 翻轉]（每隻寵物、每個階段各記一份，進化後外型不同就從預設開始）；同學看到的一樣（公開在 pet/座號 的 aj） */
   function adjOpen(k) {
     const p = P(), id = p[k], I = ITEMS[id]; if (!I) return;
-    const st = stageOf(lvOf(p.xp || 0).lv), key = p.sp + '-' + st, ZERO = [0, 0, 1, 0, 0];
+    const st = stageOf(lvOf(p.xp || 0).lv), key = p.sp + '-' + st, ZERO = [0, 0, 1, 0, 0, 0];
     let U = ajClean(((p.ajm || {})[key] || {})[k]) || ZERO.slice();
     const slotN = { h: '帽子', g: '眼鏡', k: '腳下', b: '身邊' }[k] || '配件';
     const m = el('div', 'pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整${slotN}：${I.n}</div>
       <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(p.room || 'home')}<div class="ppet" id="padjpet"></div></div>
-      <div class="ptryi">用手指在寵物身上<b>拖曳</b>，配件就會跟著移動</div>
+      <div class="padjc"><div class="ptryi">用手指在寵物身上<b>拖曳</b>，配件就會跟著移動</div>
       <label class="padjl"><span>大小</span><input type="range" id="padjS" min="50" max="180" step="1"><b id="padjSv"></b></label>
       <label class="padjl"><span>角度</span><input type="range" id="padjR" min="-45" max="45" step="1"><b id="padjRv"></b></label>
+      <div class="padjly"><span>圖層</span><button data-ly="1">寵物後面</button><button data-ly="2">寵物前面</button><button data-ly="3">最上面</button></div>
       <div class="pbtns"><button class="gray" id="padjF">左右翻轉</button><button class="gray" id="padjZ">恢復原本</button></div>
-      <div class="pbtns"><button class="go" id="padjOk">完成</button><button class="gray" id="padjX">取消</button></div></div>`);
+      <div class="pbtns"><button class="go" id="padjOk">完成</button><button class="gray" id="padjX">取消</button></div></div></div>`);
     document.body.appendChild(m);
     const pet = m.querySelector('#padjpet'), S = m.querySelector('#padjS'), Rg = m.querySelector('#padjR'), stg = m.querySelector('.padjst');
     const draw = () => {
@@ -1107,11 +1112,13 @@
       pet.innerHTML = petArt(look(p, { mood: 'happy', cls: 'big', ajm }));
       S.value = Math.round(U[2] * 100); Rg.value = Math.round(U[3]);
       m.querySelector('#padjSv').textContent = Math.round(U[2] * 100) + '%'; m.querySelector('#padjRv').textContent = Math.round(U[3]) + '°';
+      const ly = U[5] || (k === 'k' ? 1 : 2); m.querySelectorAll('[data-ly]').forEach(b => b.classList.toggle('on', +b.dataset.ly === ly));
     };
     const fix = () => { U = ajClean(U) || ZERO.slice(); draw(); };
     S.addEventListener('input', () => { U[2] = S.value / 100; fix(); });
     Rg.addEventListener('input', () => { U[3] = +Rg.value; fix(); });
     tap(m.querySelector('#padjF'), () => { U[4] = U[4] ? 0 : 1; fix(); });
+    m.querySelectorAll('[data-ly]').forEach(b => tap(b, () => { const v = +b.dataset.ly; U[5] = v === (k === 'k' ? 1 : 2) ? 0 : v; fix(); }));   // 選回預設的那一層＝不用記
     tap(m.querySelector('#padjZ'), () => { U = ZERO.slice(); draw(); });
     /* 拖曳：手指移動的距離換成寵物圖的座標（寵物圖是 200×200） */
     let drag = null;
@@ -1511,7 +1518,7 @@
   .pmod{position:fixed;inset:0;background:rgba(40,20,60,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem;animation:fade .25s}
   .pmod.pask{z-index:55}
   .pmc{background:#fff;border-radius:28px;padding:1.2rem;max-width:42rem;width:100%;max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25);text-align:center}
-  .padjb{margin-left:.5rem;border:2px solid #d0bfff;background:#f3f0ff;color:#6741d9;border-radius:999px;font:inherit;font-size:.85rem;font-weight:900;padding:.1rem .7rem;cursor:pointer}.padjst{touch-action:none;cursor:grab}.padjl{display:flex;align-items:center;gap:.6rem;margin:.35rem .2rem;font-weight:900;color:#555}.padjl span{flex:none;width:2.6rem}.padjl input{flex:1;accent-color:#7048e8;height:1.6rem}.padjl b{flex:none;width:3.2rem;text-align:right;color:#7048e8}.padjm .pbtns{margin-top:.5rem;display:flex;gap:.5rem;justify-content:center}.padjm .pbtns button:not(.go){border:2px solid #dee2e6;background:#fff;color:#555;border-radius:14px;font:inherit;font-size:1rem;font-weight:900;padding:.45rem 1.1rem;cursor:pointer}.padjm .pbtns .go{padding:.45rem 1.6rem}.pask .pmc{max-width:26rem}.ptrym .pmc{max-width:30rem}.pmod .pstage.ptry{height:min(18rem,46vh);margin:0 auto .7rem;border-radius:22px}.ptry .ppet{cursor:default;height:calc(100% - 2rem)}.ptryi{color:#666;font-weight:700;margin-bottom:.8rem;line-height:1.5}.ptryi b{color:#e8590c}.ptrym .go[disabled]{background:#ced4da;border-color:#ced4da;box-shadow:none;color:#fff}.ptrym .pmx{white-space:nowrap;flex:none}.ptryh{background:#fff4e6;color:#d9480f;font-weight:900;border-radius:14px;padding:.45rem .8rem;margin-bottom:.4rem}.pmh2{font-size:1.3rem;font-weight:900;color:#444;margin-bottom:.8rem}.pmh2 small{display:block;font-size:.95rem;color:#888;margin-top:.3rem}
+  .padjb{margin-left:.5rem;border:2px solid #d0bfff;background:#f3f0ff;color:#6741d9;border-radius:999px;font:inherit;font-size:.85rem;font-weight:900;padding:.1rem .7rem;cursor:pointer}.padjst{touch-action:none;cursor:grab}.padjl{display:flex;align-items:center;gap:.6rem;margin:.35rem .2rem;font-weight:900;color:#555}.padjl span{flex:none;width:2.6rem}.padjl input{flex:1;accent-color:#7048e8;height:1.6rem}.padjl b{flex:none;width:3.2rem;text-align:right;color:#7048e8}@media (max-height:520px) and (orientation:landscape){.pmod.padjm .pmc{max-width:min(46rem,96vw);width:min(46rem,96vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 .9rem;align-items:center}.pmod.padjm .pmh2{grid-column:1/-1}.pmod.padjm .pstage.ptry{width:100%;height:min(15rem,64vh);margin:0}.pmod.padjm .ptryi{margin-bottom:.3rem}}.padjly{display:flex;align-items:center;gap:.4rem;margin:.5rem .2rem .2rem;font-weight:900;color:#555}.padjly span{flex:none;width:2.6rem}.padjly button{flex:1;min-width:0;border:2px solid #dee2e6;background:#fff;color:#555;border-radius:12px;font:inherit;font-size:.92rem;font-weight:900;padding:.35rem .2rem;cursor:pointer}.padjly button.on{border-color:#7048e8;background:#f3f0ff;color:#6741d9}.padjm .pbtns{margin-top:.5rem;display:flex;gap:.5rem;justify-content:center}.padjm .pbtns button:not(.go){border:2px solid #dee2e6;background:#fff;color:#555;border-radius:14px;font:inherit;font-size:1rem;font-weight:900;padding:.45rem 1.1rem;cursor:pointer}.padjm .pbtns .go{padding:.45rem 1.6rem}.pask .pmc{max-width:26rem}.ptrym .pmc{max-width:30rem}.pmod .pstage.ptry{height:min(18rem,46vh);margin:0 auto .7rem;border-radius:22px}.ptry .ppet{cursor:default;height:calc(100% - 2rem)}.ptryi{color:#666;font-weight:700;margin-bottom:.8rem;line-height:1.5}.ptryi b{color:#e8590c}.ptrym .go[disabled]{background:#ced4da;border-color:#ced4da;box-shadow:none;color:#fff}.ptrym .pmx{white-space:nowrap;flex:none}.ptryh{background:#fff4e6;color:#d9480f;font-weight:900;border-radius:14px;padding:.45rem .8rem;margin-bottom:.4rem}.pmh2{font-size:1.3rem;font-weight:900;color:#444;margin-bottom:.8rem}.pmh2 small{display:block;font-size:.95rem;color:#888;margin-top:.3rem}
   .paski .isvg{width:7rem;height:5rem;object-fit:contain}.paskp{width:8rem;height:8rem;margin:0 auto .4rem}
   .pbtns{display:flex;gap:.6rem;justify-content:center}.pbtns .go{margin:0;font-size:1.3rem}.pbtns .pmx{margin:0}
   .pmh{font-size:1.6rem;font-weight:900;color:#d6336c;margin-bottom:.8rem;line-height:1.3}.pmh small{font-size:1rem;color:#999}
