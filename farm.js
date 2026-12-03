@@ -636,11 +636,13 @@
     const f = F(), list = CK.filter(id => f.store[id] > 0), tot = list.reduce((a, id) => a + f.store[id] * CROPS[id].s, 0), pp = PET.P(), pet = pp && pp.st === 'pet';
     const m = modal(`<div class="pmh">📦 倉庫　<small>🪙 ${coins()}${pet ? `・🐾 ${PET.nameOf(pp)} 🍙${PET.fullNow(pp)}` : ''}</small></div>${list.length ? `<div class="fsto">${list.map(id => `<div class="fsi">${produceImg(id)}<b>${CROPS[id].n} ×${f.store[id]}</b><small>一個 🪙${CROPS[id].s}</small>${pet ? `<button class="fpf" data-f="${id}">🐾 餵</button>` : ''}<button data-s="${id}">賣 1 個</button><button data-a="${id}">全部賣</button></div>`).join('')}</div>
       <button class="go fsell" id="fsellall">💰 全部賣掉（🪙 ${tot}）</button>` : '<div class="ld">倉庫是空的，快去收成吧！</div>'}<button class="pmx">關閉</button>`);
-    const sell = (id, n) => { n = Math.min(n, f.store[id] || 0); if (!n) return; f.store[id] -= n; if (!f.store[id]) delete f.store[id]; addCoin(n * CROPS[id].s); save(); try { sfx.ok(); } catch (e) { } m.remove(); storeModal(); paint(); paintStore(); };
+    /* 賣的時候用「現在」的倉庫（F()），不用打開視窗時記下來的那份；一次只處理一筆（連點、延遲時不會重複給錢） */
+    let busy = false;
+    const sell = (id, n) => { if (busy || !m.isConnected) return; const g = F(); n = Math.min(n, g.store[id] || 0); if (!n) return; busy = true; g.store[id] -= n; if (!g.store[id]) delete g.store[id]; addCoin(n * CROPS[id].s); save(); try { sfx.ok(); } catch (e) { } m.remove(); storeModal(); paint(); paintStore(); };
     m.querySelectorAll('[data-s]').forEach(b => tap(b, () => sell(b.dataset.s, 1)));
     m.querySelectorAll('[data-a]').forEach(b => tap(b, () => sell(b.dataset.a, 999)));
     m.querySelectorAll('[data-f]').forEach(b => tap(b, () => { const t = PET.feedCrop(b.dataset.f); toast(t || '現在不能餵'); if (t.startsWith('😋')) { m.remove(); storeModal(); paintStore(); if (WK) { WK.hop(); WK.say('好好吃！'); } } }));
-    const all = m.querySelector('#fsellall'); if (all) tap(all, () => { list.forEach(id => { addCoin(f.store[id] * CROPS[id].s); delete f.store[id]; }); save(); try { sfx.ticket(); confetti(40); } catch (e) { } toast(`💰 賣了 ${tot} 枚金幣！`); m.remove(); paint(); paintStore(); });
+    const all = m.querySelector('#fsellall'); if (all) tap(all, () => { if (busy || !m.isConnected) return; const g = F(); let got = 0; CK.forEach(id => { const n = g.store[id] || 0; if (n > 0) { got += n * CROPS[id].s; delete g.store[id]; } }); if (!got) return; busy = true; addCoin(got); save(); try { sfx.ticket(); confetti(40); } catch (e) { } toast(`💰 賣了 ${got} 枚金幣！`); m.remove(); paint(); paintStore(); });
     tap(m.querySelector('.pmx'), () => m.remove());
   }
   function paintStore() {

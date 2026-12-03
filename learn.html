@@ -1841,7 +1841,7 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
   if(r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...(a.vg||[]),...(b.vg||[])])]};if(a.ach||b.ach)sum.look.ach=achMerge(a.ach,b.ach)}
   if(r.amd)sum.amd=Object.assign({},sum.amd||{},r.amd);   // 早自修完成的日子
   if(r.fdc){const a=sum.fdc||{},b=r.fdc,nw=(b.u||0)>(a.u||0)?b:a;sum.fdc={own:Object.assign({},a.own||{},b.own||{}),s:Array.from({length:6},(_,k)=>(nw.s&&nw.s[k])||''),u:Math.max(a.u||0,b.u||0)}}   // 農場裝飾：買過的兩邊合起來，擺法以最後擺的那台為準
-  if(r.farm)sum.farm=FARM.mergeFarm(sum.farm,r.farm);
+  if(r.farm){const m=FARM.mergeFarm(sum.farm,r.farm);if(sum.farm&&m!==sum.farm&&typeof sum.farm==='object'){for(const k of Object.keys(sum.farm))delete sum.farm[k];Object.assign(sum.farm,m)}else sum.farm=m}   // 2026-12-03 合併後還是同一個物件（跟寵物一樣）：以前每次同步都換新物件，開著的倉庫還拿著舊的，賣菜時金幣加了、倉庫卻沒扣，學生再按一次就拿兩次錢
   /* 隱藏成就：找到的、累計的取大；今天摸了幾下看同一天取大；現在連續答對幾題看比較新的那台 */
   if(r.egg){const a=sum.egg||{},b=r.egg,o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
       if(k==='pd'){const x=a.pd||{},y=b.pd||{};o.pd=x.d===y.d?{d:x.d,n:mx(x.n,y.n)}:(String(x.d||'')>String(y.d||'')?x:y)}
@@ -2469,6 +2469,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v222',d:'12/3',it:[['📐','修正數學題有時候題目字變得很小的問題'],['🧱','隱藏成就「方塊快遞員」變簡單了：40 排競速 5 分鐘內完成就能解鎖'],['🧺','修正農場倉庫賣菜時，網路慢的時候會重複算錢、菜卻沒有賣掉的問題']]},
   {v:'v221',d:'12/2',it:[['📕','修正錯題本有時會出現已經訂正過的題目：別台平板訂正的題目，這台也會馬上跟著消失'],['☁️','無盡雲階暫停時，如果平板自己把遊戲關掉了，下次打開可以接著用剩下的時間'],['🐾','農場裡寵物說的話不會再被按鈕擋住']]},
   {v:'v220',d:'12/2',it:[['☁️','無盡雲階單人模式掉落後會回到最近的紀錄點，保留本局成績及遊戲券剩餘時間。']]},
   {v:'v219',d:'12/2',it:[['📕','修正錯題本跨裝置回朔、共用平板切換帳號及舊錯題讀取。'],['🎮','修正離線排行榜與獨立遊戲頁排版，補上無盡雲階離線圖片，並減少對戰大廳的背景計時。']]},
@@ -3233,7 +3234,7 @@ const LK_TT=[
   ['t-egg-barn','豐收穀倉',2,'egg','12 塊田同時種同一種作物',()=>eggN('barn')>=1,()=>'','egg-barn','田裡全部都是同一種作物時……'],
   ['t-egg-gold','金色作物',3,'egg','農場累計收成 601 次',()=>lkA('hv')>=601,()=>'','egg-gold','收成很多很多次以後，會出現閃亮亮的東西'],
   ['t-egg-sky','登上 601',2,'egg','無盡雲階站上 601 公尺的雲台',()=>eggN('s601')>=1,()=>'','egg-sky','雲階上有一個跟我們班有關的高度'],
-  ['t-egg-blocks','方塊快遞員',1,'egg','在方塊 40 排競速中，3 分鐘內消完 40 排',()=>sum&&sum.bksp>0&&sum.bksp<=180000,()=>'','img/bk/bk-ui-crown.webp','方塊一排一排消失，快遞也要趕在三分鐘內送到']];
+  ['t-egg-blocks','方塊快遞員',1,'egg','在方塊 40 排競速中，5 分鐘內消完 40 排',()=>sum&&sum.bksp>0&&sum.bksp<=300000,()=>'','img/bk/bk-ui-crown.webp','方塊一排一排消失，快遞也要趕在五分鐘內送到']];
 const lkTtN=()=>{const earned=(sum&&sum.look&&sum.look.ach)||{};return LK_TT.filter(x=>x[0]!=='t-star'&&x[3]!=='egg'&&(earned[x[0]]||x[5]())).length};   // 已解鎖的稱號永久算入，隱藏成就除外
 /* 以前用金幣買的稱號（現在改成成就）：買過的把錢退回去 */
 const LK_OLDTT={'t-practice':100,'t-math':200,'t-zh':200,'t-farm':150,'t-pet':150,'t-battle':200,'t-morning':150,'t-star':300};
@@ -3706,7 +3707,7 @@ function showQ(){$('#prac').classList.remove('sv');$('#opts').style.display='';s
   $('#q').innerHTML=hl(q.text);
   const svg=$('#fig');svg.innerHTML='';if(q.fig){svg.style.display='';F[q.fig[0]](svg,q.fig[1]);$('#bigc').style.display='none';$('#bigc').innerHTML=''}else{svg.style.display='none';$('#bigc').style.display='';$('#bigc').innerHTML=(q.say||q.au?sayBtn(q.say,q.au):'')+(q.big||'')}
   imgLock(false);stopAu();if((q.say||q.au)&&cfgGet().say!==false)sayIt(q.say,q.au);   // 在點按的當下播放,平板才不會擋
-  $('#figc').classList.remove('solv');$('#steps').innerHTML='';fitBig();
+  $('#figc').classList.remove('solv');$('#steps').innerHTML='';
   const A=$('#ansc');A.classList.toggle('frmode',q.type==='frac'||q.type==='ratio');A.classList.toggle('rtmode',q.type==='ratio');A.classList.toggle('chmode',q.type==='mc'||q.type==='grp');if(q.type!=='mc')$('#body').classList.remove('wideo','halfo');
   $('#box').textContent='';$('#box').className='ib';$('#fbx').className='';['bw','bn','bd'].forEach(id=>$('#'+id).className='ib');$('#rev').style.display='none';$('#rev').innerHTML='';
   $('#unit').textContent=q.unit;$('#pre').textContent=q.pre;
@@ -3717,11 +3718,13 @@ function showQ(){$('#prac').classList.remove('sv');$('#opts').style.display='';s
   else if(q.type==='grp')grpBuild(q);
   else buildPad(q.type==='frac'||q.type==='ratio');
   paintF();$('#fb').textContent='';$('#fb').className='';dis($('#next'),true);$('#next').textContent='下一題 ▶';dis($('#hint'),false);$('#hint').classList.remove('pulse');$('#show').classList.add('hide');
-  paintDots();paintP();window.scrollTo&&window.scrollTo(0,0);setTimeout(scrLong,120)}
+  paintDots();paintP();window.scrollTo&&window.scrollTo(0,0);setTimeout(scrLong,120);
+  fitBig();requestAnimationFrame(fitBig)}   // 2026-12-03：等這一題的版面（選項欄寬窄）排好才量，以前照上一題的寬度縮，題目會莫名變小
 /* 題目大字放不下時縮小:不換行的大字看寬度;會換行的句子(.s)、短文(.p)只在整張卡片放不下時才縮小,最小 18px */
 function fitBig(){const c=$('#bigc'),F=$('#figc');if(!c.clientWidth)return;c.querySelectorAll('.bx').forEach(b=>{b.style.fontSize='';let fs=parseFloat(getComputedStyle(b).fontSize),k=0;
   if(b.classList.contains('p')||b.classList.contains('s')){while(F.scrollHeight>F.clientHeight+2&&fs>18&&k++<30){fs=Math.max(18,fs*.93);b.style.fontSize=fs+'px'}return}
-  while(b.scrollWidth>c.clientWidth-8&&k++<30){fs*=.93;b.style.fontSize=fs+'px'}})}
+  const min=Math.max(18,fs*.45);   // 最多縮到原本的 45%（至少 18px）：放不下就讓它捲動，不會小到看不清楚
+  while(b.scrollWidth>c.clientWidth-8&&fs>min&&k++<30){fs=Math.max(min,fs*.93);b.style.fontSize=fs+'px'}})}
 addEventListener('resize',()=>{if(round&&$('#prac').classList.contains('on'))fitBig()});
 function addStep(s,cls){const d=el('div',cls);d.innerHTML=s.startsWith('__HTML__')?s.slice(8):s;$('#steps').appendChild(d);return d}
 const solv=q=>{if(!q.id)$('#figc').classList.add('solv')};   // 題庫題不縮小題目,解答直接接在下面
@@ -4431,7 +4434,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v221';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v222';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
