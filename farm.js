@@ -586,17 +586,18 @@
     save(); paint(); paintStore();
     return true;
   }
-  function orderModal() {
+  function orderModal(y0) {
     const f = F(), lv = lvOf(f.xp).lv;
     if (lv < 30) return;
     const m = modal(`<div class="pmh">${newIcon('order')} 穀倉訂單</div><p>每週一更新。從倉庫交貨，可獲得農場經驗。</p><div class="f100-cards">${weekOrders(lv).map((order, i) => {
       const done = f.orders?.[order.id];
       return `<article><b>${order.type >= 4 ? '跨區訂單' : '穀倉訂單 ' + (i + 1)}</b><div class="fstl">${order.items.map(([id, n]) => `<span>${produceImg(id)}${CROPS[id].n} ${f.store[id] || 0} / ${n}</span>`).join('')}</div><small>農場經驗 +${order.reward}</small><button class="fgo" data-order="${order.id}" ${done || !stockHas(f, order.items) ? 'disabled' : ''}>${done ? newIcon('delivered') + '已交貨' : '交貨'}</button></article>`;
     }).join('')}</div><button class="pmx">關閉</button>`);
+    restoreAt(m, y0);
     m.querySelectorAll('[data-order]:not([disabled])').forEach(b => tap(b, () => {
       if (!m.isConnected) return;
       const ok = deliverOrder(b.dataset.order);
-      m.remove(); orderModal();
+      const y = keepAt(m); m.remove(); orderModal(y);
       toast(ok ? '交貨完成，已收到農場經驗！' : '訂單或倉庫已更新，請確認數量');
     }));
     tap(m.querySelector('.pmx'), () => m.remove());
@@ -614,6 +615,14 @@
     tap(m.querySelector('.pmx'), () => m.remove());
   }
 
+  /* 視窗按了「賣」「餵」「交貨」會重開一個新的：記住原本捲到哪裡，重開後捲回去，不要跳回最上面 */
+  const keepAt = m => (m && m.querySelector('.pmc') || {}).scrollTop || 0;
+  function restoreAt(m, y) {
+    if (typeof y !== 'number' || !y || !m) return; const c = m.querySelector('.pmc'); if (!c) return;
+    const go = () => { if (m.isConnected && !m._moved) c.scrollTop = y; };
+    go(); requestAnimationFrame(go); setTimeout(go, 250); setTimeout(go, 700);
+    c.addEventListener('touchstart', () => { m._moved = 1; }, { once: true, passive: true }); c.addEventListener('wheel', () => { m._moved = 1; }, { once: true, passive: true });
+  }
   function modal(html) { const m = el('div', 'pmod', `<div class="pmc fmc">${html}</div>`); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) m.remove(); }); return m; }   // 點外面關掉：用一般 click（以前用 tap，平板上會把框框裡的勾選吃掉）
   function seedModal(k) {
     const f = F(), lv = lvOf(f.xp).lv, zone = zones[k >= 0 ? zoneOf(k) : activeZone];
@@ -632,16 +641,17 @@
     }));
     tap(m.querySelector('.pmx'), () => m.remove());
   }
-  function storeModal() {
+  function storeModal(y0) {
     const f = F(), list = CK.filter(id => f.store[id] > 0), tot = list.reduce((a, id) => a + f.store[id] * CROPS[id].s, 0), pp = PET.P(), pet = pp && pp.st === 'pet';
     const m = modal(`<div class="pmh">📦 倉庫　<small>🪙 ${coins()}${pet ? `・🐾 ${PET.nameOf(pp)} 🍙${PET.fullNow(pp)}` : ''}</small></div>${list.length ? `<div class="fsto">${list.map(id => `<div class="fsi">${produceImg(id)}<b>${CROPS[id].n} ×${f.store[id]}</b><small>一個 🪙${CROPS[id].s}</small>${pet ? `<button class="fpf" data-f="${id}">🐾 餵</button>` : ''}<button data-s="${id}">賣 1 個</button><button data-a="${id}">全部賣</button></div>`).join('')}</div>
       <button class="go fsell" id="fsellall">💰 全部賣掉（🪙 ${tot}）</button>` : '<div class="ld">倉庫是空的，快去收成吧！</div>'}<button class="pmx">關閉</button>`);
     /* 賣的時候用「現在」的倉庫（F()），不用打開視窗時記下來的那份；一次只處理一筆（連點、延遲時不會重複給錢） */
+    restoreAt(m, y0);
     let busy = false;
-    const sell = (id, n) => { if (busy || !m.isConnected) return; const g = F(); n = Math.min(n, g.store[id] || 0); if (!n) return; busy = true; g.store[id] -= n; if (!g.store[id]) delete g.store[id]; addCoin(n * CROPS[id].s); save(); try { sfx.ok(); } catch (e) { } m.remove(); storeModal(); paint(); paintStore(); };
+    const sell = (id, n) => { if (busy || !m.isConnected) return; const g = F(); n = Math.min(n, g.store[id] || 0); if (!n) return; busy = true; g.store[id] -= n; if (!g.store[id]) delete g.store[id]; addCoin(n * CROPS[id].s); save(); try { sfx.ok(); } catch (e) { } const y = keepAt(m); m.remove(); storeModal(y); paint(); paintStore(); };
     m.querySelectorAll('[data-s]').forEach(b => tap(b, () => sell(b.dataset.s, 1)));
     m.querySelectorAll('[data-a]').forEach(b => tap(b, () => sell(b.dataset.a, 999)));
-    m.querySelectorAll('[data-f]').forEach(b => tap(b, () => { const t = PET.feedCrop(b.dataset.f); toast(t || '現在不能餵'); if (t.startsWith('😋')) { m.remove(); storeModal(); paintStore(); if (WK) { WK.hop(); WK.say('好好吃！'); } } }));
+    m.querySelectorAll('[data-f]').forEach(b => tap(b, () => { const t = PET.feedCrop(b.dataset.f); toast(t || '現在不能餵'); if (t.startsWith('😋')) { const y = keepAt(m); m.remove(); storeModal(y); paintStore(); if (WK) { WK.hop(); WK.say('好好吃！'); } } }));
     const all = m.querySelector('#fsellall'); if (all) tap(all, () => { if (busy || !m.isConnected) return; const g = F(); let got = 0; CK.forEach(id => { const n = g.store[id] || 0; if (n > 0) { got += n * CROPS[id].s; delete g.store[id]; } }); if (!got) return; busy = true; addCoin(got); save(); try { sfx.ticket(); confetti(40); } catch (e) { } toast(`💰 賣了 ${got} 枚金幣！`); m.remove(); paint(); paintStore(); });
     tap(m.querySelector('.pmx'), () => m.remove());
   }
