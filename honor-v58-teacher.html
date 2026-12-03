@@ -1129,12 +1129,12 @@ body.drawview:has(#view-wheel.on){overflow-y:auto}
 #v58-cloud-bar{max-width:1500px;margin:10px auto;padding:8px 20px;display:flex;gap:10px;align-items:center}
 </style>
 <section id="v58-cloud-gate" class="card">
-  <h1>601 榮譽卡 v58 教師驗收</h1>
-  <p>請用示範老師帳號登入。這裡只使用 98、99 號測試資料。</p>
+  <h1>601 榮譽卡（老師）</h1>
+  <p>請用老師帳號登入。</p>
   <form>
     <label>示範帳號<input type="email" name="email" autocomplete="username" required></label>
     <label>示範密碼<input type="password" name="password" autocomplete="current-password" required></label>
-    <button class="btn pri" type="submit">登入教師驗收版</button>
+    <button class="btn pri" type="submit">登入</button>
   </form>
   <p role="status" aria-live="polite"></p>
 </section>
@@ -1145,7 +1145,7 @@ body.drawview:has(#view-wheel.on){overflow-y:auto}
 <h2 id="v58-backup-heading">匯入 v58 備份</h2>
 <label>選擇 v58 JSON 備份 <input type="file" accept=".json,application/json" id="v58-backup-file"></label>
 <p role="status" id="v58-backup-summary"></p>
-<div><button type="button" class="btn" id="v58-backup-close">關閉</button> <button type="button" class="btn pri" id="v58-backup-confirm" disabled>確認匯入測試資料</button></div>
+<div><button type="button" class="btn" id="v58-backup-close">關閉</button> <button type="button" class="btn pri" id="v58-backup-confirm" disabled>確認匯入</button></div>
 </dialog>
 <header>
   <div class="hd">
@@ -2050,7 +2050,7 @@ function renderBanners(){
   }
   const days=state.lastExport?Math.floor((Date.now()-state.lastExport)/86400000):null;
   if(!empty&&(days===null||days>=7)){
-    out.push(`<div class="banner warn"><span>${days===null?'還沒有匯出過備份檔':`已經 <b>${days}</b> 天沒有匯出備份`}——目前資料存於驗收環境，建議現在匯出一份。</span>
+    out.push(`<div class="banner warn"><span>${days===null?'還沒有匯出過備份檔':`已經 <b>${days}</b> 天沒有匯出備份`}——目前資料存於雲端，建議現在匯出一份。</span>
       <span class="spacer"></span><button class="btn" id="bannerExport">立即匯出</button></div>`);
   }
   $('#banners').innerHTML=out.join('');
@@ -6996,6 +6996,64 @@ window.HONOR_V58_REHEARSAL.onRemote((data,force=false)=>{
   renderAll();
   return true;
 });
+/* 學生在平台抽獎、退點時，老師這台剛好也在改資料：以「上次同步的版本」為基準做三方合併，
+   學生造成的點數變化用差額疊加、新紀錄補在後面，老師這邊的修改全部保留。就地更新 state，
+   正在使用中的物件參照（例如開著的紀錄視窗）不會失效。 */
+window.HONOR_V58_REHEARSAL.onMerge((base,theirs)=>{
+  if(spinning||document.querySelector('#overlay.on'))return false;
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const NUM=['points','beverage_fund','freeDraws','missCount','missFreeGranted','schoolPoints'];
+  const n=v=>Number.isFinite(+v)?+v:0;
+  function pupil(b,m,t){
+    if(m===undefined)return undefined;
+    if(b===undefined||t===undefined)return m;
+    const out={...m};
+    for(const k of Object.keys(t)){
+      if(k==='history'||NUM.includes(k))continue;
+      if(!same(t[k],b[k])&&same(m[k],b[k]))out[k]=t[k];
+    }
+    for(const k of NUM){const d=n(t[k])-n(b[k]);if(d)out[k]=n(m[k])+d;}
+    const bh=new Map((b.history||[]).map(x=>[x.id,x])),th=t.history||[],mh=m.history||[];
+    const tm=new Map(th.map(x=>[x.id,x])),mine=new Set(mh.map(x=>x.id));
+    const h=mh.map(x=>{
+      const bx=bh.get(x.id),tx=tm.get(x.id);
+      if(!bx||!tx||same(tx,bx))return x;
+      if(same(x,bx))return tx;
+      const o={...x};for(const k of Object.keys(tx))if(!same(tx[k],bx[k]))o[k]=tx[k];
+      return o;
+    });
+    for(const x of th)if(!bh.has(x.id)&&!mine.has(x.id))h.push(x);
+    out.history=h;
+    return out;
+  }
+  const mine=JSON.parse(JSON.stringify(state)),merged={};
+  for(const k of new Set([...Object.keys(mine),...Object.keys(theirs)])){
+    if(k==='students')continue;
+    const v=same(theirs[k],base[k])||!same(mine[k],base[k])?mine[k]:theirs[k];
+    if(v!==undefined)merged[k]=v;
+  }
+  const bs=base.students||{},ms=mine.students||{},ts=theirs.students||{};
+  merged.students={};
+  for(const s of new Set([...Object.keys(ms),...Object.keys(ts)])){
+    const v=same(ts[s],bs[s])?ms[s]:same(ms[s],bs[s])?ts[s]:pupil(bs[s],ms[s],ts[s]);
+    if(v!==undefined)merged.students[s]=v;
+  }
+  (function sync(a,b){
+    const obj=(x,y)=>x&&y&&typeof x==='object'&&typeof y==='object'&&Array.isArray(x)===Array.isArray(y);
+    if(Array.isArray(a)){
+      for(let i=0;i<b.length;i++){if(i<a.length&&obj(a[i],b[i]))sync(a[i],b[i]);else a[i]=b[i];}
+      a.length=b.length;return;
+    }
+    for(const k of Object.keys(a))if(!(k in b))delete a[k];
+    for(const k of Object.keys(b)){if(obj(a[k],b[k]))sync(a[k],b[k]);else a[k]=b[k];}
+  })(state,merged);
+  undoStack=[];
+  $('#bUndo').disabled=true;
+  if($('#wUndo'))$('#wUndo').disabled=true;
+  if(!document.querySelector('dialog[open]')&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''))renderAll();
+  save();
+  return true;
+});
 })();
 </script>
 <script>/* Import validation shared by the teacher interface and offline checks. */
@@ -7064,7 +7122,7 @@ window.HONOR_V58_REHEARSAL.onRemote((data,force=false)=>{
   const form=gate.querySelector('form'), status=gate.querySelector('[role=status]');
   const indicator=document.getElementById('v58-cloud-sync');
   const retries=document.getElementById('v58-cloud-retry');
-  let session, revision, confirmed, pending, inFlight=false, checking=false, conflicted=false, acceptRemote;
+  let session, revision, confirmed, pending, inFlight=false, checking=false, conflicted=false, acceptRemote, acceptMerge, mergeTries=0;
 
   async function post(path,body,token){
     const response=await fetch(base+path,{
@@ -7096,18 +7154,30 @@ window.HONOR_V58_REHEARSAL.onRemote((data,force=false)=>{
     if(pending===confirmed){pending=null;return;}
     inFlight=true;
     const current=pending;
-    show('正在同步測試資料…');
+    show('正在同步…');
     try{
       const response=await rpc('honor_v58_rehearsal_save',{expected:revision,draft:JSON.parse(current)});
       if(response.conflict){
-        conflicted=true;
-        show('另一台裝置先儲存了。這台未覆蓋雲端，請先匯出這台的備份，再重開頁面。');
-        return;
+        // 學生剛好抽獎／退點（或另一台老師裝置先存）：抓最新資料自動合併後重存
+        const snapshot=await rpc('honor_v58_rehearsal_teacher',{});
+        if(++mergeTries>8){
+          conflicted=true;
+          show('雲端資料一直在變動，這台暫停同步。請先匯出這台的備份，再重開頁面。');
+          return;
+        }
+        if(!acceptMerge||!acceptMerge(JSON.parse(confirmed),snapshot.data)){
+          mergeTries--;show('等抽獎結束後同步…');setTimeout(flush,1500);return;
+        }
+        revision=snapshot.revision;
+        confirmed=JSON.stringify(snapshot.data);
+        show('已合併學生的最新紀錄，正在同步…');
+      }else{
+        mergeTries=0;
+        revision=response.revision;
+        confirmed=current;
+        if(pending===current)pending=null;
+        show('已同步');
       }
-      revision=response.revision;
-      confirmed=current;
-      if(pending===current)pending=null;
-      show('已同步測試資料');
     }catch(error){
       show(error.message||'同步失敗',true);
       return;
@@ -7119,6 +7189,8 @@ window.HONOR_V58_REHEARSAL.onRemote((data,force=false)=>{
     if(document.hidden||!acceptRemote||pending||inFlight||checking||conflicted)return;
     checking=true;
     try{
+      const latest=await rpc('honor_v58_rehearsal_revision',{});
+      if(!(latest>revision))return;
       const snapshot=await rpc('honor_v58_rehearsal_teacher',{});
       if(!pending&&snapshot.revision>revision&&acceptRemote(snapshot.data)){
         revision=snapshot.revision;
@@ -7144,12 +7216,12 @@ window.HONOR_V58_REHEARSAL.onRemote((data,force=false)=>{
       });
       form.elements.password.value='';
       const snapshot=await rpc('honor_v58_rehearsal_teacher',{});
-      if(!Number.isInteger(snapshot.revision)||!snapshot.data?.students)throw new Error('測試資料格式錯誤');
+      if(!Number.isInteger(snapshot.revision)||!snapshot.data?.students)throw new Error('雲端資料格式錯誤');
       revision=snapshot.revision;
       confirmed=JSON.stringify(snapshot.data);
       window.HONOR_V58_REHEARSAL=Object.freeze({
         load:()=>JSON.parse(confirmed),
-        onRemote(callback){acceptRemote=callback;},openBackup,
+        onRemote(callback){acceptRemote=callback;},onMerge(callback){acceptMerge=callback;},openBackup,
         save(state){
           pending=JSON.stringify(state);
           flush();
@@ -7157,7 +7229,7 @@ window.HONOR_V58_REHEARSAL.onRemote((data,force=false)=>{
       });
       gate.remove();
       document.body.classList.remove('v58-cloud-locked');
-      show('已同步測試資料');
+      show('已同步');
       const original=document.createElement('script');
       original.textContent=document.getElementById('v58-core').textContent;
       document.body.append(original);
@@ -7186,11 +7258,11 @@ window.HONOR_V58_REHEARSAL.onRemote((data,force=false)=>{
     if(!file)return;
     try{
       if(file.size>5000000)throw new Error('備份檔案過大');
-      const next=window.V58Backup.inspect(await file.text(),{seats:['98','99']});
+      const next=window.V58Backup.inspect(await file.text(),{});
       if(input.files[0]!==file)return;
       output.textContent=next.students+' 位學生、'+next.records+' 筆紀錄、'+next.pending+
         ' 筆待兌換，點數合計 '+next.pointTotal+' 點。新版獎池 '+next.poolNew+' 項、舊版 '+next.poolLegacy+' 項。'+
-        (next.eligible?'確認後會寫入測試資料，原有版本會先備份。':'正式班級備份已核對；目前驗收環境只可寫入 98、99 號資料。');
+        '確認後會取代雲端的榮譽卡資料（原有版本會先在雲端備份一份）。';
       checkedBackup=next;
       confirmImport.disabled=!next.eligible;
     }catch(error){output.textContent=error.message;}
@@ -7202,14 +7274,14 @@ window.HONOR_V58_REHEARSAL.onRemote((data,force=false)=>{
     try{
       const response=await rpc('honor_v58_rehearsal_import',{expected:revision,draft:checkedBackup.data});
       if(response.conflict){
-        output.textContent='測試資料已變動。請關閉視窗並重新同步，再匯入。';
+        output.textContent='雲端資料剛有變動。請關閉視窗、等幾秒再匯入一次。';
         return;
       }
       revision=response.revision;
       confirmed=JSON.stringify(response.data);
       importer.close();
       acceptRemote(response.data,true);
-      show(response.unchanged?'這份備份已在測試資料庫':'備份已匯入測試資料庫');
+      show(response.unchanged?'這份備份已經在雲端了':'備份已匯入雲端');
     }catch(error){output.textContent=error.message;confirmImport.disabled=false;}
     finally{checking=false;if(pending)flush();}
   };

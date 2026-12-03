@@ -1138,7 +1138,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   <div id="pwout" class="chips"></div>
  </div>
  <div class="cd" id="gift" data-tab="reward">
-  <p><a href="honor-v58-teacher.html">開啟榮譽卡教師試用（98、99 號）</a></p>
+  <p><a href="honor-v58-teacher.html">開啟榮譽卡（老師）</a></p>
   <div class="dhead"><b>🎁 發禮物給學生</b><button id="glist">看發送紀錄</button><span id="gmsg2"></span></div>
   <div class="hrow" style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;font-weight:800">座號 <select id="gseat" style="font-size:1.1rem"></select>
    🪙 金幣 <input id="gamt" type="number" value="0" min="0" max="3000" style="width:6rem;font-size:1.1rem">
@@ -1228,7 +1228,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   setInterval(()=>p('learn601_tmax',now()),30000);
 })();
 </script>
-<script src="ico.js"></script><script src="honor-v58-home.js?view=5"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
+<script src="ico.js"></script><script src="honor-v58-home.js?view=7"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
 <script>
 const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
 function mk(p,t,a={},s){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;if(p)p.appendChild(e);return e}
@@ -2237,7 +2237,7 @@ function render0(){const P=document.getElementById('pane');P.innerHTML='';
 function renderHome(P){const n=todayN(),done=n>=GOAL;
   P.appendChild(el('div','hello',`<span class="mascot">${ico(PET.night()?'mascot-sleep':done?'mascot-yay':'mascot-hi')}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${pick(done?CHEER_DONE:CHEER)}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
   {const b=P.querySelector('#rwbtn');if(b)tap(b,rewardHelp)}
-  if(isTest(user.seat)&&window.HONOR_V58_HOME){
+  if(window.HONOR_V58_HOME){
     const signedInUser=user;
     window.HONOR_V58_HOME.mountStudent(P,signedInUser.seat,async()=>{
       if(!(await fbReady)||user!==signedInUser||!(await ensureBind())||user!==signedInUser||!fauth?.currentUser){
@@ -2469,6 +2469,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v225',d:'12/3',it:[['🏅','榮譽卡搬上平台了：首頁按「我的榮譽卡」就能看自己的點數和紀錄，也能用點數抽獎、退還還沒兌換的獎品']]},
   {v:'v224',d:'12/3',it:[['👒','調整配件多了「圖層」：可以選放在寵物後面、寵物前面或最上面，帽子也能躲到耳朵後面了']]},
   {v:'v223',d:'12/3',it:[['👒','配件可以自己調整了！到寵物的「衣櫃」，戴著的配件旁邊按「調整位置」，就能拖曳移動、調大小、轉角度、左右翻轉'],['🐾','每一隻寵物、每個進化階段各自記住，同學看到的也是你調好的樣子']]},
   {v:'v222',d:'12/3',it:[['📐','修正數學題有時候題目字變得很小的問題'],['🧱','隱藏成就「方塊快遞員」變簡單了：40 排競速 5 分鐘內完成就能解鎖'],['🧺','修正農場倉庫賣菜時，網路慢的時候會重複算錢、菜卻沒有賣掉的問題']]},
@@ -4436,7 +4437,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v224';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v225';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

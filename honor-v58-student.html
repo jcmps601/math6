@@ -7319,10 +7319,11 @@ function finishCloudDraw(){
   paintStudentHistory();
   refreshStudent();
 }
-(async()=>{
+async function loadStudent(){
+  studentStatus.textContent='正在使用 601 帳號載入…';
   try {
     updateCloudSnapshot(await studentGateway('v58-state'));
-    studentStatus.textContent='已使用 601 座號登入 · 運氣玩法驗收';
+    studentStatus.textContent='已使用 601 座號登入';
     $('#view-main').classList.remove('on');
     document.body.classList.remove('v58-loading');
     show('wheel');
@@ -7337,8 +7338,13 @@ function finishCloudDraw(){
     setInterval(refreshStudent,7000);
   }catch(error){
     studentStatus.textContent=error.message||'暫時無法載入榮譽卡';
+    const retry=document.createElement('button');
+    retry.type='button';retry.className='btn sm';retry.textContent='重新載入';
+    retry.addEventListener('click',loadStudent,{once:true});
+    studentStatus.append(' ',retry);
   }
-})();
+}
+loadStudent();
 })();
 
 

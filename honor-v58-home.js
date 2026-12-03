@@ -33,10 +33,10 @@
     return data;
   }
   function studentButton(container,seat,getToken){
-    if(!container||!['98','99'].includes(String(seat))||container.querySelector('[data-v58-rehearsal]'))return;
+    if(!container||!/^[1-9]\d?$/.test(String(seat))||container.querySelector('[data-v58-rehearsal]'))return;
     const button=document.createElement('button');
     button.type='button';button.className='rwbtn honor-trial-button';button.dataset.v58Rehearsal='1';
-    button.textContent='我的榮譽卡（10 種玩法驗收）';
+    button.textContent='我的榮譽卡';
     button.onclick=()=>{
       if(active)return;
       const dialog=document.createElement('dialog');dialog.className='honor-trial-dialog';
@@ -45,7 +45,7 @@
       const label=document.createElement('h2');label.textContent='我的榮譽卡';
       const close=document.createElement('button');close.type='button';close.textContent='返回 601';
       const frame=document.createElement('iframe');frame.title='榮譽卡 v58 抽獎';
-      frame.src='honor-v58-student.html?view=5';
+      frame.src='honor-v58-student.html?view=7';
       wrapper.append(label,close);dialog.append(wrapper,frame);
       active={frame,seat:String(seat),getToken,close,busy:false};
       close.onclick=()=>{if(!active.busy)dialog.close();};
@@ -63,7 +63,7 @@
   function teacherButton(container){
     if(!container||container.querySelector('[data-v58-rehearsal]'))return;
     const link=document.createElement('a');link.className='rwbtn honor-trial-button';link.dataset.v58Rehearsal='1';
-    link.href='honor-v58-teacher.html';link.textContent='榮譽卡 v58 教師驗收';
+    link.href='honor-v58-teacher.html';link.textContent='榮譽卡（老師）';
     container.append(link);
   }
   window.HONOR_V58_HOME=Object.freeze({mountStudent:studentButton,mountTeacher:teacherButton});
