@@ -399,7 +399,7 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
  #seats .sg{grid-template-columns:repeat(5,1fr)}#login h1{font-size:2.3rem}
  #home.on,#prac.on{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto;min-height:100vh}
  #side{flex-direction:row;border-right:0;border-bottom:3px solid var(--line);padding:.4rem;gap:.35rem;position:sticky;top:0;z-index:3;overflow-x:auto;align-items:stretch}
- #me{padding:0 .2rem}#me .nm,.sp,#logout,#pwBtn,#offBtn,#sync{display:none}#me .av{width:2.8rem;height:2.8rem;font-size:1.4rem}
+ #me{padding:0 .2rem}#me .nm,.sp,#logout,#pwBtn,#offBtn,#sync{display:none}#sync.bad{display:flex;font-size:0;padding:.15rem;flex:none}#sync.bad .ii{width:2.2rem;height:2.2rem}#me .av{width:2.8rem;height:2.8rem;font-size:1.4rem}
  .nv{flex:none;flex-direction:column;gap:.15rem;padding:.3rem .4rem;font-size:.85rem;text-align:center;min-width:4.2rem}.nv b{width:1.8rem;height:1.8rem;font-size:1rem}
  #pane{padding:.7rem .7rem 1.5rem;overflow:visible}.h1{font-size:1.6rem}.grid2{grid-template-columns:1fr}
  #ring{width:6.5rem;height:6.5rem}#today .t2{font-size:2rem}.go{font-size:1.4rem}#fire .n{font-size:2.8rem}
@@ -734,6 +734,10 @@ img.ico{display:inline-block;vertical-align:middle;object-fit:contain;-webkit-us
 
 /* ═══ 2026-11-05 V2：學生看得懂的提示 ═══ */
 #sync{display:flex;align-items:center;justify-content:center;gap:.2rem;line-height:1.3}#sync .ii{width:1.5em;height:1.5em;flex:none}
+#sync.bad{color:#c92a2a;cursor:pointer;background:#fff5f5;border-radius:999px;white-space:normal}   /* 有紀錄沒同步：紅色、可以點 */
+#qfm .qfc{max-width:30rem;text-align:center}#qfm .qfi{width:4.5rem;height:4.5rem}
+#qfm .qfl{display:grid;gap:.3rem;margin:.6rem auto;max-width:18rem}#qfm .qfl div{display:flex;justify-content:space-between;background:#fff5f5;border-radius:.7rem;padding:.35rem .8rem;font-weight:900;font-size:1.1rem}#qfm .qfl span{color:#c92a2a}
+#qfm .qfmsg{font-weight:900;font-size:1.1rem;color:#1971c2;margin:.4rem 0}
 @media (max-width:600px){#sync{font-size:0}#sync .ii{width:1.7rem;height:1.7rem}}   /* 窄畫面：只留雲朵圖示（文字會被擠成直的） */
 #me .nm,#me .nm small,#sync,#res .rp{white-space:nowrap}   /* 頂部列的字不要斷成兩行（例如「不上排行／榜」） */
 #fb .fbm{width:2.4em;height:2.4em;vertical-align:-.8em;margin-right:.2em}
@@ -756,6 +760,10 @@ img.ico{display:inline-block;vertical-align:middle;object-fit:contain;-webkit-us
 .rws{font-size:.95rem;color:#888;font-weight:800;margin:.3rem 0 .7rem}.rwok{font-size:1.3rem}
 /* 裝置設定「減少動態效果」時，動畫都停下來 */
 html.rm *,html.rm *::before,html.rm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}html.rm .cf{display:none!important}
+/* 2026-12-04 減少動態時，動畫會直接跳到最後一格；提示框、技能卡的最後一格是「淡出（看不見）」，所以整個看不到。
+   改成不播動畫、直接顯示，時間到由程式收起來 */
+html.rm #toast.on{animation:none!important;opacity:1}
+html.rm .psk,html.rm .psk *{animation:none!important}html.rm .pskfx i{display:none}html.rm .pskfx img{opacity:.75}
 .cfc{max-width:32rem}.cfr{display:flex;align-items:center;gap:.6rem;padding:.55rem .2rem;border-bottom:1px solid #f1f3f5;min-height:2.75rem}.cfr>img{width:2.2rem;height:2.2rem;flex:none}.cfr span{flex:1;min-width:0;text-align:left}.cfr b{display:block;font-size:1.1rem}.cfr small{display:block;color:#868e96;font-size:.85rem;line-height:1.35}
 .cfr input[type=checkbox]{appearance:none;-webkit-appearance:none;width:3.4rem;height:2rem;border-radius:999px;background:#dee2e6;position:relative;flex:none;cursor:pointer;margin:0;transition:background .2s}.cfr input[type=checkbox]::after{content:'';position:absolute;top:.2rem;left:.2rem;width:1.6rem;height:1.6rem;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
 .cfr input[type=checkbox]:checked{background:#2b8a3e}.cfr input[type=checkbox]:checked::after{left:1.6rem}.cfr input:focus-visible,.cfo input:focus-visible+span{outline:3px solid #1c7ed6;outline-offset:2px}
@@ -1737,7 +1745,7 @@ const WB={key:'wb',no:'📕',ic:'📕',img:'unit-wb',name:'錯題再練',nav:'�
 const WB_MAX=40,WB_TOMB_DAYS=120;
 
 /* ===================== 小工具 ===================== */
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const pad2=n=>String(n).padStart(2,'0');
 const dkey=(t=new Date())=>`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
 /* 點一下：滑鼠一按下就算（反應快）；手指、觸控筆要「放開而且沒有滑動」才算——
@@ -1773,7 +1781,52 @@ const fbReady=(async()=>{try{
 /* 要讀雲端時:等連上線(最多 ms 毫秒)。剛打開網頁時 SDK 載好了但還沒連上,直接讀會被當成「離線」 */
 async function fbOnline(ms=6000){if(!(await fbReady)||!db)return false;const t0=Date.now();while(!online&&Date.now()-t0<ms)await new Promise(r=>setTimeout(r,150));return online}
 let Q=LS.get('learn601_q',[]);
-function enqueue(p,v,replace){if(replace)Q=Q.filter(x=>x.p!==p);Q.push({p,v});LS.set('learn601_q',Q);paintSync();flush()}
+/* 2026-12-04 同步防遺失：
+   ・待傳佇列（learn601_q）的每一筆都記下是哪個帳號的（a）；換帳號時，別的帳號的紀錄留在這台裝置等本人登入，不替他上傳
+   ・只有雲端回覆「寫入成功」才從佇列移除；離線、逾時就留著，之後自動再傳
+   ・重送也不會成功的（權限被拒、資料格式有問題）：先存進這個帳號的「同步失敗」清單（learn601_qf_帳號），確定存好才移出佇列，後面的紀錄繼續上傳
+   ・這台裝置空間滿了存不下：不丟掉，留在佇列（記憶體裡），畫面提示學生找老師 */
+const qHash=t=>{let h=2166136261;for(const c of String(t)){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
+const qAcctOf=(s,p)=>s==null||p==null?'':`${s}_${qHash(s+'|'+p)}`;
+const qCur=()=>user?qAcctOf(user.seat,user.pin):'';
+/* 舊版排進來、沒有帳號標記的：u/座號/密碼/… 看路徑；其他（排行榜等）當作目前登入的人 */
+function qItAcct(x){if(x.a)return x.a;const m=/\/u\/([^/]+)\/([^/]+)\//.exec(x.p);return m?qAcctOf(m[1],m[2]):''}
+const qMine=x=>!!user&&(qItAcct(x)||qCur())===qCur();
+const qPend=()=>Q.filter(qMine);
+let qStoreBad=false,qVerHold=false,qStuck=new WeakSet();
+/* 備援：localStorage 滿了（約 5MB 上限）存不下待傳佇列時，改存進 IndexedDB（空間大很多），重新整理後再合併回來。
+   全部依序執行，不會有「舊的備份比較晚寫完、蓋掉新的」 */
+let qIdbChain=Promise.resolve(),qIdbHas=false;
+function qIdb(op,key,val){const run=()=>new Promise((ok,no)=>{let r;try{r=indexedDB.open('learn601_sync',1)}catch(e){return no(e)}
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const d=r.result;try{const t=d.transaction('kv',op==='get'?'readonly':'readwrite'),st=t.objectStore('kv');let q;
+    if(op==='get')q=st.get(key);else if(op==='put')q=st.put(val,key);else q=st.delete(key);
+    t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}catch(e){d.close();no(e)}}});
+  const p=qIdbChain.then(run,run);qIdbChain=p.catch(()=>{});return p}
+function qSave(){if(LS.set('learn601_q',Q)){qStoreBad=false;if(qIdbHas){qIdbHas=false;qIdb('del','q').catch(()=>{})}return true}
+  qStoreBad=true;const snap=JSON.parse(JSON.stringify(Q));
+  qIdb('put','q',snap).then(()=>{qIdbHas=true;qStoreBad=false;paintSync()}).catch(()=>{qStoreBad=true;paintSync()});   // 備份好了才不算「存不下」
+  return false}
+/* 打開平台時：把 IndexedDB 裡的備份合併回佇列（同一筆不重複） */
+function qIdbRestore(){try{if(!window.indexedDB)return}catch(e){return}
+  qIdb('get','q').then(B=>{if(!Array.isArray(B)||!B.length)return;qIdbHas=true;const has=new Set(Q.map(x=>x.p+'\u0001'+JSON.stringify(x.v)));let n=0;
+    for(const x of B){const k=x.p+'\u0001'+JSON.stringify(x.v);if(has.has(k))continue;if(x.rp){const i=Q.findIndex(y=>y.p===x.p);if(i>=0)Q.splice(i,1)}x.ib=1;Q.push(x);has.add(k);n++}
+    qSave();paintSync();if(n)flush()}).catch(()=>{})}
+qIdbRestore();
+/* 從備份救回的進度（ib）：被新的一份取代之前，先把它的內容併進目前的進度，才不會被本機那份比較舊的蓋掉 */
+function qAbsorb(x){if(!x||!x.ib||!user||!sum||x.p!==base()+'/sum'||!x.v||typeof x.v!=='object')return;try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){}delete x.ib}
+function enqueue(p,v,replace){if(replace){Q.forEach(x=>{if(x.p===p)qAbsorb(x)});Q=Q.filter(x=>x.p!==p)}const it={p,v};const a=qCur();if(a)it.a=a;if(replace)it.rp=1;Q.push(it);qSave();paintSync();flush()}
+const QF_K=a=>'learn601_qf_'+a;
+const qfGet=a=>a?LS.get(QF_K(a),[]):[];
+const qfMine=()=>qfGet(qCur()).concat(Q.filter(x=>x.fk&&qMine(x)));   // 存不進失敗清單、還留在佇列裡的也算
+/* 存進失敗清單；回傳 true 代表確定存好了（才可以從待傳佇列移除） */
+function qfPut(it,kind){const a=qItAcct(it)||qCur();if(!a)return false;let L=qfGet(a);if(it.rp)L=L.filter(x=>x.p!==it.p);
+  L.push({p:it.p,v:it.v,a,rp:it.rp?1:0,k:kind,t:Date.now()});
+  if(!LS.set(QF_K(a),L))return false;try{const s=localStorage.getItem(QF_K(a));return !!s&&JSON.parse(s).length===L.length}catch(e){return false}}
+/* 同一路徑後來有新資料成功上傳（例如整份進度）：失敗清單裡這條路徑的舊資料就不需要了 */
+function qfObsolete(it){if(!it.rp)return;const a=qItAcct(it)||qCur();const L=qfGet(a);if(!L.length)return;const M=L.filter(x=>!(x.rp&&x.p===it.p));if(M.length!==L.length)LS.set(QF_K(a),M)}
+/* 錯誤分類：perm＝權限被拒（密碼改了、身分不對）；data＝資料格式有問題；其他（離線、逾時、網路）＝之後再試 */
+function qKind(em){if(/permission/i.test(em))return 'perm';if(/first argument|contains|invalid|undefined|nan/i.test(em)&&!/timeout/i.test(em))return 'data';return ''}
 /* 排行榜防改成績:用 Firebase 匿名登入,讓雲端知道「這台平板＝幾號」(用生日密碼證明),排行榜只准寫自己那一格 */
 async function ensureBind(){if(!user||!db||!fauth)return false;
   try{if(!fauth.currentUser)await timeout(fauth.signInAnonymously(),10000);const u=fauth.currentUser;if(!u)return false;
@@ -1783,18 +1836,25 @@ async function ensureBind(){if(!user||!db||!fauth)return false;
    每次打開平台第一次一定重新公開；之後有變才公開 */
 let pubOnce='';function pubSync(){if(!user||!sum)return;const f=pubOnce!==user.seat;pubOnce=user.seat;
   try{FARM.pub(f)}catch(e){}try{const p=PET.P();if(p)PET.pub(p,f)}catch(e){}try{statPush()}catch(e){}}
-/* 上傳被拒絕或資料有問題而丟掉的：記在學生的紀錄裡（老師後台查得到原因），同一種一天只記一次 */
-const qErrSeen={};function qErr(it,em){try{const w=String(it.p).replace(/^[^/]+\//,'').replace(/^u\/[^/]+\/[^/]+\//,'').split('/')[0];if(w==='log')return;const k=dkey()+w+em.slice(0,30);if(qErrSeen[k])return;qErrSeen[k]=1;logPush({k:'qerr',w,e:em.slice(0,120)})}catch(x){}}
-async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!Q.length)return;flushing=true;
-  while(Q.length&&online){const it=Q[0],isLb=it.p.startsWith(ROOT+'/lb/')||it.p.startsWith(ROOT+'/xq/')||it.p.startsWith(ROOT+'/boss/')||it.p.startsWith(ROOT+'/stat/')||it.p.startsWith(ROOT+'/pet')||it.p.startsWith(ROOT+'/farm');   // pet/、petlike/、farm/、farmact/
+/* 上傳被拒絕或資料有問題的：記在學生的紀錄裡（老師後台查得到原因），同一種一天只記一次。
+   只記錯誤種類，不記資料路徑（裡面有密碼）、不記資料內容 */
+const qErrSeen={};function qErr(it,em){try{const w=String(it.p).replace(/^[^/]+\//,'').replace(/^u\/[^/]+\/[^/]+\//,'').split('/')[0];if(w==='log')return;
+  const e=String(em).replace(/'[^']*'|"[^"]*"|`[^`]*`/g,'…').replace(/\S*\/\S*/g,'…').replace(/\S*\.\S*\.\S*/g,'…').replace(/\s*with contents[\s\S]*$/,'').slice(0,80);
+  const k=dkey()+w+e.slice(0,30);if(qErrSeen[k])return;qErrSeen[k]=1;logPush({k:'qerr',w,e})}catch(x){}}
+async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user)return;flushing=true;qVerHold=false;qStuck=new WeakSet();   // 每一輪重新試：上次存不下的，這次空間夠了就能存進失敗清單
+  try{while(online){
+    /* 只傳目前登入帳號的；空間不足、這一輪存不進失敗清單的先跳過，不擋住後面的 */
+    const it=Q.find(x=>qMine(x)&&!qStuck.has(x));if(!it)break;
+    const isLb=it.p.startsWith(ROOT+'/lb/')||it.p.startsWith(ROOT+'/xq/')||it.p.startsWith(ROOT+'/boss/')||it.p.startsWith(ROOT+'/stat/')||it.p.startsWith(ROOT+'/pet')||it.p.startsWith(ROOT+'/farm');   // pet/、petlike/、farm/、farmact/
     if(isLb&&!(await ensureBind()))break;
     /* 用「這一筆」來移除(上傳途中同一路徑若有更新的資料排進來,不會被誤刪) */
-    const drop=()=>{const i=Q.indexOf(it);if(i>=0)Q.splice(i,1);LS.set('learn601_q',Q)};
+    const drop=()=>{const i=Q.indexOf(it);if(i>=0)Q.splice(i,1);qSave()};
     /* 進度（sum）上傳前先讀雲端合併：別台平板做的（例如週末在家）不會被這台舊的紀錄蓋掉 */
     if(user&&sum&&it.p===base()+'/sum'){let newer=false;try{const cv=(await timeout(db.ref(it.p).get(),10000)).val();
       /* 2026-11-27 舊版平台不能蓋掉新版存的進度：雲端是比較新的版本存的，這台先不上傳（進度留在平板上），請學生更新後再送 */
+      qAbsorb(it);   // 從備份救回來的進度：先併進這台的進度（本機那份可能是空間滿之前的舊資料）
       if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){mergeSum(cv);LS.set('learn601_sum_'+user.seat,sum)}it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){break}
-      if(newer){verMust();break}}   // sy：這台平板最後一次把進度傳上雲端的時間（老師頁看誰很久沒同步）
+      if(newer){qVerHold=true;verMust();break}}   // sy：這台平板最後一次把進度傳上雲端的時間（老師頁看誰很久沒同步）
     try{
       const ref=db.ref(it.p);
       if(it.p.endsWith('/wbq')){
@@ -1802,17 +1862,21 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!Q.le
         // 雲端變動時 Firebase 會重跑合併，較晚送出的舊資料也不能蓋掉訂正。
         const result=await timeout(ref.transaction(current=>wbMergeMaps(current,it.v),undefined,false),12000);
         if(!result.committed)break;
-        drop();
+        drop();qfObsolete(it);
         if(account&&user===account)wbPaint(wbMerge(result.snapshot.val()));
         continue;
       }
-      await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);drop();if(user&&it.p===base()+'/sum'){bkDaily(it.v);try{wkConfirm(it.v)}catch(e){}pubSync()}}
-    catch(e){const em=String(e&&(e.code||e.message));
-      if(/permission/i.test(em)){if(isLb&&!it.r){it.r=1;boundKey='';continue}drop();qErr(it,em);continue}
-      /* 2026-11-27 資料本身有問題（undefined、NaN、不能用的名字）：重送也不會成功，丟掉並記下來，不要卡住後面的上傳 */
-      if(/first argument|contains|invalid|undefined|nan/i.test(em)&&!/timeout/i.test(em)){drop();qErr(it,em);continue}
-      break}}
-  flushing=false;paintSync()}
+      await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);drop();qfObsolete(it);if(user&&it.p===base()+'/sum'){bkDaily(it.v);try{wkConfirm(it.v)}catch(e){}pubSync()}}
+    catch(e){const em=String(e&&(e.code||e.message)),kind=qKind(em);
+      if(!kind)break;   // 離線、逾時、網路不穩：留在佇列，之後自動再傳
+      if(kind==='perm'&&isLb&&!it.r){it.r=1;boundKey='';continue}
+      delete it.r;
+      /* 同一路徑後面已經排了更新的資料（整份覆蓋的那種）：這筆舊的不用留，交給新的那筆 */
+      if(it.rp&&Q.some(x=>x!==it&&x.p===it.p)){drop();continue}
+      /* 先存進失敗清單、確定存好才移出佇列；存不下（空間滿）就留在佇列、這一輪先跳過，不靜默丟掉 */
+      if(qfPut(it,kind)){drop();qErr(it,em)}else{qStuck.add(it);if(!it.fk){it.fk=kind;qSave()}qErr(it,'store '+kind)}
+      continue}}}
+  finally{flushing=false;paintSync()}}
 /* 每天自動備份一次（那天第一次上傳時）：u/座號/密碼/bk/日期，留 14 天；萬一進度被蓋掉，老師頁可以還原 */
 let bkDay='';async function bkDaily(v){if(!user||!db)return;const d=dkey(),k=user.seat+d;if(bkDay===k)return;bkDay=k;
   try{const ref=db.ref(`${base()}/bk/${d}`);if((await timeout(ref.get(),10000)).val())return;
@@ -1822,9 +1886,48 @@ let bkDay='';async function bkDaily(v){if(!user||!db)return;const d=dkey(),k=use
 function liteOn(){const v=LS.get('learn601_lite',null);if(v!=null)return !!v;try{return (navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
 function liteApply(){document.body.classList.toggle('lite',liteOn())}liteApply();
 addEventListener('online',()=>flush());
-setInterval(()=>{if(Q.length&&db&&online&&!flushing&&document.visibilityState==='visible')flush()},20000);   // 上傳失敗（網路慢、逾時）時每 20 秒自動再試，不用等下一次作答才重傳
-function paintSync(){const s=document.getElementById('sync');if(!s)return;   // 只有上傳佇列清空（真的寫進雲端）才說已儲存
-  s.innerHTML=!(db&&online)?`${ico('st-offline','ii')}離線中，進度先存在這台裝置${Q.length?`（${Q.length} 筆待上傳）`:''}`:Q.length?`${ico('ic-sync-pending','ii')}還有 ${Q.length} 筆進度等待上傳`:`${ico('ic-sync-done','ii')}進度已儲存`}
+setInterval(()=>{if(qPend().length&&db&&online&&!flushing&&document.visibilityState==='visible')flush()},20000);   // 上傳失敗（網路慢、逾時）時每 20 秒自動再試，不用等下一次作答才重傳
+/* 同步狀態：等待上傳／有紀錄沒同步／已同步，三種分開，不會在有失敗紀錄時說「已同步」 */
+function paintSync(){const s=document.getElementById('sync');if(!s)return;
+  const n=qPend().filter(x=>!x.fk).length,f=qfMine().length,net=!!(db&&online),bad=f>0||qStoreBad;
+  const tail=f?`，${f} 筆沒有同步`:'';
+  s.classList.toggle('bad',bad);s.setAttribute('role','status');
+  s.innerHTML=qStoreBad?`${ico('ic-sync-fail','ii')}這台裝置空間不夠，紀錄可能存不下，請告訴老師`
+    :!net?`${ico(f?'ic-sync-fail':'st-offline','ii')}離線中，進度先存在這台裝置${n?`（${n} 筆等待上傳）`:''}${f?`（${f} 筆沒有同步）`:''}`
+    :qVerHold&&n?`${ico('ic-update-ready','ii')}平台要更新，進度才能上傳`
+    :n?`${ico(f?'ic-sync-fail':'ic-sync-pending','ii')}還有 ${n} 筆進度等待上傳${tail}`
+    :f?`${ico('ic-sync-fail','ii')}有 ${f} 筆紀錄沒有同步，點這裡處理`
+    :`${ico('ic-sync-done','ii')}進度已同步`;
+  s.title=s.textContent;if(!s._t){s._t=1;tap(s,()=>{if(s.classList.contains('bad'))qfOpen()})}
+  const m=document.getElementById('qfm');if(m&&m._paint)m._paint()}
+/* 「沒有同步的紀錄」視窗：只顯示種類和筆數，不顯示內容 */
+const QF_LAB=w=>({sum:'學習進度',log:'練習紀錄',wb:'錯題',wbq:'錯題訂正',gift:'禮物',rep:'題目回報',lb:'排行榜成績',xq:'挑戰紀錄',boss:'挑戰紀錄',stat:'學習統計',pet:'寵物',petlike:'寵物',farm:'農場',farmact:'農場'})[w]||'其他紀錄';
+function qfW(x){if(x.rq)return 'rep';const p=String(x.p).replace(/^[^/]+\//,'');const m=/^u\/[^/]+\/[^/]+\/([^/]+)/.exec(p);return m?m[1]:p.split('/')[0]}
+function qfOpen(){if(document.getElementById('qfm'))return;const m=el('div','pmod','');m.id='qfm';let msg='';
+  const paint=()=>{const L=qfMine(),net=!!(db&&online);const g={};L.forEach(x=>{const k=QF_LAB(qfW(x));g[k]=(g[k]||0)+1});
+    const perm=L.some(x=>x.k==='perm'),data=L.some(x=>x.k==='data');
+    m.innerHTML=`<div class="pmc qfc" role="dialog" aria-modal="true" aria-labelledby="qft"><img src="img/ui/ic-sync-fail.webp" alt="" class="qfi"><div class="rmt" id="qft">${L.length?'有紀錄沒有同步':qStoreBad?'裝置空間不夠':'紀錄都同步了'}</div>
+      ${L.length?`<div class="qfl">${Object.entries(g).map(([k,v])=>`<div><b>${k}</b><span>${v} 筆</span></div>`).join('')}</div>`:''}
+      <div class="rms">${L.length?`這些紀錄還存在這台裝置裡，沒有不見。`:''}${qStoreBad?'<br>這台裝置的儲存空間滿了，新的紀錄可能存不下來。請先不要重新整理，告訴老師。':''}
+        ${perm?'<br>可能是密碼改過了：請先登出、重新登入，再按「重新上傳」。':''}${data?'<br>請先更新平台（關掉再打開），再按「重新上傳」。':''}${L.length?'<br>還是不行的話，請告訴老師。':''}</div>
+      ${msg?`<div class="qfmsg">${msg}</div>`:''}
+      <div class="offb">${L.length?`<button class="go" id="qfgo" ${net?'':'disabled'}>${net?'重新上傳':'沒有網路，連上後再試'}</button>`:''}<button class="gray" id="qfx">關閉</button></div></div>`;
+    tap(m.querySelector('#qfx'),()=>m.remove());const go=m.querySelector('#qfgo');
+    if(go)tap(go,async()=>{if(go.disabled)return;go.disabled=true;go.textContent='上傳中…';const n0=qfMine().length;await qfRetry();
+      const n1=qfMine().length;msg=n1===0?'都上傳好了！':n1<n0?`傳好 ${n0-n1} 筆，還有 ${n1} 筆沒有同步`:'還是沒辦法上傳，請照上面的說明做，或告訴老師';paint()})};
+  m._paint=paint;document.body.appendChild(m);paint()}
+/* 重新上傳：只拿目前帳號的失敗紀錄放回待傳佇列（先確定佇列存好，才清掉失敗清單） */
+async function qfRetry(){if(!user)return;const a=qCur(),L=qfGet(a);if(L.length){
+  const back=[],rq=LS.get('learn601_rq',[]);
+  for(const x of L){if(x.rq){if(!rq.some(y=>y.id===x.rq.id))rq.push(x.rq);continue}
+    if(x.rp&&Q.some(y=>y.p===x.p))continue;   // 同一路徑已經有更新的資料在排隊，舊的不用再傳
+    back.push({p:x.p,v:x.v,a:x.a,...(x.rp?{rp:1}:{})})}
+  if(!LS.set('learn601_rq',rq)){paintSync();return}
+  Q=Q.concat(back);if(!qSave()){Q=Q.filter(x=>!back.includes(x));qSave();paintSync();return}
+  LS.set(QF_K(a),[]);paintSync()}
+  await Promise.race([flush(),new Promise(r=>setTimeout(r,20000))]);
+  let t0=Date.now();while(flushing&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,200));
+  await repFlush().catch(()=>{});paintSync()}
 
 /* ===================== 使用者與紀錄 ===================== */
 let user=LS.get('learn601_user',null);              // {seat,pin}
@@ -1842,7 +1945,11 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
   if(r.ct&&typeof r.ct==='object'){sum.ct=sum.ct||{};for(const d in r.ct){const a=sum.ct[d]=sum.ct[d]||{},b=r.ct[d]||{};a.n=mx(a.n,b.n);a.f=mx(a.f,b.f)}}ctFix();
   if(Array.isArray(r.sharp))sum.sharp=sharpMerge(sum.sharp,r.sharp);
   const myLast=sum.fresh?0:(sum.last||0);delete sum.fresh;   // 還沒讀過雲端的新平板：雲端的一律比較新
-  if((r.last||0)>myLast){sum.tc=r.tc||0;sum.tco=r.tco||0;sum.trs=r.trs||0;sum.se=r.se||0}
+  /* 遊戲券這一輪的進度（tc 題數、tco 分數、trs 太快作答）：看「最後一次答題」的時間 tct，不是整份進度的存檔時間——
+     2026-12-04 以前別台只是存了寵物、農場（存檔時間比較新），這台做到 7/10 的進度就被清回 0 */
+  {const rT=+r.tct||0,mT=+sum.tct||0;if(rT||mT){if(rT>mT){sum.tc=r.tc||0;sum.tco=r.tco||0;sum.trs=r.trs||0;sum.tct=rT}}
+   else if((r.last||0)>myLast){sum.tc=r.tc||0;sum.tco=r.tco||0;sum.trs=r.trs||0}}
+  sum.se=mx(sum.se,r.se);   // 2026-12-04 遊戲時間取比較晚結束的：別台後來存檔（沒有這 5 分鐘）不能把剛用券換到的時間清掉，害下一局又扣一張（雲階用完的由下面 skySpentUntil 清掉）
   tkMerge(r,myLast);tkCloudReady=true;
   if(sum.skySpentUntil||r.skySpentUntil){sum.skySpentUntil=mx(sum.skySpentUntil,r.skySpentUntil);if((sum.se||0)<=sum.skySpentUntil)sum.se=0}
   sum.gb2=sum.gb2||{};for(const g in r.gb2||{}){if(gBetter(g,r.gb2[g],sum.gb2[g]))sum.gb2[g]=r.gb2[g]}
@@ -1949,7 +2056,7 @@ async function verify(seat,pin){await fbReady;if(!db)return {ok:false,why:'off'}
 async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.ref(`${ROOT}/lb`).limitToFirst(1).get(),8000);return true}catch(e){return /permission/i.test(String(e&&(e.code||e.message)))?false:null}}
 tap(document.getElementById('pwBtn'),()=>pwChange());
 tap(document.getElementById('offBtn'),()=>offPrep());
-tap(document.getElementById('logout'),()=>{if(Q.length){offLogoutWarn();return}if(!confirmLogout())return;presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();LS.del('learn601_user');user=null;show$('login')});
+tap(document.getElementById('logout'),()=>{if(qPend().length){offLogoutWarn();return}if(qfMine().length&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmLogout())return;presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();LS.del('learn601_user');user=null;show$('login')});
 let logoutT=0;function confirmLogout(){const b=document.getElementById('logout');if(Date.now()-logoutT<2500)return true;logoutT=Date.now();b.textContent='再按一次登出';setTimeout(()=>b.textContent='登出',2500);return false}
 
 /* ===================== 介面:全螢幕、鎖右鍵、音效、彩帶 ===================== */
@@ -2123,7 +2230,7 @@ function offPrep(){const m=el('div','pmod','');m.id='offm';
     m.innerHTML=`<div class="pmc offc"><div class="rmt">帶回家前準備</div><div class="rms">在學校有網路時先準備好，回家沒有網路也能練習。<br>做的題目會先存在 iPad 裡，回學校連上網路、打開平台就會自動上傳。</div>
       ${row(home,'從主畫面打開',home?'':'請先在 Safari 按「分享 → 加入主畫面」，再從主畫面的「601學習」打開、登入，然後回來這裡準備')}
       ${row(net,net?'現在有網路':'現在沒有網路',net?'':'要在學校有網路的地方準備')}
-      ${row(!Q.length,Q.length?`還有 ${Q.length} 筆進度等待上傳`:'進度都上傳了',Q.length?'連上網路會自動上傳':'')}
+      ${(()=>{const n=qPend().length,f=qfMine().length;return row(!n&&!f,n?`還有 ${n} 筆進度等待上傳`:f?`有 ${f} 筆紀錄沒有同步`:'進度都同步了',n?'連上網路會自動上傳':f?'按右上角的紅色雲朵處理，或告訴老師':'')})()}
       ${busy?row(false,'正在下載…','可以按「縮小」先去練習，下載會繼續；但不要離開平台或鎖螢幕'):row(offReady(),offReady()?`已經準備好了（${d.getMonth()+1}月${d.getDate()}日完成）`:r&&r.v!==APP_VER?'平台更新過，要再準備一次（很快）':'還沒準備',offReady()?'可以帶回家了！不要登出喔':'')}
       <div id="offp" hidden><div class="qabar"><i></i></div><span></span></div>
       <div class="offb"><button class="go" id="offgo" ${home&&net&&!busy?'':'disabled'}>${busy?'下載中…':offReady()?'再檢查一次':'開始準備'}</button><button class="gray" id="offx">${busy?'縮小':'關閉'}</button></div></div>`;
@@ -2132,7 +2239,7 @@ function offPrep(){const m=el('div','pmod','');m.id='offm';
     if(OFFJ)offPaintP()};
   m._paint=paint;document.body.appendChild(m);paint();offPill()}
 function offLogoutWarn(){flush();const m=el('div','pmod','');m.id='offlw';m.innerHTML=`<div class="pmc"><img src="img/ui/mascot-think.webp" alt=""><div class="rmt">先不要登出喔！</div>
-  <div class="rms">還有 ${Q.length} 筆進度還沒上傳到雲端。<br>連上網路、等右上角變成「進度已儲存」再登出，<br>不然這些進度會傳不上去。</div><button class="go">知道了</button></div>`;
+  <div class="rms">還有 ${qPend().length} 筆進度還沒上傳到雲端。<br>連上網路、等右上角變成「進度已同步」再登出，<br>不然這些進度會傳不上去。</div><button class="go">知道了</button></div>`;
   document.body.appendChild(m);tap(m.querySelector('button'),()=>m.remove())}
 function openMore(){closeMore();const wbn=wbLoad().length,full=!!(document.fullscreenElement||document.webkitFullscreenElement);
   const m=el('div','pmod','');m.id='more';m.innerHTML=`<div class="pmc moresheet"><div class="pmh">更多</div><div class="mgrid">
@@ -2396,7 +2503,9 @@ let repBusy=false;
 async function repFlush(only){if(repBusy||!db||!online||!user)return 'queued';repBusy=true;let res='queued';
   try{const L=LS.get('learn601_rq',[]);for(const it of [...L]){if(it.s!==user.seat)continue;
       try{await timeout(db.ref(`${ROOT}/u/${it.s}/${it.p}/rep/${it.id}`).update(it.r),10000);const M=LS.get('learn601_rq',[]).filter(x=>x.id!==it.id);LS.set('learn601_rq',M);if(it.id===only)res='sent'}
-      catch(e){if(/permission/i.test(String(e&&(e.code||e.message)))){const M=LS.get('learn601_rq',[]).filter(x=>x.id!==it.id);LS.set('learn601_rq',M);if(it.id===only)res='perm'}else break}}}
+      catch(e){if(/permission/i.test(String(e&&(e.code||e.message)))){   /* 被拒絕：先存進這個帳號的失敗清單，存好才移出回報佇列 */
+        const a=qAcctOf(it.s,it.p),F=qfGet(a).filter(x=>!(x.rq&&x.rq.id===it.id));F.push({rq:it,p:'',a,k:'perm',t:Date.now()});if(!LS.set(QF_K(a),F))break;
+        const M=LS.get('learn601_rq',[]).filter(x=>x.id!==it.id);LS.set('learn601_rq',M);if(it.id===only)res='perm';paintSync()}else break}}}
   finally{repBusy=false}return res}
 function repOpen(){if(!round||!round.qs||!user||document.getElementById('repm'))return;const q=round.qs[cur];if(!q)return;
   /* 打開時就固定這一題 */
@@ -2480,6 +2589,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v230',d:'12/4',it:[['✨','有開「減少動態」的平板：按「看技能」現在會跳出寵物了，上方的提示文字也看得到了'],['🎟️','修好遊戲券會莫名少掉的問題：一起打王、對戰同一局不會再被扣兩張；用券開一局以後，另一台平板存檔不會再把剩下的遊戲時間清掉；「這輪 ?/10 題」的進度也不會被別台清回 0'],['🥷','打開或關掉偷菜模式時，農場消息會記下來，之後可以查是什麼時候按的'],['☁️','上傳進度更安全了！如果有紀錄傳不上去，會先好好存在這台裝置裡，不會不見。左邊（手機、平板在右上角）出現紅色雲朵時，點一下就能看到幾筆沒有同步，照著說明按「重新上傳」，還是不行就告訴老師']]},
   {v:'v229',d:'12/3',it:[['🛋️','房間擺設也能調整了！到寵物的「擺設」，選一個有擺東西的位置，按「調整位置」就能拖曳移動、調大小、轉角度、左右翻轉']]},
   {v:'v228',d:'12/3',it:[['📦','農場倉庫往下滑後按「賣」「全部賣」「餵」，畫面會停在原本的位置，不會再跳回最上面']]},
   {v:'v227',d:'12/3',it:[['👒','調整配件時，寵物不會再一閃一閃或消失了，拖曳、調大小都很順']]},
@@ -3105,9 +3215,9 @@ async function resolveXqPending(){const p=user&&LS.get(xqpKey(),null);if(!p||!p.
     else if(same&&st.phase==='play'&&(meta.game==='bk'||meta.game==='sr')){if(!(st.dead&&p.me in st.dead))try{await timeout(db.ref(`rooms/${p.pin}/state`).update({['dead/'+p.me]:firebase.database.ServerValue.TIMESTAMP,t:Date.now()}),8000)}catch(e){}}   // 方塊對戰：中途跑掉＝出局
     else if(same&&st.phase==='play'){try{await timeout(db.ref(`rooms/${p.pin}/state`).update(pm?{['out/i'+p.me]:meta.game==='dr'?(+st.tn||0):String(st.moves||'').split(',').filter(Boolean).length,t:Date.now()}:{phase:'end',winner:p.me==='r'?'b':'r',reason:'對手中途離開',t:Date.now()}),8000)}catch(e){}}
     const fresh=xqResult({k:p.k,o:p.o,w,r,n:0,g:p.g});xqPending(null);
-    if(fresh&&(w===0||String(p.k).startsWith('pb'))&&!isTest(user.seat)){if((sum.tk||0)>0)tkUse(1);   // 一起打王：贏輸都用 1 張
+    if(fresh&&(w===0||String(p.k).startsWith('pb'))&&!isTest(user.seat)){const had=(sum.tk||0)>0;if(had)tkUse(1);   // 一起打王：贏輸都用 1 張
     saveSum(true);logPush({k:'g',game:'xq'});paintNavs();render();
-      toast(`${GAMES[GK(p.g)].i} ${GAMES[GK(p.g)].n}上一局沒下完就離開，算輸，用掉 1 張遊戲券`)}
+      const boss=String(p.k).startsWith('pb');if(had)toast(boss?`${GAMES[GK(p.g)].i} 上一場一起打王${w===1?'打贏了':'結束了'}，用掉 1 張遊戲券`:`${GAMES[GK(p.g)].i} ${GAMES[GK(p.g)].n}上一局沒下完就離開，算輸，用掉 1 張遊戲券`)}
   }finally{xqpBusy=false}}
 /* 收邀請 */
 let invRef=null,invCb=null,invNow=null;
@@ -3697,7 +3807,7 @@ function paintP(){const done=round.res.filter(x=>x).length;document.querySelecto
   const t=document.getElementById('ptk');if(t)t.innerHTML=`${ico('rw-ticket','ii')}× ${tkN()}<small>這輪 ${sum.tc||0}/10・得 ${sum.tco||0} 分</small>`}
 const tkLeft=()=>TK_EVERY-(sum.tc||0);
 const tkInfo=()=>`這輪做了 ${sum.tc||0}/10 題，得 ${sum.tco||0} 分`;
-function toast(t){if(/🎟️ 答對/.test(t)){sfx.ticket();confetti(40)}const e=document.getElementById('toast');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
+function toast(t){if(/🎟️ 答對/.test(t)){sfx.ticket();confetti(40)}const e=document.getElementById('toast');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}   // 減少動態時沒有淡出動畫，時間到收起來
 function paintDots(){const D=document.getElementById('dots');D.innerHTML='';round.res.forEach((r,i)=>{const e=el('i',r||'');if(i===cur)e.classList.add('cur');D.appendChild(e)})}
 function logRound(partial){if(!round)return;const L=round.lgd=round.lgd||[],ix=round.res.map((x,i)=>x&&!L[i]?i:-1).filter(i=>i>=0);if(!ix.length)return;ix.forEach(i=>L[i]=1);round.logged=true;
   const R=ix.map(i=>round.res[i]),first=R.filter(x=>x==='ok').length,all=R.filter(x=>x==='ok'||x==='ok2').length;
@@ -3824,7 +3934,7 @@ function lockOpts(q,ms){const O=$('#opts'),tok=++lkTok,t0=Date.now();optOpen=Inf
   const iv=setInterval(()=>{const t=Date.now()-t0;if(tok!==lkTok||t>=9000||(t>=READ_MIN&&!busy())){clearInterval(iv);open()}},200)}
 function choose(b,o){if(solved||b.classList.contains('no')||$('#opts').classList.contains('wait'))return;const q=round.qs[cur];
   if(q.rt&&round.det[cur]&&round.det[cur].fa==null&&optOpen<Infinity)round.det[cur].fa=Math.max(0,Math.round((Date.now()-optOpen)/100)/10);   // 閱讀測驗：選項能按以後幾秒就作答（老師頁看有沒有亂猜）
-  if(tries===0&&o!==q.ans&&Date.now()-optOpen<RUSH_MS)sum.trs=(sum.trs||0)+1;   // 選項能按之後不到 1.5 秒就答錯：算一次「太快作答」
+  if(tries===0&&o!==q.ans&&Date.now()-optOpen<RUSH_MS){sum.trs=(sum.trs||0)+1;sum.tct=Date.now()}   // 選項能按之後不到 1.5 秒就答錯：算一次「太快作答」
   if(o===q.ans){b.classList.add('ok');right(q);return}
   b.classList.add('no');waSet(q,isImg(o)?'（圖片選項）':o);wrong(q.trapsMC&&q.trapsMC[o]);
   const left=[...$('#opts').children].filter(x=>!x.classList.contains('no')).length;if(!solved&&left<=1){round.res[cur]='no';finish(q,false)}
@@ -3862,7 +3972,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   const k=dkey();if(rew){const first=round.res[cur]==='ok';dvAdd(k);ctAdd(first);sharpRecord(first);sum.total++;if(first){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k)}}
   if(rew&&!isTest(user.seat)){try{eggAns(round.res[cur]==='ok')}catch(e){}if(sum.total===601)setTimeout(egg601,600)}   // 隱藏成就：連續答對、第 601 題
   const tkp=!ok||!rew?0:round.res[cur]==='ok'?1:q.type==='mc'?(q.opts.length>=3?0.5:0):q.type==='grp'?0.5:1;   // 這題的遊戲券分數
-  let rushed=false;if(rew)sum.tc=(sum.tc||0)+1;sum.tco=(sum.tco||0)+tkp;
+  let rushed=false;if(rew)sum.tc=(sum.tc||0)+1;sum.tco=(sum.tco||0)+tkp;sum.tct=Date.now();
   if(!rew){}
   else if((sum.trs||0)>=RUSH_MAX){sum.tc=0;sum.tco=0;sum.trs=0;rushed=true;round.rushed=1;round.miss=0;logPush({k:'rush'})}
   else if(sum.tc>=TK_EVERY){const n=sum.tco||0;sum.tc=0;sum.tco=0;sum.trs=0;round.last10=n;
@@ -4454,7 +4564,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v229';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v230';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
@@ -4482,7 +4592,7 @@ function verApply(){if(!verNew)return;
   if(safe){tap(b.querySelector('#verGo'),verNow);if(!verForce)tap(b.querySelector('#verNo'),()=>{try{sessionStorage.setItem('learn601_vl',JSON.stringify({v:APP_VER,t:Date.now()}))}catch(e){}b.remove();verPad(null)})}}
 async function verNow(){const b=document.getElementById('verbar');if(!verSafe()){if(b)b.dataset.k='';return verApply()}
   if(b){b.querySelector('span').textContent='更新中…';b.querySelectorAll('button').forEach(x=>x.disabled=true)}
-  try{if(Q.length&&online&&!verForce){await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))])}}catch(e){}
+  try{if(qPend().length&&online&&!verForce){await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))])}}catch(e){}
   try{const r=await navigator.serviceWorker?.getRegistration();if(r){await Promise.race([r.update(),new Promise(x=>setTimeout(x,4000))])}}catch(e){}
   try{sessionStorage.setItem('learn601_vr',String(Date.now()))}catch(e){}location.reload()}
 if(!/[?&]qa=1/.test(location.search))setTimeout(verCheck,2500);setInterval(()=>{if(document.visibilityState==='visible')verCheck()},300000);setInterval(verApply,15000);

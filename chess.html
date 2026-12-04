@@ -476,8 +476,8 @@ function onState(){
 /* 戰績:在平台裡、兩台連線下完一局,把勝負記到雲端(同一局只記一次;中途離開算輸) */
 function record(win,reason,n){if(G.mode!=='net'||!inPlat()||!P.xqResult||!G.st)return;if(G.st.phase==='end'&&(!G.st.winner||G.st.winner==='none'))return;   // 還不知道誰贏就先不記
   const opp=G.players[XQ.other(G.me)];const k=`${gPre()}${G.pin}_${G.created||0}_${G.st.g||1}`;if(G.rec===k)return;G.rec=k;
-  P.xqResult({k,o:opp&&opp.seat||0,w:win,r:reason||'',n:n||0,g:G.type});
-  if(win===false&&G.charged!==k){G.charged=k;payTicket()}   // 連線對戰:輸的人才扣 1 張券(贏的、和局不扣)
+  const fresh=P.xqResult({k,o:opp&&opp.seat||0,w:win,r:reason||'',n:n||0,g:G.type})!==false;
+  if(fresh&&win===false&&G.charged!==k){G.charged=k;payTicket()}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）   // 連線對戰:輸的人才扣 1 張券(贏的、和局不扣)
   sendTk();
   if(P.xqPending)P.xqPending(null);paintRec()}
 async function paintRec(){const e=$('#rec');if(!e)return;if(!inPlat()||!P.xqStats){e.textContent='';return}

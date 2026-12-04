@@ -636,7 +636,7 @@ function abortOver(){V.paused=false;$('#pause').classList.remove('on');ov('over'
 /* 戰績、遊戲券：這局有我、有結果，就記一次 */
 function record(){const st=G.st,S=V.S;if(!inPlat()||!S||!S.over||!P.xqResult)return;const k=`ps${G.pin}_${st.t||0}_${G.g}`;if(G.rec===k)return;G.rec=k;
   const w=S.win===2?2:S.win===G.me?1:0,seats=String(st.seats||'').split(',').map(Number),o=seats[1-G.me]||0;
-  P.xqResult({k,o,w,r:(S.why||'').split('・')[0].slice(0,20),n:S.n,g:'ps'});if(w===0&&!isTestMe())payTicket();paintRec()}
+  const fresh=P.xqResult({k,o,w,r:(S.why||'').split('・')[0].slice(0,20),n:S.n,g:'ps'})!==false;if(fresh&&w===0&&!isTestMe())payTicket();paintRec()}
 async function forfeit(){const S=V.S;if(!S)return;const S2=JSON.parse(JSON.stringify(S));S2.over=1;S2.win=1-G.me;S2.why=`${V.names[G.me]} 中途離開`;
   try{await Net.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||cur.g!==G.g)return;return {...cur,phase:'end',snap:JSON.stringify(S2),n:S2.n,last:null}})}catch(e){}
   V.S=S2;record()}

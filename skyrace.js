@@ -272,8 +272,8 @@ function raceRecord(force){const st=G.st,me=myIdx();if(!srIn()||me<0||!st)return
   G.rec=k;const w=place0===1?1:0,seats=seatsOf(),ord=order(),R=String(st.rank||'').split(',').filter(Boolean),win=R[0]||(pl[0]&&pl[0].k);
   const oK=w?(R[1]||(pl[1]&&pl[1].k)):win,o=oK?seats[ord.indexOf(oK)]||0:0;
   G.myPlace=place0;G.myM=meters(peak);
-  try{P.xqResult({k,o,w,r:(force===0?'中途離開':`${ord.length}人競速第${place0}名・${meters(peak)}m`).slice(0,20),n:0,g:'sr'})}catch(e){}
-  if(!w&&!srTest())try{P.useTicket('sr')}catch(e){}
+  let fresh=true;try{fresh=P.xqResult({k,o,w,r:(force===0?'中途離開':`${ord.length}人競速第${place0}名・${meters(peak)}m`).slice(0,20),n:0,g:'sr'})!==false}catch(e){}
+  if(fresh&&!w&&!srTest())try{P.useTicket('sr')}catch(e){}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   try{if(P.xqPending)P.xqPending(null)}catch(e){}sendTk()}
 function paintResult(){const st=G.st;if(!st||st.phase!=='end'||G.ovHide===gameKey()||!G.pin)return;
   const R=String(st.rank||'').split(',').filter(Boolean),ord=order(),seats=seatsOf(),pets=petsOf(),D=deadMap(),pl=places();

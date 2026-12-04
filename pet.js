@@ -65,7 +65,10 @@
     turtle: { n: '慢慢想', d: '每天第 21 題起，答對的金幣不減半', c: '#2f9e44' },
   };
   const SK_ART = new Set(['whale', 'lion', 'unicorn', 'turtle']);   // 有技能圖的：img/pet/種類-skill.webp、img/pet/fx-種類.webp
-  const skillOn = sp => { const p = P(); return !!(p && p.st === 'pet' && p.sp === sp && SKILL[sp]); };
+  /* 技能圖先載好（2026-12-04：網路慢的平板，技能卡只有 2.6 秒，圖還沒下載完卡片就收起來了，看不到寵物） */
+  const skPre = new Set();
+  function skPreload(sp) { if (!SK_ART.has(sp) || skPre.has(sp)) return; skPre.add(sp); for (const u of [`img/pet/${sp}-skill.webp`, `img/pet/fx-${sp}.webp`]) { const i = new Image(); i.decoding = 'async'; i.src = u; } }
+  const skillOn = sp => { const p = P(); const on = !!(p && p.st === 'pet' && p.sp === sp && SKILL[sp]); if (on) skPreload(sp); return on; };
   function skillFx(sp, msg) {
     const p = P(), K = SKILL[sp]; if (!K || !p) return;
     const old = document.getElementById('psk'); if (old) old.remove();
@@ -918,7 +921,7 @@
       <div class="pdec">白天每小時：🍙 -3、💖 -2（晚上睡覺不會變少）</div>
       <div class="pday"><span>⚡ 今日全額經驗 <b>${Math.min(dn, BOOST_N)}</b> / ${BOOST_N}</span></div>`;
     R.appendChild(B);
-    if (SKILL[p.sp]) { const K = SKILL[p.sp], c = el('div', 'cd pskc'); c.style.setProperty('--c', K.c); c.innerHTML = `<div class="pskt">✨ 傳說技能「${K.n}」<small>帶在身邊才有效</small></div><div class="pskd">${K.d}</div><button class="go pskb">看技能</button>`; tap(c.querySelector('.pskb'), () => skillFx(p.sp, K.d)); R.appendChild(c); }
+    if (SKILL[p.sp]) { skPreload(p.sp); const K = SKILL[p.sp], c = el('div', 'cd pskc'); c.style.setProperty('--c', K.c); c.innerHTML = `<div class="pskt">✨ 傳說技能「${K.n}」<small>帶在身邊才有效</small></div><div class="pskd">${K.d}</div><button class="go pskb">看技能</button>`; tap(c.querySelector('.pskb'), () => skillFx(p.sp, K.d)); R.appendChild(c); }
     const A = el('div', 'pacts');
     [['pat', '🖐️', '摸摸頭'], ['play', '⚽', '一起玩'], ['food', '🍽️', '餵點心'], ['wear', '👒', '換造型'], ['name', '✏️', '改名字']].forEach(([k, i, n]) => {
       const b = el('button', 'pact', `<span>${i}</span>${n}`); b.dataset.k = k;

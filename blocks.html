@@ -616,8 +616,8 @@ function record(force){const st=G.st,me=myIdx();if(!inPlat()||me<0||!st)return;c
   else{if(st.phase!=='end')return;place=(places().find(x=>x.k===G.slot)||{}).place||order().length}
   G.rec=k;const w=place===1?1:0,pl=places(),seats=String(st.seats||'').split(',').map(Number),ord=order();
   const oK=w?(pl[1]&&pl[1].k):(pl[0]&&pl[0].k),o=oK?seats[ord.indexOf(oK)]||0:0;
-  P.xqResult({k,o,w,r:(force===0?'中途離開':`${ord.length}人方塊對戰第${place}名`).slice(0,20),n:RT&&RT.g===st.g?RT.P.pieces:0,g:'bk'});
-  if(w===0&&!isTestMe())payTicket();
+  const fresh=P.xqResult({k,o,w,r:(force===0?'中途離開':`${ord.length}人方塊對戰第${place}名`).slice(0,20),n:RT&&RT.g===st.g?RT.P.pieces:0,g:'bk'})!==false;
+  if(fresh&&w===0&&!isTestMe())payTicket();   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   G.starRes=P.bkStar?{d:starDelta(place,ord.length,G.slot),...(P.bkStar(starDelta(place,ord.length,G.slot))||{})}:null;
   if(P.xqPending)P.xqPending(null);sendTk();paintRec()}
 

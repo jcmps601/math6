@@ -534,8 +534,8 @@ function record(force){const st=G.st,me=myIdx();if(!inPlat()||me<0||!st)return;c
   let w=force!=null?force:st.phase==='end'?(free.includes(me)?1:0):null;if(w==null)return;G.rec=k;
   const c=calc(),n=order().length,seats=String(st.seats||'').split(',').map(Number);
   const top=c.free.filter(i=>i!==me)[0],o=(top!=null?seats[top]:seats.find((s,i)=>i!==me&&s))||0;
-  P.xqResult({k,o,w,r:(force===0?'中途離開':`${n}人你畫我猜第${c.rank[me]||n}名`).slice(0,20),n:c.pts[me]||0,g:'dr'});
-  if(w===0&&!isTestMe())payTicket();
+  const fresh=P.xqResult({k,o,w,r:(force===0?'中途離開':`${n}人你畫我猜第${c.rank[me]||n}名`).slice(0,20),n:c.pts[me]||0,g:'dr'})!==false;
+  if(fresh&&w===0&&!isTestMe())payTicket();   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   if(P.xqPending)P.xqPending(null);sendTk();paintRec();paintMe()}
 
 /* ═════════════ 斷線、離開 ═════════════ */

@@ -402,15 +402,15 @@ function record(force){const st=G.st,me=myIdx();if(!inPlat()||me<0||!st)return;c
   const r=R(),nm=names(),ord=order(),seats=String(st.seats||'').split(',').map(Number);
   const winIdx=((r&&r.win)||[]).filter(i=>i!==me),o=(w===0&&winIdx.length?seats[winIdx[0]]:seats.find((s,i)=>i!==me&&s))||0;
   let reason=force===0?'中途離開':r&&r.mode==='team'?(w===1?'2對2獲勝':w===2?'2對2平手':'2對2落敗'):w===2?`${ord.length}人混戰平手`:`${ord.length}人混戰第${(TK.places(r).find(p=>p.i===me)||{}).place||ord.length}名`;
-  P.xqResult({k,o,w,r:reason.slice(0,20),n:tokCount(),g:'pm'});
-  if(w===0&&!isTestMe())payTicket();
+  const fresh=P.xqResult({k,o,w,r:reason.slice(0,20),n:tokCount(),g:'pm'})!==false;
+  if(fresh&&w===0&&!isTestMe())payTicket();   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   if(P.xqPending)P.xqPending(null);sendTk();paintRec()}
 
 /* 一起打王：每個人都用 1 張券；打贏有金幣（每天前 3 場） */
 function recordBoss(force){const st=G.st,me=myIdx(),k=gameKey();let w=force!=null?force:TK.result(st.winner,me);if(w==null)return;G.rec=k;
   const r=R(),B=r&&r.boss?TK.BOSS[r.boss]:TK.BOSS.rock,seats=String(st.seats||'').split(',').map(Number),o=seats.find((s,i)=>i!==me&&s)||0;
-  P.xqResult({k,o,w:w===1?1:0,r:(force===0?'中途離開':w===1?`打倒${B.n}`:`輸給${B.n}`).slice(0,20),n:r?r.bt:0,g:'pb'});
-  if(!isTestMe())payTicket();
+  const fresh=P.xqResult({k,o,w:w===1?1:0,r:(force===0?'中途離開':w===1?`打倒${B.n}`:`輸給${B.n}`).slice(0,20),n:r?r.bt:0,g:'pb'})!==false;
+  if(fresh&&!isTestMe())payTicket();   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   G.coin=null;if(w===1&&force==null&&P.bossReward){try{G.coin=P.bossReward(r.boss,r.n===2)}catch(e){}}
   if(P.xqPending)P.xqPending(null);sendTk();paintRec()}
 /* 輪到魔王：第一個在線上、還活著的人幫魔王打（等動畫播完 1.2 秒；那個人斷線的話，其他人 8 秒後接手） */
