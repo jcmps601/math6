@@ -2615,6 +2615,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v234',d:'12/4',it:[['','「你畫我猜」多了 144 題！生活題有水母、龍舟和拔河，課內題也新增了日食、折線圖和守株待兔。','img/ui/vs-dr.webp']]},
   {v:'v233',d:'12/4',it:[['','名片商店新增銀翼航線、極地霜刃、重裝機甲和五曜晶核！每組都有頭像框和名牌，可以先試戴，再自由搭配。','img/look/fr-prismcore.webp']]},
   {v:'v232',d:'12/4',it:[['','突破試煉卡片更容易找到了，還能先看你家寵物的四階剪影。','img/ui/ic-breakthrough.webp']]},
   {v:'v231',d:'12/4',it:[['','滿級傳說寵物可以突破到第四階了！帶著牠做五科練習集結晶，到寵物頁就能查看進度和四階技能。','img/ui/ic-breakthrough.webp']]},
@@ -4604,7 +4605,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v233';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v234';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
