@@ -1775,7 +1775,7 @@ const fbReady=(async()=>{try{
   await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),15000);
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();fauth=firebase.auth();
   fauth.signInAnonymously().catch(()=>{});
-  db.ref('.info/connected').on('value',s=>{online=!!s.val();paintSync();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
+  db.ref('.info/connected').on('value',s=>{online=!!s.val();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
   db.ref('.info/serverTimeOffset').on('value',s=>{const o=+s.val();if(isFinite(o))SRV_O=o;if(online&&isFinite(o)&&window.__timeFix)__timeFix(o)});
  }catch(e){db=null}paintSync();return !!db})();
 /* 要讀雲端時:等連上線(最多 ms 毫秒)。剛打開網頁時 SDK 載好了但還沒連上,直接讀會被當成「離線」 */
@@ -1866,7 +1866,20 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
         if(account&&user===account)wbPaint(wbMerge(result.snapshot.val()));
         continue;
       }
-      await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);drop();qfObsolete(it);if(user&&it.p===base()+'/sum'){bkDaily(it.v);try{wkConfirm(it.v)}catch(e){}pubSync()}}
+      if(user&&it.p===base()+'/sum'){
+        const account=user;
+        const result=await timeout(ref.transaction(current=>{
+          if((+current?.kv||0)>KV())return;
+          const payload=JSON.parse(JSON.stringify(it.v));
+          if(current?.pet)payload.pet=PET.mergePet(payload.pet,current.pet);
+          return payload;
+        },undefined,false),12000);
+        if(!result.committed){if(user===account){qVerHold=true;verMust()}break}
+        drop();qfObsolete(it);
+        if(user===account){const latest=result.snapshot.val();mergeSum(latest);LS.set('learn601_sum_'+user.seat,sum);bkDaily(latest);try{wkConfirm(latest)}catch(e){}pubSync()}
+        continue;
+      }
+      await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);drop();qfObsolete(it);}
     catch(e){const em=String(e&&(e.code||e.message)),kind=qKind(em);
       if(!kind)break;   // 離線、逾時、網路不穩：留在佇列，之後自動再傳
       if(kind==='perm'&&isLb&&!it.r){it.r=1;boundKey='';continue}
@@ -2387,11 +2400,12 @@ let sumRef=null,sumCb=null;
 function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p)return;unlistenSum();listenWb();
   sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat;
   sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user.seat!==s0)return;const before=JSON.stringify(sum.days)+(sum.amr||0),beforeTickets=tkN();
-    const beforeSteal=!!sum.farm?.sm;
+    const beforeSteal=!!sum.farm?.sm, beforeStage=!!sum.pet?.bts?.[sum.pet?.sp];
     mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);sharpUnlock();
     if(beforeSteal!==!!sum.farm?.sm){FARM.paintStealMode?.();FARM.pub()}
     const ticketsChanged=tkN()!==beforeTickets;
     if(ticketsChanged)paintRes();
+    if(view==='pet'&&$('#home').classList.contains('on')){if(beforeStage!==!!sum.pet?.bts?.[sum.pet?.sp])render();else PET.refreshBreakthrough()}
     if($('#home').classList.contains('on')&&((view==='home'&&(ticketsChanged||JSON.stringify(sum.days)+(sum.amr||0)!==before))||(view==='game'&&ticketsChanged)))render()},()=>{})}
 function unlistenSum(){if(sumRef&&sumCb)try{sumRef.off('value',sumCb)}catch(e){}sumRef=null;sumCb=null;if(wbRef&&wbCb)try{wbRef.off('value',wbCb)}catch(e){}wbRef=null;wbCb=null}
 /* 錯題本即時同步（2026-12-02）：別台平板訂正、加題，這台馬上跟著變（以前只有登入、切回畫面時才讀一次） */
@@ -2589,6 +2603,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v231',d:'12/4',it:[['','滿級傳說寵物可以突破到第四階了！帶著牠做五科練習集結晶，到寵物頁就能查看進度和四階技能。','img/ui/ic-breakthrough.webp']]},
   {v:'v230',d:'12/4',it:[['✨','有開「減少動態」的平板：按「看技能」現在會跳出寵物了，上方的提示文字也看得到了'],['🎟️','修好遊戲券會莫名少掉的問題：一起打王、對戰同一局不會再被扣兩張；用券開一局以後，另一台平板存檔不會再把剩下的遊戲時間清掉；「這輪 ?/10 題」的進度也不會被別台清回 0'],['🥷','打開或關掉偷菜模式時，農場消息會記下來，之後可以查是什麼時候按的'],['☁️','上傳進度更安全了！如果有紀錄傳不上去，會先好好存在這台裝置裡，不會不見。左邊（手機、平板在右上角）出現紅色雲朵時，點一下就能看到幾筆沒有同步，照著說明按「重新上傳」，還是不行就告訴老師']]},
   {v:'v229',d:'12/3',it:[['🛋️','房間擺設也能調整了！到寵物的「擺設」，選一個有擺東西的位置，按「調整位置」就能拖曳移動、調大小、轉角度、左右翻轉']]},
   {v:'v228',d:'12/3',it:[['📦','農場倉庫往下滑後按「賣」「全部賣」「餵」，畫面會停在原本的位置，不會再跳回最上面']]},
@@ -2638,7 +2653,7 @@ const newsK=()=>'learn601_news_'+(user?user.seat:0);
 function newsShow(all,uo){if(document.getElementById('newsm'))return;const seen=LS.get(newsK(),null),si=NEWS.findIndex(n=>n.v===seen),unseen=uo!=null?uo:si<0?(seen?NEWS.length:1):si;
   const list=all?NEWS:NEWS.slice(0,Math.min(unseen,3));if(!list.length)return;
   const m=el('div','pmod','');m.id='newsm';
-  const ver=(n,k)=>`<details class="nwver"${!all||k<Math.max(1,Math.min(unseen,3))?' open':''}><summary><span class="nwv">${n.d} 更新<small>${n.v}</small></span>${k<unseen?'<b class="nwnew">新</b>':''}<i class="nwar"></i></summary>${n.it.map(([e,t])=>`<div class="nwi"><i>${e}</i><span>${t}</span></div>`).join('')}</details>`;
+  const ver=(n,k)=>`<details class="nwver"${!all||k<Math.max(1,Math.min(unseen,3))?' open':''}><summary><span class="nwv">${n.d} 更新<small>${n.v}</small></span>${k<unseen?'<b class="nwnew">新</b>':''}<i class="nwar"></i></summary>${n.it.map(([e,t,img])=>`<div class="nwi"><i>${img?`<img src="${img}" alt="" style="width:1.25em;height:1.25em;object-fit:contain">`:e}</i><span>${t}</span></div>`).join('')}</details>`;
   m.innerHTML=`<div class="pmc"><div class="pmh">${all?'更新說明':'🎉 平台更新了！'}</div>${all?`<div class="nwsub">每一次改版都在這裡，點日期可以打開、收起來</div>`:''}`+list.map(ver).join('')+
     (!all&&NEWS.length>list.length?`<button class="nwall">看全部更新說明（共 ${NEWS.length} 次）</button>`:'')+`<button class="go nwok">我知道了</button></div>`;
   document.body.appendChild(m);
@@ -3445,7 +3460,7 @@ function lkAv(seat,inner,cls,pv,fr){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I
   return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${inner}</i>${I?`<img class="lkfr" src="img/look/${f}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}</span>`}
 /* 排行榜一列的名字：有頭像框就只放頭像（框裡有座號），沒有就寫「幾號」（名牌底色）；稱號接在後面，太長就截斷，整列不換行 */
 /* 2026-11-24 帶傳說寵物的人：名字旁邊多一個發光的小寵物（自己的用這台的寵物，同學的讀 learn/pet） */
-const lkPet=seat=>{try{let v=LKC&&LKC.v[seat];if(user&&+seat===user.seat){const p=PET.P();v=p&&p.st==='pet'?{sp:p.sp,lv:PET.lvOf(p.xp||0).lv}:null}return PET.legIcon(v)}catch(e){return ''}};
+const lkPet=seat=>{try{let v=LKC&&LKC.v[seat];if(user&&+seat===user.seat){const p=PET.P();v=p&&p.st==='pet'?{sp:p.sp,lv:PET.lvOf(p.xp||0).lv,bt:!!p.bts?.[p.sp]}:null}return PET.legIcon(v)}catch(e){return ''}};
 const lkRow=(seat,text,after='')=>{const L=lkOf(seat);return `<span class="lkid">${L.fr?lkAv(seat,seat,'mini'):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkPet(seat)}${after}</span>${L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:''}`};
 function lkPub(){try{const p=PET.P();if(p)PET.pub(p)}catch(e){}}
 function paintMeLook(){if(!user)return;const a=document.getElementById('meav'),n=document.getElementById('menm');if(!a||isTest(user.seat)&&!lkMe().fr)return;
@@ -3978,7 +3993,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   else if(sum.tc>=TK_EVERY){const n=sum.tco||0;sum.tc=0;sum.tco=0;sum.trs=0;round.last10=n;
     if(n>=TK_NEED){tkAdd(1);round.got=(round.got||0)+1;toast(`🎟️ 得 ${n} 分，拿到 1 張遊戲券！`);logPush({k:'t',ok:n})}
     else{round.miss=(round.miss||0)+1;toast(`這 10 題得 ${n} 分，要 ${TK_NEED} 分才有券`)}}
-  const bh=rew?bossHit(round.res[cur]):0,pc=rew?PET.gain(round.res[cur]):0,fw=rew?FARM.gain(round.res[cur]):0;if(rew)try{wkAdd(q,round.res[cur])}catch(e){}   // 每週任務：這一科答對 +1
+  const bh=rew?bossHit(round.res[cur]):0,pc=rew?PET.gain(round.res[cur],pu==='am'||pu==='wb'?null:(q.subj||UN[q.u]?.s)):0,fw=rew?FARM.gain(round.res[cur]):0;if(rew)try{wkAdd(q,round.res[cur])}catch(e){}   // 每週任務：這一科答對 +1
   if(wnr){$('#fb').insertAdjacentHTML('beforeend','<span class="bhit capn">這題是在沒有獎勵的時候答錯的，訂正只算練習</span>')}
   else if(dup){$('#fb').insertAdjacentHTML('beforeend','<span class="bhit capn">這題今天做過了，這次只算練習</span>')}
   else if(!rew){round.capped=1;$('#fb').insertAdjacentHTML('beforeend',`<span class="bhit capn">最近 ${UQ_WIN} 題答對 ${uqHit(uk)} 題，要 ${UQ_NEED} 題才有獎勵</span>`)}
@@ -4564,7 +4579,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v230';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v231';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

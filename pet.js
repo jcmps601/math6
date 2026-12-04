@@ -64,11 +64,18 @@
     unicorn: { n: '彩虹豐收', d: '每天第一次收成，多送 1 包肥料', c: '#9775fa' },
     turtle: { n: '慢慢想', d: '每天第 21 題起，答對的金幣不減半', c: '#2f9e44' },
   };
+  Object.assign(SKILL.whale, { d4: '第一次就答對的題目，金幣 +30%' });
+  Object.assign(SKILL.lion, { d4: '完成每日任務的經驗和金幣變成 3 倍' });
+  Object.assign(SKILL.unicorn, { d4: '每天第一次收成，多送 2 包肥料' });
+  Object.assign(SKILL.turtle, { d4: '每天第 21 題起，答對的金幣和經驗都不減半' });
+  for (const [sp, name] of Object.entries({ whale: '星河天鯨', lion: '金福瑞獅', unicorn: '虹光聖天馬', turtle: '翠晶賢者龜' })) SPECIES[sp].f.push(name);
+  const skillText = (sp, bt) => bt ? SKILL[sp].d4 : SKILL[sp].d;
   const SK_ART = new Set(['whale', 'lion', 'unicorn', 'turtle']);   // 有技能圖的：img/pet/種類-skill.webp、img/pet/fx-種類.webp
   /* 技能圖先載好（2026-12-04：網路慢的平板，技能卡只有 2.6 秒，圖還沒下載完卡片就收起來了，看不到寵物） */
   const skPre = new Set();
   function skPreload(sp) { if (!SK_ART.has(sp) || skPre.has(sp)) return; skPre.add(sp); for (const u of [`img/pet/${sp}-skill.webp`, `img/pet/fx-${sp}.webp`]) { const i = new Image(); i.decoding = 'async'; i.src = u; } }
   const skillOn = sp => { const p = P(); const on = !!(p && p.st === 'pet' && p.sp === sp && SKILL[sp]); if (on) skPreload(sp); return on; };
+  const skillLv = sp => skillOn(sp) ? (P().bts?.[sp] ? 2 : 1) : 0;
   function skillFx(sp, msg) {
     const p = P(), K = SKILL[sp]; if (!K || !p) return;
     const old = document.getElementById('psk'); if (old) old.remove();
@@ -80,7 +87,7 @@
     document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
   }
   /* 排行榜名字旁邊的小頭像：只有帶傳說寵物的才有（v＝公開資料 {sp, lv}） */
-  const legIcon = v => v && SKILL[v.sp] ? `<img class="lkpet" src="img/pet/${v.sp}-${stageOf(v.lv || 1)}.webp" alt="" draggable="false" title="傳說寵物：${SPECIES[v.sp].n}">` : '';
+  const legIcon = v => v && SKILL[v.sp] ? `<img class="lkpet" src="img/pet/${v.sp}-${artStage(v.sp, v.lv, v.bt)}.webp" alt="" draggable="false" title="傳說寵物：${SPECIES[v.sp].n}">` : '';
   const SP_KEYS = Object.keys(SPECIES), STARTERS = SP_KEYS.filter(k => !SPECIES[k].r);
   const TIER = ['', '稀有', '傳說'], EGG_N = ['普通蛋', '稀有蛋', '傳說蛋'];
   /* 有圖的寵物（img/pet/種類-0/1/2.webp）。圖還沒來之前是空的，全部用 SVG 畫 */
@@ -96,6 +103,15 @@
   /* 帽子：[寬度＝頭寬幾倍, 往頭裡戴進去多少（帽子高度的比例）] */
   const HK = { cap: [1, .22], party: [.64, .1], beret: [.98, .22], tophat: [.74, .14], magic: [1.02, .18], chef: [.82, .18], crown: [.7, .12], grad: [1.06, .26] };
   /* 眼鏡拆成左右兩半，各自對準一隻眼睛（鏡片中心在圖寬的 26.5%／73.5%、半徑約圖寬 21%）；潛水鏡是一整片 */
+  // 四階依 200×200、貼齊底部的實際顯示畫布量測。
+  PA.lion[3] = [89.5, 72, 30.3, 4, 13, 91, 32, 86, 97, 179, 26, 176];
+  HT.lion[3] = [90, 26, 80];
+  PA.turtle[3] = [125, 40, 35, -7, 17, 113, 6, 88, 80, 186, 13, 184];
+  HT.turtle[3] = [114, 7, 80];
+  PA.unicorn[3] = [89, 76, 24, -7, 13, 92, 48, 60, 100, 186, 54, 145];
+  HT.unicorn[3] = [91, 47, 52];
+  PA.whale[3] = [55.5, 102, 33, 4, 13, 67, 83, 66, 146, 180, 11, 194];
+  HT.whale[3] = [65, 82, 62];
   const GL = { round: '#83392a', heart: '#da4578', sun: '#2f2d30', star: '#d9a010' };
   /* 2026-11 第 9 批：帽子、眼鏡依頭型各有三款（圖：img/pet/acc-代號-款式.webp）
      帽子款式 a 正戴（頭頂圓）、b 耳間（頭頂兩側有耳朵或角，帽子窄一點）、c 斜戴（頭頂中間有角、羽毛、冰冠、天線、水柱，帽子往右斜戴）
@@ -105,7 +121,7 @@
   const VM = {"cap-a":[256,192,0.5,1.0],"cap-b":[206,185,0.5,1.0],"cap-c":[252,209,0.447,0.884,17],"lcap-a":[257,192,0.5,1.0],"lcap-b":[206,182,0.5,1.0],"lcap-c":[252,208,0.449,0.876,17],"beret-a":[256,176,0.5,1.0],"beret-b":[202,165,0.5,1.0],"beret-c":[240,186,0.432,0.888,16],"lberet-a":[256,178,0.5,1.0],"lberet-b":[202,166,0.5,1.0],"lberet-c":[240,187,0.433,0.889,16],"tophat-a":[256,196,0.5,1.0],"tophat-b":[181,195,0.5,1.0],"tophat-c":[237,217,0.445,0.9,16],"ltophat-a":[256,197,0.5,1.0],"ltophat-b":[181,197,0.5,1.0],"ltophat-c":[238,219,0.443,0.904,16],"crown-a":[256,199,0.5,1.0],"crown-b":[203,185,0.5,1.0],"crown-c":[247,209,0.368,0.908,18],"lcrown-a":[257,198,0.5,1.0],"lcrown-b":[203,186,0.5,1.0],"lcrown-c":[248,209,0.367,0.914,18],"magic-a":[256,229,0.5,1.0],"magic-b":[201,225,0.5,1.0],"magic-c":[269,235,0.402,0.925,17],"chef-a":[256,223,0.5,1.0],"chef-b":[207,222,0.5,1.0],"chef-c":[247,223,0.349,0.95,18],"grad-a":[256,190,0.5,1.0],"grad-b":[201,187,0.5,1.0],"grad-c":[234,198,0.395,0.884,14],"helmet-a":[256,217,0.499,0.511],"helmet-b":[257,219,0.499,0.516],"helmet-c":[258,273,0.496,0.612],"round-wide":[256,92,61.6,45.2,193.9,45.1,35.0],"round-round":[253,115,70.1,58.5,181.8,58.6,37.9],"round-beak":[265,99,61.5,50.0,202.1,50.1,35.3],"heart-wide":[256,91,66.3,42.4,191.1,42.4,29.9],"heart-round":[235,103,67.3,48.7,167.1,48.8,29.4],"heart-beak":[257,95,62.5,44.4,194.0,44.7,29.1],"sun-wide":[256,71,65.0,34.3,190.4,34.4,24.7],"sun-round":[229,96,63.5,48.1,165.5,48.2,31.9],"sun-beak":[256,89,58.5,49.2,196.9,49.0,26.7],"star-wide":[256,96,63.8,52.2,193.5,52.3,31.8],"star-round":[232,108,67.4,58.5,167.0,58.6,31.6],"star-beak":[257,99,62.1,53.4,194.2,53.4,30.1],"party-a":[256,295,0.5,1.0],"party-b":[200,293,0.5,1.0],"party-c":[240,297,0.45,0.975,14],"lparty-a":[256,297,0.5,1.0],"lparty-b":[201,293,0.5,1.0],"lparty-c":[244,299,0.451,0.978,14]};
   const HG = { cat: 'b', fox: 'b', bunny: 'b', dragon: 'b', deer: 'b', dog: ['a', 'b', 'b'], unicorn: 'c', chick: 'c', robot: 'c', whale: 'c', penguin: ['a', 'c', 'c'] };   // 沒寫的都是 a 正戴
   const C_ANG = 34, C_K = .88, B_K = .9;   // 斜戴款：戴在頭頂往右 34 度的地方、縮小到 88%（讓中間的角、羽毛、冰冠露出來）；耳間款縮小到 90%（耳朵比較露得出來）
-  const hgOf = (sp, st) => { const v = HG[sp] || 'a'; return Array.isArray(v) ? v[st | 0] : v; };
+  const hgOf = (sp, st) => { const v = HG[sp] || 'a'; return Array.isArray(v) ? (v[st | 0] || v[2] || 'a') : v; };
   const UP = (g, f) => [g.mx + g.ux * g.tl * f, g.my + g.uy * g.tl * f];   // 從眼睛往頭頂走 f 倍
   const hat = (k, f, side) => g => { let [x, y] = UP(g, f); if (side) { x += g.ex * g.hw * side; y += g.ey * g.hw * side; } return { w: g.hw * k, x, y, al: 'b', r: g.a }; };
   const glass = k => g => ({ w: (g.d + g.es * 1.15) * k, x: g.mx, y: g.my, al: 'c', r: g.a });
@@ -212,7 +228,7 @@
   /* 每一隻、每個型態都看過試戴圖選的款式：大多數用寬臉款（鏡框比較細，不會蓋住整張臉），鳥類用鳥喙款，臉圓、眼睛大的用圓臉款 */
   const GOGT = { chick: ['beak', 'beak', 'beak'], penguin: ['beak', 'beak', 'beak'], blob: ['round', 'round', 'round'], octopus: ['round', 'round', 'round'] };
   const GOGA = {};   // 個別微調 '寵物-型態': [往右, 往下, 放大倍數]（200×200 座標）
-  const gogType = (sp, st) => (GOGT[sp] && GOGT[sp][st]) || 'wide';
+  const gogType = (sp, st) => (GOGT[sp] && (GOGT[sp][st] || GOGT[sp][2])) || 'wide';
   function gogNew(g, sp, st) {
     const t = gogType(sp, st), G = GOG[t], cx = (G[0] + G[2]) / 2, cy = (G[1] + G[3]) / 2, [dx, dy, k] = GOGA[sp + '-' + st] || [0, 0, 1];
     const s = Math.max(g.d / (G[2] - G[0]) * 1.06, g.es * .62 / GOG.round[4]) * k, S = 512 * s;   // 鏡片中心距跟眼距一樣；眼睛特別大時才放大（三款都用圓款的鏡片高度算，換款不會忽大忽小）
@@ -416,15 +432,16 @@
   const cum = lv => 100 * (lv - 1) + 30 * (lv - 1) * (lv - 2);   // 升到這一級總共要多少經驗
   function lvOf(xp) { let lv = 1, x = xp || 0; while (lv < MAXLV && x >= xpNeed(lv)) { x -= xpNeed(lv); lv++; } return { lv, cur: x, need: xpNeed(lv), max: lv >= MAXLV }; }
   const stageOf = lv => lv >= EVO[1] ? 2 : lv >= EVO[0] ? 1 : 0;
-  const STAGE_N = ['寶寶', '第一次進化', '最終進化'];
+  const artStage = (sp, lv, bt) => bt && SKILL[sp] && lv >= MAXLV ? 3 : stageOf(lv || 1);
+  const STAGE_N = ['寶寶', '第一次進化', '最終進化', '突破'];
   const night = (d = new Date()) => night.f != null ? night.f : d.getHours() >= 22 || d.getHours() < 6;   // 晚上 10 點到早上 6 點（2026-11 從 9 點改成 10 點）；night.f：測試用，強制白天/晚上
-  const formName = (sp, lv) => (SPECIES[sp] || SPECIES.chick).f[stageOf(lv || 1)];
+  const formName = (sp, lv, bt) => (SPECIES[sp] || SPECIES.chick).f[artStage(sp, lv, bt)];
 
   /* ───────── 畫寵物 ───────── 回傳 HTML：背後配件 → 身體（SVG 或圖）→ 前面配件，一層一層疊 */
   let uid = 0;
   const SC = [.8, .91, 1], HY = { bunny: 4, blob: -4 };
   function petArt(o) {
-    const sp = SPECIES[o.sp] ? o.sp : 'chick', st = o.stage != null ? o.stage : stageOf(o.lv || 1), mood = o.mood || 'ok', id = 'p' + (++uid);
+    const sp = SPECIES[o.sp] ? o.sp : 'chick', st = o.stage != null ? o.stage : artStage(sp, o.lv, o.bt), mood = o.mood || 'ok', id = 'p' + (++uid);
     const pic = ART.has(sp), q = pic && PA[sp] && PA[sp][st], T = pic ? '' : `translate(100 182) scale(${SC[st]}) translate(-100 -182)`, xs = XS[o.x | 0] || XS[0];
     const AJ = o.sil ? null : ajOf(o, sp, st);
     const AC = (id, k) => { const U = AJ && k && Array.isArray(AJ[k]) ? (ajClean(AJ[k]) || [0, 0, 1, 0, 0, 0]) : null; return q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st, U) : acc(id, sp); };
@@ -622,6 +639,87 @@
     return true;
   }
   /* 平板上的和雲端的寵物資料合在一起：其他東西用比較新的那一份，金幣帳本兩邊合起來 */
+  const CRYSTALS = { math: '數學', zh: '國語', en: '英語', sci: '自然', soc: '社會' };
+  const CRYSTAL_KEYS = Object.keys(CRYSTALS), CRYSTAL_CAP = 5, CRYSTAL_TARGET = 10, BREAK_PRICE = 1500;
+  const taipeiDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' });
+  const crystalDay = () => taipeiDay.format(typeof srvNow === 'function' ? srvNow() : Date.now());
+  const canEarnCrystal = p => p?.st === 'pet' && Object.prototype.hasOwnProperty.call(SKILL, p.sp) && lvOf(p.xp || 0).lv >= MAXLV && !p.bts?.[p.sp];
+  const crystalIcon = subj => `<img class="pbticon" src="img/ui/crys-${subj}.webp" alt="">`;
+  function crystalCount(p, subj) {
+    // 調換裝置後，第二台可能長時間離線，兩邊各領了一顆才會超出上限。
+    // 依入帳順序套用上限，突破後也不會讓原先超出的舊結晶重新出現。
+    const entries = Object.entries(p.crg || {}).filter(([key]) => key.endsWith('|' + subj));
+    if (!entries.length) return 0;
+    const events = entries.map(([key, when]) => ({
+      time: when > 1 ? when : Date.parse(key.slice(0, 10) + 'T23:59:59+08:00'),
+      delta: 1
+    }));
+    for (const entry of Object.values(p.crs || {})) {
+      if (entry?.n?.[subj]) events.push({ time: entry.t, delta: -entry.n[subj] });
+    }
+    events.sort((a, b) => a.time - b.time || b.delta - a.delta);
+    return events.reduce((n, { delta }) => Math.min(CRYSTAL_CAP, Math.max(0, n + delta)), 0);
+  }
+  const crystalProgress = (p, subj) => Object.values(p.crc?.n || {}).reduce((n, row) => n + (row[subj] || 0), 0);
+  function claimCrystal(p, day, subj) {
+    const key = day + '|' + subj;
+    if (p.crg?.[key] || crystalCount(p, subj) >= CRYSTAL_CAP || crystalProgress(p, subj) < CRYSTAL_TARGET) return false;
+    (p.crg ||= {})[key] = day === crystalDay() ? srvNow() : Date.parse(day + 'T23:59:59+08:00');
+    return true;
+  }
+  function recordCrystal(p, res, subj) {
+    if (res !== 'ok' || !Object.prototype.hasOwnProperty.call(CRYSTALS, subj) || !canEarnCrystal(p)) return;
+    const day = crystalDay(), key = day + '|' + subj;
+    if (p.crg?.[key] || crystalCount(p, subj) >= CRYSTAL_CAP) return;
+    if (p.crc?.d !== day) p.crc = { d: day, n: {} };
+    const row = (p.crc.n ||= {})[dev()] ||= {};
+    row[subj] = (row[subj] || 0) + 1;
+    if (!claimCrystal(p, day, subj)) return;
+    if (round) (round.crys ||= []).push(subj);
+    toast(`得到 1 顆${CRYSTALS[subj]}結晶（${crystalCount(p, subj)}/${CRYSTAL_CAP}）`);
+  }
+
+  function mergeCrystals(p, other) {
+    for (const key of ['crg', 'crs', 'bts']) {
+      if (!other[key]) continue;
+      const data = p[key] = { ...p[key] };
+      for (const [id, val] of Object.entries(other[key])) {
+        if (!data[id] || (key === 'crs' && val.t < data[id].t) || ((key === 'bts' || key === 'crg') && val < data[id])) data[id] = val;
+      }
+    }
+    const a = p.crc, b = other.crc;
+    if (b && (!a || b.d > a.d)) p.crc = { d: b.d, n: Object.fromEntries(Object.entries(b.n || {}).map(([d, row]) => [d, { ...row }])) };
+    if (a && b && a.d === b.d) {
+      const n = Object.fromEntries(Object.entries(a.n || {}).map(([d, row]) => [d, { ...row }]));
+      for (const [device, row] of Object.entries(b.n || {})) {
+        const dest = n[device] ||= {};
+        for (const subj of CRYSTAL_KEYS) if (row[subj] > (dest[subj] || 0)) dest[subj] = row[subj];
+      }
+      p.crc = { d: a.d, n };
+    }
+    if (p.crc) for (const subj of CRYSTAL_KEYS) claimCrystal(p, p.crc.d, subj);
+  }
+
+  function breakthroughEligible(p, sp) {
+    if (!p || !Object.prototype.hasOwnProperty.call(SKILL, sp) || p.bts?.[sp]) return false;
+    const pet = p.st === 'pet' && p.sp === sp ? p : p.box?.[sp];
+    return !!pet && lvOf(pet.xp || 0).lv >= MAXLV;
+  }
+
+  const hasBreakMaterials = p => CRYSTAL_KEYS.every(subj => crystalCount(p, subj) >= CRYSTAL_CAP)
+    && (p.cl ? coinOf(p) : p.coin || 0) >= BREAK_PRICE;
+
+  // The Firebase transaction recalculates the available balance on every retry.
+  function spendBreakthrough(p, sp, stamp) {
+    if (!breakthroughEligible(p, sp) || !hasBreakMaterials(p)) return false;
+    p.cl ||= { b: p.coin || 0, e: {}, s: {} };
+    (p.cl.s ||= {})['bt_' + sp] = BREAK_PRICE;
+    p.coin = coinOf(p);
+    (p.crs ||= {})[sp] = { t: stamp, n: Object.fromEntries(CRYSTAL_KEYS.map(k => [k, CRYSTAL_CAP])) };
+    (p.bts ||= {})[sp] = stamp;
+    return true;
+  }
+
   const LOOK = ['h', 'g', 'k', 'b', 'x', 'room', 'nm', 'ajm'];   // 外觀：換的時候記 p.lu（最後換造型的時間）
   function mergePet(a, b) {
     if (!a) return b; if (!b) return a;
@@ -655,6 +753,7 @@
     }
     if ((other.su || 0) > (pick.su || 0)) pick.su = other.su;
     if (xa || xb) { const L = { b: {}, e: {} }; for (const X of [xa, xb]) { if (!X) continue; for (const k in X.b || {}) L.b[k] = Math.max(L.b[k] || 0, +X.b[k] || 0); for (const d in X.e || {}) { const m = L.e[d] = L.e[d] || {}; for (const k in X.e[d] || {}) m[k] = Math.max(m[k] || 0, +X.e[d][k] || 0); } } pick.xl = L; xpFix(pick); }   // 經驗帳本兩邊合起來
+    mergeCrystals(pick, other);
     return pick;
   }
   function P() {
@@ -697,7 +796,7 @@
   const cared = p => p.st === 'pet' && fullNow(p) >= 50 && joyNow(p) >= 50;
   function moodOf(p) { if (night()) return 'sleep'; const f = fullNow(p), j = joyNow(p); return f < 25 || j < 25 ? 'sad' : f >= 60 && j >= 60 ? 'happy' : 'ok'; }
   /* 畫一隻寵物要的資料（自己的、寵物屋裡的、同學的都可以） */
-  function look(p, extra) { return Object.assign({ sp: p.sp, h: p.h, g: p.g, k: p.k, b: p.b, x: p.x | 0, lv: p.lv != null ? p.lv : lvOf(p.xp || 0).lv, ajm: p.ajm, aj: p.aj }, extra || {}); }   // ajm 自己調的配件位置、aj 同學公開的
+  function look(p, extra) { return Object.assign({ sp: p.sp, h: p.h, g: p.g, k: p.k, b: p.b, x: p.x | 0, lv: p.lv != null ? p.lv : lvOf(p.xp || 0).lv, ajm: p.ajm, aj: p.aj, bt: p.bt || !!sum?.pet?.bts?.[p.sp] }, extra || {}); }   // ajm 自己調的配件位置、aj 同學公開的
   const mine = p => p.st === 'pet' ? [Object.assign({ sp: p.sp, on: 1 }, pick(p)), ...Object.entries(p.box).map(([sp, r]) => Object.assign({ sp }, r))] : [];
   const pick = p => { const r = {}; PF.forEach(k => { if (p[k] != null) r[k] = p[k]; }); return r; };
   const owned = (p, sp) => (p.st === 'pet' && p.sp === sp) || !!p.box[sp];
@@ -710,26 +809,28 @@
     if (!user || !p || p.st !== 'pet') return;
     const v = { sp: p.sp, nm: p.nm | 0, lv: lvOf(p.xp || 0).lv, c: p.x | 0, x: p.x | 0, h: p.h || '', g: p.g || '', k: p.k || '', b: p.b || '', dx: dexN() }, key0 = 0;   // 名片（頭像框、名牌、稱號）也一起發布，同學才看得到
     try { const L = window.lkOf ? lkOf(user.seat) : {}; if (L.fr) v.fr = L.fr; if (L.np) v.np = L.np; if (L.tt) v.tt = L.tt; } catch (e) { }
-    { const A = ajOf(p, p.sp, stageOf(v.lv)), o = {}; if (A) for (const k of ['h', 'g', 'k', 'b']) { const U = ajClean(A[k]); if (U) o[k] = U; } if (Object.keys(o).length) v.aj = o; }   // 自己調的配件位置也公開，同學看到的一樣
+    if (artStage(v.sp, v.lv, p.bts?.[v.sp]) === 3) v.bt = 1;
+    { const A = ajOf(p, p.sp, artStage(v.sp, v.lv, v.bt)), o = {}; if (A) for (const k of ['h', 'g', 'k', 'b']) { const U = ajClean(A[k]); if (U) o[k] = U; } if (Object.keys(o).length) v.aj = o; }   // 自己調的配件位置也公開，同學看到的一樣
     const key = JSON.stringify(v);
     if (!force && LS.get('learn601_petpub_' + user.seat, '') === key) return;
     LS.set('learn601_petpub_' + user.seat, key); enqueue(`${ROOT}/pet/${user.seat}`, Object.assign({ t: Date.now() }, v), true);
   }
 
   /* ───────── 練習答完一題（learn.html 的 finish 會呼叫）：回傳拿到的金幣 ───────── */
-  function gain(res) {
+  function gain(res, subj) {
     const p = P(); if (!p) return 0;
+    recordCrystal(p, res, subj);
     const today = dkey(); if (p.dd !== today) { p.dd = today; p.dn = 0; }
     const right = !!GAIN[res]; let coin = 0, xp = 0, G = null;
     if (right) { p.dn = (p.dn || 0) + 1; G = p.dn <= BOOST_N ? GAIN[res] : LATE[res]; coin = G[0]; xp = G[1];
-      if (p.dn > BOOST_N && skillOn('turtle')) { coin = GAIN[res][0]; if (p.skt !== today) { p.skt = today; skillFx('turtle', '接下來答對的金幣不減半！'); } }   // 智慧龜
-      if (res === 'ok' && coin && skillOn('whale')) { p.skw = (p.skw || 0) + coin * 0.2; const b = Math.floor(p.skw + 1e-9); if (b) { p.skw -= b; coin += b; if (round && !round.skw) { round.skw = 1; skillFx('whale', `金幣多 ${b} 枚！`); } } } }   // 星空鯨
+      if (p.dn > BOOST_N && skillOn('turtle')) { const enhanced = !!p.bts?.turtle; coin = GAIN[res][0]; if (enhanced) { G = GAIN[res]; xp = G[1]; } if (p.skt !== today) { p.skt = today; skillFx('turtle', enhanced ? '接下來答對的金幣和經驗都不減半！' : '接下來答對的金幣不減半！'); } }   // 智慧龜
+      if (res === 'ok' && coin && skillOn('whale')) { p.skw = (p.skw || 0) + coin * (p.bts?.whale ? 0.3 : 0.2); const b = Math.floor(p.skw + 1e-9); if (b) { p.skw = Math.max(0, p.skw - b); coin += b; if (round && !round.skw) { round.skw = 1; skillFx('whale', `金幣多 ${b} 枚！`); } } } }   // 星空鯨
     /* 練習就是餵養：答對寵物就吃飽、開心；做滿每日任務再補一點 */
     if (right && p.st === 'pet') { if (!p.pg || p.pg.d !== today) p.pg = { d: today, f: 0, j: 0 };   // 練習加的飽足、開心：每天最多各 30
       const df = Math.min(res === 'ok' ? 2 : 1, PRAC_CAP - p.pg.f), dj = Math.min(1, PRAC_CAP - p.pg.j);
       if (df > 0) { p.pg.f += df; setFull(p, fullNow(p) + df); } if (dj > 0) { p.pg.j += dj; setJoy(p, joyNow(p) + dj); } }
     /* 每日任務獎勵：第 10 題答錯也要給，所以放在「答對才有」的外面 */
-    if (((sum.days || {})[today] || 0) >= GOAL && p.gd !== today) { p.gd = today; const k2 = skillOn('lion') ? 2 : 1; xp += DAY_XP * k2; coin += DAY_COIN * k2; if (k2 > 1) setTimeout(() => skillFx('lion', `每日任務獎勵加倍：🪙 +${DAY_COIN * 2}`), 900); if (round) round.pday = 1; if (p.st === 'pet') { setFull(p, fullNow(p) + DAY_FILL); setJoy(p, joyNow(p) + DAY_FILL); } }
+    if (((sum.days || {})[today] || 0) >= GOAL && p.gd !== today) { p.gd = today; const k2 = skillLv('lion') + 1; xp += DAY_XP * k2; coin += DAY_COIN * k2; if (k2 > 1) setTimeout(() => skillFx('lion', `每日任務獎勵 ${k2} 倍：金幣 +${DAY_COIN * k2}`), 900); if (round) round.pday = DAY_XP * k2; if (p.st === 'pet') { setFull(p, fullNow(p) + DAY_FILL); setJoy(p, joyNow(p) + DAY_FILL); } }
     if (right) { try { const wk = bossWk(); if (p.ach.bk !== wk) { p.ach.bk = wk; p.ach.bw = (p.ach.bw || 0) + 1; } } catch (e) { } wishHit(p); }
     if (!coin && !xp) { wishTick(p); p.u = Date.now(); return 0; }
     if (coin) coinAdd(p, coin); if (round) round.pc = (round.pc || 0) + coin;
@@ -863,9 +964,9 @@
   /* 其他地方的事件：wb 錯題練會一題、hv 農場收成一次 */
   function note(k, n) { const p = P(); if (!p) return; p.ach[k] = (p.ach[k] || 0) + (n || 1); checkAch(p); if (k === 'wb') { const w = wishToday(p); if (!w.ok && w.k === 'wb') w.n = (w.n || 0) + (n || 1); wishTick(p); } p.u = Date.now(); }
   function endMsg() {
-    const c = round && round.pc || 0; if (!c) return '';
+    const c = round && round.pc || 0; if (!c && !round?.crys?.length) return '';
     const p = P(), boost = Math.min(p.dn || 0, BOOST_N);
-    return `<div class="tkget petend">🪙 拿到 ${c} 枚金幣${round.px ? `・${nameOf(p)}經驗 +${round.px}` : p.st === 'egg' ? `・🥚 孵蛋進度 ${Math.min(100, Math.round((p.ex || 0) / EGG_NEED[0] * 100))}%` : ''}${round.pday ? '・✅ 每日任務獎勵 +30 經驗' : ''}<small class="pboost">⚡ 今日全額經驗 ${boost} / ${BOOST_N}${boost >= BOOST_N ? '（之後經驗減半，明天重新計算）' : ''}</small><small class="pboost">🐾 今日願望完成 ${wishParts(p).n} / ${p.st === 'egg' ? 2 : 3}</small></div>`;
+    return `<div class="tkget petend">🪙 拿到 ${c} 枚金幣${round.px ? `・${nameOf(p)}經驗 +${round.px}` : p.st === 'egg' ? `・🥚 孵蛋進度 ${Math.min(100, Math.round((p.ex || 0) / EGG_NEED[0] * 100))}%` : ''}${round.pday ? `・每日任務獎勵 +${round.pday} 經驗` : ''}<small class="pboost">⚡ 今日全額經驗 ${boost} / ${BOOST_N}${boost >= BOOST_N ? '（之後經驗減半，明天重新計算）' : ''}</small><small class="pboost">🐾 今日願望完成 ${wishParts(p).n} / ${p.st === 'egg' ? 2 : 3}</small>${(round.crys || []).map(s => `<small class="pbtresult" data-noico>${crystalIcon(s)}${CRYSTALS[s]}結晶 +1（${crystalCount(p, s)}/${CRYSTAL_CAP}）</small>`).join('')}</div>`;
   }
 
   /* ───────── 首頁的小卡片 ───────── */
@@ -878,7 +979,7 @@
     } else {
       const L = lvOf(p.xp || 0), e = p.eggs[0], er = e && (e.ex || 0) >= EGG_NEED[e.t | 0];
       if (p.evo) c.classList.add('glow');
-      c.innerHTML = `<div class="pmv">${petArt(look(p, { mood: moodOf(p) }))}</div><div class="pmi"><div class="pmt">🐾 ${nameOf(p)} <small>${formName(p.sp, L.lv)}・Lv.${L.lv}</small></div>
+      c.innerHTML = `<div class="pmv">${petArt(look(p, { mood: moodOf(p) }))}</div><div class="pmi"><div class="pmt">🐾 ${nameOf(p)} <small>${formName(p.sp, L.lv, p.bts?.[p.sp])}・Lv.${L.lv}</small></div>
         <div class="pmb"><span>🍙</span><div class="pbar s"><i class="f" style="width:${fullNow(p)}%"></i></div><span>💖</span><div class="pbar s"><i class="j" style="width:${joyNow(p)}%"></i></div></div>
         <div class="pms">${p.evo ? '✨ 牠要進化了！點我看看' : er ? '🥚 蛋籃裡的蛋要孵化了！' : `🪙 ${p.coin || 0}　${moodLine(p, true)}`}</div></div><span class="pgo">▶</span>`;
     }
@@ -898,12 +999,102 @@
 
   /* ───────── 寵物頁 ───────── */
   let tab = 'food', mod = null;
+  let breaking = false;
+  const breakthroughTap = (button, action) => {
+    tap(button, action);
+    button.addEventListener('click', e => { if (e.detail === 0 && !button.disabled) action(e); });
+  };
+  function breakthroughCard(p) {
+    if (p.bts?.[p.sp]) return el('div', 'cd pbt', '已突破・第四階');
+    if (!canEarnCrystal(p)) return null;
+    const card = el('div', 'cd pbt');
+    const day = crystalDay();
+    const items = CRYSTAL_KEYS.map(subj => {
+      const count = crystalCount(p, subj);
+      const progress = p.crc?.d === day ? crystalProgress(p, subj) : 0;
+      const status = p.crg?.[day + '|' + subj] ? '今天已領' : count >= CRYSTAL_CAP ? '已集滿' : `今日 ${Math.min(progress, CRYSTAL_TARGET)}/${CRYSTAL_TARGET} 題`;
+      return `<div class="pbtcell${count >= CRYSTAL_CAP ? ' full' : ''}">${crystalIcon(subj)}<b>${CRYSTALS[subj]}</b><span>${count} / ${CRYSTAL_CAP}</span><small>${status}</small></div>`;
+    }).join('');
+    const connected = !!(db && online);
+    const wallet = coinOf(p);
+    card.innerHTML = `<h3><img class="pbticon" src="img/ui/ic-breakthrough.webp" alt="">突破試煉</h3><p>帶著滿級傳說寵物練習，每科當天首次答對滿 ${CRYSTAL_TARGET} 題可領 1 顆結晶。</p><div class="pbtgrid">${items}</div><div class="pbtbottom"><span class="${wallet < BREAK_PRICE ? 'pbtneed' : ''}"><img class="pbticon" src="img/ui/rw-coin.webp" alt="">金幣 ${wallet} / ${BREAK_PRICE}</span><button type="button" class="go">突破</button></div>${connected ? '' : '<small>要連上網路才能突破。</small>'}`;
+    const button = card.querySelector('button');
+    button.disabled = !connected || !hasBreakMaterials(p) || breaking;
+    breakthroughTap(button, () => confirmBreakthrough(p.sp));
+    return card;
+  }
+
+  function refreshBreakthrough() {
+    const card = document.querySelector('.pbt');
+    if (!card || view !== 'pet') return;
+    const updated = breakthroughCard(P());
+    if (!updated) card.remove();
+    else if (card.innerHTML !== updated.innerHTML) card.replaceWith(updated);
+  }
+
+  function confirmBreakthrough(sp) {
+    if (breaking || !db || !online || !canEarnCrystal(P()) || !hasBreakMaterials(P())) return;
+    const m = modal(`<div class="pmh">確認突破</div><p>將使用五科結晶各 ${CRYSTAL_CAP} 顆、${BREAK_PRICE} 金幣。</p><p>三階：${skillText(sp, false)}</p><p>四階：${skillText(sp, true)}</p><div class="pbtbottom"><button type="button" class="gray cancel">取消</button><button type="button" class="go accept">確認突破</button></div>`);
+    m.querySelector('.pmc').setAttribute('role', 'dialog');
+    m.querySelector('.pmc').setAttribute('aria-label', '確認突破');
+    m.querySelector('.pmc').setAttribute('aria-modal', 'true');
+    const accept = m.querySelector('.accept'), cancel = m.querySelector('.cancel');
+    breakthroughTap(cancel, closeModal);
+    breakthroughTap(accept, async () => {
+      const account = user;
+      if (!account || breaking || !db || !online) return;
+      const ref = db.ref(base() + '/sum');
+      breaking = true;
+      accept.disabled = cancel.disabled = true;
+      const stamp = srvNow();
+      try {
+        await flush();
+        if (user !== account || !online) return;
+        await timeout(ref.get(), 10000);
+        const result = await timeout(ref.transaction(current => {
+          if (!current) return null; // 初始快取可能是空的，讓 SDK 向伺服器重試。
+          if (!current.pet || (+current.kv || 0) > KV()) return;
+          if (!spendBreakthrough(current.pet, sp, stamp)) return;
+          current.kv = KV();
+          current.sy = stamp;
+          return current;
+        }, undefined, false), 12000);
+        if (user !== account) return;
+        const latest = result.snapshot.val();
+        if ((+latest?.kv || 0) > KV()) { if (mod === m) closeModal(); verMust(); return; }
+        if (latest?.pet) { mergeSum(latest); saveSum(false); }
+        if (mod === m) closeModal();
+        if (!result.committed || latest?.pet?.bts?.[sp] !== stamp) {
+          toast(latest?.pet?.bts?.[sp] ? '這隻寵物已經突破。' : '雲端材料或金幣不足，請同步後再試。');
+          if (view === 'pet') render();
+          return;
+        }
+        const p = P();
+        if (p.sp === sp && view === 'pet' && !mod) {
+          render();
+          p.evo = { f: 2, t: 3 };
+          showEvo();
+        } else {
+          pub(p);
+          toast('寵物突破成功！');
+        }
+        if (typeof window.paintRes === 'function') window.paintRes();
+      } catch (e) {
+        if (user === account) toast('暫時無法確認結果，請同步後再查看。');
+      } finally {
+        breaking = false;
+        if (m.isConnected) { accept.disabled = cancel.disabled = false; }
+        refreshBreakthrough();
+      }
+    });
+  }
+
   function page(Pn) {
     const p = P(), h = el('div', 'h1', `<span class="tag">🐾</span>我的寵物`); h.style.setProperty('--c', '#f06595'); Pn.appendChild(h);
     if (TST()) testTools(Pn, p);
     if (p.st === 'egg') return eggPage(Pn, p);
     if (checkAch(p)) save(p);   // 打開寵物頁也檢查一次：條件是練習結束後才達成的（例如最後一回拿到 3 顆星），不用再答一題才拿得到蛋
-    const L = lvOf(p.xp || 0), st = stageOf(L.lv), S = SPECIES[p.sp];
+    const L = lvOf(p.xp || 0), st = artStage(p.sp, L.lv, p.bts?.[p.sp]), S = SPECIES[p.sp];
     const Sg = el('div', 'cd pstage' + (night() ? ' night' : '') + (SKILL[p.sp] ? ' leg' : '')); Sg.id = 'pstage';
     Sg.innerHTML = `${roomArt(p.room)}${furLayer(p, p.room || 'home')}<div class="ptag"><b>${nameOf(p)}</b><small>${S.f[st]}（${S.n}）${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pcoin">🪙 <b id="pcoin">${p.coin || 0}</b></div>
       <div class="pbub" id="pbub">${moodLine(p)}</div><div class="ppet" id="ppet">${petArt(look(p, { mood: moodOf(p), cls: 'big' }))}</div><div id="pfx"></div><div id="plikes"></div>`;
@@ -914,14 +1105,15 @@
     const nx = EVO.find(v => v > L.lv), today = dkey(), dn = p.dd === today ? p.dn || 0 : 0;
     const B = el('div', 'cd pstat');
     B.innerHTML = `<div class="prow"><span class="pl">Lv.${L.lv}</span><div class="pbar x"><i style="width:${L.max ? 100 : L.cur / L.need * 100}%"></i><b>${L.max ? '🏆 滿級了！' : `經驗 ${L.cur} / ${L.need}`}</b></div></div>
-      <div class="pevo1">${nx ? `✨ 再 <b>${nx - L.lv}</b> 級（Lv.${nx}）進化成「${S.f[stageOf(nx)]}」` : L.max ? '🎓 最終型態・滿級' : `🌟 已經是最終型態！Lv.${MAXLV} 滿級還有稀有蛋`}</div>
+      <div class="pevo1">${st === 3 ? `第四階・${S.f[st]}` : nx ? `✨ 再 <b>${nx - L.lv}</b> 級（Lv.${nx}）進化成「${S.f[stageOf(nx)]}」` : L.max ? '🎓 最終型態・滿級' : `🌟 已經是最終型態！Lv.${MAXLV} 滿級還有稀有蛋`}</div>
       <div class="prow"><span class="pl">🍙 飽足</span><div class="pbar"><i class="f" id="pbf" style="width:${fullNow(p)}%"></i><b id="pbft">${fullNow(p)}</b></div></div>
       <div class="prow"><span class="pl">💖 開心</span><div class="pbar"><i class="j" id="pbj" style="width:${joyNow(p)}%"></i><b id="pbjt">${joyNow(p)}</b></div></div>
       <div class="pcare" id="pcare">${careLine(p)}</div>
       <div class="pdec">白天每小時：🍙 -3、💖 -2（晚上睡覺不會變少）</div>
       <div class="pday"><span>⚡ 今日全額經驗 <b>${Math.min(dn, BOOST_N)}</b> / ${BOOST_N}</span></div>`;
     R.appendChild(B);
-    if (SKILL[p.sp]) { skPreload(p.sp); const K = SKILL[p.sp], c = el('div', 'cd pskc'); c.style.setProperty('--c', K.c); c.innerHTML = `<div class="pskt">✨ 傳說技能「${K.n}」<small>帶在身邊才有效</small></div><div class="pskd">${K.d}</div><button class="go pskb">看技能</button>`; tap(c.querySelector('.pskb'), () => skillFx(p.sp, K.d)); R.appendChild(c); }
+    if (SKILL[p.sp]) { skPreload(p.sp); const K = SKILL[p.sp], c = el('div', 'cd pskc'); c.style.setProperty('--c', K.c); c.innerHTML = `<div class="pskt">✨ 傳說技能「${K.n}」<small>帶在身邊才有效</small></div><div class="pskd">${skillText(p.sp, st === 3)}</div><button class="go pskb">看技能</button>`; tap(c.querySelector('.pskb'), () => skillFx(p.sp, skillText(p.sp, st === 3))); R.appendChild(c); }
+    const bt = breakthroughCard(p); if (bt) R.appendChild(bt);
     const A = el('div', 'pacts');
     [['pat', '🖐️', '摸摸頭'], ['play', '⚽', '一起玩'], ['food', '🍽️', '餵點心'], ['wear', '👒', '換造型'], ['name', '✏️', '改名字']].forEach(([k, i, n]) => {
       const b = el('button', 'pact', `<span>${i}</span>${n}`); b.dataset.k = k;
@@ -1114,7 +1306,7 @@
      存在 p.ajm['種類-階段'][部位] = [dx, dy, 大小, 角度, 翻轉]（每隻寵物、每個階段各記一份，進化後外型不同就從預設開始）；同學看到的一樣（公開在 pet/座號 的 aj） */
   function adjOpen(k) {
     const p = P(), id = p[k], I = ITEMS[id]; if (!I) return;
-    const st = stageOf(lvOf(p.xp || 0).lv), key = p.sp + '-' + st, ZERO = [0, 0, 1, 0, 0, 0];
+    const st = artStage(p.sp, lvOf(p.xp || 0).lv, p.bts?.[p.sp]), key = p.sp + '-' + st, ZERO = [0, 0, 1, 0, 0, 0];
     let U = ajClean(((p.ajm || {})[key] || {})[k]) || ZERO.slice();
     const slotN = { h: '帽子', g: '眼鏡', k: '腳下', b: '身邊' }[k] || '配件';
     const m = el('div', 'pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整${slotN}：${I.n}</div>
@@ -1277,7 +1469,7 @@
     let h = `<div class="psec">🧺 蛋籃 <small>答題的經驗也會讓蛋長大，一次孵一顆</small></div>`;
     h += p.eggs.length ? `<div class="peggs">${p.eggs.map((e, i) => { const need = EGG_NEED[e.t | 0], pr = i ? 0 : Math.min(1, (e.ex || 0) / need); return `<button class="pegg${!i && pr >= 1 ? ' ready' : ''} t${e.t | 0}" data-e="${i}"><span class="pev">${eggSVG(pr, !i && pr >= 1 ? 'wob' : '', e.t)}</span><b>${EGG_N[e.t | 0]}</b><small>${i ? '排隊中' : pr >= 1 ? '👆 點我孵化！' : `孵化 ${Math.round(pr * 100)}%`}</small></button>`; }).join('')}</div>`
       : '<div class="pnone">現在沒有蛋。寵物養到 Lv.18 最終進化、或達成下面圖鑑的條件，就會得到新的蛋！</div>';
-    h += `<div class="psec">🏠 我的寵物（${list.length}） <small>點一下換牠帶在身邊（只有帶在身邊的會升級）</small></div><div class="pcls mine">${list.map(r => { const lv = lvOf(r.xp || 0).lv; return `<button data-s="${r.sp}" class="${r.on ? 'on' : ''}">${petArt(look(r, { mood: 'ok' }))}<b>${NAMES[r.nm | 0]}</b><small>${formName(r.sp, lv)}・Lv.${lv}</small>${r.on ? '<em>✅ 在身邊</em>' : ''}</button>`; }).join('')}</div>`;
+    h += `<div class="psec">🏠 我的寵物（${list.length}） <small>點一下換牠帶在身邊（只有帶在身邊的會升級）</small></div><div class="pcls mine">${list.map(r => { const lv = lvOf(r.xp || 0).lv; return `<button data-s="${r.sp}" class="${r.on ? 'on' : ''}">${petArt(look(r, { mood: 'ok' }))}<b>${NAMES[r.nm | 0]}</b><small>${formName(r.sp, lv, p.bts?.[r.sp])}・Lv.${lv}</small>${r.on ? '<em>✅ 在身邊</em>' : ''}</button>`; }).join('')}</div>`;
     h += `<div class="psec">📖 圖鑑 ${dexN()} / ${SP_KEYS.length}</div>`;
     [[0, '初始寵物'], [1, '★ 稀有寵物'], [2, '★★ 傳說寵物']].forEach(([t, n]) => {
       h += `<div class="pdxh r${t}">${n}${t ? '' : '<small>第一顆蛋可以選；寵物養到 Lv.18 會得到普通蛋，再選一隻</small>'}</div><div class="pdex">`;
@@ -1285,7 +1477,7 @@
         const S = SPECIES[sp], r = list.find(x => x.sp === sp), has = !!p.dex[sp], lv = r ? lvOf(r.xp || 0).lv : 1, inEgg = p.eggs.some(e => e.sp === sp);
         let cnd = '';
         if (!has && t) { const v = S.pr(); cnd = inEgg ? '🥚 蛋已經在蛋籃裡了' : `${S.need}<i>${v[2] || `${Math.min(v[0], v[1])} / ${v[1]}`}</i>`; }
-        h += `<div class="pdx${has ? ' has' : ''} r${t}">${petArt({ sp, lv, sil: !has, mood: 'happy' })}<b>${has ? S.n : '？？？'}</b>${has ? `<small>${S.f.join(' → ')}</small>` : cnd ? `<span>${cnd}</span>` : ''}${SKILL[sp] ? `<em class="pdxsk">✨ ${SKILL[sp].n}：${SKILL[sp].d}</em>` : ''}</div>`;
+        h += `<div class="pdx${has ? ' has' : ''} r${t}">${petArt({ sp, lv, bt: p.bts?.[sp], sil: !has, mood: 'happy' })}<b>${has ? S.n : '？？？'}</b>${has ? `<small>${S.f.join(' → ')}</small>` : cnd ? `<span>${cnd}</span>` : ''}${SKILL[sp] ? `<em class="pdxsk">✨ ${SKILL[sp].n}：${skillText(sp, p.bts?.[sp])}</em>` : ''}</div>`;
       });
       h += '</div>';
     });
@@ -1321,15 +1513,17 @@
     const p = P(); if (!p || !p.evo || mod) return false;
     const e = p.evo; delete p.evo; save(p);
     const S = SPECIES[p.sp], a = look(p, { stage: e.f, mood: 'happy' }), b = look(p, { stage: e.t, mood: 'happy' });
-    const m = modal(`<div class="pevo"><div class="pmh" id="pevh">咦？${nameOf(p)}的樣子……</div><div class="pevs"><div class="pev0">${petArt(a)}</div><div class="pev1">${petArt(b)}</div><i class="pevl" style="background-image:url(${IMG}fx-evo.webp)"></i><i class="pevu" style="background-image:url(${IMG}fx-up.webp)"></i></div><div class="pevt" id="pevt">　</div><button class="go" id="pevok">太棒了！</button></div>`);
-    m.classList.add('evo'); [0, 400, 800, 1200, 1600, 2000, 2400].forEach((t, i) => setTimeout(() => tone2(440 + i * 70, .09), t));
+    const m = modal(`<div class="pevo"><div class="pmh" id="pevh">咦？${nameOf(p)}的樣子……</div><div class="pevs"><div class="pev0">${petArt(a)}</div><div class="pev1">${petArt(b)}</div><i class="pevl" style="background-image:url(${IMG}${e.t === 3 ? 'fx-break' : 'fx-evo'}.webp)"></i><i class="pevu" style="background-image:url(${IMG}fx-up.webp)"></i></div><div class="pevt" id="pevt">　</div><button class="go" id="pevok">太棒了！</button></div>`);
+    m.classList.add('evo'); if (e.t === 3) m.classList.add('pbt-evo');
+    const reduce = document.documentElement.classList.contains('rm'); if (!reduce) [0, 400, 800, 1200, 1600, 2000, 2400].forEach((t, i) => setTimeout(() => tone2(440 + i * 70, .09), t));
     const ok = m.querySelector('#pevok'); ok.style.visibility = 'hidden';
-    setTimeout(() => {
+    const done = () => {
       if (!m.isConnected) return; m.querySelector('.pevs').classList.add('done');
-      m.querySelector('#pevh').textContent = '✨ 進化了！✨';
-      m.querySelector('#pevt').innerHTML = `${nameOf(p)}進化成「<b>${S.f[e.t]}</b>」了！${e.t === 2 ? '<small>最終進化！還得到一顆新的蛋</small>' : '<small>繼續練習，Lv.18 還會再進化喔！</small>'}`;
+      m.querySelector('#pevh').textContent = e.t === 3 ? '突破成功！' : '✨ 進化了！✨';
+      m.querySelector('#pevt').innerHTML = `${nameOf(p)}進化成「<b>${S.f[e.t]}</b>」了！${e.t === 3 ? `<small>${skillText(p.sp, true)}</small>` : e.t === 2 ? '<small>最終進化！還得到一顆新的蛋</small>' : '<small>繼續練習，Lv.18 還會再進化喔！</small>'}`;
       ok.style.visibility = 'visible'; try { confetti(160); sfx.win(); } catch (x) { }
-    }, 3300);
+    };
+    if (reduce) done(); else setTimeout(done, 3300);
     tap(ok, () => { closeModal(); render(); });
     return true;
   }
@@ -1422,7 +1616,7 @@
   const allSeats2 = () => [...SEATS.flat(), ...(user && isTest(user.seat) ? TEST_SEATS : [])];
   function visit(s, v) {
     const sent = LS.get('learn601_petlk_' + user.seat, {}), today = dkey(), done = sent[s] === today, S = SPECIES[v.sp];
-    const m = modal(`<div class="pmh">${seatName(s)}的 ${NAMES[v.nm | 0]}<small class="pfs">${formName(v.sp, v.lv)}（${S.n}）・Lv.${v.lv | 0}${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pnow vis">${petArt(Object.assign({}, v, { mood: 'happy' }))}</div>
+    const m = modal(`<div class="pmh">${seatName(s)}的 ${NAMES[v.nm | 0]}<small class="pfs">${formName(v.sp, v.lv, v.bt)}（${S.n}）・Lv.${v.lv | 0}${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pnow vis">${petArt(Object.assign({}, v, { mood: 'happy' }))}</div>
       <div class="pstk">${done ? '<div class="pdone">今天已經送過貼圖了，明天再來吧！</div>' : STICKERS.map((e, i) => `<button data-e="${i}">${stkImg(i)}</button>`).join('')}</div><button class="gray pmx">關閉</button>`);
     m.querySelectorAll('[data-e]').forEach(b => tap(b, async () => {
       sent[s] = today; LS.set('learn601_petlk_' + user.seat, sent);
@@ -1601,6 +1795,17 @@
   .pdone{font-size:1.2rem;font-weight:900;color:#2b8a3e}
   .pmx{font-size:1.1rem;border:0;background:#e9ecef;border-radius:14px;padding:.5rem 1.6rem;font-weight:900;color:#555;font-family:inherit;margin-top:.3rem}
   .pmod.evo{background:radial-gradient(circle,#3b2a7a,#140d33)}.pmod.evo .pmc{background:transparent;box-shadow:none;color:#fff}
+  .pbt h3{margin:0;display:flex;gap:.4rem;align-items:center}.pbt p{font-size:.9rem;margin:.45rem 0}
+  .pbticon{width:1.4em;height:1.4em;object-fit:contain;vertical-align:middle}
+  .pbtgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}
+  @media(max-width:340px){.pbtgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .pbtcell{display:grid;text-align:center;justify-items:center;gap:.12rem;background:#f6f3ff;border-radius:.65rem;padding:.35rem .2rem;min-width:0}
+  .pbtcell.full{background:#e5f7ed;color:#226146}.pbtcell small{font-size:.7rem}.pbtcell img{width:2rem;height:2rem}
+  .pbtbottom{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;justify-content:space-between;margin-top:.7rem}
+  .pbtbottom button:disabled{opacity:.55;cursor:default}.pbtneed{color:#a42739}.pbtresult{display:flex;align-items:center;gap:.3rem}
+  .pbt-evo .pevl{z-index:0}.pbt-evo .pevs>div{z-index:1}.pbt-evo .pevu{display:none}
+  html.rm .pbt-evo .pevs.done .pev1{animation:none;opacity:1;filter:none}
+  html.rm .pbt-evo .pevs.done .pevl{animation:none;opacity:1}.pbt-evo .pevs.done .pevl{opacity:.75}
   .pevo .pmh{color:#fff3bf}.pevs{position:relative;width:min(16rem,70vw);height:min(16rem,70vw);margin:1rem auto}
   .pevs>div{position:absolute;inset:0}.pev0{animation:pev0 3.3s forwards}.pev1{opacity:0;filter:brightness(0) invert(1);animation:pev1 3.3s forwards}
   @keyframes pev0{0%{filter:none}18%{filter:brightness(0) invert(1)}30%,46%,62%,74%,84%,90%{opacity:1;filter:brightness(0) invert(1)}38%,54%,68%,79%,87%,93%,100%{opacity:0;filter:brightness(0) invert(1)}}
@@ -1622,5 +1827,5 @@
   const S = document.createElement('style'); S.textContent = css + `
   @media (max-height:520px) and (min-width:600px){.pstage{height:min(22rem,80vh)}.pstage .ppet{height:calc(100% - 4.2rem)}.pbub{top:.9rem;font-size:1rem;max-width:min(20rem,44%)}}`; document.head.appendChild(S);
 
-  window.PET = { SKILL, skillOn, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedCrop, cropFood, nameOf, showEvo, checkAch, _set: (k, v) => { if (k === 'night') night.f = v; } };
+  window.PET = { refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedCrop, cropFood, nameOf, showEvo, checkAch, _set: (k, v) => { if (k === 'night') night.f = v; } };
 })();
