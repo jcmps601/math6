@@ -1007,17 +1007,22 @@
   function breakthroughCard(p) {
     if (p.bts?.[p.sp]) return el('div', 'cd pbt', '已突破・第四階');
     if (!canEarnCrystal(p)) return null;
-    const card = el('div', 'cd pbt');
+    const card = el('section', 'cd pbt pbt-active');
     const day = crystalDay();
     const items = CRYSTAL_KEYS.map(subj => {
       const count = crystalCount(p, subj);
       const progress = p.crc?.d === day ? crystalProgress(p, subj) : 0;
       const status = p.crg?.[day + '|' + subj] ? '今天已領' : count >= CRYSTAL_CAP ? '已集滿' : `今日 ${Math.min(progress, CRYSTAL_TARGET)}/${CRYSTAL_TARGET} 題`;
-      return `<div class="pbtcell${count >= CRYSTAL_CAP ? ' full' : ''}">${crystalIcon(subj)}<b>${CRYSTALS[subj]}</b><span>${count} / ${CRYSTAL_CAP}</span><small>${status}</small></div>`;
+      return `<div class="pbtcell${count >= CRYSTAL_CAP ? ' full' : ''}">${crystalIcon(subj)}<b>${CRYSTALS[subj]} <span>${count}/${CRYSTAL_CAP}</span></b><small>${status}</small></div>`;
     }).join('');
     const connected = !!(db && online);
     const wallet = coinOf(p);
-    card.innerHTML = `<h3><img class="pbticon" src="img/ui/ic-breakthrough.webp" alt="">突破試煉</h3><p>帶著滿級傳說寵物練習，每科當天首次答對滿 ${CRYSTAL_TARGET} 題可領 1 顆結晶。</p><div class="pbtgrid">${items}</div><div class="pbtbottom"><span class="${wallet < BREAK_PRICE ? 'pbtneed' : ''}"><img class="pbticon" src="img/ui/rw-coin.webp" alt="">金幣 ${wallet} / ${BREAK_PRICE}</span><button type="button" class="go">突破</button></div>${connected ? '' : '<small>要連上網路才能突破。</small>'}`;
+    card.innerHTML = `<div class="pbthead">
+      <div><h3><img class="pbticon" src="img/ui/ic-breakthrough.webp" alt="">突破試煉</h3>
+      <p>同科當天首次答對滿 ${CRYSTAL_TARGET} 題，得 1 顆結晶。</p></div>
+      <figure class="pbtpreview"><img src="${IMG}${p.sp}-3.webp" alt=""><figcaption>四階剪影</figcaption></figure>
+      </div><div class="pbtgrid">${items}</div>
+      <div class="pbtbottom"><span class="${wallet < BREAK_PRICE ? 'pbtneed' : ''}"><img class="pbticon" src="img/ui/rw-coin.webp" alt="">金幣 ${wallet.toLocaleString('zh-TW')} / ${BREAK_PRICE.toLocaleString('zh-TW')}</span><button type="button" class="go">突破</button></div>${connected ? '' : '<small>要連上網路才能突破。</small>'}`;
     const button = card.querySelector('button');
     button.disabled = !connected || !hasBreakMaterials(p) || breaking;
     breakthroughTap(button, () => confirmBreakthrough(p.sp));
@@ -1099,7 +1104,10 @@
     Sg.innerHTML = `${roomArt(p.room)}${furLayer(p, p.room || 'home')}<div class="ptag"><b>${nameOf(p)}</b><small>${S.f[st]}（${S.n}）${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pcoin">🪙 <b id="pcoin">${p.coin || 0}</b></div>
       <div class="pbub" id="pbub">${moodLine(p)}</div><div class="ppet" id="ppet">${petArt(look(p, { mood: moodOf(p), cls: 'big' }))}</div><div id="pfx"></div><div id="plikes"></div>`;
     /* 寬版：左邊場景（約 60%）、右邊照顧資訊（約 40%）；窄版上下排 */
-    const TOP = el('div', 'ptop'), R = el('div', 'pright'); TOP.appendChild(Sg); TOP.appendChild(R); Pn.appendChild(TOP); Pn.appendChild(wishCard(true));
+    const bt = breakthroughCard(p);
+    const TOP = el('div', 'ptop' + (canEarnCrystal(p) ? ' break-ready' : '')), R = el('div', 'pright');
+    TOP.appendChild(Sg); TOP.appendChild(R); Pn.appendChild(TOP); Pn.appendChild(wishCard(true));
+    if (bt) R.appendChild(bt);
     tap(Sg.querySelector('#ppet'), () => act('pat'));
     /* 狀態 */
     const nx = EVO.find(v => v > L.lv), today = dkey(), dn = p.dd === today ? p.dn || 0 : 0;
@@ -1113,7 +1121,6 @@
       <div class="pday"><span>⚡ 今日全額經驗 <b>${Math.min(dn, BOOST_N)}</b> / ${BOOST_N}</span></div>`;
     R.appendChild(B);
     if (SKILL[p.sp]) { skPreload(p.sp); const K = SKILL[p.sp], c = el('div', 'cd pskc'); c.style.setProperty('--c', K.c); c.innerHTML = `<div class="pskt">✨ 傳說技能「${K.n}」<small>帶在身邊才有效</small></div><div class="pskd">${skillText(p.sp, st === 3)}</div><button class="go pskb">看技能</button>`; tap(c.querySelector('.pskb'), () => skillFx(p.sp, skillText(p.sp, st === 3))); R.appendChild(c); }
-    const bt = breakthroughCard(p); if (bt) R.appendChild(bt);
     const A = el('div', 'pacts');
     [['pat', '🖐️', '摸摸頭'], ['play', '⚽', '一起玩'], ['food', '🍽️', '餵點心'], ['wear', '👒', '換造型'], ['name', '✏️', '改名字']].forEach(([k, i, n]) => {
       const b = el('button', 'pact', `<span>${i}</span>${n}`); b.dataset.k = k;
@@ -1544,12 +1551,15 @@
     Pn.appendChild(el('div', 'phow', '💡 孵化以後可以從 8 種寵物裡選一隻、取名字。牠會跟著你練習升級、進化！'));
   }
   /* 測試工具：只有測試帳號看得到 */
+  let testToolsOpen = false;
   function testTools(Pn, p) {
-    const T = el('div', 'cd ptest'), egg = p.st === 'egg', L = egg ? 1 : lvOf(p.xp || 0).lv;
-    T.innerHTML = `<b>🧪 測試工具</b>` + (egg ? `<button data-t="ex">🥚 蛋直接可以孵</button>`
+    const T = el('details', 'cd ptest'), egg = p.st === 'egg', L = egg ? 1 : lvOf(p.xp || 0).lv;
+    T.open = testToolsOpen;
+    T.addEventListener('toggle', () => { if (T.isConnected) testToolsOpen = T.open; });
+    T.innerHTML = '<summary>測試工具</summary><div class="ptest-controls">' + (egg ? `<button data-t="ex">🥚 蛋直接可以孵</button>`
       : `<span>等級 Lv.${L}</span>${[1, 7, 18, 30].map(v => `<button data-t="lv" data-v="${v}"${v === L ? ' class="on"' : ''}>Lv.${v}</button>`).join('')}<button data-t="lv" data-v="${L - 1}">－1</button><button data-t="lv" data-v="${L + 1}">＋1</button>
         <select data-t="sp">${SP_KEYS.map(k => `<option value="${k}"${k === p.sp ? ' selected' : ''}>${SPECIES[k].n}</option>`).join('')}</select>
-        <button data-t="fill">🍚💗 補滿</button><button data-t="egg">🥚 送一顆蛋</button>`);
+        <button data-t="fill">🍚💗 補滿</button><button data-t="egg">🥚 送一顆蛋</button>`) + '</div>';
     Pn.appendChild(T);
     const go = () => { save(p); render(); };
     T.querySelectorAll('button').forEach(b => tap(b, () => {
@@ -1733,8 +1743,10 @@
   .pevo1{font-size:1.05rem;font-weight:900;color:#7048e8;text-align:center}.pevo1 b{font-size:1.25rem}
   .pcare{font-size:1.05rem;font-weight:900;color:#f08c00;text-align:center}
   .pdec{font-size:.85rem;color:#868e96;font-weight:700;margin:.15rem 0 .3rem}.pday{display:flex;justify-content:center;gap:.5rem 1.2rem;flex-wrap:wrap;font-size:1rem;font-weight:900;color:#666}.pday b{color:#e67700}
-  .ptest{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;background:#fff9db;border:3px dashed #fcc419;padding:.6rem .8rem;margin-bottom:.8rem}
-  .ptest b{color:#e67700;margin-right:.3rem}.ptest span{font-weight:900;color:#555;margin-right:.2rem}
+  .ptest{background:#fff9db;border:2px dashed #fcc419;padding:.4rem .7rem;margin-bottom:.6rem}
+  .ptest summary{cursor:pointer;font-weight:900;color:#965416}
+  .ptest-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.45rem}
+  .ptest span{font-weight:900;color:#555;margin-right:.2rem}
   .ptest button,.ptest select{border:2px solid #ffe066;background:#fff;border-radius:10px;padding:.25rem .6rem;font:inherit;font-weight:800;color:#555}.ptest button.on{background:#ffe066}
   .pacts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem;margin-top:.8rem}
   .pact{background:#fff;border:0;border-radius:20px;box-shadow:0 5px 0 #f1e3cf;padding:.55rem .2rem;font-size:1.05rem;font-weight:900;color:#555;display:flex;flex-direction:column;align-items:center;gap:.15rem;font-family:inherit}
@@ -1795,13 +1807,21 @@
   .pdone{font-size:1.2rem;font-weight:900;color:#2b8a3e}
   .pmx{font-size:1.1rem;border:0;background:#e9ecef;border-radius:14px;padding:.5rem 1.6rem;font-weight:900;color:#555;font-family:inherit;margin-top:.3rem}
   .pmod.evo{background:radial-gradient(circle,#3b2a7a,#140d33)}.pmod.evo .pmc{background:transparent;box-shadow:none;color:#fff}
-  .pbt h3{margin:0;display:flex;gap:.4rem;align-items:center}.pbt p{font-size:.9rem;margin:.45rem 0}
+  .pbt.pbt-active{padding:.65rem .75rem}
+  .pbthead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:center;margin-bottom:.36rem}
+  .pbt h3{margin:0;display:flex;gap:.35rem;align-items:center;font-size:1.06rem}
+  .pbthead p{font-size:.8rem;line-height:1.35;margin:.14rem 0 0;color:#505a53}
+  .pbtpreview{margin:0;display:grid;justify-items:center;min-width:4rem;padding:.15rem .25rem;background:#efe9fc;border-radius:.7rem;color:#4c3e68}
+  .pbtpreview img{width:4.25rem;height:2.5rem;object-fit:contain;filter:brightness(0) invert(.22) sepia(.32) hue-rotate(215deg) saturate(1.6)}
+  .pbtpreview figcaption{font-size:.68rem;line-height:1.1;font-weight:800}
   .pbticon{width:1.4em;height:1.4em;object-fit:contain;vertical-align:middle}
-  .pbtgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}
-  @media(max-width:340px){.pbtgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  .pbtcell{display:grid;text-align:center;justify-items:center;gap:.12rem;background:#f6f3ff;border-radius:.65rem;padding:.35rem .2rem;min-width:0}
-  .pbtcell.full{background:#e5f7ed;color:#226146}.pbtcell small{font-size:.7rem}.pbtcell img{width:2rem;height:2rem}
-  .pbtbottom{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;justify-content:space-between;margin-top:.7rem}
+  .pbtgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem}
+  .pbtcell{display:grid;justify-items:center;text-align:center;gap:.04rem;background:#f6f3ff;border-radius:.55rem;padding:.18rem .1rem;min-width:0}
+  .pbtcell.full{background:#e5f7ed;color:#226146}.pbtcell b{font-size:.75rem;line-height:1.2}.pbtcell b span{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pbtcell small{font-size:.62rem;line-height:1.18}.pbtcell img{width:1.4rem;height:1.4rem}
+  .pbtbottom{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;justify-content:space-between;margin-top:.4rem}
+  .pbt-active .pbtbottom{font-size:.83rem}.pbt-active .pbtbottom .go{min-height:44px;padding:.28rem .9rem;font-size:1rem}
+  @media(max-width:380px){.pbtcell b span{display:block}}
   .pbtbottom button:disabled{opacity:.55;cursor:default}.pbtneed{color:#a42739}.pbtresult{display:flex;align-items:center;gap:.3rem}
   .pbt-evo .pevl{z-index:0}.pbt-evo .pevs>div{z-index:1}.pbt-evo .pevu{display:none}
   html.rm .pbt-evo .pevs.done .pev1{animation:none;opacity:1;filter:none}
@@ -1821,6 +1841,9 @@
   .ptop .pright{display:flex;flex-direction:column;gap:.8rem}.ptop .pstat,.ptop .pacts{margin-top:0}
   .ptop .pacts{grid-template-columns:repeat(3,minmax(0,1fr))}.ptop .pact{min-height:4.6rem;justify-content:center}
   @media (max-width:1099px){.ptop{grid-template-columns:minmax(0,1fr)}.ptop .pacts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (min-width:820px) and (max-width:1099px) and (orientation:landscape){
+    .ptop.break-ready{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  }
   @media (max-width:700px){.ptop .pstage{height:15rem}}
   @media (max-width:700px){.pacts{grid-template-columns:repeat(3,minmax(0,1fr))}.pstage{height:min(22rem,48vh)}.pstage .ppet{height:calc(100% - 8.2rem)}.pbub{font-size:1rem;top:4.6rem}.ptag b{font-size:1.2rem}.pcoin{font-size:1.1rem}
     .pspg{grid-template-columns:repeat(2,minmax(0,1fr))}.pspg .pa{width:5.4rem;height:5.4rem}.ptabs button{font-size:1rem;padding:.6rem .15rem}.pdex{grid-template-columns:repeat(auto-fill,minmax(6.6rem,1fr))}}`;
