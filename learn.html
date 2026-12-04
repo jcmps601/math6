@@ -780,6 +780,18 @@ html.rm .psk,html.rm .psk *{animation:none!important}html.rm .pskfx i{display:no
 /* 坦克車庫 */
 /* 名片：名牌、稱號、頭像框 */
 .lkn{display:inline-block;border-radius:999px;padding:0 .4em;line-height:1.35}
+/* 圓形座號與排行榜沿用小尺寸配色，商店和試戴使用透明名牌圖。 */
+.np-silverflight{--lkfill:#dce9f7;--lkedge:#6285b3;color:#223956}
+.np-frostblade{--lkfill:#bde9ff;--lkedge:#2563aa;color:#183963}
+.np-mecharmor{--lkfill:#353b45;--lkedge:#b66b35;color:#f1f5f7}
+.np-prismcore{--lkfill:#3d184d;--lkedge:#cf9c41;color:#fbf7ff}
+.lkn:is(.np-silverflight,.np-frostblade,.np-mecharmor,.np-prismcore),.lkplate-fallback{background:var(--lkfill);box-shadow:inset 0 0 0 1px var(--lkedge)}
+.lkplate{position:relative;display:grid;place-items:center;isolation:isolate;width:min(100%,12rem);aspect-ratio:24/7;white-space:nowrap;font-weight:900}
+.lkplate img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1}
+.lkplate-fallback{border-radius:999px}.lkplate b{font-size:.88em;line-height:1}
+.lktry .lkplate,#lkcard .lkplate,#lkshop .lktop .lkplate{width:clamp(6rem,36vw,11rem);max-width:100%}
+#lkshop .lkg.np .lkp{width:100%;min-width:0}
+.lkav.mini>i>.lkn{display:grid;place-items:center;width:100%;height:100%;padding:0;line-height:1}
 .np-mint{background:#c3fae8;color:#087f5b}.np-peach{background:#ffe8cc;color:#d9480f}
 .np-sky{background:linear-gradient(90deg,#a5d8ff,#d0bfff);color:#1c3d7a}.np-sunset{background:linear-gradient(90deg,#ffc078,#f783ac);color:#5c1a33}
 .np-candy{background:linear-gradient(90deg,#ff8787,#ffd43b,#69db7c,#4dabf7,#b197fc);color:#fff;text-shadow:0 1px 2px #0007;position:relative;overflow:hidden;isolation:isolate}
@@ -2603,6 +2615,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v233',d:'12/4',it:[['','名片商店新增銀翼航線、極地霜刃、重裝機甲和五曜晶核！每組都有頭像框和名牌，可以先試戴，再自由搭配。','img/look/fr-prismcore.webp']]},
   {v:'v232',d:'12/4',it:[['','突破試煉卡片更容易找到了，還能先看你家寵物的四階剪影。','img/ui/ic-breakthrough.webp']]},
   {v:'v231',d:'12/4',it:[['','滿級傳說寵物可以突破到第四階了！帶著牠做五科練習集結晶，到寵物頁就能查看進度和四階技能。','img/ui/ic-breakthrough.webp']]},
   {v:'v230',d:'12/4',it:[['✨','有開「減少動態」的平板：按「看技能」現在會跳出寵物了，上方的提示文字也看得到了'],['🎟️','修好遊戲券會莫名少掉的問題：一起打王、對戰同一局不會再被扣兩張；用券開一局以後，另一台平板存檔不會再把剩下的遊戲時間清掉；「這輪 ?/10 題」的進度也不會被別台清回 0'],['🥷','打開或關掉偷菜模式時，農場消息會記下來，之後可以查是什麼時候按的'],['☁️','上傳進度更安全了！如果有紀錄傳不上去，會先好好存在這台裝置裡，不會不見。左邊（手機、平板在右上角）出現紅色雲朵時，點一下就能看到幾筆沒有同步，照著說明按「重新上傳」，還是不行就告訴老師']]},
@@ -3305,9 +3318,13 @@ function tankSkin(){const u=sum&&sum.tks&&sum.tks.use;return TANK_SKINS[u]&&tkOw
    公開給同學看的：跟寵物一起發布在 learn/pet/座號（fr、np、tt），排行榜、同學的農場都讀這裡
    頭像框圖：img/look/代號.webp（512×512，中間透明圓洞）；還沒有圖時用顏色圈代替 */
 const LK_TIER=[['普通',200,'#74c0fc'],['稀有',500,'#b197fc'],['史詩',900,'#f783ac'],['傳說',1500,'#f59f00']];
-const LK_FR=[['fr-leaf','葉子',0],['fr-star','小星星',0],['fr-cloud','雲朵',0],['fr-candy','糖果',0],['fr-flower','花冠',1],['fr-ocean','海洋',1],['fr-sakura','櫻花',1],['fr-science','科學',1],
-  ['fr-galaxy','星河',2],['fr-flame','魔法火焰',2],['fr-dragon','金龍',3],['fr-crown','皇家金冠',3]];
-const LK_NP=[['np-mint','薄荷',200],['np-peach','蜜桃',200],['np-sky','天空',400],['np-sunset','夕陽',400],['np-candy','彩虹糖',600],['np-gold','閃亮金',800]];
+const LK_FR=[['fr-leaf','葉子',0],['fr-star','小星星',0],['fr-cloud','雲朵',0],['fr-candy','糖果',0],['fr-flower','花冠',1],['fr-ocean','海洋',1],['fr-sakura','櫻花',1],['fr-science','科學',1],['fr-silverflight','銀翼航線',1],
+  ['fr-galaxy','星河',2],['fr-flame','魔法火焰',2],['fr-frostblade','極地霜刃',2],['fr-mecharmor','重裝機甲',2],
+  ['fr-dragon','金龍',3],['fr-crown','皇家金冠',3],['fr-prismcore','五曜晶核',3]];
+const LK_NP=[['np-mint','薄荷',200],['np-peach','蜜桃',200],['np-sky','天空',400],['np-sunset','夕陽',400],['np-silverflight','銀翼航線',400],
+  ['np-candy','彩虹糖',600],['np-frostblade','極地霜刃',600],['np-mecharmor','重裝機甲',600],
+  ['np-gold','閃亮金',800],['np-prismcore','五曜晶核',800]];
+const LK_PLATES=new Set(['np-silverflight','np-frostblade','np-mecharmor','np-prismcore']);
 const lkFarmLv=()=>{try{return FARM.lvOf(FARM.F().xp).lv}catch(e){return 1}},lkPetLv=()=>{try{const p=PET.P();return p&&p.st==='pet'?PET.lvOf(p.xp||0).lv:0}catch(e){return 0}},
   lkWb=()=>{try{return (PET.P().ach||{}).wb||0}catch(e){return 0}};
 /* 稱號：全部都是成就（做到就自動解鎖，不能買）。[代號, 名稱, 難度 0～3, 分類, 條件, 達成了沒, 進度, 徽章圖]
@@ -3456,13 +3473,17 @@ async function lkLoad(){if(LKC&&Date.now()-LKC.t<30000)return LKC.v;try{await fb
 function lkOf(seat,pv){if(user&&+seat===user.seat){const L=lkMe();return {fr:lkHas(L.fr)?L.fr:'',np:lkHas(L.np)?L.np:'',tt:lkHas(L.tt)?L.tt:''}}
   const x=pv||(LKC&&LKC.v[seat])||{};const ok=(id,k)=>LK[id]&&LK[id].k===k?id:'';return {fr:ok(x.fr,'fr'),np:ok(x.np,'np'),tt:ok(x.tt,'tt')}}
 /* 名字（名牌底色＋稱號）、頭像（頭像框） */
-function lkName(seat,text,pv){const L=lkOf(seat,pv);return `<span class="lkn${L.np?' '+L.np:''}">${text}</span>${L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:''}`}
+const lkSeatNum=(np,n)=>np?`<span class="lkn ${np}">${n}</span>`:n;
+const lkPlate=(id,text)=>LK_PLATES.has(id)
+  ? `<span class="lkplate ${id}"><img src="img/look/${id}.webp" alt="" draggable="false" onerror="this.parentElement.classList.add('lkplate-fallback');this.remove()"><b>${text}</b></span>`
+  : lkSeatNum(id,text);
+function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:''}`}
 function lkAv(seat,inner,cls,pv,fr){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I=LK[f];
   return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${inner}</i>${I?`<img class="lkfr" src="img/look/${f}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}</span>`}
 /* 排行榜一列的名字：有頭像框就只放頭像（框裡有座號），沒有就寫「幾號」（名牌底色）；稱號接在後面，太長就截斷，整列不換行 */
 /* 2026-11-24 帶傳說寵物的人：名字旁邊多一個發光的小寵物（自己的用這台的寵物，同學的讀 learn/pet） */
 const lkPet=seat=>{try{let v=LKC&&LKC.v[seat];if(user&&+seat===user.seat){const p=PET.P();v=p&&p.st==='pet'?{sp:p.sp,lv:PET.lvOf(p.xp||0).lv,bt:!!p.bts?.[p.sp]}:null}return PET.legIcon(v)}catch(e){return ''}};
-const lkRow=(seat,text,after='')=>{const L=lkOf(seat);return `<span class="lkid">${L.fr?lkAv(seat,seat,'mini'):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkPet(seat)}${after}</span>${L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:''}`};
+const lkRow=(seat,text,after='')=>{const L=lkOf(seat);return `<span class="lkid">${L.fr?lkAv(seat,LK_PLATES.has(L.np)?lkSeatNum(L.np,seat):seat,'mini'):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkPet(seat)}${after}</span>${L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:''}`};
 function lkPub(){try{const p=PET.P();if(p)PET.pub(p)}catch(e){}}
 function paintMeLook(){if(!user)return;const a=document.getElementById('meav'),n=document.getElementById('menm');if(!a||isTest(user.seat)&&!lkMe().fr)return;
   const L=lkOf(user.seat),I=LK[L.fr];a.classList.toggle('lkme',!!I);a.style.setProperty('--fc',I?LK_TIER[I.t][2]:'transparent');a.className='av'+(I?' lkme g'+I.t+' f-'+L.fr:'');
@@ -3477,7 +3498,7 @@ function lkShop(){if(!user||!sum)return;const old=document.getElementById('lksho
     const ids=Object.keys(LK).filter(id=>LK[id].k===lkTab);
     const card=id=>{const I=LK[id],has=lkHas(id),on=L[I.k]===id&&has;let pv='';
       if(I.k==='fr')pv=lkAv(user.seat,user.seat,'big',null,id);
-      else if(I.k==='np')pv=`<span class="lkn ${id}">${user.seat} 號</span>`;
+      else if(I.k==='np')pv=lkPlate(id,user.seat+' 號');
       else if(I.cat==='egg'&&!has)pv=`<img class="lkbg" src="img/look/ach-egg-lock.webp" alt="" draggable="false"><em class="lkt">？？？</em>`;
       else pv=`${lkBadge(id)}<em class="lkt">${I.n}</em>`;
       if(I.cat==='egg'&&!has)return `<div class="lkc lock egg"><div class="lkp">${pv}</div><div class="lkhow">${I.hint}</div></div>`;
@@ -3485,7 +3506,7 @@ function lkShop(){if(!user||!sum)return;const old=document.getElementById('lksho
       const btn=on?`<button class="lkb eq" data-off="${id}">使用中</button>`:has?`<button class="lkb use" data-use="${id}">換上</button>`:
         I.how?`<div class="lkhow">${I.how}<small>${I.prog()}</small></div>`:`<button class="lkb buy" data-buy="${id}">🪙 ${I.p}<small>${c<I.p?'先看看':'試戴看看'}</small></button>`;
       return `<div class="lkc${on?' on':''}${has?'':' lock'}">${tag}<div class="lkp">${pv}</div>${I.k!=='tt'?`<div class="lkcn">${I.n}</div>`:''}${btn}</div>`};
-    box.innerHTML=`<div class="lkbox"><div class="lktop"><div class="lkme2">${lkAv(user.seat,user.seat,'big')}<div><div class="lkt1">${lkName(user.seat,user.seat+' 號')}</div><div class="lks">同學在排行榜、農場、寵物看得到你的名片</div></div></div><div class="lkcoin">🪙 <b>${T?'∞':c}</b></div></div>
+    box.innerHTML=`<div class="lkbox"><div class="lktop"><div class="lkme2">${lkAv(user.seat,user.seat,'big')}<div><div class="lkt1">${lkName(user.seat,user.seat+' 號',null,true)}</div><div class="lks">同學在排行榜、農場、寵物看得到你的名片</div></div></div><div class="lkcoin">🪙 <b>${T?'∞':c}</b></div></div>
       <div class="lktabs">${[['fr','頭像框'],['np','名牌'],['tt','稱號']].map(([k,n])=>`<button data-t="${k}" class="${lkTab===k?'on':''}">${n}</button>`).join('')}</div>
       ${lkTab==='tt'?`<div class="lktt">🎖️ 稱號不能買，做到條件就會自動解鎖（已經拿到 <b>${LK_TT.filter(x=>lkHas(x[0])).length}</b> / ${LK_TT.length} 個）</div>`+LK_CAT.map(([c,n,ic])=>`<div class="lkcat"><img class="ico ii" src="img/ui/${ic}.webp" alt="">${n}</div><div class="lkg tt">${ids.filter(id=>LK[id].cat===c).map(card).join('')}</div>`).join(''):`<div class="lkg ${lkTab}">${ids.map(card).join('')}</div>`}
       <div class="lkfoot"><button class="lkx">好了</button></div></div>`;
@@ -3493,22 +3514,25 @@ function lkShop(){if(!user||!sum)return;const old=document.getElementById('lksho
     const set=(k,id)=>{const L=lkMe();L[k]=id;L.u=Date.now();saveSum(true);lkPub();paintMeLook();try{sfx.ok()}catch(e){}paint()};
     box.querySelectorAll('[data-use]').forEach(b=>tap(b,()=>{const id=b.dataset.use;set(LK[id].k,id)}));
     box.querySelectorAll('[data-off]').forEach(b=>tap(b,()=>set(LK[b.dataset.off].k,'')));
-    box.querySelectorAll('[data-buy]').forEach(b=>tap(b,async()=>{const id=b.dataset.buy,I=LK[id],p=PET.P();if(!p)return;
-      if(!(await lkTry(id)))return;if(PET.coinOf(p)<I.p&&!isTest(user.seat))return;   // 2026-11-26 先看換上的樣子，按「買下」才買
-      PET.coinAdd(p,-I.p);const L=lkMe();L.own[id]=1;try{toast(`🎉 買到「${I.n}」了！`)}catch(e){}set(I.k,id);paintNavs&&paintNavs()}))}
+    box.querySelectorAll('[data-buy]').forEach(b=>tap(b,async()=>{const id=b.dataset.buy,I=LK[id],account=user;
+      if(document.querySelector('.lktry')||!PET.P())return;
+      if(!(await lkTry(id))||user!==account||!box.isConnected)return;
+      const p=PET.P();if(!p||(!isTest(account.seat)&&lkHas(id)))return;
+      if(PET.coinOf(p)<I.p&&!isTest(account.seat))return;   // 2026-11-26 先看換上的樣子，按「買下」才買
+      if(!PET.coinSpendOnce(p,'lk_'+id,I.p))return;const L=lkMe();L.own[id]=1;try{toast(`🎉 買到「${I.n}」了！`)}catch(e){}set(I.k,id);paintNavs&&paintNavs()}))}
   box.addEventListener('pointerdown',e=>{if(e.target===box)close()});paint()}
 /* 名片預覽：我的頭像、名牌、稱號換上這件的樣子（名片、排行榜一列），看完再決定買不買 */
 function lkTry(id){const I=LK[id],s=user.seat,L=lkOf(s),fr=I.k==='fr'?id:L.fr,np=I.k==='np'?id:L.np,tt=L.tt,c=(()=>{try{return PET.coinOf(PET.P())}catch(e){return 0}})(),T=isTest(s),lack=!T&&c<I.p?I.p-c:0;
-  const nm=t=>`<span class="lkn${np?' '+np:''}">${t}</span>${tt?`<em class="lkt">${LK[tt].n}</em>`:''}`;
+  const nm=t=>`${lkPlate(np,t)}${tt?`<em class="lkt">${LK[tt].n}</em>`:''}`;
   return new Promise(res=>{const m=el('div','pmod pask lktry',`<div class="pmc"><div class="pmh2">👀 換上看看：${I.n}</div>
     <div class="lktop"><div class="lkme2">${lkAv(s,s,'big',null,fr)}<div><div class="lkt1">${nm(s+' 號')}</div><div class="lks">同學在排行榜、農場、寵物看得到</div></div></div></div>
-    <div class="lktryr"><small>排行榜上</small><div class="br"><b>1</b><span class="lkrow"><span class="lkid">${fr?lkAv(s,s,'mini',null,fr):`<span class="lkn${np?' '+np:''}">${s} 號</span>`}${lkPet(s)}</span>${tt?`<em class="lkt">${LK[tt].n}</em>`:''}</span></div></div>
+    <div class="lktryr"><small>排行榜上</small><div class="br"><b>1</b><span class="lkrow"><span class="lkid">${fr?lkAv(s,LK_PLATES.has(np)?lkSeatNum(np,s):s,'mini',null,fr):`<span class="lkn${np?' '+np:''}">${s} 號</span>`}${lkPet(s)}</span>${tt?`<em class="lkt">${LK[tt].n}</em>`:''}</span></div></div>
     <div class="pbtns"><button class="go" data-a="1"${lack?' disabled':''}>${lack?`金幣不夠，還差 🪙${lack}`:`🪙 ${I.p} 買下並換上`}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
     document.body.appendChild(m);m.querySelectorAll('[data-a]').forEach(b=>tap(b,()=>{if(b.disabled)return;m.remove();res(b.dataset.a==='1')}));
     tap(m,e=>{if(e.target===m){m.remove();res(false)}})})}
 /* 首頁的名片卡 */
 function lookCard(){const c=el('div','cd');c.id='lkcard';const L=lkOf(user.seat);
-  c.innerHTML=`${lkAv(user.seat,isTest(user.seat)?'🧪':user.seat,'big')}<div class="lkci"><div class="a">我的名片</div><div class="b">${lkName(user.seat,isTest(user.seat)?'測試帳號':user.seat+' 號')}</div><div class="s">${L.fr||L.np||L.tt?'同學在排行榜、農場看得到':'用金幣買頭像框、名牌、稱號'}</div></div>`;
+  c.innerHTML=`${lkAv(user.seat,isTest(user.seat)?'🧪':user.seat,'big')}<div class="lkci"><div class="a">我的名片</div><div class="b">${lkName(user.seat,isTest(user.seat)?'測試帳號':user.seat+' 號',null,true)}</div><div class="s">${L.fr||L.np||L.tt?'同學在排行榜、農場看得到':'用金幣買頭像框、名牌、稱號'}</div></div>`;
   const g=el('button','go','裝扮名片 ▶');tap(g,lkShop);c.appendChild(g);return c}
 tap(document.getElementById('me'),()=>{if(user&&sum)lkShop()});   // 點左上角自己的頭像也能打開名片商店
 const gIco=n=>`<img class="gi" src="img/game/tank-ui-${n}-v2.webp" alt="" draggable="false">`;
@@ -4580,7 +4604,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v232';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v233';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
