@@ -1077,6 +1077,26 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
  #ansc{padding:.45rem;gap:.35rem}#ansline{font-size:1.2rem}.ib{font-size:1.5rem;border-width:3px}#fbx .ib{font-size:1.1rem}#fbx .stk hr{margin:.15rem 0}#fb:empty{display:none}
  #pad{gap:.3rem}#pad button{font-size:1.3rem;min-height:2.2rem;box-shadow:0 3px 0 #dee2e6;border-radius:11px;white-space:nowrap;overflow:hidden;letter-spacing:-.05em}
  #opts{gap:.35rem}#opts button{border-width:3px;padding:.2rem .4rem;min-height:2.4rem}
+ /* 2026-12-06 整個做題畫面固定在一屏：左邊題目（文章、圖）太長就在左邊自己捲，右邊作答區固定從上面開始，
+    不會因為左邊文章很長，選項被撐到畫面下面 */
+ #prac.on{height:100vh;height:100dvh;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+ main{min-height:0;overflow:hidden}
+ #body{min-height:0;grid-template-rows:minmax(0,1fr)}
+ #figc{overflow:auto;min-height:0}
+ #ansc{overflow:auto;min-height:0}
+ #opts{justify-content:flex-start}
+ /* 選項短的時候排成兩欄（分數、短答），四個選項一屏放得下；比較長的選項照舊一欄 */
+ .chmode #opts:not(.row):not(.long):not(.xlong){display:grid;grid-template-columns:1fr 1fr;align-content:start}
+ .chmode #opts:not(.row):not(.long):not(.xlong) button{max-height:none;min-height:2.6rem}
+ /* 用鍵盤作答的題目（數字、分數）：「提示」「下一題」放到左邊題目卡的最下面，右邊整欄留給鍵盤和檢查鍵，不會互相擋住
+    （選擇題的選項排得下，「提示」「下一題」照舊在右邊） */
+ #acts button{font-size:1.15rem;padding:.25rem;border-width:3px}
+ #body.padq{position:relative}#body.padq #ansc{position:static}
+ #body.padq #acts{position:absolute;left:0;bottom:0;width:calc((100% - .7rem) / 2);box-sizing:border-box;padding:.4rem .5rem;z-index:5;background:#fff;border-radius:0 0 22px 22px}
+ #body.padq #figc{padding-bottom:3.6rem}
+ /* 回饋（再想一想…）縮成一行，不把鍵盤擠到下面；左邊的題目圖跟著畫面高度縮小，不會被「提示」列蓋住 */
+ #fb{min-height:0;font-size:1rem;line-height:1.25}#fb .fbm{width:1.7em;height:1.7em;vertical-align:-.55em}
+ .qimg,#figc.solv .qimg{height:min(19rem,calc(100vh - 15rem));height:min(19rem,calc(100dvh - 15rem));min-height:4rem}
 }
 @media (orientation:landscape) and (max-height:380px) and (min-width:600px){#pad{gap:.22rem}#pad button{min-height:1.85rem;font-size:1.1rem}#q{font-size:.95rem}#top{display:none}}   /* 更矮的手機（SE）再縮一點；題號點點藏起來 */
 </style>
@@ -2665,6 +2685,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v237',d:'12/7',it:[['📱','手機橫著拿做題更好用：選項和數字鍵盤都在畫面裡，不用再往下滑；文章很長時，左邊的文章自己捲動，「提示」「下一題」移到題目下面'],['📋','平板、手機上的「更新說明」：點日期可以打開、收起來了（以前點了沒反應）']]},
   {v:'v236',d:'12/7',it:[['🏠','首頁更好找：最上面就是今天要做的事（上學日先做早自修），旁邊就是「錯題再練」和還有幾題要練；每週任務和裝扮移到下面']]},
   {v:'v235',d:'12/6',it:[['☁️','進度保護更完整：重新整理或重新登入時，還沒傳上去的進度和錯題不會不見；按「重新上傳」後，會分開告訴你幾筆傳好、幾筆還在等、幾筆沒有同步；兩台平板同時存檔，兩邊的練習都會算到']]},
   {v:'v234',d:'12/4',it:[['','「你畫我猜」多了 144 題！生活題有水母、龍舟和拔河，課內題也新增了日食、折線圖和守株待兔。','img/ui/vs-dr.webp']]},
@@ -2726,7 +2747,8 @@ function newsShow(all,uo){if(document.getElementById('newsm'))return;const seen=
   document.body.appendChild(m);
   const done=()=>{m.remove();LS.set(newsK(),NEWS[0].v)};tap(m.querySelector('.nwok'),done);
   const all2=m.querySelector('.nwall');if(all2)tap(all2,()=>{m.remove();newsShow(true,unseen);LS.set(newsK(),NEWS[0].v)});
-  tap(m,e=>{if(e.target===m){m.remove();if(all)LS.set(newsK(),NEWS[0].v)}})}   // 跳出來的那一次點旁邊關掉＝還沒看，回首頁會再跳
+  /* 2026-12-07 點旁邊關掉：改用一般的 click。以前用 tap 綁在整個視窗上，平板、手機點日期時也會觸發「擋掉接下來的點擊」，日期就打不開也收不起來 */
+  m.addEventListener('click',e=>{if(e.target===m){m.remove();if(all)LS.set(newsK(),NEWS[0].v)}})}   // 跳出來的那一次點旁邊關掉＝還沒看，回首頁會再跳
 /* 進首頁 4 秒後：沒有其他視窗（老師送禮物、教學…）才跳，不要疊在一起 */
 function newsCheck(){if(!user||!sum||LS.get(newsK(),null)===NEWS[0].v)return;if(document.querySelector('.pmod,#giftm')||!(document.getElementById('home')||{classList:{contains:()=>0}}).classList.contains('on'))return setTimeout(newsCheck,5000);newsShow(false)}
 function rewardHelp(){const m=el('div','pmod','');m.id='rwhelp';m.innerHTML=`<div class="pmc rwh"><div class="pmh">學習獎勵</div>
@@ -3931,7 +3953,7 @@ function showQ(){$('#prac').classList.remove('sv');$('#opts').style.display='';s
   const svg=$('#fig');svg.innerHTML='';if(q.fig){svg.style.display='';F[q.fig[0]](svg,q.fig[1]);$('#bigc').style.display='none';$('#bigc').innerHTML=''}else{svg.style.display='none';$('#bigc').style.display='';$('#bigc').innerHTML=(q.say||q.au?sayBtn(q.say,q.au):'')+(q.big||'')}
   imgLock(false);stopAu();if((q.say||q.au)&&cfgGet().say!==false)sayIt(q.say,q.au);   // 在點按的當下播放,平板才不會擋
   $('#figc').classList.remove('solv');$('#steps').innerHTML='';
-  const A=$('#ansc');A.classList.toggle('frmode',q.type==='frac'||q.type==='ratio');A.classList.toggle('rtmode',q.type==='ratio');A.classList.toggle('chmode',q.type==='mc'||q.type==='grp');if(q.type!=='mc')$('#body').classList.remove('wideo','halfo');
+  const A=$('#ansc');A.classList.toggle('frmode',q.type==='frac'||q.type==='ratio');A.classList.toggle('rtmode',q.type==='ratio');A.classList.toggle('chmode',q.type==='mc'||q.type==='grp');$('#body').classList.toggle('padq',!(q.type==='mc'||q.type==='grp'));   /* padq：用鍵盤作答的題目（手機橫放時「提示／下一題」移到左邊） */if(q.type!=='mc')$('#body').classList.remove('wideo','halfo');
   $('#box').textContent='';$('#box').className='ib';$('#fbx').className='';['bw','bn','bd'].forEach(id=>$('#'+id).className='ib');$('#rev').style.display='none';$('#rev').innerHTML='';
   $('#unit').textContent=q.unit;$('#pre').textContent=q.pre;
   if(q.type==='mc'){const O=$('#opts');O.innerHTML='';const ml=Math.max(...q.opts.map(o=>isImg(o)?0:txtLen(o)));
@@ -4657,7 +4679,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v236';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v237';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
