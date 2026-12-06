@@ -686,6 +686,17 @@ img.ico{display:inline-block;vertical-align:middle;object-fit:contain;-webkit-us
 #bnav{display:none}
 /* 今日任務＋連續天數 */
 #today{flex-wrap:wrap;row-gap:.6rem}
+/* 2026-12-06 首頁首屏：最重要的按鈕（早自修／繼續練習）和錯題再練放最上面，不用往下滑就看得到 */
+#hmain{display:flex;flex-direction:column;gap:.55rem;background:linear-gradient(135deg,#fff,#fff4e6)}
+#hmain .hmh{display:flex;align-items:center;gap:.6rem;font-weight:900}
+#hmain .hmh .ami{font-size:2.2rem;line-height:1;flex:none}#hmain .hmh .ii{width:2.4rem;height:2.4rem;flex:none}
+#hmain .hmt{font-size:1.15rem;color:#e8590c}#hmain .hms{font-size:.95rem;color:#888;font-weight:800}
+#hmain .hmgo{width:100%;margin-top:0;display:flex;align-items:center;justify-content:center;gap:.4rem}
+#hmain .hmrow{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+#hmain .hmb{display:flex;align-items:center;justify-content:center;gap:.35rem;border:3px solid #ffd8a8;background:#fff;color:#e8590c;border-radius:16px;font-size:1.15rem;font-weight:900;padding:.4rem .5rem;min-height:3.1rem;line-height:1.2;text-align:left}
+#hmain .hmb .ii{width:1.8rem;height:1.8rem;flex:none}#hmain .hmb small{display:block;font-size:.85rem;color:#c2410c}
+#hmain .hmb.wb{border-color:#ffc9c9;color:#c92a2a}#hmain .hmb.wb small{color:#e03131}#hmain .hmb.off{border-color:#e9ecef;color:#868e96}#hmain .hmb.off small{color:#adb5bd}
+@media (max-width:420px){#hmain .hmb{font-size:1rem}#hmain .hmt{font-size:1.05rem}}
 #today .tinfo{flex:1;min-width:13rem}
 #today #fire{flex:none;background:none;box-shadow:none;border-left:2px dashed #f1e3cf;padding-left:1.2rem;align-items:flex-start;gap:.2rem}
 #today #fire .n{font-size:2.6rem;display:flex;align-items:center;gap:.2rem}#today #fire .n .fi{width:2.4rem;height:2.4rem;margin:0}
@@ -2419,17 +2430,26 @@ function renderHome(P){const n=todayN(),done=n>=GOAL;
     });
   }
   {const ms=P.querySelector('.hello .mascot');if(ms&&!isTest(user.seat))ms.addEventListener('pointerdown',eggTap)}   // 隱藏成就：連點 6 下
-  /* 今日任務＋連續天數：同一張卡片 */
+  /* 2026-12-06 首屏主卡：平日早自修還沒做完 → 最大的按鈕是「開始早自修」；其他時候是「繼續練習」。錯題再練和待練題數放同一張卡 */
+  const SM=mixOf(subj),pr=()=>startPractice((SM||MIX).key),wd=!!(new Date().getDay()%6),amn=wd?uqN('am'):0,amOn=wd&&amn<amN(),WN=wbLoad().length;
+  {const m=el('div','cd');m.id='hmain';const cn=amOn?cyTodayName():'';
+    m.innerHTML=amOn?`<div class="hmh"><span class="ami">🌅</span><div><div class="hmt">早自修${cn?`・今日成語「${cn}」`:''}</div><div class="hms">今天 ${amn} / ${amN()} 題</div></div></div>`
+      :`<div class="hmh">${ico('pr-pen','ii')}<div><div class="hmt">今日任務</div><div class="hms">${Math.min(n,999)} / ${GOAL} 題${done?'・完成了！':''}</div></div></div>`;
+    const g=el('button','go hmgo',amOn?(amn?'繼續早自修 ▶':'開始早自修 ▶'):(done?'再練一回':'繼續練習')+(SM?'':'（數學）')+' ▶');tap(g,()=>amOn?startPractice('am'):pr());m.appendChild(g);
+    const r=el('div','hmrow');
+    const w=el('button','hmb wb'+(WN?'':' off'),`${ico('nav-wb','ii')}<span>錯題再練<small>${WN?`${WN} 題待練`:'沒有錯題'}</small></span>`);tap(w,()=>WN?startPractice('wb'):goView('wb'));r.appendChild(w);
+    const o=amOn?el('button','hmb',`${ico('pr-pen','ii')}<span>繼續練習<small>今日任務 ${Math.min(n,999)} / ${GOAL}</small></span>`):el('button','hmb',`${ico('rw-ticket','ii')}<span>遊戲券 × ${tkN()}<small>${tkInfo()}</small></span>`);
+    tap(o,()=>amOn?pr():goView('game'));r.appendChild(o);m.appendChild(r);P.appendChild(m)}
+  /* 今日任務＋連續天數：同一張卡片（主按鈕移到上面的主卡） */
   const t=el('div','cd');t.id='today';t.innerHTML=ringSVG(n/GOAL)+`<div class="tinfo"><div class="t1">今日任務</div><div class="t2">${Math.min(n,999)} <small>/ ${GOAL} 題</small></div></div>`;
-  const SM=mixOf(subj),gb=el('button','go',(done?'再練一回':'繼續練習')+(SM?'':'（數學）')+' ▶');tap(gb,()=>startPractice((SM||MIX).key));t.querySelector('.tinfo').appendChild(gb);
   const tk=el('button','tkc',`${ico('rw-ticket','ii')}遊戲券 × ${tkN()}　<small>${tkInfo()}</small>`);tap(tk,()=>goView('game'));t.querySelector('.tinfo').appendChild(tk);
   const f=el('div');f.id='fire';const st=streak(),cd=doneDays();f.innerHTML=`<div class="n">${ico('rw-fire','fi')}${cd}<span class="l">累計完成天數</span></div><div class="cs">${st>1?`🔥 已經連續 ${st} 天`:st===1?'今天完成了，明天繼續！':`今天做滿 ${GOAL} 題就加 1 天`}</div>`;
   const W=el('div');W.id='week';const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
   '一二三四五六日'.split('').forEach((c,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=dkey(d),v=sum.days[k]||0;
     W.appendChild(el('div',k===dkey()?'td':'',`<i class="${v>=GOAL?'y':v>0?'p':''}">${v>=GOAL?'✔':v>0?v:''}</i>${c}`))});
-  f.appendChild(W);t.appendChild(f);if(new Date().getDay()%6)P.appendChild(amCard());P.appendChild(t);P.appendChild(wkCard());   // 早自修只在上學日（週一～五）顯示；週末專心做今日任務
-  P.appendChild(PET.wishCard());P.appendChild(lookCard());
+  f.appendChild(W);t.appendChild(f);P.appendChild(t);if(wd)P.appendChild(amCard());   // 早自修只在上學日（週一～五）顯示；週末專心做今日任務
   const G2=el('div','hgrid');G2.appendChild(nextCard());G2.appendChild(progCard());P.appendChild(G2);
+  P.appendChild(wkCard());P.appendChild(PET.wishCard());P.appendChild(lookCard());   // 每週任務、願望、裝扮往下移
   if(!LS.get('learn601_rwseen',0))setTimeout(()=>{if(view==='home'&&!document.getElementById('rwhelp'))rewardHelp()},600);
   statPush();P.appendChild(el('div','sec',`${ico('pr-pen','hi2')}學習排行榜`));P.appendChild(statCardHome());
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}全班挑戰・寵物・農場`));
@@ -2645,6 +2665,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v236',d:'12/7',it:[['🏠','首頁更好找：最上面就是今天要做的事（上學日先做早自修），旁邊就是「錯題再練」和還有幾題要練；每週任務和裝扮移到下面']]},
   {v:'v235',d:'12/6',it:[['☁️','進度保護更完整：重新整理或重新登入時，還沒傳上去的進度和錯題不會不見；按「重新上傳」後，會分開告訴你幾筆傳好、幾筆還在等、幾筆沒有同步；兩台平板同時存檔，兩邊的練習都會算到']]},
   {v:'v234',d:'12/4',it:[['','「你畫我猜」多了 144 題！生活題有水母、龍舟和拔河，課內題也新增了日食、折線圖和守株待兔。','img/ui/vs-dr.webp']]},
   {v:'v233',d:'12/4',it:[['','名片商店新增銀翼航線、極地霜刃、重裝機甲和五曜晶核！每組都有頭像框和名牌，可以先試戴，再自由搭配。','img/look/fr-prismcore.webp']]},
@@ -4636,7 +4657,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v235';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v236';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
