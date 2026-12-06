@@ -181,7 +181,7 @@ button{font-family:inherit;cursor:pointer}
 .sw{flex:none;width:1.2rem;height:1.2rem;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #e9d5ae}
 .sw-random{background:conic-gradient(#6cd35c,#f2c46d,#e9f2fb,#ff8e5e,#5fbaff,#353b74,#d9774a,#6cd35c)}
 .sw-grass{background:linear-gradient(#5fb6ff 50%,#6cd35c 50%)}.sw-desert{background:linear-gradient(#6fb9ef 50%,#f2c46d 50%)}.sw-snow{background:linear-gradient(#8fbdea 50%,#fff 50%)}
-.sw-volcano{background:linear-gradient(#ff8e5e 50%,#ff5a1f 50%)}.sw-islands{background:linear-gradient(#5fbaff 50%,#3aa0e0 50%)}.sw-moon{background:linear-gradient(#1d2a5c 50%,#cfd0de 50%)}.sw-canyon{background:linear-gradient(#ffb98a 50%,#d9774a 50%)}
+.sw-volcano{background:linear-gradient(#ff8e5e 50%,#ff5a1f 50%)}.sw-islands{background:linear-gradient(#5fbaff 50%,#3aa0e0 50%)}.sw-moon{background:linear-gradient(#1d2a5c 50%,#cfd0de 50%)}.sw-canyon{background:linear-gradient(#ffb98a 50%,#d9774a 50%)}.sw-ruins{background:linear-gradient(#a6ddd0 50%,#b29876 50%)}
 .btn.gar{font-size:1.1rem;padding:.45rem 1rem}.btn.gar small{font-size:.85em;color:#9a7a52}
 #ovSt:empty{display:none}
 @media (max-width:560px){.sites button{font-size:.8rem;flex-direction:column;gap:.1rem}}
@@ -416,6 +416,7 @@ const pdWin=w=>{w=String(w||'');return w.startsWith('d:')?'draw':w==='1'?'b':w==
 const pdHost={state:()=>G.st,canAct:()=>canMove(),solo:()=>G.mode==='solo',me:()=>G.mode==='net'?pIdx(G.me):-1,
   names:()=>G.mode==='solo'?['紅隊','藍隊']:[G.players.r?nameOf('r'):'紅隊',G.players.b?nameOf('b'):'藍隊'],
   skins:()=>[(G.players.r&&G.players.r.skin)||'forest',(G.players.b&&G.players.b.skin)||'forest'],
+  reduced:()=>!!P?.gameReducedMotion?.()||matchMedia('(prefers-reduced-motion: reduce)').matches,
   send:t=>play(t),live:v=>{if(G.mode==='net'&&G.pin)Net.set(`rooms/${G.pin}/live`,v).catch(()=>{})},
   idle:()=>{if(G.st&&G.st.phase==='end'&&$('#game').classList.contains('on'))onState()}};
 function pdShow(){if(!pdShow.m){TKV.mount({cv:$('#pdCv'),ctl:$('#pdCtl'),host:pdHost});pdShow.m=1}TKV.start();requestAnimationFrame(()=>TKV.fit())}
@@ -431,11 +432,12 @@ const replayNow=st=>G.type==='pd'?TK.replay(st.map,st.seed,st.moves||''):G.type=
 /* 場地：開房間的人選（或隨機）；同一個房間的下一局換人先手（第 1 局紅隊先、第 2 局藍隊先…） */
 const pdSiteChoice=()=>{const v=G.site||LS.get('pd_site','random');return TK.SITES[v]?v:'random'};
 /* 誰先打：每一局抽籤（以前固定建房間的人先打）。開局時兩邊的平板都會播抽籤動畫 */
-const pdFresh=g=>{const v=pdSiteChoice(),f=Math.random()<.5?0:1,ng=TK.newGame(2,'ffa',{site:TK.SITES[v]?v:undefined,first:f,mv:G.ver===2?'v2':''});return {map:ng.map,seed:ng.seed,turn:PSIDE[f]}};
+const pdFresh=g=>{const v=pdSiteChoice(),f=Math.random()<.5?0:1,ng=TK.newGame(2,'ffa',{site:TK.SITES[v]?v:undefined,first:f,roomVer:G.ver,mv:G.ver===2?'v2':''});return {map:ng.map,seed:ng.seed,turn:PSIDE[f]}};
 /* 新的一局:暗棋要洗牌、大砲對轟要新地圖 */
 const fresh=g=>G.type==='aq'?{deck:AQ.deal()}:G.type==='pd'?pdFresh(g):{};
 /* 坦克造型：在平台裡用車庫買的 */
 const mySkin=()=>{const v=inPlat()&&P.tankSkin?P.tankSkin():LS.get('tank_skin','forest');return TKV.SKINS.includes(v)?v:'forest'};
+const pdLook=(ver=G.ver)=>TKV.packLook(mySkin(),P?.tankEffects?.(),ver);
 function paintPdOpt(){const box=$('#pdSites');if(!box)return;const cur=pdSiteChoice();
   box.innerHTML=['random',...TK.SITE_KEYS].map(k=>`<button data-s="${k}" class="${k===cur?'on':''}"><i class="sw sw-${k}"></i>${k==='random'?'隨機':TK.SITES[k].n}</button>`).join('');
   $('#pdSiteTip').textContent=cur==='random'?'每一局隨機換場地':TK.SITES[cur].tip;
@@ -474,7 +476,7 @@ function onState(){
     const cw=G.type==='aq'&&!draw?(R.col&&R.col[w])||w:w,side=x=>G.type==='pd'?sideName(x):x==='r'?'紅方':'黑方';
     $('#ovT').textContent=draw?'🤝 和局':G.mode==='net'?(mine?'🎉 你贏了！':'再接再厲！'):(G.type==='pd'?(cw==='r'?'🔴 紅隊勝！':'🔵 藍隊勝！'):cw==='r'?'🔴 紅方勝！':'⚫ 黑方勝！');
     $('#ovT').style.color=draw?'#7a5a32':cw==='r'?'#c0392b':G.type==='pd'?'#2563eb':'#222';
-    TKV.winDecoration($('#ovT'),P,R,pIdx(G.me),G.type==='pd'&&mine,st.reason);
+    TKV.winDecoration($('#ovT'),P,R,pIdx(G.me),G.type==='pd'&&mine,st.reason,G.type==='pd'?pdHost.skins():[],G.type==='pd'?pdHost.names():[]);
     $('#ovSt').innerHTML=G.type==='pd'?TKV.statsHTML(R,pdHost.names()):'';
     $('#ovS').textContent=(G.mode==='net'&&!draw?side(cw)+'勝・':'')+(st.reason||'')+(G.mode==='net'&&inPlat()&&!draw&&!mine&&!(P.isTest&&P.isTest())?'（用掉 1 張遊戲券）':'');
     if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(mine||G.mode==='solo')sfx.win()}paintAgain()}
@@ -558,7 +560,7 @@ function paintLobby(){if(!$('#wait').classList.contains('on')||G.mode!=='net')re
   const hk=['r','b'].find(k=>pl[k]&&pl[k].id===hid);
   $('#lmsg').textContent=!hasTicket()?'🎟️ '+NO_TK:h?(why?(both?why:''):'兩個人都準備好了，按「開始！」'):(both&&rd&&!why?`等房主（${nameOf(hk)}）按「開始！」…`:both?why:'')}
 $('#bReady').onclick=async()=>{if(!G.players[G.me])return;const on=!isRdy(G.me);if(on&&!hasTicket()){$('#lmsg').textContent='🎟️ '+NO_TK;return}
-  const upd={rdy:on?nextG():0,tk:hasTicket(),lv:1};if(G.type==='pd')upd.skin=mySkin();
+  const upd={rdy:on?nextG():0,tk:hasTicket(),lv:1};if(G.type==='pd')upd.skin=pdLook();
   try{await Net.update(`rooms/${G.pin}/players/${G.me}`,upd)}catch(e){$('#lmsg').textContent='連線失敗，請再按一次'}};
 $('#bGo').onclick=async()=>{if(!isHost())return;$('#bGo').disabled=true;
   try{const [pl,st]=await Promise.all([Net.get(`rooms/${G.pin}/players`),Net.get(`rooms/${G.pin}/state`)]);G.players=pl||{};if(st)G.st=st}catch(e){$('#lmsg').textContent='連線失敗，請再按一次';return paintLobby()}
@@ -595,7 +597,7 @@ async function sweepRooms(){if(Net.mode!=='firebase'||sweepRooms.done)return;swe
 $('#bNew').onclick=async()=>{const name=await needName();if(!name)return;msg('建立中…');await netReady;await sweepRooms();
   try{let pin='';for(let i=0;i<30&&!pin;i++){const p=String(1000+Math.random()*9000|0);if(!(await Net.get(`rooms/${p}/state`)))pin=p}
     if(!pin)return msg('房間滿了，等一下再試');
-    G.newCreated=Date.now();G.site='';G.ver=TK.VER;G.site=G.type==='pd'?pdSiteChoice():'';await Net.set(`rooms/${pin}`,{meta:{game:G.type,created:G.newCreated,host:myId,...(G.type==='pd'?{ver:TK.VER,site:G.site}:{})},state:{phase:'wait',moves:'',turn:'r',g:1,t:Date.now(),...fresh(1)},players:{r:{id:myId,name,seat:mySeat(),lv:1,tk:hasTicket(),...(G.type==='pd'?{skin:mySkin()}:{})}}});
+    G.newCreated=Date.now();G.site='';G.ver=TK.VER;G.site=G.type==='pd'?pdSiteChoice():'';await Net.set(`rooms/${pin}`,{meta:{game:G.type,created:G.newCreated,host:myId,...(G.type==='pd'?{ver:TK.VER,site:G.site}:{})},state:{phase:'wait',moves:'',turn:'r',g:1,t:Date.now(),...fresh(1)},players:{r:{id:myId,name,seat:mySeat(),lv:1,tk:hasTicket(),...(G.type==='pd'?{skin:pdLook()}:{})}}});
     Net.onDiscRm(`rooms/${pin}`);   // 還沒人加入就關掉、回平台:雲端自動刪掉房間
     Object.assign(G,{mode:'net',pin,me:'r',st:null,players:{},here:{},hereOn:'',roomRm:true,hostId:myId,paid:0,created:G.newCreated});$('#pinBig').textContent=pin;msg('');listen();showLobby();
   }catch(e){msg('連不上網路，請檢查網路後再試一次')}};
@@ -609,7 +611,7 @@ $('#bJoin').onclick=async()=>{const pin=$('#pinIn').value.trim();if(!/^\d{4}$/.t
     if(pl.b&&pl.b.id!==myId&&pl.r&&pl.r.id!==myId)return msg('這個房間已經有兩個人了');
     const me=pl.r&&pl.r.id===myId?'r':pl.b&&pl.b.id===myId?'b':!pl.r?'r':'b',member=!!pl[me];
     Object.assign(G,{mode:'net',pin,me,st:room.state,players:pl,here:room.here||{},hereOn:'',roomRm:false,hostId:room.meta.host||'',created:room.meta.created||0,paid:member?(room.state.g||1):0});   /* 斷線回來同一局不用再付 */
-    if(!member){const p={id:myId,name,seat:mySeat(),lv:1,tk:hasTicket(),...(G.type==='pd'?{skin:mySkin()}:{})};await Net.set(`rooms/${pin}/players/${me}`,p);G.players={...pl,[me]:p}}   // 進房間就好，等兩個人都準備、房主按開始
+    if(!member){const p={id:myId,name,seat:mySeat(),lv:1,tk:hasTicket(),...(G.type==='pd'?{skin:pdLook()}:{})};await Net.set(`rooms/${pin}/players/${me}`,p);G.players={...pl,[me]:p}}   // 進房間就好，等兩個人都準備、房主按開始
     msg('');listen();if(member&&room.state.phase==='play')startGame();else showLobby();
   }catch(e){msg('連不上網路，請再試一次')}};
 $('#pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').onclick()});

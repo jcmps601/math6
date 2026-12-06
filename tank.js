@@ -21,7 +21,7 @@
      地圖「b4」（2026-11-21 起）：右邊一整塊平台（x ≥ 1020，炸不壞），魔王每一回合先走到新的位置再攻擊（普通走 60～150、困難走 120～260、地獄走 150～300），
      玩家不能一直用同一個角度、力道；舊的「b3」房間照當時規則（魔王站著不動）。 */
 (function (root) {
-  const VER = 8;                              // 房間版本：不一樣的平板不能一起玩（算出來會不一樣）。3＝拿掉鑽地彈、築牆彈；4＝加了一起打王；5＝魔王會移動；6＝地獄魔王（隕石）；7＝魔王的頭也打得到、頭是弱點；8＝魔王的新技能（b5 地圖）、可以 1 個人打
+  const VER = 9, RUINS_VER = 9;                              // 房間版本：不一樣的平板不能一起玩（算出來會不一樣）。3＝拿掉鑽地彈、築牆彈；4＝加了一起打王；5＝魔王會移動；6＝地獄魔王（隕石）；7＝魔王的頭也打得到、頭是弱點；8＝魔王的新技能（b5 地圖）、可以 1 個人打
   const HP = 100, FUEL = 180, SUB = 3, STEP = 4, VOID = 900;
   const GRAV = 0.18, WK = 0.0035, VK = 0.17;
   /* 場地：重力倍數、風倍數、坑的倍數、岩漿高度、浮島空隙、雪地會滑 */
@@ -32,9 +32,21 @@
     volcano: { n: '火山', grav: 1, wind: 1, cr: 1, lava: 595, tip: '掉到岩漿裡，每回合扣 10 滴血' },
     islands: { n: '浮島', grav: 1, wind: 1, cr: 1, voids: 1, tip: '掉進島和島中間的空隙就出局' },
     moon: { n: '月球', grav: .6, wind: .3, cr: 1, tip: '重力小、風很弱，砲彈飛得又高又遠' },
-    canyon: { n: '峽谷', grav: 1, wind: 1, cr: 1, tip: '兩邊高、中間很深，要用高拋' }
+    canyon: { n: '峽谷', grav: 1, wind: 1, cr: 1, tip: '兩邊高、中間很深，要用高拋' },
+    ruins: { n: '雙堡遺跡', grav: 1, wind: 1, cr: 1, tip: '兩道石牆會擋住低角度砲彈，可以高拋越過或先炸開缺口' }
   };
   const SITE_KEYS = Object.keys(SITES);
+  const sitesFor = (ver = VER) => ver >= RUINS_VER ? SITE_KEYS : SITE_KEYS.filter(k => k !== 'ruins');
+  const RUINS_GROUND = 520, RUINS_WALL_X = [520, 1080], RUINS_WALL_HALF = 54;
+  const ruinWalls = () => RUINS_WALL_X.map(x => ({ x0: x - RUINS_WALL_HALF, b: Array(RUINS_WALL_HALF * 2 + 1).fill(RUINS_GROUND) }));
+  function ruinMap(n, count) {
+    const pos = n === 2 ? [214, 1386] : n === 3 ? [214, 800, 1386] : [160, 380, 1220, 1440];
+    const h = Array.from({ length: count }, (_, i) => {
+      const d = Math.min(...RUINS_WALL_X.map(x => Math.abs(x - i * STEP)));
+      return RUINS_GROUND - Math.round(100 * clamp((RUINS_WALL_HALF - d) / 28, 0, 1));
+    });
+    return { pos, h };
+  }
   /* 砲彈（次數＝每局每人） */
   const WEAP = {
     n: { name: '普通彈', D: 30, R: 55, cr: 38, n: 1, lim: 0 },
@@ -122,6 +134,7 @@
   }
   function genTerrain(n, site, rnd) {
     const W = 1600, cnt = W / STEP + 1, h = new Array(cnt);
+    if (site === 'ruins') return ruinMap(n, cnt);
     let isl = null;
     if (site === 'islands') {   // 3～4 塊島，中間是空的
       const k = n <= 2 ? 3 : 4, gap = 95 + rnd() * 35, w = (W - 60 - gap * (k - 1)) / k; isl = [];
@@ -166,7 +179,7 @@
   function newGame(n, mode, opt = {}, rnd = Math.random) {
     if (mode === 'boss') return newBoss(n, opt, rnd);
     n = clamp(n | 0, 2, 4); mode = mode === 'team' && n === 4 ? 'team' : 'ffa';
-    const site = SITES[opt.site] ? opt.site : SITE_KEYS[Math.floor(rnd() * SITE_KEYS.length)];
+    const sites = sitesFor(opt.roomVer), site = sites.includes(opt.site) ? opt.site : sites[Math.floor(rnd() * sites.length)];
     const per = opt.per || (n === 2 ? 15 : 8), first = opt.first != null ? ((opt.first | 0) % n + n) % n : Math.floor(rnd() * n);
     const { pos, h } = genTerrain(n, site, rnd);
     const idx = [...pos.keys()].sort((a, b) => pos[a] - pos[b]);
@@ -304,6 +317,7 @@
       turn: M.first != null ? M.first % n : (seed >>> 0) % n, k: 0, a: 0, seed: seed | 0, last: null, over: false, maxT: n * M.per, per: M.per, crates: [], cid: 0, ev: []
     };
     if (M.boss) { const B = BOSS[M.boss]; Object.assign(S, { boss: M.boss, bm: M.bm, sk: M.sk, bi, bossX: M.xs[bi], bossY: gAt(M.g, M.xs[bi]), shield: false, bt: 0, mark: null, pend: null, burn: null, doom: false, walls: [] }); S.T[bi].hp = S.T[bi].max = M.sk ? Math.round(B.hp5 * (n - 1) * [B.so, 1, 1.05, 1.15][n - 2]) : Math.round(B.hp * (n - 1) * [1, 1, 1.05, 1.15][n - 2]); }   // 人多的時候魔王血再多一點（4 個人一起打太輕鬆）
+    if (M.site === 'ruins') S.walls = ruinWalls();
     S.first = S.turn;
     const list = moves ? String(moves).split(',').filter(Boolean) : [];
     const outs = Object.entries(out || {}).map(([k, v]) => [+String(k).replace(/\D/g, ''), +v]).filter(([i, v]) => i >= 0 && i < n && isFinite(v)).sort((a, b) => a[1] - b[1]);
@@ -621,5 +635,5 @@
     return dx * Math.max(.6, 1 + up * 2.4);
   }
   /* 補給箱、各種砲彈的中文名字（畫面用） */
-  root.TK = { VER, W: 1600, H: 700, HP, FUEL, SUB, GRAV, WK, VK, VOID, WEAP, WK_, SITES, SITE_KEYS, CRATE_W, rng, windRaw, newGame, decode, replay, parse, fire, pass, preview, launch, stepFlight, resolveHit, crater, mound, center, gAt, isVoid, left, weapons, canDrive, driveCost, alive, nextAlive, teamOf, enemy, result, places, tanksOf, crateNear, crR, BOSS, BOSS_SITES, bossMove, bossBody, bossMouth, bossParts, bossWeak, WEAK };
+  root.TK = { VER, RUINS_VER, sitesFor, W: 1600, H: 700, HP, FUEL, SUB, GRAV, WK, VK, VOID, WEAP, WK_, SITES, SITE_KEYS, CRATE_W, rng, windRaw, newGame, decode, replay, parse, fire, pass, preview, launch, stepFlight, resolveHit, crater, mound, center, gAt, isVoid, left, weapons, canDrive, driveCost, alive, nextAlive, teamOf, enemy, result, places, tanksOf, crateNear, crR, BOSS, BOSS_SITES, bossMove, bossBody, bossMouth, bossParts, bossWeak, WEAK };
 })(typeof window !== 'undefined' ? window : globalThis);

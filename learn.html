@@ -891,7 +891,8 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 #garage .gt{font-size:1.6rem;font-weight:900;color:#2e7554}#garage .gs{font-size:1rem;font-weight:800;color:#7a6a52}
 #garage .gcoin{margin-left:auto;display:flex;align-items:center;gap:.3rem;background:#fff;border-radius:999px;padding:.25rem .8rem;font-size:1.3rem;font-weight:900;color:#b45309;box-shadow:0 3px 0 #ead9b6}#garage .gcoin .gi{width:1.7rem;height:1.7rem}
 #garage .glist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.9rem 0}
-#garage .gtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin-top:.8rem}#garage .gtab{border:3px solid #eee2c8;background:#fff;border-radius:14px;min-height:3.2rem;font:inherit;font-size:1.1rem;font-weight:900;color:#6b5a42;line-height:1.15;padding:.2rem}#garage .gtab small{display:block;font-size:.72rem;font-weight:800;opacity:.85;white-space:nowrap}
+#garage .gtab.new{color:#6644a9;border-color:#d9c2fb;min-height:44px}#garage .gtab.new.on{background:#f3e9ff}#garage .gcard>small{color:#6a5643;line-height:1.35}
+#garage .gtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem;margin-top:.8rem}#garage .gtab{border:3px solid #eee2c8;background:#fff;border-radius:14px;min-height:3.2rem;font:inherit;font-size:1.1rem;font-weight:900;color:#6b5a42;line-height:1.15;padding:.2rem}#garage .gtab small{display:block;font-size:.72rem;font-weight:800;opacity:.85;white-space:nowrap}
 #garage .gtab.t0.on{background:#5f8a5f;border-color:#5f8a5f;color:#fff}#garage .gtab.t1.on{background:#0c9a78;border-color:#0c9a78;color:#fff}#garage .gtab.t2.on{background:#6a48d8;border-color:#6a48d8;color:#fff}#garage .gtab.t3.on{background:#c98a00;border-color:#c98a00;color:#fff}
 #garage .gcard.t1.lock .gprev,#garage .gcard.t2.lock .gprev,#garage .gcard.t3.lock .gprev{filter:none}#garage .gcard.t1{background:#f0fbf7}#garage .gcard.t2{background:#f4f1ff}#garage .gcard.t3{background:#fff7e0}
 #tkrefund .tkrf{font-size:2.2rem;font-weight:900;color:#b45309;margin:.4rem 0 .8rem}#tkrefund .tkrf img{width:2.4rem;height:2.4rem;vertical-align:-.4rem}
@@ -903,14 +904,14 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 /* 稀有度徽章（圖＋文字）、試穿預覽、按鈕狀態 */
 #garage .grar{display:inline-flex;align-items:center;gap:.2rem;font-size:.9rem;font-weight:900;color:#7a6a52}#garage .grar img{width:1.6rem;height:1.6rem}
 #garage .gtab img{width:1.5rem;height:1.5rem;vertical-align:-.35rem;margin-right:.15rem}
-#garage .gpw{width:100%;aspect-ratio:16/10;display:flex;align-items:flex-end;justify-content:center}#garage .gpw .gprev{max-height:100%;width:auto;max-width:100%}
+#garage .gpw{width:100%;aspect-ratio:16/10;display:flex;align-items:flex-end;justify-content:center}#garage .gpw .gprev{max-height:100%;width:auto;max-width:100%}#garage .gcard.cosmetic .gpw{align-items:center}
 #garage .gtry{display:flex;align-items:center;gap:.8rem;margin-top:.7rem;background:#fff;border:3px dashed #e9d5ae;border-radius:18px;padding:.4rem .8rem}
 #garage .gtry img{width:7.5rem;height:auto}#garage .gtry b{font-size:1.15rem;color:#3b2a1a}#garage .gtry small{display:block;font-size:.9rem;color:#9a7a52;font-weight:800}
 #garage .gtry button{margin-left:auto;border:0;border-radius:12px;background:#f1f3f5;font:inherit;font-weight:900;padding:.45rem .8rem;color:#555;min-height:2.75rem}
 #garage .gbs{display:flex;gap:.35rem;width:100%}#garage .gbs .gb{flex:1}
 #garage .gb.try{background:#fff;color:#7a5a32;border:2px solid #e9d5ae;flex:0 0 4.2rem!important}
 #garage .gneed{font-size:.85rem;font-weight:900;color:#c92a2a}
-@media (max-width:560px){#garage .gbs{flex-direction:column}#garage .gb.try{flex:none!important;min-height:2.75rem}#garage .gtab img{display:none}#garage .gtry img{width:5rem}#garage .gtry button{white-space:nowrap;padding:.4rem .6rem}#garage .gtry small{display:none}}
+@media (max-width:560px){#garage .gbs{flex-direction:column}#garage .gb.try{flex:none!important;min-height:2.75rem}#garage .gtab{font-size:.93rem}#garage .gtab small{white-space:normal;font-size:.64rem}#garage .gtab img{display:none}#garage .gtry img{width:5rem}#garage .gtry button{white-space:nowrap;padding:.4rem .6rem}#garage .gtry small{display:none}}
 #garage .gb{display:flex;align-items:center;justify-content:center;gap:.3rem;width:100%;min-height:2.9rem;border:0;border-radius:14px;font-size:1.05rem;font-weight:900;font-family:inherit}
 #garage .gb .gi{width:1.5rem;height:1.5rem}#garage .gb small{font-size:.8rem;margin-left:.2rem}
 #garage .gb.use{background:#2e7554;color:#fff;box-shadow:0 4px 0 #1f5139}
@@ -2055,7 +2056,7 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
       if(k==='pd'){const x=a.pd||{},y=b.pd||{};o.pd=x.d===y.d?{d:x.d,n:mx(x.n,y.n)}:(String(x.d||'')>String(y.d||'')?x:y)}
       else if(k==='st')o.st=(a.u||0)>=(b.u||0)?(a.st||0):(b.st||0);else o[k]=mx(a[k],b[k])}sum.egg=o}
   if(r.uq&&r.uq.d===dkey()){if(!sum.uq||sum.uq.d!==r.uq.d)sum.uq={d:r.uq.d,u:Object.assign({},r.uq.u||{}),r:Object.assign({},r.uq.r||{})};else{sum.uq.u=sum.uq.u||{};for(const k in r.uq.u||{})sum.uq.u[k]=mx(sum.uq.u[k],r.uq.u[k])}}
-  if(r.tks){const a=sum.tks||{own:{}},b=r.tks;sum.tks={own:Object.assign({},a.own||{},b.own||{}),rf:Object.assign({},b.rf||{},a.rf||{}),use:(b.u||0)>(a.u||0)?b.use:a.use,u:Math.max(a.u||0,b.u||0)}}
+  if(r.tks){const a=sum.tks||{own:{}},b=r.tks;sum.tks={own:Object.assign({},a.own||{},b.own||{}),rf:Object.assign({},b.rf||{},a.rf||{}),use:(b.u||0)>(a.u||0)?b.use:a.use,u:Math.max(a.u||0,b.u||0),look:{}};for(const k of Object.keys(TANK_EFFECTS)){const x=a.look?.[k],y=b.look?.[k],latest=(y?.u||0)>(x?.u||0)?y:x;if(latest)sum.tks.look[k]=latest}}
   if(r.qf&&r.qf.d===dkey()){const D=qfDay();for(const k of r.qf.k||[])if(!D.k.includes(k))D.k.push(k)}   // 今天第一次就答錯的題目：兩台合起來
   if(r.qd&&r.qd.d===dkey()){if(!sum.qd||sum.qd.d!==r.qd.d)sum.qd={d:r.qd.d,k:(r.qd.k||[]).slice()};else sum.qd.k=[...new Set([...(sum.qd.k||[]),...(r.qd.k||[])])]}   // 今天做過的題目
   sum.amr=mx(sum.amr,r.amr);   // 早自修讀到第幾篇
@@ -2693,6 +2694,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v241',d:'12/6',it:[['','雙堡遺跡加入坦克對戰，可以越過石牆，也可以炸出缺口再進攻。車庫新品有星火砲彈尾跡、冰晶勝利展示和黑曜龍甲套裝。','img/ui/vs-pd.webp']]},
   {v:'v240',d:'12/6',it:[['','調整頭像框的座號置中與原本底色，農場會顯示完整的名牌圖樣，也修正稱號顯示。','img/ui/ic-title.webp']]},
   {v:'v239',d:'12/6',it:[['','排行榜的座號裝扮跟登入畫面一致了。頭像框在外圈，裝上的名牌會顯示在框內。','img/ui/ic-title.webp']]},
   {v:'v238',d:'12/6',it:[['','六個新彩蛋藏在平台裡，到名片的稱號區看看線索。金幣也能用來添購農場裝飾、遊戲裝飾和星穹觀景室。','img/ui/ic-sparkle.webp']]},
@@ -3377,7 +3379,7 @@ function acceptInv(){const x=invNow;if(!x)return;
   if(vt){vt=XQ_TOOL;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t)}
 
 /* ===================== 坦克車庫（大砲對轟、大砲混戰的造型） =====================
-   十五款造型只改外觀（能力、大小、射程都一樣），分基本、進階、史詩、傳說四級，同一級同價。用寵物金幣買（跟寵物、農場同一本帳），森林嫩葉免費。
+   坦克造型只改外觀（能力、大小、射程都一樣），分基本、進階、史詩、傳說四級。新品有獨立價格。用寵物金幣買（跟寵物、農場同一本帳），森林嫩葉免費。
    2026-11 調價：珊瑚烈焰、青綠閃電（300）和紫夜星辰（500）改成 150，買過的人保留坦克、自動退差額（tkRefund；sum.tks.rf：1 已退、2 調價後才買）。
    買過的存在 sum.tks = {own:{代號:1}, use:正在用的, u:時間}，跟著摘要同步。測試帳號全部免費。
    對戰時，造型代號寫在房間的玩家資料（skin），同學看得到你的坦克。 */
@@ -3385,7 +3387,14 @@ const TANK_SKINS={forest:{n:'森林嫩葉',p:0,t:0},desert:{n:'暖金沙丘',p:1
   rhino:{n:'鐵角犀衛',p:600,t:1,v:4},falcon:{n:'疾風獵鷹',p:600,t:1,v:4},tortoise:{n:'森甲巨龜',p:600,t:1,v:4},
   stormwolf:{n:'雷霆天狼',p:1500,t:2,v:4},auroracorn:{n:'極光獨角獸',p:1500,t:2,v:4},abyssshark:{n:'深海巨鯊',p:1500,t:2,v:4},
   solardragon:{n:'曜日龍皇',p:3500,t:3,v:4},phoenix:{n:'熾天鳳凰',p:3500,t:3,v:4},astraltemple:{n:'星穹聖殿',p:3500,t:3,v:4},
-  copperstag:{n:'赤銅雄鹿',p:600,t:1,v:5},cobaltbeetle:{n:'鈷藍甲蟲',p:600,t:1,v:5},sandscorpion:{n:'沙鋼蠍衛',p:600,t:1,v:5},frostsaber:{n:'霜刃劍虎',p:1500,t:2,v:6},jademantis:{n:'翡翠刃螳',p:1500,t:2,v:5},amethystspider:{n:'紫晶幻蛛',p:1500,t:2,v:5},chronogryphon:{n:'時序獅鷲',p:3500,t:3,v:5},astralwhale:{n:'星淵鯨皇',p:3500,t:3,v:5},thundermammoth:{n:'雷霆神象',p:3500,t:3,v:5}};   // 2026-11-23 新增九款（每級各 3 款，價錢跟同級一樣）
+  copperstag:{n:'赤銅雄鹿',p:600,t:1,v:5},cobaltbeetle:{n:'鈷藍甲蟲',p:600,t:1,v:5},sandscorpion:{n:'沙鋼蠍衛',p:600,t:1,v:5},frostsaber:{n:'霜刃劍虎',p:1500,t:2,v:6},jademantis:{n:'翡翠刃螳',p:1500,t:2,v:5},amethystspider:{n:'紫晶幻蛛',p:1500,t:2,v:5},chronogryphon:{n:'時序獅鷲',p:3500,t:3,v:5},astralwhale:{n:'星淵鯨皇',p:3500,t:3,v:5},thundermammoth:{n:'雷霆神象',p:3500,t:3,v:5},
+  obsidiandragon:{n:'黑曜龍甲套裝',p:1200,t:3,v:1,about:'含坦克外觀、專屬普通砲彈與車庫展示'}};
+const TANK_EFFECTS={
+  spark:{n:'星火砲彈尾跡',p:180,src:'img/game/tank-spark-trail-preview-v1.webp',about:'可搭配任何坦克。發射時以金色星火顯示砲彈尾跡。'},
+  ice:{n:'冰晶勝利展示',p:420,src:'img/game/tank-ice-victory-v1.webp',about:'連線對戰獲勝時，大家在結算畫面都能看見冰晶名牌。'}
+};
+const tankEffectOwned=k=>!!user&&(isTest(user.seat)&&!window.__tkShopTest||!!sum?.tks?.own?.[k]);
+const tankEffects=()=>Object.fromEntries(Object.keys(TANK_EFFECTS).map(k=>[k,tankEffectOwned(k)&&!!sum?.tks?.look?.[k]?.on]));
 const TANK_TIER=['基本','進階','史詩','傳說'],TK_OLD={ember:300,volt:300,nebula:500};
 /* 調價退差額：以前用較高價買的，坦克保留、差額退回金幣。
    退的總額直接寫成帳本裡固定的一格（cl.e.tkrf），兩台平板各算一次也只會是同一個數字，不會重複退。 */
@@ -3666,34 +3675,50 @@ function garage(){return new Promise(done=>{if(!user||!sum){done();return}
   const box=el('div');box.id='garage';document.body.appendChild(box);
   const close=()=>{box.remove();done()};
   const coins=()=>{try{const p=PET.P();return p?PET.coinOf(p):0}catch(e){return 0}};
-  let gt=TANK_SKINS[tankSkin()].t,tryK='';   // tryK＝試穿中的造型（只改這裡的預覽，不扣錢、不記錄、不帶進對戰）
+  let gt='new',tryK='';   // tryK＝試穿中的造型（只改這裡的預覽，不扣錢、不記錄、不帶進對戰）
   const RAR=['basic','advanced','epic','legendary'],rar=t=>`<span class="grar"><img src="img/ui/rarity-${RAR[t]}.webp" alt="">${TANK_TIER[t]}</span>`;
   /* 重畫前記住捲到哪裡（按「買」「換上」不要跳回最上面；按「試穿」才回到最上面看預覽） */
   function paint(){const ob=box.querySelector('.gbox'),st=ob?ob.scrollTop:0;paint0();const nb=box.querySelector('.gbox');if(nb&&st)nb.scrollTop=st}
   function paint0(){const use=tankSkin(),c=coins();
-    const pv=(k,v)=>`img/game/tank-${k}-preview-v${v.v||2}.webp`;
+    const pv=(k,v)=>v.src||`img/game/tank-${k}-preview-v${v.v||2}.webp`;
+    const isNew=gt==='new', effects=tankEffects();
+    const extra=isNew?Object.entries(TANK_EFFECTS).map(([k,v])=>{
+      const owned=tankEffectOwned(k),on=effects[k];
+      return `<div class="gcard cosmetic${on?' on':''}"><div class="gpw"><img class="gprev" src="${v.src}" alt=""></div><div class="gn">${v.n}</div><small>${v.about}</small>
+        ${owned?`<button class="gb use" data-effect="${k}">${on?'收起':'使用'}</button>`:`<button class="gb buy" data-extra="${k}">${v.p} 金幣</button>`}</div>`;
+    }).join(''):'';
     box.innerHTML=`<div class="gbox"><div class="gtop">${gIco('garage')}<div><div class="gt">坦克車庫</div><div class="gs">造型只改變外觀，不影響攻擊力。對戰時同學看得到你的坦克！</div></div><div class="gcoin">${gIco('coin')}<b>${isTest(user.seat)?'∞':c}</b></div></div>
-      ${tryK?`<div class="gtry"><img src="${pv(tryK,TANK_SKINS[tryK])}" alt=""><div><b>試穿中：${TANK_SKINS[tryK].n}</b><small>只是看看，不會扣金幣、不會換掉你的坦克</small></div><button class="gtx">不試了</button></div>`:''}
-      <div class="gtabs">${TANK_TIER.map((n,i)=>`<button class="gtab t${i}${gt===i?' on':''}" data-t="${i}"><img src="img/ui/rarity-${RAR[i]}.webp" alt="">${n}<small>${i?TANK_SKINS[Object.keys(TANK_SKINS).find(k=>TANK_SKINS[k].t===i)].p:150} 金幣</small></button>`).join('')}</div>
-      <div class="glist">${Object.entries(TANK_SKINS).filter(([,v])=>v.t===gt).map(([k,v])=>{const own=tkOwn(k),on=use===k;
-        return `<div class="gcard t${v.t}${on?' on':''}${own?'':' lock'}"><div class="gpw"><img class="gprev" src="${pv(k,v)}" alt=""></div><div class="gn">${v.n}</div>${rar(v.t)}
+      ${tryK?`<div class="gtry"><img src="${pv(tryK,TANK_SKINS[tryK])}" alt=""><div><b>試穿中：${TANK_SKINS[tryK].n}</b><small>只是看看，不會扣金幣、不會換掉你的坦克</small>${TANK_SKINS[tryK].about?`<small>${TANK_SKINS[tryK].about}</small>`:''}</div><button class="gtx">不試了</button></div>`:''}
+      <div class="gtabs"><button class="gtab new${isNew?' on':''}" data-t="new">新品</button>${TANK_TIER.map((n,i)=>`<button class="gtab t${i}${gt===i?' on':''}" data-t="${i}"><img src="img/ui/rarity-${RAR[i]}.webp" alt="">${n}<small>${i?TANK_SKINS[Object.keys(TANK_SKINS).find(k=>TANK_SKINS[k].t===i)].p:150} 金幣</small></button>`).join('')}</div>
+      <div class="glist">${extra}${Object.entries(TANK_SKINS).filter(([k,v])=>isNew?k==='obsidiandragon':v.t===gt&&k!=='obsidiandragon').map(([k,v])=>{const own=tkOwn(k),on=use===k;
+        return `<div class="gcard t${v.t}${on?' on':''}${own?'':' lock'}"><div class="gpw"><img class="gprev" src="${pv(k,v)}" alt=""></div><div class="gn">${v.n}</div>${rar(v.t)}${v.about?`<small>${v.about}</small>`:''}
         ${on?`<button class="gb eq" disabled>${gIco('equipped')}使用中</button>`:own?`<button class="gb use" data-k="${k}">${gIco('unlock')}使用</button>`:
           `<div class="gbs"><button class="gb try" data-k="${k}">試穿</button><button class="gb buy" data-k="${k}">${gIco(c<v.p?'lock':'coin')}${v.p} 金幣</button></div>${c<v.p?`<div class="gneed">還差 ${v.p-c} 金幣</div>`:''}`}</div>`}).join('')}</div>
       <div class="gfoot">金幣在練習、寵物、農場都拿得到　<button class="gx">${gIco('back')}好了</button></div></div>`;
-    box.querySelectorAll('.gtab').forEach(b=>tap(b,()=>{gt=+b.dataset.t;paint()}));
+    box.querySelectorAll('.gtab').forEach(b=>tap(b,()=>{gt=b.dataset.t==='new'?'new':+b.dataset.t;paint()}));
     box.querySelectorAll('.gb.try').forEach(b=>tap(b,()=>{tryK=b.dataset.k;try{sfx.ok()}catch(e){}paint();box.querySelector('.gbox').scrollTop=0}));
     const gtx=box.querySelector('.gtx');if(gtx)tap(gtx,()=>{tryK='';paint()});
     tap(box.querySelector('.gx'),close);
     box.querySelectorAll('.gb.use').forEach(b=>tap(b,()=>{sum.tks=sum.tks||{own:{}};sum.tks.use=b.dataset.k;sum.tks.u=Date.now();saveSum(true);try{sfx.ok()}catch(e){}paint()}));
-    const tkTry=k=>{const v=TANK_SKINS[k],c=coins(),lack=!isTest(user.seat)&&c<v.p?v.p-c:0;return new Promise(res=>{const m=el('div','pmod pask lktry',`<div class="pmc"><div class="pmh2">👀 看看：${v.n}</div>
-      <div class="gtryb"><img src="${pv(k,v)}" alt=""></div><div class="lks" style="text-align:center">對戰時同學看得到你的坦克（只改外觀，不影響攻擊力）</div>
+    const tkTry=(k,v)=>{const c=coins(),lack=!isTest(user.seat)&&c<v.p?v.p-c:0;return new Promise(res=>{const m=el('div','pmod pask lktry',`<div class="pmc"><div class="pmh2">👀 看看：${v.n}</div>
+      <div class="gtryb"><img src="${pv(k,v)}" alt=""></div><div class="lks" style="text-align:center">${v.about||'對戰時同學看得到你的坦克（只改外觀，不影響攻擊力）'}</div>
       <div class="pbtns"><button class="go" data-a="1"${lack?' disabled':''}>${lack?`金幣不夠，還差 ${lack} 金幣`:`${v.p} 金幣 買下並使用`}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
       document.body.appendChild(m);m.querySelectorAll('[data-a]').forEach(b=>tap(b,()=>{if(b.disabled)return;m.remove();res(b.dataset.a==='1')}));tap(m,e=>{if(e.target===m){m.remove();res(false)}})})};
-    box.querySelectorAll('.gb.buy').forEach(b=>tap(b,async()=>{const k=b.dataset.k,v=TANK_SKINS[k];
-      if(!(await tkTry(k)))return;   // 2026-11-26 先看大張的坦克，按「買下」才買
-      const p=PET.P();if(!p||PET.coinOf(p)<v.p)return;PET.coinAdd(p,-v.p);
-      sum.tks=sum.tks||{own:{}};sum.tks.own=sum.tks.own||{};sum.tks.own[k]=1;if(TK_OLD[k]){sum.tks.rf=sum.tks.rf||{};sum.tks.rf[k]=sum.tks.rf[k]||2}sum.tks.use=k;sum.tks.u=Date.now();saveSum(true);if(tryK===k)tryK='';
-      try{sfx.ok()}catch(e){}toast(`🎉 買到「${v.n}」坦克了！`);paintNavs&&paintNavs();paint()}))}
+    const switchEffect=(k,on)=>{const T=sum.tks=sum.tks||{own:{}};(T.look||={})[k]={on,u:srvNow()}};
+    box.querySelectorAll('[data-effect]').forEach(b=>tap(b,()=>{
+      const k=b.dataset.effect;if(!tankEffectOwned(k))return;
+      switchEffect(k,!tankEffects()[k]);saveSum(true);paint();
+    }));
+    box.querySelectorAll('.gb.buy').forEach(b=>tap(b,async()=>{
+      const extra=!!b.dataset.extra,k=b.dataset.extra||b.dataset.k,v=(extra?TANK_EFFECTS:TANK_SKINS)[k],account=user;
+      if(document.querySelector('.lktry')||!(await tkTry(k,v))||user!==account||!box.isConnected)return;
+      const p=PET.P(),owned=extra?tankEffectOwned(k):tkOwn(k);
+      if(!p||owned||!PET.coinSpendOnce(p,'tank_'+k,v.p))return;
+      const T=sum.tks=sum.tks||{own:{}};(T.own||={})[k]=1;
+      if(extra)switchEffect(k,true);
+      else{if(TK_OLD[k]){T.rf=T.rf||{};T.rf[k]=T.rf[k]||2}T.use=k;T.u=srvNow();if(tryK===k)tryK=''}
+      saveSum(true);try{sfx.ok()}catch(e){}toast(`🎉 買到「${v.n}」了！`);paintNavs&&paintNavs();paint();
+    }))}
   box.addEventListener('pointerdown',e=>{if(e.target===box)close()});paint()})}
 /* ===================== 無盡雲階（2026-11-27）=====================
    一個人玩的爬高遊戲（sky.html、sky.js），用共用的 5 分鐘遊戲時間（startPlay），時間到就結算、不能接關。
@@ -3733,7 +3758,7 @@ window.__learn601={
   xqResult:r=>xqResult(r), xqStats:t=>xqStats(t), online:()=>onlineSeats(), seats:()=>allSeats(), seatName:s=>seatName(s),
   invite:(to,pin,g)=>sendInv(to,pin,g), uninvite:to=>unInv(to), xqPending:p=>xqPending(p), invCool:to=>invCool(to), invErr:e=>invErr(e), decText:v=>invDecText(v), invNote:L=>invNote(L),
   /* 大砲遊戲：坦克造型、打開車庫 */
-  tankSkin:()=>tankSkin(), garage:()=>garage(),
+  tankSkin:()=>tankSkin(), tankEffects, garage:()=>garage(),
   left:()=>playLeft(),
   snd:()=>sndOn,   // 平台「設定 → 音效」有沒有開（無盡雲階的音效跟著它）
   /* 無盡雲階：最佳高度、記錄高度、排行榜 */
@@ -4735,7 +4760,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v240';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v241';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

@@ -16,14 +16,29 @@
     ffa: [{ main: '#ef4444', dark: '#b91c1c', name: '紅' }, { main: '#3b82f6', dark: '#1d4ed8', name: '藍' }, { main: '#22c55e', dark: '#15803d', name: '綠' }, { main: '#f59e0b', dark: '#b45309', name: '黃' }],
     team: [{ main: '#ef4444', dark: '#b91c1c', name: '紅隊' }, { main: '#3b82f6', dark: '#1d4ed8', name: '藍隊' }, { main: '#ef4444', dark: '#b91c1c', name: '紅隊' }, { main: '#3b82f6', dark: '#1d4ed8', name: '藍隊' }]
   };
-  const SKINS = ['forest', 'desert', 'glacier', 'ember', 'volt', 'nebula', 'rhino', 'falcon', 'tortoise', 'stormwolf', 'auroracorn', 'abyssshark', 'solardragon', 'phoenix', 'astraltemple', 'copperstag', 'cobaltbeetle', 'sandscorpion', 'frostsaber', 'jademantis', 'amethystspider', 'chronogryphon', 'astralwhale', 'thundermammoth'];
-  const SKIN_N = { forest: '森林嫩葉', desert: '暖金沙丘', glacier: '冰藍山嶺', ember: '珊瑚烈焰', volt: '青綠閃電', nebula: '紫夜星辰', rhino: '鐵角犀衛', falcon: '疾風獵鷹', tortoise: '森甲巨龜', stormwolf: '雷霆天狼', auroracorn: '極光獨角獸', abyssshark: '深海巨鯊', solardragon: '曜日龍皇', phoenix: '熾天鳳凰', astraltemple: '星穹聖殿', copperstag: '赤銅雄鹿', cobaltbeetle: '鈷藍甲蟲', sandscorpion: '沙鋼蠍衛', frostsaber: '霜刃劍虎', jademantis: '翡翠刃螳', amethystspider: '紫晶幻蛛', chronogryphon: '時序獅鷲', astralwhale: '星淵鯨皇', thundermammoth: '雷霆神象' };
+  const SKINS = ['forest', 'desert', 'glacier', 'ember', 'volt', 'nebula', 'rhino', 'falcon', 'tortoise', 'stormwolf', 'auroracorn', 'abyssshark', 'solardragon', 'phoenix', 'astraltemple', 'copperstag', 'cobaltbeetle', 'sandscorpion', 'frostsaber', 'jademantis', 'amethystspider', 'chronogryphon', 'astralwhale', 'thundermammoth', 'obsidiandragon'];
+  const SKIN_N = { forest: '森林嫩葉', desert: '暖金沙丘', glacier: '冰藍山嶺', ember: '珊瑚烈焰', volt: '青綠閃電', nebula: '紫夜星辰', rhino: '鐵角犀衛', falcon: '疾風獵鷹', tortoise: '森甲巨龜', stormwolf: '雷霆天狼', auroracorn: '極光獨角獸', abyssshark: '深海巨鯊', solardragon: '曜日龍皇', phoenix: '熾天鳳凰', astraltemple: '星穹聖殿', copperstag: '赤銅雄鹿', cobaltbeetle: '鈷藍甲蟲', sandscorpion: '沙鋼蠍衛', frostsaber: '霜刃劍虎', jademantis: '翡翠刃螳', amethystspider: '紫晶幻蛛', chronogryphon: '時序獅鷲', astralwhale: '星淵鯨皇', thundermammoth: '雷霆神象', obsidiandragon: '黑曜龍甲' };
   /* 每款車身量好的砲塔接口（車身圖 256 px 寬的座標）和履帶底 */
   const PORT = { forest: [171, 71], desert: [170, 72], glacier: [176, 59], ember: [170, 70], volt: [175, 61], nebula: [170, 63] };
   /* 進階、史詩、傳說九款：車身圖都裁成 256 寬。p 砲塔接口、bot 履帶底（車身圖高度）、piv 砲管旋轉中心、w/h 砲管圖大小、k 砲管縮放（對車身） */
-  const V4 = {"rhino":{"p":[175.8,42.3],"bot":164,"piv":[23.4,22.3],"w":200,"h":45,"k":0.6192},"falcon":{"p":[168.5,37.2],"bot":123,"piv":[15.4,16.4],"w":200,"h":32,"k":0.6352},"tortoise":{"p":[188.2,57.6],"bot":167,"piv":[20.0,19.6],"w":200,"h":39,"k":0.7986},"stormwolf":{"p":[193.6,52.1],"bot":159,"piv":[21.3,20.9],"w":200,"h":42,"k":0.6148},"auroracorn":{"p":[190.1,74.2],"bot":199,"piv":[20.6,20.6],"w":200,"h":41,"k":0.7587},"abyssshark":{"p":[196.9,61.6],"bot":177,"piv":[21.5,22.2],"w":200,"h":44,"k":0.6422},"solardragon":{"p":[180.1,67.6],"bot":177,"piv":[15.6,20.8],"w":200,"h":39,"k":0.7828},"phoenix":{"p":[185.0,58.5],"bot":187,"piv":[17.4,19.9],"w":200,"h":39,"k":0.739},"astraltemple":{"p":[173.4,92.2],"bot":203,"piv":[17.9,19.9],"w":200,"h":38,"k":0.818},"copperstag":{"p":[174,78],"bot":217,"piv":[27,31],"w":200,"h":61,"k":0.48},"cobaltbeetle":{"p":[169,72],"bot":215,"piv":[27,29],"w":200,"h":57,"k":0.48},"sandscorpion":{"p":[168,54],"bot":199,"piv":[23,28],"w":200,"h":55,"k":0.5},"frostsaber":{"p":[178,60],"bot":187,"piv":[28,31],"w":200,"h":62,"k":0.46},"jademantis":{"p":[174,81],"bot":203,"piv":[28,28],"w":200,"h":55,"k":0.44},"amethystspider":{"p":[170,63],"bot":187,"piv":[25,28],"w":200,"h":55,"k":0.5},"chronogryphon":{"p":[174,90],"bot":215,"piv":[25,27],"w":200,"h":54,"k":0.52},"astralwhale":{"p":[175,80],"bot":204,"piv":[25,26],"w":200,"h":52,"k":0.5},"thundermammoth":{"p":[163,66],"bot":192,"piv":[24,27],"w":200,"h":54,"k":0.54}};
+  const V4 = {"rhino":{"p":[175.8,42.3],"bot":164,"piv":[23.4,22.3],"w":200,"h":45,"k":0.6192},"falcon":{"p":[168.5,37.2],"bot":123,"piv":[15.4,16.4],"w":200,"h":32,"k":0.6352},"tortoise":{"p":[188.2,57.6],"bot":167,"piv":[20.0,19.6],"w":200,"h":39,"k":0.7986},"stormwolf":{"p":[193.6,52.1],"bot":159,"piv":[21.3,20.9],"w":200,"h":42,"k":0.6148},"auroracorn":{"p":[190.1,74.2],"bot":199,"piv":[20.6,20.6],"w":200,"h":41,"k":0.7587},"abyssshark":{"p":[196.9,61.6],"bot":177,"piv":[21.5,22.2],"w":200,"h":44,"k":0.6422},"solardragon":{"p":[180.1,67.6],"bot":177,"piv":[15.6,20.8],"w":200,"h":39,"k":0.7828},"phoenix":{"p":[185.0,58.5],"bot":187,"piv":[17.4,19.9],"w":200,"h":39,"k":0.739},"astraltemple":{"p":[173.4,92.2],"bot":203,"piv":[17.9,19.9],"w":200,"h":38,"k":0.818},"copperstag":{"p":[174,78],"bot":217,"piv":[27,31],"w":200,"h":61,"k":0.48},"cobaltbeetle":{"p":[169,72],"bot":215,"piv":[27,29],"w":200,"h":57,"k":0.48},"sandscorpion":{"p":[168,54],"bot":199,"piv":[23,28],"w":200,"h":55,"k":0.5},"frostsaber":{"p":[178,60],"bot":187,"piv":[28,31],"w":200,"h":62,"k":0.46},"jademantis":{"p":[174,81],"bot":203,"piv":[28,28],"w":200,"h":55,"k":0.44},"amethystspider":{"p":[170,63],"bot":187,"piv":[25,28],"w":200,"h":55,"k":0.5},"chronogryphon":{"p":[174,90],"bot":215,"piv":[25,27],"w":200,"h":54,"k":0.52},"astralwhale":{"p":[175,80],"bot":204,"piv":[25,26],"w":200,"h":52,"k":0.5},"thundermammoth":{"p":[163,66],"bot":192,"piv":[24,27],"w":200,"h":54,"k":0.54},"obsidiandragon":{"p":[187,64],"bot":173,"piv":[13,19],"w":200,"h":39,"k":0.71}};
   /* 2026-11-23 新增九款：圖檔版本 v5（霜刃劍虎 v6 側臉修正版），接點也寫在 V4 */
-  const ART_V = {copperstag: 'v5', cobaltbeetle: 'v5', sandscorpion: 'v5', frostsaber: 'v6', jademantis: 'v5', amethystspider: 'v5', chronogryphon: 'v5', astralwhale: 'v5', thundermammoth: 'v5'};
+  const ART_V = {obsidiandragon: 'v1', copperstag: 'v5', cobaltbeetle: 'v5', sandscorpion: 'v5', frostsaber: 'v6', jademantis: 'v5', amethystspider: 'v5', chronogryphon: 'v5', astralwhale: 'v5', thundermammoth: 'v5'};
+  const loadoutSkin = value => {
+    const sk = String(value || '').split('~')[0];
+    return SKINS.includes(sk) ? sk : '';
+  };
+  const ENHANCED_ROOM = TK.RUINS_VER;
+  function packLook(skin, effects, ver = ENHANCED_ROOM) {
+    const sk = loadoutSkin(skin) || 'forest';
+    if (ver < ENHANCED_ROOM) return sk === 'obsidiandragon' ? 'forest' : sk;
+    const flags = (effects?.spark ? 's' : '') + (effects?.ice ? 'i' : '');
+    return flags ? sk + '~' + flags : sk;
+  }
+  const hasLook = (value, flag) => {
+    const m = /^[a-z]+~(s|i|si)$/.exec(value || '');
+    return !!(m && m[1].includes(flag) && loadoutSkin(value));
+  };
   const ART = sk => ART_V[sk] || (V4[sk] ? 'v4' : 'v2'), bodyName = sk => `tank-${sk}-body-${ART(sk)}`, barName = sk => `tank-${sk}-barrel-${ART(sk)}`;
   /* 每款砲管圖量出來的砲口尖端 x（砲管圖座標） */
   const MUZ_X = {"forest":197,"desert":197,"glacier":197,"ember":197,"volt":197,"nebula":197,"rhino":200,"falcon":200,"tortoise":200,"stormwolf":200,"auroracorn":200,"abyssshark":200,"solardragon":200,"phoenix":200,"astraltemple":200,"copperstag":198,"cobaltbeetle":198,"sandscorpion":198,"frostsaber":198,"jademantis":198,"amethystspider":198,"chronogryphon":198,"astralwhale":198,"thundermammoth":198};
@@ -97,11 +112,14 @@
     volcano: { sky: ['#ff8e5e', '#ffbf8a', '#ffe1b8'], hills: ['#8a5a52', '#6e4640'], dirt: ['#7a4a3a', '#5c3529', '#3a2019'], top: ['#5b4a3a', '#7d6550'], edge: '#2a140e', floor: '#ff5a1f', deco: 'rock' },
     islands: { sky: ['#5fbaff', '#c3eaff', '#eefbff'], hills: [], dirt: ['#c98b4b', '#a86b34', '#6e4522'], top: ['#3f9d3a', '#6cd35c'], edge: '#5a3818', floor: '#3aa0e0', deco: 'palm' },
     moon: { sky: ['#0b1033', '#1d2a5c', '#353b74'], hills: ['#2c3360', '#3a4275'], dirt: ['#b8b8c8', '#9898ac', '#6a6a80'], top: ['#cfd0de', '#e6e7f0'], edge: '#55556a', floor: '#1d2240', deco: 'rockm', stars: 1 },
-    canyon: { sky: ['#78c4ff', '#ffd9a8', '#ffb98a'], hills: ['#d98a5e', '#c4744a'], dirt: ['#d9774a', '#b85a33', '#7a3a20'], top: ['#8aa64a', '#a9c25e'], edge: '#5a2a14', floor: '#3aa0e0', deco: 'shrub' }
+    canyon: { sky: ['#78c4ff', '#ffd9a8', '#ffb98a'], hills: ['#d98a5e', '#c4744a'], dirt: ['#d9774a', '#b85a33', '#7a3a20'], top: ['#8aa64a', '#a9c25e'], edge: '#5a2a14', floor: '#3aa0e0', deco: 'shrub' },
+    ruins: { sky: ['#68bfc8', '#b7e0d9', '#f9dfb0'], hills: ['#acaca2', '#878e97'], dirt: ['#ac875b', '#80634f', '#5a4746'], top: ['#bcab75', '#dec995'], edge: '#6a5346', floor: '#87705b', deco: 'rock' }
   };
 
   /* 操作區的樣式（兩款遊戲共用；用 #pdCtl 開頭，蓋過頁面原本的） */
   const CSS = `
+.tank-ice-card{display:grid;place-items:center;width:min(17rem,100%);min-height:3.5rem;aspect-ratio:3.2;margin:.15rem auto .3rem;padding:.3rem 2.35rem;background:url('img/game/tank-ice-victory-v1.webp') center/100% 100% no-repeat;color:#fff;font-weight:900;font-size:clamp(.85rem,3vw,1.1rem);line-height:1.1;text-align:center;text-shadow:0 1px 3px #102249;overflow-wrap:anywhere}
+.tank-ice-card[hidden]{display:none}
 #pdCtl .pdw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;flex:0 0 auto;width:14rem;align-content:center}
 #pdCtl .pdw button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;min-height:2.9rem;padding:.15rem .1rem;border:3px solid #e9d5ae;background:#fff;border-radius:12px;font-weight:900;color:#7a5a32;font-size:.78rem;position:relative;line-height:1.05}
 #pdCtl .pdw button img{width:1.9rem;height:1.9rem;object-fit:contain;pointer-events:none}
@@ -143,7 +161,7 @@
   Object.keys(TK.BOSS).forEach(k => { img('boss-' + k); img('boss-' + k + '-rage'); img('boss-' + k + '-shot'); }); img('boss-shield'); img('ammo-heal'); img('boss-hell-meteor');
   ['boss-rock-boulder', 'boss-rock-wall', 'boss-rock-crack', 'boss-thunder-bolt', 'boss-thunder-cloud', 'boss-hell-flame-ball', 'boss-hell-scorch', 'boss-hell-ground-fire-1', 'boss-hell-ground-fire-2', 'boss-hell-ground-fire-3', 'boss-hell-ground-fire-4'].forEach(n => img(n));   // 2026-11-23 魔王技能特效圖（GPT 畫的，已去背）；還沒載好的時候用程式畫的備援
   const BLEND = 12;   // 畫面上的砲口差，飛幾步之內接回真正的彈道
-  const skinOf = i => { const s = host.skins && host.skins()[i]; return SKINS.includes(s) ? s : SKINS[i % 2 ? 2 : 0]; };
+  const skinOf = i => { const s = host.skins && host.skins()[i]; return loadoutSkin(s) || SKINS[i % 2 ? 2 : 0]; };
   const L = () => LOOK[shown && shown.site] || LOOK.grass;
 
   /* ───────── 音效 ───────── */
@@ -280,7 +298,7 @@
     const m = TK.parse(q.tok, pre), side = m.i;
     if (pre.over || side !== pre.turn || !TK.alive(pre, side)) { shown = rp(q.i + 1); shownN = q.i + 1; snapView(); return next(); }   // 不算的一步：直接跳過
     const fromX = live && live.s === side ? live.x : (drive.i === side ? drive.x : pre.T[side].x);
-    anim = { m, side, sk: skinOf(side), pre, q, ph: 'drive', t: 0, fromX, toX: isFinite(m.x) ? m.x : pre.T[side].x, fromA: V.T[side].a, ii: 0 };
+    anim = { m, side, sk: skinOf(side), spark: hasLook(host.skins?.()[side], 's') && !host.reduced?.(), pre, q, ph: 'drive', t: 0, fromX, toX: isFinite(m.x) ? m.x : pre.T[side].x, fromA: V.T[side].a, ii: 0 };
     V.T[side].x = fromX; V.T[side].tx = fromX; live = null; pendingFire = false; paintCtl();
     if (isBoss(side) && Math.abs(anim.toX - fromX) > 5) texts.push({ x: TK.bossBody(pre).cx, y: TK.bossBody(pre).cy - 150, t: anim.toX < fromX ? '◀ 魔王移動了！' : '魔王移動了！ ▶', c: '#7c3aed', life: 90, s: 34 });   // 提醒要重新瞄準
   }
@@ -659,14 +677,22 @@
       stonePat = c.createPattern(o, 'repeat'); }
     c.save();
     for (const w of ws) {
-      let on = false; c.beginPath();
+      if (shown.site === 'ruins') {
+        c.beginPath();
+        for (let k = 0; k < w.b.length; k++) {
+          const x = w.x0 + k, top = V.g[x];
+          if (top < w.b[k]) c.rect(x, top, 1, w.b[k] - top);
+        }
+        c.fillStyle = stonePat; c.fill(); continue;
+      }
+      c.beginPath();
       const seg = [];
       for (let k = 0; k < w.b.length; k++) { const x = w.x0 + k, top = V.g[x]; if (top < w.b[k] - 2) seg.push([x, top, w.b[k]]); }
       if (seg.length < 3) continue;
       c.moveTo(seg[0][0], seg[0][2]); for (const [x, t] of seg) c.lineTo(x, t); for (let k = seg.length - 1; k >= 0; k--) c.lineTo(seg[k][0], seg[k][2]); c.closePath();
       const wi = img('boss-rock-wall');
       if (ok(wi)) { const xL = w.x0, xR = w.x0 + w.b.length - 1, bm = Math.max(...seg.map(q => q[2])), tp = Math.min(...w.b) - (TK.WEAP.W.wh || 115) - 6; c.save(); c.clip(); c.drawImage(wi, xL - 4, tp, xR - xL + 8, bm - tp + 4); c.restore(); }   // 石牆圖：拉到整面牆的大小，再用現在的地形剪出形狀（炸掉的地方就不見了）
-      else { c.fillStyle = stonePat; c.fill(); c.strokeStyle = '#3f3a35'; c.lineWidth = 3; c.beginPath(); seg.forEach(([x, t], k) => k ? c.lineTo(x, t) : c.moveTo(x, t)); c.stroke(); } on = true;
+      else { c.fillStyle = stonePat; c.fill(); c.strokeStyle = '#3f3a35'; c.lineWidth = 3; c.beginPath(); seg.forEach(([x, t], k) => k ? c.lineTo(x, t) : c.moveTo(x, t)); c.stroke(); }
     }
     c.restore();
   }
@@ -747,7 +773,19 @@
   }
   function drawShells(c) {
     for (const s of shells) {
-      if (s.trail && s.trail.length) { for (let i = 0; i < s.trail.length; i++) { const [x, y] = s.trail[i], k = i / s.trail.length; c.fillStyle = `rgba(255,255,255,${k * .55})`; c.beginPath(); c.arc(x, y, 1 + k * 4, 0, 7); c.fill(); } }
+      if (s.trail && s.trail.length) {
+        for (let i = 0; i < s.trail.length; i++) {
+          const [x, y] = s.trail[i], k = i / s.trail.length; c.beginPath();
+          if (anim?.spark && !isBoss(anim.side)) {
+            const r = 1 + k * 5;
+            c.fillStyle = i % 2 ? `rgba(255,184,59,${k * .85})` : `rgba(255,239,163,${k * .75})`;
+            c.moveTo(x-r, y); c.lineTo(x, y-r); c.lineTo(x+r, y); c.lineTo(x, y+r); c.closePath();
+          } else {
+            c.fillStyle = `rgba(255,255,255,${k * .55})`; c.arc(x, y, 1 + k * 4, 0, 7);
+          }
+          c.fill();
+        }
+      }
       if (!s.live) {   // 砲彈停了：拖尾 6 影格（約 100 ms）內淡出
         if (s.fxLast && anim && anim.sk) { s.fxFade = (s.fxFade || 0) + 1; const ti = fxImg(anim.sk, 'trail'), [x, y, ang, back, many] = s.fxLast, m = FXM[anim.sk + '-trail'];
           if (ti && s.fxFade <= 6) fxDraw(c, ti, x - Math.cos(ang) * back, y - Math.sin(ang) * back, ang, TANK_WW * (many ? .5 : .75), m.ax, m.ay, (many ? .45 : .7) * (1 - s.fxFade / 6)); }
@@ -767,7 +805,7 @@
       if (oi && ok(oi)) { const L2 = bossW ? (w === 'Q' || w === 'X' || w === 'Y' ? 30 : 38) : 30; c.save(); c.translate(X, Y); if (bossW) c.rotate(s.t / 12); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 5; c.drawImage(oi, -L2 / 2, -L2 / 2, L2, L2); c.restore(); continue; }
       const ask = anim && anim.sk, sk = (!w || w === 'n') && !s.sub && anim ? ask : null, si = sk && SHELL_SK.includes(sk) ? img(shellName(sk)) : null;
       /* 傳說三款：每顆砲彈後面接一條主題拖尾（亮尖接彈尾，往後淡出）；多顆時縮小、變淡 */
-      const ti = fxImg(ask, 'trail');
+      const ti = anim?.spark ? null : fxImg(ask, 'trail');
       if (ti) { const ang = Math.atan2(s.vy || 0, s.vx || 1), many = shells.length > 1, back = si && ok(si) ? SHELL_L / 2 - 4 : r, m = FXM[ask + '-trail'];
         fxDraw(c, ti, X - Math.cos(ang) * back, Y - Math.sin(ang) * back, ang, TANK_WW * (many ? .5 : .75), m.ax, m.ay, many ? .45 : .7); s.fxLast = [X, Y, ang, back, many]; }
       if (si && ok(si)) {
@@ -1025,7 +1063,21 @@
     const n = names || [], row = (t, i) => { const st = t.st; return `<tr><td><i style="background:${(TEAMC[S.mode === 'team' ? 'team' : 'ffa'][i] || TEAMC.ffa[0]).main}"></i>${n[i] || '玩家' + (i + 1)}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.far ? Math.round(st.far / 10) + ' 公尺' : '—'}</td><td>${st.best ? '-' + st.best : '—'}</td></tr>`; };
     return `<table class="tkst"><tr><th></th><th>命中率</th><th>最遠一砲</th><th>最痛一擊</th></tr>${S.T.map(row).join('')}</table>`;
   }
-  function winDecoration(title, bridge, result, player, won, reason) {
+  function winDecoration(title, bridge, result, player, won, reason, looks = [], names = []) {
+    const winnerNames = [];
+    if (result?.over && !result.boss && !result.draw) {
+      for (let i = 0; i < result.n; i++) {
+        if (TK.result(result.winner, i) === 1 && !result.T[i].out && hasLook(looks[i], 'i')) winnerNames.push(names[i] || '玩家 ' + (i + 1));
+      }
+    }
+    let card = title.nextElementSibling;
+    if (winnerNames.length && !card?.classList.contains('tank-ice-card')) {
+      card = document.createElement('div'); card.className = 'tank-ice-card'; title.after(card);
+    }
+    if (card?.classList.contains('tank-ice-card')) {
+      card.hidden = !winnerNames.length;
+      if (winnerNames.length) card.textContent = winnerNames.join('、') + '　勝利';
+    }
     title.classList.toggle('tank-firework', !!(won && bridge?.gameLook?.('tankfx') === 'fx-lastfirework'));
     title.classList.toggle('tank-firework-still', !!bridge?.gameReducedMotion?.());
     const tank = result?.T?.[player];
@@ -1034,5 +1086,5 @@
         tank && !tank.out && tank.hp > 0 && tank.hp <= tank.max * .1 &&
         bridge?.tankLastEgg?.(window)) title.textContent += ' · 找到彩蛋！';
   }
-  root.TKV = { winDecoration, mount, start, stop, update, setLive, busy, fit, unlock, turnAge, shown: () => shown, statsHTML, wIcon, SKINS, SKIN_N, bodyName, _age: ms => { turnAt -= ms; }, _tick: n => { for (let k = 0; k < n && running; k++) frame(tPrev + 1000 / 60); }, _dbg: () => ({ shownN, queue: queue.length, anim: anim && anim.ph, aim, drive, V, pendingFire }) };
+  root.TKV = { winDecoration, packLook, loadoutSkin, mount, start, stop, update, setLive, busy, fit, unlock, turnAge, shown: () => shown, statsHTML, wIcon, SKINS, SKIN_N, bodyName, _age: ms => { turnAt -= ms; }, _tick: n => { for (let k = 0; k < n && running; k++) frame(tPrev + 1000 / 60); }, _dbg: () => ({ shownN, queue: queue.length, anim: anim && anim.ph, aim, drive, V, pendingFire }) };
 })(window);
