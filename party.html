@@ -147,11 +147,6 @@ button{font-family:inherit;cursor:pointer}
 @media (max-width:420px){.slot img.sk{display:none}.slot b{font-size:1.05rem}}   /* 手機：房間卡放不下坦克圖，名字會被擠成直的 */
 .mpi{width:1.45em;height:1.45em;vertical-align:-.4em;margin-right:.15em}#lwait{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:3.6rem}#lwait .mpi.big{width:3.2rem;height:3.2rem;margin:0;flex:none}
 
-#ovT.tank-firework::before,#ovT.tank-firework::after{content:'';display:inline-block;width:1.45em;height:1.45em;margin:0 .24em;vertical-align:middle;background:url('img/ui/ic-party-popper.webp') center/contain no-repeat;animation:tankPrize .48s ease-out both}
-#ovT.tank-firework::after{scale:-1 1}
-@keyframes tankPrize{from{opacity:.2;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){#ovT.tank-firework::before,#ovT.tank-firework::after{animation:none}}
-#ovT.tank-firework-still::before,#ovT.tank-firework-still::after{animation:none}
 </style></head><body>
 
 <section class="scr on" id="home">
@@ -222,7 +217,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="s" id="soloTip"></div>
   <div class="row"><button class="btn" id="soloGo">開始！</button><button class="btn g" id="soloX">取消</button></div></div></div>
 
-<script src="ico.js"></script><script src="tank.js"></script><script src="tankv.js"></script>
+<script src="ico.js"></script><link rel="stylesheet" href="tank-look.css"><script src="tank.js"></script><script src="tank-look.js"></script><script src="tankv.js"></script>
 <script>
 /* ═════════════ 601 大砲混戰 ═════════════
    2～4 台平板連線一起打（rooms/房號，跟軍棋、大砲對轟同一個 Firebase）：
@@ -369,7 +364,7 @@ function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOver
   const t=$('#ovT');
   if(G.mode==='solo'||me<0){const W=(r.win||[]).map(i=>nm[i]).join('、');t.textContent=r.draw?'🤝 平手！':r.mode==='team'?((r.win||[])[0]%2?'🔵 藍隊勝利！':'🔴 紅隊勝利！'):`🏆 ${W} 贏了！`;t.style.color=r.draw?'#7a5a32':'#c2410c'}
   else{t.textContent=res===1?'🎉 你贏了！':res===2?'🤝 平手！':'再接再厲！';t.style.color=res===1?'#c2410c':'#7a5a32'}
-  TKV.winDecoration(t,P,r,me,G.mode==='net'&&res===1,st.reason,pmHost.skins(),nm);
+  TKV.winDecoration(t,P,r,me,G.mode==='net'&&res===1,st.reason,pmHost.skins(),nm,gameKey());
   $('#ovS').textContent=(r.mode==='team'&&!r.draw?((r.win||[])[0]%2?'藍隊':'紅隊')+'勝・':'')+(st.reason||'');
   const L=$('#ovList');
   if(r.mode==='team'){L.innerHTML=[0,1].map(tm=>{const mem=[...Array(r.n).keys()].filter(i=>i%2===tm),won=(r.win||[]).includes(mem[0]);

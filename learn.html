@@ -867,8 +867,11 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 #lkshop .lktabs{display:flex;gap:.4rem;margin:.8rem 0 .6rem}#lkshop .lktabs button{flex:1;border:3px solid #e9ecef;background:#fff;border-radius:14px;font-size:1.15rem;font-weight:900;color:#868e96;padding:.4rem;min-height:48px}
 #lkshop .lktabs{flex-wrap:wrap}
 @media(max-width:430px){#lkshop .lktabs button{flex-basis:calc(50% - .4rem)}}
-.lkfxchip{display:grid;place-items:center;width:min(8.5rem,100%);height:3.4rem;border:5px solid #d6b857;border-radius:.72rem;background:#fffdf5;box-shadow:inset 0 0 0 1px #fff}
-.lkfxchip.fx-aurora{border-color:#4db8b4;background:#eef9fb}.lkfxchip.fx-cloudtrail{border-color:#84c5e7;background:#ebf7ff}.lkfxchip.fx-lastfirework{border-color:#d388ac;background:#fff0f5}.lkfxchip img{width:2rem;height:2rem;object-fit:contain}
+#lkshop .lkg.fx .lkp{width:100%;min-width:0}
+.lkfxchip{display:grid;place-items:center;width:min(9rem,100%);aspect-ratio:4/3}
+.lkfxchip img{width:100%;height:100%;min-height:0;object-fit:contain}
+.lktry .lkfxtry{display:grid;justify-items:center;gap:.4rem;text-align:center}
+.lkfxtry .lkfxchip{width:min(19rem,100%)}
 #lkshop .lktabs button.on{border-color:#7048e8;background:#f3f0ff;color:#5f3dc4}
 #lkshop .lkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.6rem}
 #lkshop .lkc{position:relative;background:#fff;border:3px solid #f1f3f5;border-radius:18px;padding:1rem .5rem .6rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center}
@@ -891,8 +894,24 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 #garage .gt{font-size:1.6rem;font-weight:900;color:#2e7554}#garage .gs{font-size:1rem;font-weight:800;color:#7a6a52}
 #garage .gcoin{margin-left:auto;display:flex;align-items:center;gap:.3rem;background:#fff;border-radius:999px;padding:.25rem .8rem;font-size:1.3rem;font-weight:900;color:#b45309;box-shadow:0 3px 0 #ead9b6}#garage .gcoin .gi{width:1.7rem;height:1.7rem}
 #garage .glist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.9rem 0}
-#garage .gtab.new{color:#6644a9;border-color:#d9c2fb;min-height:44px}#garage .gtab.new.on{background:#f3e9ff}#garage .gcard>small{color:#6a5643;line-height:1.35}
-#garage .gtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem;margin-top:.8rem}#garage .gtab{border:3px solid #eee2c8;background:#fff;border-radius:14px;min-height:3.2rem;font:inherit;font-size:1.1rem;font-weight:900;color:#6b5a42;line-height:1.15;padding:.2rem}#garage .gtab small{display:block;font-size:.72rem;font-weight:800;opacity:.85;white-space:nowrap}
+#garage .gsections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin-top:.85rem}
+#garage .gsection{min-height:2.75rem;border:2px solid #ded1f3;background:#fff;border-radius:12px;color:#6644a9;font:inherit;font-weight:900;padding:.3rem .14rem}
+#garage .gsection.on{background:#f1e7ff;border-color:#9f78d4}
+#garage .gcurrent{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem .75rem;margin:.65rem 0 .35rem;font-size:.85rem;font-weight:800;color:#745f48}
+#garage .glist.one-item{grid-template-columns:minmax(0,min(25rem,100%));justify-content:center}
+#garage .gcurrent button{min-height:2.4rem;border:2px solid #e9dbc1;background:#fff7e9;border-radius:10px;color:#745f48;font:inherit;padding:.15rem .55rem}
+.gt-preview-controls{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap;margin:.55rem 0}
+.gt-preview-controls button{min-height:2.55rem;padding:.2rem .65rem;font:inherit;font-weight:800;border:2px solid #d5bfdc;background:#faf2fe;border-radius:.64rem;color:#5d3978}
+.gt-preview-controls button:disabled{opacity:.62}
+.gt-preview-tail{position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:2.5;background:linear-gradient(#fcf7ee,#eee1f4);border-radius:.7rem}
+.gt-preview-tank{width:25%;height:auto;position:absolute;bottom:8%;left:4%}
+.gt-preview-shot{position:absolute;display:flex;align-items:center;width:51%;left:42%;bottom:46%;transform:rotate(-12deg)}
+.gt-preview-shot img{width:88%;min-width:0;object-fit:contain}
+.gt-preview-shot img+img{width:17%;margin-left:-5%}
+.gt-preview-tail.play .gt-preview-shot{animation:tk-preview-flight 1.45s cubic-bezier(.16,.45,.65,1) both}
+@keyframes tk-preview-flight{0%{left:-27%;bottom:22%;opacity:0;transform:rotate(-26deg)}18%{opacity:1}66%{left:32%;bottom:59%;transform:rotate(-7deg)}100%{left:58%;bottom:47%;opacity:1;transform:rotate(13deg)}}
+@media(prefers-reduced-motion:reduce){.gt-preview-tail.play .gt-preview-shot{animation:none}}#garage .gcard>small{color:#6a5643;line-height:1.35}
+#garage .gtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin-top:.8rem}#garage .gtab{border:3px solid #eee2c8;background:#fff;border-radius:14px;min-height:3.2rem;font:inherit;font-size:1.1rem;font-weight:900;color:#6b5a42;line-height:1.15;padding:.2rem}#garage .gtab small{display:block;font-size:.72rem;font-weight:800;opacity:.85;white-space:nowrap}
 #garage .gtab.t0.on{background:#5f8a5f;border-color:#5f8a5f;color:#fff}#garage .gtab.t1.on{background:#0c9a78;border-color:#0c9a78;color:#fff}#garage .gtab.t2.on{background:#6a48d8;border-color:#6a48d8;color:#fff}#garage .gtab.t3.on{background:#c98a00;border-color:#c98a00;color:#fff}
 #garage .gcard.t1.lock .gprev,#garage .gcard.t2.lock .gprev,#garage .gcard.t3.lock .gprev{filter:none}#garage .gcard.t1{background:#f0fbf7}#garage .gcard.t2{background:#f4f1ff}#garage .gcard.t3{background:#fff7e0}
 #tkrefund .tkrf{font-size:2.2rem;font-weight:900;color:#b45309;margin:.4rem 0 .8rem}#tkrefund .tkrf img{width:2.4rem;height:2.4rem;vertical-align:-.4rem}
@@ -1289,7 +1308,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   setInterval(()=>p('learn601_tmax',now()),30000);
 })();
 </script>
-<script src="ico.js"></script><script src="honor-v58-home.js?view=7"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/m6.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
+<link rel="stylesheet" href="tank-look.css"><script src="tank-look.js"></script><script src="ico.js"></script><script src="honor-v58-home.js?view=7"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/m6.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
 <script>
 const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
 function mk(p,t,a={},s){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;if(p)p.appendChild(e);return e}
@@ -2056,7 +2075,17 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
       if(k==='pd'){const x=a.pd||{},y=b.pd||{};o.pd=x.d===y.d?{d:x.d,n:mx(x.n,y.n)}:(String(x.d||'')>String(y.d||'')?x:y)}
       else if(k==='st')o.st=(a.u||0)>=(b.u||0)?(a.st||0):(b.st||0);else o[k]=mx(a[k],b[k])}sum.egg=o}
   if(r.uq&&r.uq.d===dkey()){if(!sum.uq||sum.uq.d!==r.uq.d)sum.uq={d:r.uq.d,u:Object.assign({},r.uq.u||{}),r:Object.assign({},r.uq.r||{})};else{sum.uq.u=sum.uq.u||{};for(const k in r.uq.u||{})sum.uq.u[k]=mx(sum.uq.u[k],r.uq.u[k])}}
-  if(r.tks){const a=sum.tks||{own:{}},b=r.tks;sum.tks={own:Object.assign({},a.own||{},b.own||{}),rf:Object.assign({},b.rf||{},a.rf||{}),use:(b.u||0)>(a.u||0)?b.use:a.use,u:Math.max(a.u||0,b.u||0),look:{}};for(const k of Object.keys(TANK_EFFECTS)){const x=a.look?.[k],y=b.look?.[k],latest=(y?.u||0)>(x?.u||0)?y:x;if(latest)sum.tks.look[k]=latest}}
+  if(r.tks){
+    const a=sum.tks||{},b=r.tks,au=Object.hasOwn(TANK_SKINS,a.use)?a.u||0:-1,bu=Object.hasOwn(TANK_SKINS,b.use)?b.u||0:-1;
+    const selected=bu>au?b:a;
+    sum.tks={own:Object.assign({},a.own||{},b.own||{}),rf:Object.assign({},b.rf||{},a.rf||{}),u:Math.max(0,au,bu),look:{}};
+    // 舊版若在換特效時留下空的車身欄位，合併時保留仍有效的車身選擇。
+    if(au>=0||bu>=0)sum.tks.use=selected.use;
+    for(const k of [...TankLooks.slots,'spark','ice']){
+      const x=a.look?.[k],y=b.look?.[k],latest=(y?.u||0)>(x?.u||0)?y:x;
+      if(latest)sum.tks.look[k]=latest;
+    }
+  }
   if(r.qf&&r.qf.d===dkey()){const D=qfDay();for(const k of r.qf.k||[])if(!D.k.includes(k))D.k.push(k)}   // 今天第一次就答錯的題目：兩台合起來
   if(r.qd&&r.qd.d===dkey()){if(!sum.qd||sum.qd.d!==r.qd.d)sum.qd={d:r.qd.d,k:(r.qd.k||[]).slice()};else sum.qd.k=[...new Set([...(sum.qd.k||[]),...(r.qd.k||[])])]}   // 今天做過的題目
   sum.amr=mx(sum.amr,r.amr);   // 早自修讀到第幾篇
@@ -2694,6 +2723,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v242',d:'12/6',it:[['','坦克車庫分成車身造型、砲彈尾跡與勝利展示，新增六款裝飾並可試播。名片商店的遊戲裝飾也換上專屬預覽圖。黑曜龍甲新購為 3,500 金幣，已購可直接使用。','img/ui/ic-palette.webp']]},
   {v:'v241',d:'12/6',it:[['','雙堡遺跡加入坦克對戰，可以越過石牆，也可以炸出缺口再進攻。車庫新品有星火砲彈尾跡、冰晶勝利展示和黑曜龍甲套裝。','img/ui/vs-pd.webp']]},
   {v:'v240',d:'12/6',it:[['','調整頭像框的座號置中與原本底色，農場會顯示完整的名牌圖樣，也修正稱號顯示。','img/ui/ic-title.webp']]},
   {v:'v239',d:'12/6',it:[['','排行榜的座號裝扮跟登入畫面一致了。頭像框在外圈，裝上的名牌會顯示在框內。','img/ui/ic-title.webp']]},
@@ -3379,7 +3409,7 @@ function acceptInv(){const x=invNow;if(!x)return;
   if(vt){vt=XQ_TOOL;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t)}
 
 /* ===================== 坦克車庫（大砲對轟、大砲混戰的造型） =====================
-   坦克造型只改外觀（能力、大小、射程都一樣），分基本、進階、史詩、傳說四級。新品有獨立價格。用寵物金幣買（跟寵物、農場同一本帳），森林嫩葉免費。
+   坦克造型只改外觀（能力、大小、射程都一樣），分基本、進階、史詩、傳說四級。用寵物金幣買（跟寵物、農場同一本帳），森林嫩葉免費。
    2026-11 調價：珊瑚烈焰、青綠閃電（300）和紫夜星辰（500）改成 150，買過的人保留坦克、自動退差額（tkRefund；sum.tks.rf：1 已退、2 調價後才買）。
    買過的存在 sum.tks = {own:{代號:1}, use:正在用的, u:時間}，跟著摘要同步。測試帳號全部免費。
    對戰時，造型代號寫在房間的玩家資料（skin），同學看得到你的坦克。 */
@@ -3388,13 +3418,24 @@ const TANK_SKINS={forest:{n:'森林嫩葉',p:0,t:0},desert:{n:'暖金沙丘',p:1
   stormwolf:{n:'雷霆天狼',p:1500,t:2,v:4},auroracorn:{n:'極光獨角獸',p:1500,t:2,v:4},abyssshark:{n:'深海巨鯊',p:1500,t:2,v:4},
   solardragon:{n:'曜日龍皇',p:3500,t:3,v:4},phoenix:{n:'熾天鳳凰',p:3500,t:3,v:4},astraltemple:{n:'星穹聖殿',p:3500,t:3,v:4},
   copperstag:{n:'赤銅雄鹿',p:600,t:1,v:5},cobaltbeetle:{n:'鈷藍甲蟲',p:600,t:1,v:5},sandscorpion:{n:'沙鋼蠍衛',p:600,t:1,v:5},frostsaber:{n:'霜刃劍虎',p:1500,t:2,v:6},jademantis:{n:'翡翠刃螳',p:1500,t:2,v:5},amethystspider:{n:'紫晶幻蛛',p:1500,t:2,v:5},chronogryphon:{n:'時序獅鷲',p:3500,t:3,v:5},astralwhale:{n:'星淵鯨皇',p:3500,t:3,v:5},thundermammoth:{n:'雷霆神象',p:3500,t:3,v:5},
-  obsidiandragon:{n:'黑曜龍甲套裝',p:1200,t:3,v:1,about:'含坦克外觀、專屬普通砲彈與車庫展示'}};
-const TANK_EFFECTS={
-  spark:{n:'星火砲彈尾跡',p:180,src:'img/game/tank-spark-trail-preview-v1.webp',about:'可搭配任何坦克。發射時以金色星火顯示砲彈尾跡。'},
-  ice:{n:'冰晶勝利展示',p:420,src:'img/game/tank-ice-victory-v1.webp',about:'連線對戰獲勝時，大家在結算畫面都能看見冰晶名牌。'}
-};
-const tankEffectOwned=k=>!!user&&(isTest(user.seat)&&!window.__tkShopTest||!!sum?.tks?.own?.[k]);
-const tankEffects=()=>Object.fromEntries(Object.keys(TANK_EFFECTS).map(k=>[k,tankEffectOwned(k)&&!!sum?.tks?.look?.[k]?.on]));
+  obsidiandragon:{n:'黑曜龍甲套裝',p:3500,t:3,v:1,about:'含坦克外觀、專屬普通砲彈與車庫展示'}};
+const TANK_EFFECTS=TankLooks.items;
+const tankEffectOwned=k=>!!user&&(isTest(user.seat)&&!window.__tkShopTest||!!sum?.tks?.own?.[k]||
+  (k==='fx-lastfirework'&&!!sum?.look?.own?.[k]));
+function tankEffectSelection(slot) {
+  const L=sum?.tks?.look||{},choice=L[slot];
+  let id='';
+  if(choice)id=choice.id||'';
+  else if(slot==='tail')id=L.spark?.on?'spark':'';
+  else {
+    const fireworks=sum?.look?.tankfx==='fx-lastfirework'&&tankEffectOwned('fx-lastfirework');
+    const ice=!!L.ice?.on&&tankEffectOwned('ice');
+    if(fireworks&&(!ice||(sum.look.tankfxu||0)>(L.ice.u||0)))id='fx-lastfirework';
+    else if(ice)id='ice';
+  }
+  return TANK_EFFECTS[id]?.slot===slot&&tankEffectOwned(id)?id:'';
+}
+const tankEffects=()=>{const tail=tankEffectSelection('tail'),victory=tankEffectSelection('victory');return {tail,victory,spark:tail==='spark',ice:victory==='ice'}};
 const TANK_TIER=['基本','進階','史詩','傳說'],TK_OLD={ember:300,volt:300,nebula:500};
 /* 調價退差額：以前用較高價買的，坦克保留、差額退回金幣。
    退的總額直接寫成帳本裡固定的一格（cl.e.tkrf），兩台平板各算一次也只會是同一個數字，不會重複退。 */
@@ -3502,12 +3543,12 @@ const lkTtN=()=>{const earned=(sum&&sum.look&&sum.look.ach)||{};return LK_TT.fil
 const LK_OLDTT={'t-practice':100,'t-math':200,'t-zh':200,'t-farm':150,'t-pet':150,'t-battle':200,'t-morning':150,'t-star':300};
 const LK_FX_SLOTS=['fx','skyfx','tankfx'];
 const LK_FX=[
-  ['fx-aurora','極光畫框',280,'fx','你畫我猜：自己的畫板邊框','pr-marker'],
-  ['fx-goldpen','金筆畫框',350,'fx','你畫我猜：自己的畫板邊框','pr-marker','drawall','靈魂畫手'],
-  ['fx-cloudtrail','雲朵尾跡',300,'skyfx','無盡雲階：跳躍時的雲朵尾跡','ic-sparkle','skydoor','雲中訪客'],
-  ['fx-lastfirework','絕地煙火',420,'tankfx','連線坦克：勝利畫面的煙火','ic-party-popper','tanklast','絕地車長']
+  ['fx-aurora','極光畫框',280,'fx','你畫我猜：自己的畫板邊框'],
+  ['fx-goldpen','金筆畫框',350,'fx','你畫我猜：自己的畫板邊框','drawall','靈魂畫手'],
+  ['fx-cloudtrail','雲朵尾跡',300,'skyfx','無盡雲階：跳躍時的雲朵尾跡','skydoor','雲中訪客'],
+  ['fx-lastfirework','絕地煙火',420,'tankfx','連線坦克：勝利畫面的煙火','tanklast','絕地車長']
 ];
-const LK={};LK_FX.forEach(([id,n,p,slot,caption,icon,gate,gateTitle])=>LK[id]={k:'fx',n,p,t:1,slot,caption,icon,gate,gateTitle});
+const LK={};LK_FX.forEach(([id,n,p,slot,caption,gate,gateTitle])=>LK[id]={k:'fx',n,p,t:1,slot,caption,gate,gateTitle});
 LK_FR.forEach(([id,n,t])=>LK[id]={k:'fr',n,t,p:LK_TIER[t][1]});LK_NP.forEach(([id,n,p],i)=>LK[id]={k:'np',n,p,t:p>=800?3:p>=600?2:p>=400?1:0});
 LK_TT.forEach(([id,n,t,cat,how,ok,prog,img,hint])=>LK[id]={k:'tt',n,p:0,t,cat,how,ok,prog,img,hint});
 const lkBadge=(id,cls)=>{const I=LK[id],C=LK_CAT.find(c=>c[0]===I.cat),src=I.img.startsWith('img/')?I.img:`img/look/ach-${I.img}.webp`;return `<img class="${cls||'lkbg'}" src="${src}" alt="" draggable="false" onerror="this.onerror=null;this.src='img/ui/${C[2]}.webp';this.classList.add('fb')">`};
@@ -3622,13 +3663,13 @@ function lkGameEgg(frame, pages, key){
   if(!user||!vt||el?.contentWindow!==frame||!pages.includes(new URL(el.src,location.href).pathname.split('/').pop()))return false;
   return eggDiscover(key,true);
 }
-const lkFxPreview=id=>`<span class="lkfxchip ${id}"><img src="img/ui/${LK[id].icon}.webp" alt=""></span>`;
+const lkFxPreview=id=>`<span class="lkfxchip"><img src="img/look/${id}-preview.webp" alt=""></span>`;
 let lkTab='fr';
 function lkShop(){if(!user||!sum)return;const old=document.getElementById('lkshop');if(old)old.remove();
   const box=el('div');box.id='lkshop';document.body.appendChild(box);const close=()=>{box.remove();paintMeLook();if(view==='home')render()};
   const coins=()=>{try{const p=PET.P();return p?PET.coinOf(p):0}catch(e){return 0}};
   function paint(){const L=lkMe(),c=coins(),T=isTest(user.seat),ob=box.querySelector('.lkbox'),st=ob?ob.scrollTop:0;   // 重畫前記住捲到哪裡（按「換上」不要跳回最上面）
-    const ids=Object.keys(LK).filter(id=>LK[id].k===lkTab);
+    const ids=Object.keys(LK).filter(id=>LK[id].k===lkTab&&id!=='fx-lastfirework');
     const card=id=>{const I=LK[id],has=lkHas(id),on=L[I.slot||I.k]===id&&has;let pv='';
       if(I.k==='fr')pv=lkAv(user.seat,user.seat,'big',null,id);
       else if(I.k==='np')pv=lkPlate(id,user.seat+' 號');
@@ -3659,7 +3700,7 @@ function lkShop(){if(!user||!sum)return;const old=document.getElementById('lksho
 function lkTry(id){const I=LK[id],s=user.seat,L=lkOf(s),fr=I.k==='fr'?id:L.fr,np=I.k==='np'?id:L.np,tt=L.tt,c=(()=>{try{return PET.coinOf(PET.P())}catch(e){return 0}})(),T=isTest(s),lack=!T&&c<I.p?I.p-c:0;
   const nm=t=>`${lkPlate(np,t)}${tt?`<em class="lkt">${LK[tt].n}</em>`:''}`;
   return new Promise(res=>{const m=el('div','pmod pask lktry',`<div class="pmc"><div class="pmh2">👀 換上看看：${I.n}</div>
-    ${I.k==='fx'?`<div class="lktop gtryb">${lkFxPreview(id)}<small>${I.caption}</small></div>`:`<div class="lktop"><div class="lkme2">${lkAv(s,s,'big',null,fr,np)}<div><div class="lkt1">${nm(s+' 號')}</div><div class="lks">同學在排行榜、農場、寵物看得到</div></div></div></div>
+    ${I.k==='fx'?`<div class="lktop lkfxtry">${lkFxPreview(id)}<small>${I.caption}</small></div>`:`<div class="lktop"><div class="lkme2">${lkAv(s,s,'big',null,fr,np)}<div><div class="lkt1">${nm(s+' 號')}</div><div class="lks">同學在排行榜、農場、寵物看得到</div></div></div></div>
     <div class="lktryr"><small>排行榜上</small><div class="br"><b>1</b><span class="lkrow">${lkRow(s,s+' 號','',{fr,np,tt})}</span></div></div>`}
     <div class="pbtns"><button class="go" data-a="1"${lack?' disabled':''}>${lack?`金幣不夠，還差 🪙${lack}`:`🪙 ${I.p} 買下並換上`}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
     document.body.appendChild(m);m.querySelectorAll('[data-a]').forEach(b=>tap(b,()=>{if(b.disabled)return;m.remove();res(b.dataset.a==='1')}));
@@ -3670,56 +3711,88 @@ function lookCard(){const c=el('div','cd');c.id='lkcard';const L=lkOf(user.seat)
   const g=el('button','go','裝扮名片 ▶');tap(g,lkShop);c.appendChild(g);return c}
 tap(document.getElementById('me'),()=>{if(user&&sum)lkShop()});   // 點左上角自己的頭像也能打開名片商店
 const gIco=n=>`<img class="gi" src="img/game/tank-ui-${n}-v2.webp" alt="" draggable="false">`;
-function garage(){return new Promise(done=>{if(!user||!sum){done();return}
-  const old=document.getElementById('garage');if(old)old.remove();
-  const box=el('div');box.id='garage';document.body.appendChild(box);
+function garage(){return new Promise(done=>{
+  if(!user||!sum){done();return}
+  document.getElementById('garage')?.remove();
+  const owner=user,box=el('div');box.id='garage';document.body.appendChild(box);
   const close=()=>{box.remove();done()};
-  const coins=()=>{try{const p=PET.P();return p?PET.coinOf(p):0}catch(e){return 0}};
-  let gt='new',tryK='';   // tryK＝試穿中的造型（只改這裡的預覽，不扣錢、不記錄、不帶進對戰）
-  const RAR=['basic','advanced','epic','legendary'],rar=t=>`<span class="grar"><img src="img/ui/rarity-${RAR[t]}.webp" alt="">${TANK_TIER[t]}</span>`;
-  /* 重畫前記住捲到哪裡（按「買」「換上」不要跳回最上面；按「試穿」才回到最上面看預覽） */
-  function paint(){const ob=box.querySelector('.gbox'),st=ob?ob.scrollTop:0;paint0();const nb=box.querySelector('.gbox');if(nb&&st)nb.scrollTop=st}
-  function paint0(){const use=tankSkin(),c=coins();
-    const pv=(k,v)=>v.src||`img/game/tank-${k}-preview-v${v.v||2}.webp`;
-    const isNew=gt==='new', effects=tankEffects();
-    const extra=isNew?Object.entries(TANK_EFFECTS).map(([k,v])=>{
-      const owned=tankEffectOwned(k),on=effects[k];
-      return `<div class="gcard cosmetic${on?' on':''}"><div class="gpw"><img class="gprev" src="${v.src}" alt=""></div><div class="gn">${v.n}</div><small>${v.about}</small>
-        ${owned?`<button class="gb use" data-effect="${k}">${on?'收起':'使用'}</button>`:`<button class="gb buy" data-extra="${k}">${v.p} 金幣</button>`}</div>`;
-    }).join(''):'';
-    box.innerHTML=`<div class="gbox"><div class="gtop">${gIco('garage')}<div><div class="gt">坦克車庫</div><div class="gs">造型只改變外觀，不影響攻擊力。對戰時同學看得到你的坦克！</div></div><div class="gcoin">${gIco('coin')}<b>${isTest(user.seat)?'∞':c}</b></div></div>
-      ${tryK?`<div class="gtry"><img src="${pv(tryK,TANK_SKINS[tryK])}" alt=""><div><b>試穿中：${TANK_SKINS[tryK].n}</b><small>只是看看，不會扣金幣、不會換掉你的坦克</small>${TANK_SKINS[tryK].about?`<small>${TANK_SKINS[tryK].about}</small>`:''}</div><button class="gtx">不試了</button></div>`:''}
-      <div class="gtabs"><button class="gtab new${isNew?' on':''}" data-t="new">新品</button>${TANK_TIER.map((n,i)=>`<button class="gtab t${i}${gt===i?' on':''}" data-t="${i}"><img src="img/ui/rarity-${RAR[i]}.webp" alt="">${n}<small>${i?TANK_SKINS[Object.keys(TANK_SKINS).find(k=>TANK_SKINS[k].t===i)].p:150} 金幣</small></button>`).join('')}</div>
-      <div class="glist">${extra}${Object.entries(TANK_SKINS).filter(([k,v])=>isNew?k==='obsidiandragon':v.t===gt&&k!=='obsidiandragon').map(([k,v])=>{const own=tkOwn(k),on=use===k;
-        return `<div class="gcard t${v.t}${on?' on':''}${own?'':' lock'}"><div class="gpw"><img class="gprev" src="${pv(k,v)}" alt=""></div><div class="gn">${v.n}</div>${rar(v.t)}${v.about?`<small>${v.about}</small>`:''}
-        ${on?`<button class="gb eq" disabled>${gIco('equipped')}使用中</button>`:own?`<button class="gb use" data-k="${k}">${gIco('unlock')}使用</button>`:
-          `<div class="gbs"><button class="gb try" data-k="${k}">試穿</button><button class="gb buy" data-k="${k}">${gIco(c<v.p?'lock':'coin')}${v.p} 金幣</button></div>${c<v.p?`<div class="gneed">還差 ${v.p-c} 金幣</div>`:''}`}</div>`}).join('')}</div>
-      <div class="gfoot">金幣在練習、寵物、農場都拿得到　<button class="gx">${gIco('back')}好了</button></div></div>`;
-    box.querySelectorAll('.gtab').forEach(b=>tap(b,()=>{gt=b.dataset.t==='new'?'new':+b.dataset.t;paint()}));
-    box.querySelectorAll('.gb.try').forEach(b=>tap(b,()=>{tryK=b.dataset.k;try{sfx.ok()}catch(e){}paint();box.querySelector('.gbox').scrollTop=0}));
-    const gtx=box.querySelector('.gtx');if(gtx)tap(gtx,()=>{tryK='';paint()});
+  const coins=()=>{const p=PET.P();return p?PET.coinOf(p):0};
+  const sections={body:'車身造型',tail:'砲彈尾跡',victory:'勝利展示'};
+  const rarity=['basic','advanced','epic','legendary'];
+  const grades={body:TANK_SKINS[tankSkin()].t,tail:0,victory:0};
+  let section='body';
+  const skinPreview=k=>`img/game/tank-${k}-preview-v${TANK_SKINS[k].v||2}.webp`;
+  const owned=(kind,k)=>kind==='body'?tkOwn(k):tankEffectOwned(k);
+  const unlocked=item=>!item.gate||!!eggN(item.gate)||isTest(owner.seat);
+  function select(kind,k){
+    const T=sum.tks||={own:{}};
+    if(kind==='body'){T.use=k||'forest';T.u=Math.max(srvNow(),(T.u||0)+1)}
+    else{
+      const looks=T.look||={};
+      looks[kind]={id:k,u:Math.max(srvNow(),(looks[kind]?.u||0)+1)};
+    }
+  }
+  function choose(kind,k){
+    if(user!==owner||!box.isConnected||(k&&!owned(kind,k)))return;
+    select(kind,k);saveSum(true);try{sfx.ok()}catch(e){}paint();
+  }
+  function paint(){
+    const sc=box.querySelector('.gbox')?.scrollTop||0,bank=coins(),sale=TANK_SKINS,look=tankEffects();
+    const selected={body:tankSkin(),...look},k=selected[section],def=section==='body'?'forest':'';
+    const value=section==='body'?sale[k]?.n:TANK_EFFECTS[k]?.n;
+    const list=Object.entries(section==='body'?sale:TANK_EFFECTS).filter(([,v])=>v.t===grades[section]&&(!v.slot||v.slot===section));
+    box.innerHTML=`<div class="gbox"><div class="gtop">${gIco('garage')}<div><div class="gt">坦克車庫</div><div class="gs">選一款車身、尾跡和勝利展示，組成自己的造型。</div></div><div class="gcoin">${gIco('coin')}<b>${isTest(owner.seat)?'∞':bank}</b></div></div>
+      <div class="gsections" aria-label="車庫分類">${Object.entries(sections).map(([id,n])=>`<button class="gsection${section===id?' on':''}" data-section="${id}" aria-pressed="${section===id}">${n}</button>`).join('')}</div>
+      <div class="gtabs" aria-label="商品等級">${TANK_TIER.map((n,i)=>`<button class="gtab t${i}${grades[section]===i?' on':''}" data-t="${i}" aria-pressed="${grades[section]===i}"><img src="img/ui/rarity-${rarity[i]}.webp" alt="">${n}</button>`).join('')}</div>
+      <div class="gcurrent"><span>目前使用　${value||'預設'}</span>${k!==def?'<button data-reset>換回預設</button>':''}</div>
+      <div class="glist${list.length===1?' one-item':''}">${list.map(([id,v])=>{
+        const has=owned(section,id),on=k===id,src=v.slot?TankLooks.image(v):skinPreview(id);
+        const action=on?`<button class="gb eq" disabled>${gIco('equipped')}使用中</button>`:has?`<button class="gb use" data-use="${id}">使用</button>`:
+          unlocked(v)?`<button class="gb buy" data-buy="${id}">${gIco(v.p>bank?'lock':'coin')}${v.p} 金幣</button>`:'<span class="gneed">先找到「絕地車長」彩蛋</span>';
+        return `<div class="gcard t${v.t}${v.slot?' cosmetic':''}${on?' on':''}${has?'':' lock'}"><div class="gpw"><img class="gprev" src="${src}" alt=""></div><div class="gn">${v.n}</div>${v.about?`<small>${v.about}</small>`:''}
+          <div class="gbs"><button class="gb try" data-preview="${id}">${v.slot?'試播':'試穿'}</button>${action}</div></div>`;
+      }).join('')}</div><div class="gfoot"><button class="gx">${gIco('back')}好了</button></div></div>`;
+    box.querySelector('.gbox').scrollTop=sc;
+    box.querySelectorAll('[data-section]').forEach(b=>tap(b,()=>{section=b.dataset.section;paint();box.querySelector('.gbox').scrollTop=0}));
+    box.querySelectorAll('[data-t]').forEach(b=>tap(b,()=>{grades[section]=+b.dataset.t;paint();box.querySelector('.gbox').scrollTop=0}));
+    box.querySelectorAll('[data-use]').forEach(b=>tap(b,()=>choose(section,b.dataset.use)));
+    const reset=box.querySelector('[data-reset]');if(reset)tap(reset,()=>choose(section,def));
+    box.querySelectorAll('[data-preview],[data-buy]').forEach(b=>tap(b,()=>preview(b.dataset.preview||b.dataset.buy)));
     tap(box.querySelector('.gx'),close);
-    box.querySelectorAll('.gb.use').forEach(b=>tap(b,()=>{sum.tks=sum.tks||{own:{}};sum.tks.use=b.dataset.k;sum.tks.u=Date.now();saveSum(true);try{sfx.ok()}catch(e){}paint()}));
-    const tkTry=(k,v)=>{const c=coins(),lack=!isTest(user.seat)&&c<v.p?v.p-c:0;return new Promise(res=>{const m=el('div','pmod pask lktry',`<div class="pmc"><div class="pmh2">👀 看看：${v.n}</div>
-      <div class="gtryb"><img src="${pv(k,v)}" alt=""></div><div class="lks" style="text-align:center">${v.about||'對戰時同學看得到你的坦克（只改外觀，不影響攻擊力）'}</div>
-      <div class="pbtns"><button class="go" data-a="1"${lack?' disabled':''}>${lack?`金幣不夠，還差 ${lack} 金幣`:`${v.p} 金幣 買下並使用`}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
-      document.body.appendChild(m);m.querySelectorAll('[data-a]').forEach(b=>tap(b,()=>{if(b.disabled)return;m.remove();res(b.dataset.a==='1')}));tap(m,e=>{if(e.target===m){m.remove();res(false)}})})};
-    const switchEffect=(k,on)=>{const T=sum.tks=sum.tks||{own:{}};(T.look||={})[k]={on,u:srvNow()}};
-    box.querySelectorAll('[data-effect]').forEach(b=>tap(b,()=>{
-      const k=b.dataset.effect;if(!tankEffectOwned(k))return;
-      switchEffect(k,!tankEffects()[k]);saveSum(true);paint();
-    }));
-    box.querySelectorAll('.gb.buy').forEach(b=>tap(b,async()=>{
-      const extra=!!b.dataset.extra,k=b.dataset.extra||b.dataset.k,v=(extra?TANK_EFFECTS:TANK_SKINS)[k],account=user;
-      if(document.querySelector('.lktry')||!(await tkTry(k,v))||user!==account||!box.isConnected)return;
-      const p=PET.P(),owned=extra?tankEffectOwned(k):tkOwn(k);
-      if(!p||owned||!PET.coinSpendOnce(p,'tank_'+k,v.p))return;
-      const T=sum.tks=sum.tks||{own:{}};(T.own||={})[k]=1;
-      if(extra)switchEffect(k,true);
-      else{if(TK_OLD[k]){T.rf=T.rf||{};T.rf[k]=T.rf[k]||2}T.use=k;T.u=srvNow();if(tryK===k)tryK=''}
-      saveSum(true);try{sfx.ok()}catch(e){}toast(`🎉 買到「${v.n}」了！`);paintNavs&&paintNavs();paint();
-    }))}
-  box.addEventListener('pointerdown',e=>{if(e.target===box)close()});paint()})}
+  }
+  function preview(id){
+    if(document.querySelector('.g-look-preview')||user!==owner)return;
+    const kind=section,item=(kind==='body'?TANK_SKINS:TANK_EFFECTS)[id],has=owned(kind,id),locked=!unlocked(item),lack=coins()<item.p;
+    const hud=el('div','pmod pask lktry g-look-preview',`<div class="pmc"><div class="pmh2">${item.n}</div>
+      <div class="gtryb" data-show></div>
+      ${kind==='body'?'':'<div class="gt-preview-controls"><button data-play type="button">再播一次</button><button data-still type="button">看靜態</button></div>'}
+      ${item.about?`<div class="lks">${item.about}</div>`:''}
+      <div class="pbtns">${!has?`<button class="go" data-confirm${locked||lack?' disabled':''}>${locked?'先找到「絕地車長」彩蛋':lack?`金幣不夠，還差 ${item.p-coins()} 金幣`:`${item.p} 金幣 買下並使用`}</button>`:''}<button class="gray pmx" data-dismiss>關閉預覽</button></div></div>`);
+    const stage=hud.querySelector('[data-show]'),reduce=()=>cfgRM();
+    function show(animate){
+      const moving=animate&&!reduce();
+      if(kind==='victory'){stage.replaceChildren(TankLooks.makeVictory(id,owner.seat+' 號',moving));return}
+      const v=tankSkin(),ammo=TANK_SKINS[v].v?`img/game/tank-${v}-shell-v1.webp`:'img/game/ammo-normal.webp';
+      stage.innerHTML=kind==='tail'?`<div class="gt-preview-tail${moving?' play':''}"><img class="gt-preview-tank" src="${skinPreview(v)}" alt=""><div class="gt-preview-shot"><img src="${TankLooks.artPath(item)}" alt=""><img src="${ammo}" alt=""></div></div>`:
+        `<img src="${skinPreview(id)}" alt="">`;
+    }
+    document.body.appendChild(hud);
+    const play=hud.querySelector('[data-play]'),still=hud.querySelector('[data-still]'),dismiss=()=>hud.remove();
+    show(true);
+    if(play){play.disabled=reduce();tap(play,()=>show(true));tap(still,()=>show(false))}
+    tap(hud.querySelector('[data-dismiss]'),dismiss);tap(hud,e=>{if(e.target===hud)dismiss()});
+    const confirm=hud.querySelector('[data-confirm]');
+    if(confirm)tap(confirm,()=>{
+      if(confirm.disabled||user!==owner||!box.isConnected||!unlocked(item)||owned(kind,id))return;
+      const p=PET.P();
+      if(!p||!PET.coinSpendOnce(p,id==='fx-lastfirework'?'lk_'+id:'tank_'+id,item.p))return;
+      const T=sum.tks||={};(T.own||={})[id]=1;
+      if(TK_OLD[id]){T.rf||={};T.rf[id]||=2}
+      select(kind,id);saveSum(true);dismiss();try{sfx.ok()}catch(e){}toast(`🎉 買到「${item.n}」了！`);paintNavs&&paintNavs();paint();
+    });
+  }
+  box.addEventListener('pointerdown',e=>{if(e.target===box)close()});paint();
+})}
 /* ===================== 無盡雲階（2026-11-27）=====================
    一個人玩的爬高遊戲（sky.html、sky.js），用共用的 5 分鐘遊戲時間（startPlay），時間到就結算、不能接關。
    成績：sum.sky={a:歷史最高公尺, w:週別（星期一）, ws:那一週最高, t}；雲端 lb/skyclimb/座號={s:歷史最高, w, ws, p:'寵物-階', t}
@@ -4760,7 +4833,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v241';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v242';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

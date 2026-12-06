@@ -28,17 +28,20 @@
     const sk = String(value || '').split('~')[0];
     return SKINS.includes(sk) ? sk : '';
   };
-  const ENHANCED_ROOM = TK.RUINS_VER;
-  function packLook(skin, effects, ver = ENHANCED_ROOM) {
-    const sk = loadoutSkin(skin) || 'forest';
-    if (ver < ENHANCED_ROOM) return sk === 'obsidiandragon' ? 'forest' : sk;
-    const flags = (effects?.spark ? 's' : '') + (effects?.ice ? 'i' : '');
-    return flags ? sk + '~' + flags : sk;
+  const ENHANCED_ROOM=TK.RUINS_VER, LOOK_ROOM=10;
+  function packLook(skin,effects,ver=TK.VER) {
+    const sk=loadoutSkin(skin)||'forest';
+    if(ver<ENHANCED_ROOM)return sk==='obsidiandragon'?'forest':sk;
+    const tail=effects?.tail||(effects?.spark?'spark':''),victory=effects?.victory||(effects?.ice?'ice':'');
+    const valid=(id,slot,old)=>TankLooks.items[id]?.slot===slot&&(ver>=LOOK_ROOM||id===old)?TankLooks.items[id].code:'';
+    const flags=valid(tail,'tail','spark')+valid(victory,'victory','ice');
+    return flags?sk+'~'+flags:sk;
   }
-  const hasLook = (value, flag) => {
-    const m = /^[a-z]+~(s|i|si)$/.exec(value || '');
-    return !!(m && m[1].includes(flag) && loadoutSkin(value));
-  };
+  function readLook(value,slot) {
+    if(!loadoutSkin(value))return '';
+    const parts=String(value).split('~');
+    return parts.length===2?TankLooks.decode(parts[1],slot):'';
+  }
   const ART = sk => ART_V[sk] || (V4[sk] ? 'v4' : 'v2'), bodyName = sk => `tank-${sk}-body-${ART(sk)}`, barName = sk => `tank-${sk}-barrel-${ART(sk)}`;
   /* 每款砲管圖量出來的砲口尖端 x（砲管圖座標） */
   const MUZ_X = {"forest":197,"desert":197,"glacier":197,"ember":197,"volt":197,"nebula":197,"rhino":200,"falcon":200,"tortoise":200,"stormwolf":200,"auroracorn":200,"abyssshark":200,"solardragon":200,"phoenix":200,"astraltemple":200,"copperstag":198,"cobaltbeetle":198,"sandscorpion":198,"frostsaber":198,"jademantis":198,"amethystspider":198,"chronogryphon":198,"astralwhale":198,"thundermammoth":198};
@@ -74,6 +77,13 @@
   let fxs = [];   // 正在播的砲口、命中特效 {i 圖, x, y, ang, w 寬, ax, ay, life, max, k}
   function fxAdd(sk, k, x, y, ang, wB, life) { const i = fxImg(sk, k); if (!i) return false; if (k === 'impact' && fxs.filter(f => f.k === 'impact').length >= 4) return true;   // 散花多顆同時命中：最多同時 4 個
     const m = FXM[sk + '-' + k]; fxs.push({ i, x, y, ang, w: wB * TANK_WW, ax: m.ax, ay: m.ay, life, max: life, k }); return true; }
+  Object.values(TankLooks.items).filter(v=>v.slot==='tail').forEach(v=>img(v.art));
+  function drawTrail(c,look,shot,fade) {
+    const art=img(look.art);
+    if(!ok(art))return;
+    const [x,y,angle,width]=shot;
+    fxDraw(c,art,x,y,angle,width,.95,.5,fade);
+  }
   function fxDraw(c, i, x, y, ang, w, ax, ay, a) { const h = w * i.naturalHeight / i.naturalWidth; c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); c.translate(x, y); c.rotate(ang); c.drawImage(i, -ax * w, -ay * h, w, h); c.restore(); }
   function drawFx(c, dt) {
     for (const f of fxs) {
@@ -118,8 +128,6 @@
 
   /* 操作區的樣式（兩款遊戲共用；用 #pdCtl 開頭，蓋過頁面原本的） */
   const CSS = `
-.tank-ice-card{display:grid;place-items:center;width:min(17rem,100%);min-height:3.5rem;aspect-ratio:3.2;margin:.15rem auto .3rem;padding:.3rem 2.35rem;background:url('img/game/tank-ice-victory-v1.webp') center/100% 100% no-repeat;color:#fff;font-weight:900;font-size:clamp(.85rem,3vw,1.1rem);line-height:1.1;text-align:center;text-shadow:0 1px 3px #102249;overflow-wrap:anywhere}
-.tank-ice-card[hidden]{display:none}
 #pdCtl .pdw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;flex:0 0 auto;width:14rem;align-content:center}
 #pdCtl .pdw button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;min-height:2.9rem;padding:.15rem .1rem;border:3px solid #e9d5ae;background:#fff;border-radius:12px;font-weight:900;color:#7a5a32;font-size:.78rem;position:relative;line-height:1.05}
 #pdCtl .pdw button img{width:1.9rem;height:1.9rem;object-fit:contain;pointer-events:none}
@@ -298,7 +306,7 @@
     const m = TK.parse(q.tok, pre), side = m.i;
     if (pre.over || side !== pre.turn || !TK.alive(pre, side)) { shown = rp(q.i + 1); shownN = q.i + 1; snapView(); return next(); }   // 不算的一步：直接跳過
     const fromX = live && live.s === side ? live.x : (drive.i === side ? drive.x : pre.T[side].x);
-    anim = { m, side, sk: skinOf(side), spark: hasLook(host.skins?.()[side], 's') && !host.reduced?.(), pre, q, ph: 'drive', t: 0, fromX, toX: isFinite(m.x) ? m.x : pre.T[side].x, fromA: V.T[side].a, ii: 0 };
+    anim = { m, side, sk: skinOf(side), tail: !host.reduced?.()&&!isBoss(side)?readLook(host.skins?.()[side],'tail'):'', pre, q, ph: 'drive', t: 0, fromX, toX: isFinite(m.x) ? m.x : pre.T[side].x, fromA: V.T[side].a, ii: 0 };
     V.T[side].x = fromX; V.T[side].tx = fromX; live = null; pendingFire = false; paintCtl();
     if (isBoss(side) && Math.abs(anim.toX - fromX) > 5) texts.push({ x: TK.bossBody(pre).cx, y: TK.bossBody(pre).cy - 150, t: anim.toX < fromX ? '◀ 魔王移動了！' : '魔王移動了！ ▶', c: '#7c3aed', life: 90, s: 34 });   // 提醒要重新瞄準
   }
@@ -773,20 +781,25 @@
   }
   function drawShells(c) {
     for (const s of shells) {
+      const tail=TankLooks.items[anim?.tail];
       if (s.trail && s.trail.length) {
-        for (let i = 0; i < s.trail.length; i++) {
-          const [x, y] = s.trail[i], k = i / s.trail.length; c.beginPath();
-          if (anim?.spark && !isBoss(anim.side)) {
-            const r = 1 + k * 5;
-            c.fillStyle = i % 2 ? `rgba(255,184,59,${k * .85})` : `rgba(255,239,163,${k * .75})`;
-            c.moveTo(x-r, y); c.lineTo(x, y-r); c.lineTo(x+r, y); c.lineTo(x, y+r); c.closePath();
+        for (let i = 0; i < s.trail.length; i += tail?3:1) {
+          const [x,y]=s.trail[i],k=i/s.trail.length; c.beginPath();
+          if(tail){
+            const r=1+k*4;
+            c.fillStyle=`rgba(${tail.color.join(',')},${k*.82})`;
+            c.moveTo(x-r,y);c.lineTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.closePath();
           } else {
-            c.fillStyle = `rgba(255,255,255,${k * .55})`; c.arc(x, y, 1 + k * 4, 0, 7);
+            c.fillStyle=`rgba(255,255,255,${k*.55})`;c.arc(x,y,1+k*4,0,7);
           }
           c.fill();
         }
       }
-      if (!s.live) {   // 砲彈停了：拖尾 6 影格（約 100 ms）內淡出
+      if (!s.live) {
+        if(tail&&s.tailLast){
+          const frames=s.tailFade=(s.tailFade||0)+1;
+          if(frames<9)drawTrail(c,tail,s.tailLast,1-frames/9);
+        }   // 砲彈停了：拖尾 6 影格（約 100 ms）內淡出
         if (s.fxLast && anim && anim.sk) { s.fxFade = (s.fxFade || 0) + 1; const ti = fxImg(anim.sk, 'trail'), [x, y, ang, back, many] = s.fxLast, m = FXM[anim.sk + '-trail'];
           if (ti && s.fxFade <= 6) fxDraw(c, ti, x - Math.cos(ang) * back, y - Math.sin(ang) * back, ang, TANK_WW * (many ? .5 : .75), m.ax, m.ay, (many ? .45 : .7) * (1 - s.fxFade / 6)); }
         continue;
@@ -805,7 +818,13 @@
       if (oi && ok(oi)) { const L2 = bossW ? (w === 'Q' || w === 'X' || w === 'Y' ? 30 : 38) : 30; c.save(); c.translate(X, Y); if (bossW) c.rotate(s.t / 12); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 5; c.drawImage(oi, -L2 / 2, -L2 / 2, L2, L2); c.restore(); continue; }
       const ask = anim && anim.sk, sk = (!w || w === 'n') && !s.sub && anim ? ask : null, si = sk && SHELL_SK.includes(sk) ? img(shellName(sk)) : null;
       /* 傳說三款：每顆砲彈後面接一條主題拖尾（亮尖接彈尾，往後淡出）；多顆時縮小、變淡 */
-      const ti = anim?.spark ? null : fxImg(ask, 'trail');
+      if(tail){
+        const angle=Math.atan2(s.vy||0,s.vx||1),back=ok(si)?SHELL_L/2-3:r-1;
+        const width=TANK_WW*tail.width*(shells.length>1?.66:1);
+        s.tailLast=[X-Math.cos(angle)*back,Y-Math.sin(angle)*back,angle,width];
+        drawTrail(c,tail,s.tailLast,1);
+      }
+      const ti = tail ? null : fxImg(ask, 'trail');
       if (ti) { const ang = Math.atan2(s.vy || 0, s.vx || 1), many = shells.length > 1, back = si && ok(si) ? SHELL_L / 2 - 4 : r, m = FXM[ask + '-trail'];
         fxDraw(c, ti, X - Math.cos(ang) * back, Y - Math.sin(ang) * back, ang, TANK_WW * (many ? .5 : .75), m.ax, m.ay, many ? .45 : .7); s.fxLast = [X, Y, ang, back, many]; }
       if (si && ok(si)) {
@@ -1063,23 +1082,29 @@
     const n = names || [], row = (t, i) => { const st = t.st; return `<tr><td><i style="background:${(TEAMC[S.mode === 'team' ? 'team' : 'ffa'][i] || TEAMC.ffa[0]).main}"></i>${n[i] || '玩家' + (i + 1)}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.far ? Math.round(st.far / 10) + ' 公尺' : '—'}</td><td>${st.best ? '-' + st.best : '—'}</td></tr>`; };
     return `<table class="tkst"><tr><th></th><th>命中率</th><th>最遠一砲</th><th>最痛一擊</th></tr>${S.T.map(row).join('')}</table>`;
   }
-  function winDecoration(title, bridge, result, player, won, reason, looks = [], names = []) {
-    const winnerNames = [];
-    if (result?.over && !result.boss && !result.draw) {
-      for (let i = 0; i < result.n; i++) {
-        if (TK.result(result.winner, i) === 1 && !result.T[i].out && hasLook(looks[i], 'i')) winnerNames.push(names[i] || '玩家 ' + (i + 1));
+  function winDecoration(title, bridge, result, player, won, reason, looks = [], names = [], roundKey = '') {
+    const winners=[];
+    if(result?.over&&!result.boss&&!result.draw){
+      for(let i=0;i<result.n;i++){
+        if(TK.result(result.winner,i)!==1||result.T[i].out)continue;
+        const legacy=i===player&&won&&bridge?.tankEffects?.().victory==='fx-lastfirework'?'fx-lastfirework':'';
+        const id=readLook(looks[i],'victory')||legacy;
+        if(id)winners.push([id,names[i]||'玩家 '+(i+1)]);
       }
     }
-    let card = title.nextElementSibling;
-    if (winnerNames.length && !card?.classList.contains('tank-ice-card')) {
-      card = document.createElement('div'); card.className = 'tank-ice-card'; title.after(card);
+    let group=title.nextElementSibling;
+    if(winners.length&&!group?.classList.contains('tk-victory-list')){
+      group=document.createElement('div');group.className='tk-victory-list';title.after(group);
     }
-    if (card?.classList.contains('tank-ice-card')) {
-      card.hidden = !winnerNames.length;
-      if (winnerNames.length) card.textContent = winnerNames.join('、') + '　勝利';
+    if(group?.classList.contains('tk-victory-list')){
+      group.hidden=!winners.length;
+      const signature=JSON.stringify([roundKey,winners]);
+      if(group.dataset.looks!==signature){
+        const moving=!bridge?.gameReducedMotion?.()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+        group.replaceChildren(...winners.map(([id,name])=>TankLooks.makeVictory(id,name,moving)));
+        group.dataset.looks=signature;
+      }
     }
-    title.classList.toggle('tank-firework', !!(won && bridge?.gameLook?.('tankfx') === 'fx-lastfirework'));
-    title.classList.toggle('tank-firework-still', !!bridge?.gameReducedMotion?.());
     const tank = result?.T?.[player];
     const knockout = ['打倒了所有對手', '把對方整隊打倒了'].includes(reason) && result?.reason === reason;
     if (won && knockout && result.over && !result.boss && !result.draw && TK.result(result.winner, player) === 1 &&

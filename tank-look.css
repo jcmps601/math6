@@ -1,0 +1,24 @@
+
+.tk-victory-list{display:grid;justify-items:center;gap:.18rem;margin:.15rem 0 .35rem}
+.tk-victory-list[hidden]{display:none}
+.tk-victory{display:grid;place-items:center;isolation:isolate;position:relative;width:min(19rem,100%);min-height:3.5rem;aspect-ratio:3.3;color:#fff;text-shadow:0 1px 3px #221334;font-weight:900;font-size:clamp(.85rem,3vw,1.1rem);margin:0 auto;text-align:center}
+.tk-victory::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--victory-art) center/100% 100% no-repeat}
+.tk-victory>span{max-width:61%;line-height:1.15;overflow-wrap:anywhere}
+.tk-victory[data-style="fx-lastfirework"]::before{inset:23% 16%;border-radius:1rem;background:#80314d;box-shadow:inset 0 0 0 2px #ed9a95}
+.tk-victory-pop{position:absolute;top:20%;width:22%;height:70%;object-fit:contain;pointer-events:none}
+.tk-victory-pop.left{left:0}.tk-victory-pop.right{right:0;scale:-1 1}
+.tk-victory-play::before{animation:tk-victory-enter .55s ease-out both}
+.tk-victory-play>span{animation:tk-victory-name .42s ease-out .16s both}
+.tk-victory-play[data-style="ribbon"]::before{animation-name:tk-victory-ribbon}
+.tk-victory-play[data-style="ice"]::before{animation-name:tk-victory-ice}
+.tk-victory-play[data-style="flame"]::before{animation:tk-victory-flame .75s ease-out both}
+.tk-victory-play[data-style="throne"]::before{animation:tk-victory-throne .95s ease-out both}
+.tk-victory-play[data-style="throne"]>span{animation-delay:.48s}
+.tk-victory-play .tk-victory-pop{animation:tk-victory-ribbon .62s ease-out both}
+@keyframes tk-victory-enter{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes tk-victory-name{from{opacity:0;transform:translateY(.42rem)}to{opacity:1;transform:none}}
+@keyframes tk-victory-ribbon{0%{opacity:0;transform:scale(.64) rotate(-5deg)}65%{opacity:1;transform:scale(1.07) rotate(3deg)}100%{opacity:1;transform:none}}
+@keyframes tk-victory-ice{from{opacity:.25;transform:scaleX(.55);filter:brightness(1.65)}to{opacity:1;transform:none;filter:none}}
+@keyframes tk-victory-flame{0%{opacity:0;transform:scale(.7,.3);filter:brightness(1.9)}70%{opacity:1;transform:scale(1.06);filter:brightness(1.23)}100%{transform:none;filter:none}}
+@keyframes tk-victory-throne{0%{opacity:0;clip-path:inset(0 50%);filter:brightness(1.9)}75%{opacity:1;clip-path:inset(0);filter:brightness(1.3)}100%{opacity:1;clip-path:inset(0);filter:none}}
+@media(prefers-reduced-motion:reduce){.tk-victory-play::before,.tk-victory-play>span,.tk-victory-play .tk-victory-pop{animation:none}}
