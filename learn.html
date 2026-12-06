@@ -1820,17 +1820,22 @@ function qSave(){if(LS.set('learn601_q',Q)){qStoreBad=false;if(qIdbHas){qIdbHas=
   qIdb('put','q',snap).then(()=>{qIdbHas=true;qStoreBad=false;paintSync()}).catch(()=>{qStoreBad=true;paintSync()});   // 備份好了才不算「存不下」
   return false}
 /* 打開平台時：把 IndexedDB 裡的備份合併回佇列（同一筆不重複） */
+let qIdbBusy=false;   // 正在從 IndexedDB 把備份讀回來（還沒讀完前，不能判斷「本機沒有沒上傳的資料」）
 function qIdbRestore(){try{if(!window.indexedDB)return}catch(e){return}
-  qIdb('get','q').then(B=>{if(!Array.isArray(B)||!B.length)return;qIdbHas=true;const has=new Set(Q.map(x=>x.p+'\u0001'+JSON.stringify(x.v)));let n=0;
+  qIdbBusy=true;
+  qIdb('get','q').then(B=>{qIdbBusy=false;if(!Array.isArray(B)||!B.length)return;qIdbHas=true;const has=new Set(Q.map(x=>x.p+'\u0001'+JSON.stringify(x.v)));let n=0;
     for(const x of B){const k=x.p+'\u0001'+JSON.stringify(x.v);if(has.has(k))continue;if(x.rp){const i=Q.findIndex(y=>y.p===x.p);if(i>=0)Q.splice(i,1)}x.ib=1;Q.push(x);has.add(k);n++}
-    qSave();paintSync();if(n)flush()}).catch(()=>{})}
+    qSave();paintSync();if(n)flush()}).catch(()=>{qIdbBusy=false})}
 qIdbRestore();
 /* 從備份救回的進度（ib）：被新的一份取代之前，先把它的內容併進目前的進度，才不會被本機那份比較舊的蓋掉 */
-function qAbsorb(x){if(!x||!x.ib||!user||!sum||x.p!==base()+'/sum'||!x.v||typeof x.v!=='object')return;try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){}delete x.ib}
+/* 2026-12-04 從「同步失敗」清單補傳的進度（fq）也一樣：先併進目前的進度，不能被本機比較舊、甚至被清空的那份取代 */
+function qAbsorb(x){if(!x||!(x.ib||x.fq)||!user||!sum||x.p!==base()+'/sum'||!x.v||typeof x.v!=='object')return;try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){}delete x.ib;delete x.fq}
 function enqueue(p,v,replace){if(replace){Q.forEach(x=>{if(x.p===p)qAbsorb(x)});Q=Q.filter(x=>x.p!==p)}const it={p,v};const a=qCur();if(a)it.a=a;if(replace)it.rp=1;Q.push(it);qSave();paintSync();flush()}
 const QF_K=a=>'learn601_qf_'+a;
 const qfGet=a=>a?LS.get(QF_K(a),[]):[];
 const qfMine=()=>qfGet(qCur()).concat(Q.filter(x=>x.fk&&qMine(x)));   // 存不進失敗清單、還留在佇列裡的也算
+/* 首頁、補傳視窗、帶回家準備、登出警示都用同一個算法：n＝等待上傳、f＝沒有同步（存不進失敗清單、還留在佇列裡的只算在 f） */
+const qCounts=()=>({n:qPend().filter(x=>!x.fk).length,f:qfMine().length});
 /* 存進失敗清單；回傳 true 代表確定存好了（才可以從待傳佇列移除） */
 function qfPut(it,kind){const a=qItAcct(it)||qCur();if(!a)return false;let L=qfGet(a);if(it.rp)L=L.filter(x=>x.p!==it.p);
   L.push({p:it.p,v:it.v,a,rp:it.rp?1:0,k:kind,t:Date.now()});
@@ -1854,15 +1859,22 @@ const qErrSeen={};function qErr(it,em){try{const w=String(it.p).replace(/^[^/]+\
   const e=String(em).replace(/'[^']*'|"[^"]*"|`[^`]*`/g,'…').replace(/\S*\/\S*/g,'…').replace(/\S*\.\S*\.\S*/g,'…').replace(/\s*with contents[\s\S]*$/,'').slice(0,80);
   const k=dkey()+w+e.slice(0,30);if(qErrSeen[k])return;qErrSeen[k]=1;logPush({k:'qerr',w,e})}catch(x){}}
 async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user)return;flushing=true;qVerHold=false;qStuck=new WeakSet();   // 每一輪重新試：上次存不下的，這次空間夠了就能存進失敗清單
-  try{while(online){
+  /* 2026-12-04 這一輪綁定開始時的帳號：等雲端回應的時候換了人（共用平板），就停下來（待傳的留著，等本人登入再傳），不把結果套到另一個帳號 */
+  const account=user,same=()=>user===account&&!!sum;
+  try{while(online&&same()){
     /* 只傳目前登入帳號的；空間不足、這一輪存不進失敗清單的先跳過，不擋住後面的 */
     const it=Q.find(x=>qMine(x)&&!qStuck.has(x));if(!it)break;
     const isLb=it.p.startsWith(ROOT+'/lb/')||it.p.startsWith(ROOT+'/xq/')||it.p.startsWith(ROOT+'/boss/')||it.p.startsWith(ROOT+'/stat/')||it.p.startsWith(ROOT+'/pet')||it.p.startsWith(ROOT+'/farm');   // pet/、petlike/、farm/、farmact/
     if(isLb&&!(await ensureBind()))break;
+    if(!same())break;
     /* 用「這一筆」來移除(上傳途中同一路徑若有更新的資料排進來,不會被誤刪) */
     const drop=()=>{const i=Q.indexOf(it);if(i>=0)Q.splice(i,1);qSave()};
     /* 進度（sum）上傳前先讀雲端合併：別台平板做的（例如週末在家）不會被這台舊的紀錄蓋掉 */
-    if(user&&sum&&it.p===base()+'/sum'){let newer=false;try{const cv=(await timeout(db.ref(it.p).get(),10000)).val();
+    if(user&&sum&&it.p===base()+'/sum'){let newer=false;
+      /* 失敗清單裡還有這條路徑的舊進度：先併進來，這次上傳就包含它（上傳成功後 qfObsolete 才會把它移掉） */
+      for(const x of qfGet(qCur()))if(x.p===it.p&&x.v&&typeof x.v==='object')try{mergeSum(x.v)}catch(e){}
+      try{const cv=(await timeout(db.ref(it.p).get(),10000)).val();
+      if(!same())break;
       /* 2026-11-27 舊版平台不能蓋掉新版存的進度：雲端是比較新的版本存的，這台先不上傳（進度留在平板上），請學生更新後再送 */
       qAbsorb(it);   // 從備份救回來的進度：先併進這台的進度（本機那份可能是空間滿之前的舊資料）
       if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){mergeSum(cv);LS.set('learn601_sum_'+user.seat,sum)}it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){break}
@@ -1874,32 +1886,33 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
         // 雲端變動時 Firebase 會重跑合併，較晚送出的舊資料也不能蓋掉訂正。
         const result=await timeout(ref.transaction(current=>wbMergeMaps(current,it.v),undefined,false),12000);
         if(!result.committed)break;
-        drop();qfObsolete(it);
+        it._ok=1;drop();qfObsolete(it);
         if(account&&user===account)wbPaint(wbMerge(result.snapshot.val()));
         continue;
       }
       if(user&&it.p===base()+'/sum'){
-        const account=user;
+        /* 2026-12-04 交易當下雲端最新的整份進度，跟這次要送的合併（以前只合併寵物：兩台同時存檔，另一台剛送上去的練習會被蓋掉）。
+           合併只用傳進來的兩份資料（sumMergePure），Firebase 重跑幾次結果都一樣；不在這裡發獎、不寫其他資料 */
         const result=await timeout(ref.transaction(current=>{
           if((+current?.kv||0)>KV())return;
           const payload=JSON.parse(JSON.stringify(it.v));
-          if(current?.pet)payload.pet=PET.mergePet(payload.pet,current.pet);
-          return payload;
+          if(!current||typeof current!=='object')return payload;
+          const m=sumMergePure(payload,current);m.sy=payload.sy;m.kv=KV();return m;
         },undefined,false),12000);
         if(!result.committed){if(user===account){qVerHold=true;verMust()}break}
-        drop();qfObsolete(it);
-        if(user===account){const latest=result.snapshot.val();mergeSum(latest);LS.set('learn601_sum_'+user.seat,sum);bkDaily(latest);try{wkConfirm(latest)}catch(e){}pubSync()}
+        it._ok=1;drop();qfObsolete(it);
+        if(same()){const latest=result.snapshot.val();mergeSum(latest);LS.set('learn601_sum_'+user.seat,sum);bkDaily(latest);try{wkConfirm(latest)}catch(e){}pubSync()}
         continue;
       }
-      await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);drop();qfObsolete(it);}
+      await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);it._ok=1;drop();qfObsolete(it);}
     catch(e){const em=String(e&&(e.code||e.message)),kind=qKind(em);
       if(!kind)break;   // 離線、逾時、網路不穩：留在佇列，之後自動再傳
       if(kind==='perm'&&isLb&&!it.r){it.r=1;boundKey='';continue}
       delete it.r;
       /* 同一路徑後面已經排了更新的資料（整份覆蓋的那種）：這筆舊的不用留，交給新的那筆 */
-      if(it.rp&&Q.some(x=>x!==it&&x.p===it.p)){drop();continue}
+      {const nw=it.rp&&Q.find(x=>x!==it&&x.p===it.p);if(nw){it._by=nw;drop();continue}}
       /* 先存進失敗清單、確定存好才移出佇列；存不下（空間滿）就留在佇列、這一輪先跳過，不靜默丟掉 */
-      if(qfPut(it,kind)){drop();qErr(it,em)}else{qStuck.add(it);if(!it.fk){it.fk=kind;qSave()}qErr(it,'store '+kind)}
+      if(qfPut(it,kind)){it._fail=kind;drop();qErr(it,em)}else{it._fail=kind;qStuck.add(it);if(!it.fk){it.fk=kind;qSave()}qErr(it,'store '+kind)}
       continue}}}
   finally{flushing=false;paintSync()}}
 /* 每天自動備份一次（那天第一次上傳時）：u/座號/密碼/bk/日期，留 14 天；萬一進度被蓋掉，老師頁可以還原 */
@@ -1914,7 +1927,7 @@ addEventListener('online',()=>flush());
 setInterval(()=>{if(qPend().length&&db&&online&&!flushing&&document.visibilityState==='visible')flush()},20000);   // 上傳失敗（網路慢、逾時）時每 20 秒自動再試，不用等下一次作答才重傳
 /* 同步狀態：等待上傳／有紀錄沒同步／已同步，三種分開，不會在有失敗紀錄時說「已同步」 */
 function paintSync(){const s=document.getElementById('sync');if(!s)return;
-  const n=qPend().filter(x=>!x.fk).length,f=qfMine().length,net=!!(db&&online),bad=f>0||qStoreBad;
+  const {n,f}=qCounts(),net=!!(db&&online),bad=f>0||qStoreBad;
   const tail=f?`，${f} 筆沒有同步`:'';
   s.classList.toggle('bad',bad);s.setAttribute('role','status');
   s.innerHTML=qStoreBad?`${ico('ic-sync-fail','ii')}這台裝置空間不夠，紀錄可能存不下，請告訴老師`
@@ -1929,30 +1942,42 @@ function paintSync(){const s=document.getElementById('sync');if(!s)return;
 const QF_LAB=w=>({sum:'學習進度',log:'練習紀錄',wb:'錯題',wbq:'錯題訂正',gift:'禮物',rep:'題目回報',lb:'排行榜成績',xq:'挑戰紀錄',boss:'挑戰紀錄',stat:'學習統計',pet:'寵物',petlike:'寵物',farm:'農場',farmact:'農場'})[w]||'其他紀錄';
 function qfW(x){if(x.rq)return 'rep';const p=String(x.p).replace(/^[^/]+\//,'');const m=/^u\/[^/]+\/[^/]+\/([^/]+)/.exec(p);return m?m[1]:p.split('/')[0]}
 function qfOpen(){if(document.getElementById('qfm'))return;const m=el('div','pmod','');m.id='qfm';let msg='';
-  const paint=()=>{const L=qfMine(),net=!!(db&&online);const g={};L.forEach(x=>{const k=QF_LAB(qfW(x));g[k]=(g[k]||0)+1});
+  const paint=()=>{const L=qfMine(),{n}=qCounts(),net=!!(db&&online);const g={};L.forEach(x=>{const k=QF_LAB(qfW(x));g[k]=(g[k]||0)+1});
     const perm=L.some(x=>x.k==='perm'),data=L.some(x=>x.k==='data');
-    m.innerHTML=`<div class="pmc qfc" role="dialog" aria-modal="true" aria-labelledby="qft"><img src="img/ui/ic-sync-fail.webp" alt="" class="qfi"><div class="rmt" id="qft">${L.length?'有紀錄沒有同步':qStoreBad?'裝置空間不夠':'紀錄都同步了'}</div>
+    const title=L.length?'有紀錄沒有同步':qStoreBad?'裝置空間不夠':n?'還在等待上傳':'紀錄都同步了';
+    m.innerHTML=`<div class="pmc qfc" role="dialog" aria-modal="true" aria-labelledby="qft"><img src="img/ui/${L.length||qStoreBad?'ic-sync-fail':n?'ic-sync-pending':'ic-sync-done'}.webp" alt="" class="qfi"><div class="rmt" id="qft">${title}</div>
       ${L.length?`<div class="qfl">${Object.entries(g).map(([k,v])=>`<div><b>${k}</b><span>${v} 筆</span></div>`).join('')}</div>`:''}
-      <div class="rms">${L.length?`這些紀錄還存在這台裝置裡，沒有不見。`:''}${qStoreBad?'<br>這台裝置的儲存空間滿了，新的紀錄可能存不下來。請先不要重新整理，告訴老師。':''}
+      <div class="rms">${L.length||n?`這些紀錄還存在這台裝置裡，沒有不見。`:''}${n?`<br>${n} 筆還在等待上傳，連上網路會自動再傳。`:''}${qStoreBad?'<br>這台裝置的儲存空間滿了，新的紀錄可能存不下來。請先不要重新整理，告訴老師。':''}
         ${perm?'<br>可能是密碼改過了：請先登出、重新登入，再按「重新上傳」。':''}${data?'<br>請先更新平台（關掉再打開），再按「重新上傳」。':''}${L.length?'<br>還是不行的話，請告訴老師。':''}</div>
       ${msg?`<div class="qfmsg">${msg}</div>`:''}
       <div class="offb">${L.length?`<button class="go" id="qfgo" ${net?'':'disabled'}>${net?'重新上傳':'沒有網路，連上後再試'}</button>`:''}<button class="gray" id="qfx">關閉</button></div></div>`;
     tap(m.querySelector('#qfx'),()=>m.remove());const go=m.querySelector('#qfgo');
-    if(go)tap(go,async()=>{if(go.disabled)return;go.disabled=true;go.textContent='上傳中…';const n0=qfMine().length;await qfRetry();
-      const n1=qfMine().length;msg=n1===0?'都上傳好了！':n1<n0?`傳好 ${n0-n1} 筆，還有 ${n1} 筆沒有同步`:'還是沒辦法上傳，請照上面的說明做，或告訴老師';paint()})};
+    if(go)tap(go,async()=>{if(go.disabled)return;go.disabled=true;go.textContent='上傳中…';const r=await qfRetry();msg=qfMsg(r);paint()})};
   m._paint=paint;document.body.appendChild(m);paint()}
-/* 重新上傳：只拿目前帳號的失敗紀錄放回待傳佇列（先確定佇列存好，才清掉失敗清單） */
-async function qfRetry(){if(!user)return;const a=qCur(),L=qfGet(a);if(L.length){
+/* 補傳結果的文字：以「這次補傳的每一筆有沒有收到雲端成功確認」為準；移回待傳不算成功 */
+function qfMsg(r){if(!r||!r.all)return '';if(r.ok===r.all)return '都上傳好了！';
+  return [r.ok?`傳好 ${r.ok} 筆`:'',r.pend?`${r.pend} 筆還在等待上傳（連上網路會自動再傳）`:'',r.fail?`${r.fail} 筆還是沒有同步，請照上面的說明做，或告訴老師`:''].filter(Boolean).join('；')}
+/* 重新上傳：只拿目前帳號的失敗紀錄放回待傳佇列（先確定佇列存好，才清掉失敗清單）。
+   回傳 {all, ok 收到雲端確認, pend 還在等待（逾時、離線）, fail 又失敗} */
+async function qfRetry(){if(!user)return null;const a=qCur(),L=qfGet(a),track=[],rqIds=[];if(L.length){
   const back=[],rq=LS.get('learn601_rq',[]);
-  for(const x of L){if(x.rq){if(!rq.some(y=>y.id===x.rq.id))rq.push(x.rq);continue}
-    if(x.rp&&Q.some(y=>y.p===x.p))continue;   // 同一路徑已經有更新的資料在排隊，舊的不用再傳
-    back.push({p:x.p,v:x.v,a:x.a,...(x.rp?{rp:1}:{})})}
-  if(!LS.set('learn601_rq',rq)){paintSync();return}
-  Q=Q.concat(back);if(!qSave()){Q=Q.filter(x=>!back.includes(x));qSave();paintSync();return}
+  for(const x of L){if(x.rq){if(!rq.some(y=>y.id===x.rq.id))rq.push(x.rq);rqIds.push(x.rq.id);continue}
+    const nw=x.rp?Q.find(y=>y.p===x.p&&qMine(y)):null;
+    if(nw){   // 同一路徑已經有更新的資料在排隊：進度（sum）先把舊的內容併進來，再交給排隊的那一筆
+      if(x.p===base()+'/sum'&&x.v&&typeof x.v==='object')try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){}
+      track.push({_by:nw});continue}
+    const it={p:x.p,v:x.v,a:x.a,...(x.rp?{rp:1}:{}),...(x.p===base()+'/sum'?{fq:1}:{})};back.push(it);track.push(it)}
+  if(!LS.set('learn601_rq',rq)){paintSync();return {all:L.length,ok:0,pend:0,fail:L.length}}
+  Q=Q.concat(back);if(!qSave()){Q=Q.filter(x=>!back.includes(x));qSave();paintSync();return {all:L.length,ok:0,pend:0,fail:L.length}}
   LS.set(QF_K(a),[]);paintSync()}
   await Promise.race([flush(),new Promise(r=>setTimeout(r,20000))]);
   let t0=Date.now();while(flushing&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,200));
-  await repFlush().catch(()=>{});paintSync()}
+  await repFlush().catch(()=>{});paintSync();
+  const res={all:track.length+rqIds.length,ok:0,pend:0,fail:0};
+  for(const t of track){let y=t;for(let i=0;i<8&&y._by;i++)y=y._by;if(y._ok)res.ok++;else if(y._fail)res.fail++;else res.pend++}
+  const rqNow=LS.get('learn601_rq',[]),qfNow=qfGet(a);
+  for(const id of rqIds){if(qfNow.some(x=>x.rq&&x.rq.id===id))res.fail++;else if(rqNow.some(x=>x.id===id))res.pend++;else res.ok++}
+  return res}
 
 /* ===================== 使用者與紀錄 ===================== */
 let user=LS.get('learn601_user',null);              // {seat,pin}
@@ -1962,7 +1987,7 @@ const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:
 function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1}
 function saveSum(remote){if(!user||!sum)return;sum.last=Date.now();dvPrune();rvPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
-function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
+function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
   for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);
   for(const k in r.tv||{})sum.tv[k]=mx(sum.tv[k],r.tv[k]);sum.total=mx(sum.total,r.total);sum.first=mx(sum.first,r.first);
   /* 2026-11 做題數改成「每台各記各的再加起來」：同一個人用兩台平板（或 iPad 的主畫面＋Safari）輪流做題，兩邊的題數都算（以前取大的，會少算一邊） */
@@ -2002,7 +2027,7 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
     if(B0){if(!A0||!A0.w||A0.w<B0.w){if(A0&&A0.w)cand.push(A0);sum.wk=B0}else if(A0.w===B0.w)wkMerge(A0,B0);else cand.push(B0)}
     const pw=sum.wk&&sum.wk.w?wkPrev(sum.wk.w):'';let PL=null;cand.forEach(x=>{if(!x||x.w!==pw)return;if(!PL)PL=x;else if(PL!==x)wkMerge(PL,x)});   // 上一週：晚到的另一台資料也合進去
     if(PL){sum.wkl=PL;sum.wkp=Object.fromEntries(Object.keys(PL.c||{}).map(k=>[k,wkTot(PL,k)]))}
-    if(r.wk)wkConfirm(r)}
+    if(r.wk&&!pure)wkConfirm(r)}
   if(r.wkp&&!sum.wkp)sum.wkp=r.wkp;if(r.wkb)sum.wkb=mx(sum.wkb,r.wkb);
   for(const q of ['bsr','bss','bsr1'])if(r[q]&&r[q].d===dkey()&&(!sum[q]||sum[q].d!==r[q].d||(r[q].n||0)>(sum[q].n||0)))sum[q]={d:r[q].d,n:r[q].n||0};   // 今天打王拿過幾次金幣（bsr 多人、bsr1 一個人）、一個人打王開了幾場（bss）
   if(r.rv){sum.rv=sum.rv||{};for(const k in r.rv){const a=sum.rv[k],b=r.rv[k];if(b&&(!a||(b.m||0)>(a.m||0)))sum.rv[k]=b}}   // 延後複習：每一筆看比較新的
@@ -2015,11 +2040,14 @@ function mergeSum(r){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0);
   /* 無盡雲階：歷史最高留大的；週別不一樣就留比較新的那一週 */
   if(r.sky){const a=r.sky,b=sum.sky||{},o={a:mx(a.a,b.a),t:mx(a.t,b.t)};if(a.w===b.w){o.w=a.w;o.ws=mx(a.ws,b.ws)}else{const n=String(a.w||'')>String(b.w||'')?a:b;o.w=n.w||'';o.ws=n.ws||0}sum.sky=o}
   sum.gb3=sum.gb3||{};for(const k in r.gb3||{}){const g=k.slice(0,k.lastIndexOf('_'));if(sum.gb3[k]==null||sBetter(g,r.gb3[k],sum.gb3[k]))sum.gb3[k]=r.gb3[k]}}
-/* 老師在雲端清除紀錄後,平板上留下的舊進度也要歸零(還有沒上傳的資料就不動) */
-function resetIfCleared(remote){if(remote!=null||!user||!sum)return false;
-  const local=(sum.total||0)+(sum.tk||0)+(sum.tc||0)+Object.keys(sum.gb2||{}).length+wbLoad().length;
-  if(!local||Q.some(x=>x.p.startsWith(base())))return false;
-  sum=blankSum();tkCloudReady=false;tkCachedAt=0;LS.set('learn601_sum_'+user.seat,sum);LS.del('learn601_wb_'+user.seat);LS.del('learn601_wbx_'+user.seat);return true}
+/* 雲端交易用：把 r 合併進 a，回傳合併結果；不改動目前的 sum、不寫本機、不發獎。
+   合併規則跟平常一樣（mergeSum）：各裝置分開記的題數、金幣帳本、遊戲券帳本取各裝置的大值再加總，同一份重送不會多算 */
+function sumMergePure(a,r){const S=sum,T=tkCloudReady,C=tkCachedAt;
+  try{sum=Object.assign(blankSum(),JSON.parse(JSON.stringify(a)));delete sum.fresh;mergeSum(JSON.parse(JSON.stringify(r)),{pure:1});return JSON.parse(JSON.stringify(sum))}
+  finally{sum=S;tkCloudReady=T;tkCachedAt=C}}
+/* 2026-12-04 雲端讀到空的進度（還沒上傳過、暫時讀不到、雲端被刪）：一律不清平板上的進度、錯題和待傳，之後照常上傳。
+   （以前雲端是空的就把平板歸零，還沒傳上去的進度會不見。老師要清除學生紀錄的功能另外再做） */
+function resetIfCleared(){return false}
 function logPush(v){if(!user)return;enqueue(`${base()}/log/${uid()}`,Object.assign({d:dkey(),ts:Date.now()},v))}
 
 /* ===================== 登入 ===================== */
@@ -2075,13 +2103,14 @@ function pwModal(force){const m=el('div','pmod','');m.id='pwm';let a='',b='',ste
     else{if(b.length<4)b+=k;paint();if(b.length===4){if(a!==b)return fail('兩次不一樣，重新設一次');done()}}});pad.appendChild(bt)});
   const x=m.querySelector('.pwx');if(x)tap(x,()=>m.remove());paint()}
 async function verify(seat,pin){await fbReady;if(!db)return {ok:false,why:'off'};
-  try{const s=await timeout(db.ref(`${ROOT}/u/${seat}/${pin}/sum`).get(),10000),v=s.val();return v==null&&!online?{ok:false,why:'off'}:{ok:true,val:v}}
+  try{const s=await timeout(db.ref(`${ROOT}/u/${seat}/${pin}/sum`).get(),10000),v=s.val();if(v==null&&!online)return {ok:false,why:'off'};
+    return {ok:true,val:v}}
   catch(e){if(!/permission/i.test(String(e&&(e.code||e.message))))return {ok:false,why:'off'};return {ok:false,why:(await rulesOK())===false?'rules':'bad'}}}
 /* 規則有沒有生效:新規則讓 learn/lb(排行榜)可以讀 */
 async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.ref(`${ROOT}/lb`).limitToFirst(1).get(),8000);return true}catch(e){return /permission/i.test(String(e&&(e.code||e.message)))?false:null}}
 tap(document.getElementById('pwBtn'),()=>pwChange());
 tap(document.getElementById('offBtn'),()=>offPrep());
-tap(document.getElementById('logout'),()=>{if(qPend().length){offLogoutWarn();return}if(qfMine().length&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmLogout())return;presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();LS.del('learn601_user');user=null;show$('login')});
+tap(document.getElementById('logout'),()=>{if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmLogout())return;presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();LS.del('learn601_user');user=null;show$('login')});
 let logoutT=0;function confirmLogout(){const b=document.getElementById('logout');if(Date.now()-logoutT<2500)return true;logoutT=Date.now();b.textContent='再按一次登出';setTimeout(()=>b.textContent='登出',2500);return false}
 
 /* ===================== 介面:全螢幕、鎖右鍵、音效、彩帶 ===================== */
@@ -2255,7 +2284,7 @@ function offPrep(){const m=el('div','pmod','');m.id='offm';
     m.innerHTML=`<div class="pmc offc"><div class="rmt">帶回家前準備</div><div class="rms">在學校有網路時先準備好，回家沒有網路也能練習。<br>做的題目會先存在 iPad 裡，回學校連上網路、打開平台就會自動上傳。</div>
       ${row(home,'從主畫面打開',home?'':'請先在 Safari 按「分享 → 加入主畫面」，再從主畫面的「601學習」打開、登入，然後回來這裡準備')}
       ${row(net,net?'現在有網路':'現在沒有網路',net?'':'要在學校有網路的地方準備')}
-      ${(()=>{const n=qPend().length,f=qfMine().length;return row(!n&&!f,n?`還有 ${n} 筆進度等待上傳`:f?`有 ${f} 筆紀錄沒有同步`:'進度都同步了',n?'連上網路會自動上傳':f?'按右上角的紅色雲朵處理，或告訴老師':'')})()}
+      ${(()=>{const {n,f}=qCounts();return row(!n&&!f,n?`還有 ${n} 筆進度等待上傳`:f?`有 ${f} 筆紀錄沒有同步`:'進度都同步了',n?'連上網路會自動上傳':f?'按右上角的紅色雲朵處理，或告訴老師':'')})()}
       ${busy?row(false,'正在下載…','可以按「縮小」先去練習，下載會繼續；但不要離開平台或鎖螢幕'):row(offReady(),offReady()?`已經準備好了（${d.getMonth()+1}月${d.getDate()}日完成）`:r&&r.v!==APP_VER?'平台更新過，要再準備一次（很快）':'還沒準備',offReady()?'可以帶回家了！不要登出喔':'')}
       <div id="offp" hidden><div class="qabar"><i></i></div><span></span></div>
       <div class="offb"><button class="go" id="offgo" ${home&&net&&!busy?'':'disabled'}>${busy?'下載中…':offReady()?'再檢查一次':'開始準備'}</button><button class="gray" id="offx">${busy?'縮小':'關閉'}</button></div></div>`;
@@ -2264,7 +2293,7 @@ function offPrep(){const m=el('div','pmod','');m.id='offm';
     if(OFFJ)offPaintP()};
   m._paint=paint;document.body.appendChild(m);paint();offPill()}
 function offLogoutWarn(){flush();const m=el('div','pmod','');m.id='offlw';m.innerHTML=`<div class="pmc"><img src="img/ui/mascot-think.webp" alt=""><div class="rmt">先不要登出喔！</div>
-  <div class="rms">還有 ${qPend().length} 筆進度還沒上傳到雲端。<br>連上網路、等右上角變成「進度已同步」再登出，<br>不然這些進度會傳不上去。</div><button class="go">知道了</button></div>`;
+  <div class="rms">還有 ${qCounts().n} 筆進度還沒上傳到雲端${qCounts().f?`，另外 ${qCounts().f} 筆沒有同步`:''}。<br>連上網路、等右上角變成「進度已同步」再登出，<br>不然這些進度會傳不上去。</div><button class="go">知道了</button></div>`;
   document.body.appendChild(m);tap(m.querySelector('button'),()=>m.remove())}
 function openMore(){closeMore();const wbn=wbLoad().length,full=!!(document.fullscreenElement||document.webkitFullscreenElement);
   const m=el('div','pmod','');m.id='more';m.innerHTML=`<div class="pmc moresheet"><div class="pmh">更多</div><div class="mgrid">
@@ -2410,8 +2439,9 @@ function renderHome(P){const n=todayN(),done=n>=GOAL;
 /* 登入期間一直聽雲端的進度：另一台平板一有新紀錄，這台馬上合併（平板休眠後重新連上網路也會收到） */
 let sumRef=null,sumCb=null;
 function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p)return;unlistenSum();listenWb();
-  sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat;
-  sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user.seat!==s0)return;const before=JSON.stringify(sum.days)+(sum.amr||0),beforeTickets=tkN();
+  sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat,a0=user;
+  sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user!==a0)return;   // 換了人（就算同座號）就不套用
+    const before=JSON.stringify(sum.days)+(sum.amr||0),beforeTickets=tkN();
     const beforeSteal=!!sum.farm?.sm, beforeStage=!!sum.pet?.bts?.[sum.pet?.sp];
     mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);sharpUnlock();
     if(beforeSteal!==!!sum.farm?.sm){FARM.paintStealMode?.();FARM.pub()}
@@ -2615,6 +2645,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v235',d:'12/6',it:[['☁️','進度保護更完整：重新整理或重新登入時，還沒傳上去的進度和錯題不會不見；按「重新上傳」後，會分開告訴你幾筆傳好、幾筆還在等、幾筆沒有同步；兩台平板同時存檔，兩邊的練習都會算到']]},
   {v:'v234',d:'12/4',it:[['','「你畫我猜」多了 144 題！生活題有水母、龍舟和拔河，課內題也新增了日食、折線圖和守株待兔。','img/ui/vs-dr.webp']]},
   {v:'v233',d:'12/4',it:[['','名片商店新增銀翼航線、極地霜刃、重裝機甲和五曜晶核！每組都有頭像框和名牌，可以先試戴，再自由搭配。','img/look/fr-prismcore.webp']]},
   {v:'v232',d:'12/4',it:[['','突破試煉卡片更容易找到了，還能先看你家寵物的四階剪影。','img/ui/ic-breakthrough.webp']]},
@@ -4605,7 +4636,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v234';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v235';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
