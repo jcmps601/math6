@@ -198,7 +198,9 @@ let x=120,y=0,vx=0,vy=0,standing=path[0],facing=1,walk=0,grace=0,queued=0,noteUn
 let lastTime=0,accumulator=0;
 /* 雲階競速（skyrace.js）：連線比賽時這裡會有東西；一個人玩時是 null */
 let RACE=null;
-const keys=new Set(), pointers=new Map(), controls=[...document.querySelectorAll('[data-action]')];
+const keys=new Set(),keyboardEvents=new Map(),pointers=new Map(),pointerKind=new Map();
+const controls=[...document.querySelectorAll('[data-action]')],moveStick=el('moveStick');
+const stick={id:null,axis:0,touch:false,x:0,y:0};
 const canvasBox=()=>canvas.getBoundingClientRect();
 let mapKey='';
 function stageAt(height){
@@ -428,8 +430,28 @@ function land(p){
 }
 const held=action=>keys.has(action)||[...pointers.values()].includes(action);
 function clearInput(){
-  keys.clear();pointers.clear();queued=0;
+  keys.clear();keyboardEvents.clear();pointers.clear();pointerKind.clear();queued=0;
+  dropStick();
   for(const button of controls)delete button.dataset.held;
+}
+function dropStick(){
+  if(stick.id===null)return;
+  const id=stick.id;
+  stick.id=null;stick.axis=0;stick.touch=false;
+  moveStick.style.removeProperty('--stick-x');moveStick.style.removeProperty('--stick-y');
+  delete moveStick.dataset.held;
+  if(moveStick.hasPointerCapture(id))moveStick.releasePointerCapture(id);
+}
+function readStick(event){
+  const box=moveStick.getBoundingClientRect(),radius=box.width*.29;
+  if(!radius)return;
+  stick.x=event.clientX;stick.y=event.clientY;
+  const dx=stick.x-box.left-box.width/2,dy=stick.y-box.top-box.height/2;
+  const factor=Math.max(radius,Math.hypot(dx,dy));
+  const horizontal=dx/factor,dead=.14;
+  stick.axis=Math.sign(horizontal)*Math.max(0,(Math.abs(horizontal)-dead)/(1-dead));
+  moveStick.style.setProperty('--stick-x',horizontal*radius+'px');
+  moveStick.style.setProperty('--stick-y',dy/factor*radius+'px');
 }
 function press(action){
   if(mode==='play'&&action==='jump')queued=.13;
@@ -509,8 +531,8 @@ function step(dt){
   shockLock=Math.max(0,shockLock-dt);
   queued=Math.max(0,queued-dt);
   grace=standing?.10:Math.max(0,grace-dt);
-  const direction=Number(held('right'))-Number(held('left'));
-  if(direction)facing=direction;
+  const direction=(Number(held('right'))-Number(held('left')))||stick.axis;
+  if(direction)facing=Math.sign(direction);
   const target=direction*runSpeed;
   const icy=standing?.type==='ice';
   vx+=(target-vx)*Math.min(1,dt*(icy?(direction?8:3.2):direction?20:27));
@@ -825,7 +847,6 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 const actionOf={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump'};
-const keyboardEvents=new Map();
 document.addEventListener('keydown',e=>{
   if(e.code==='Escape'){
     if(!el('board').hidden){el('board').hidden=true;return;}
@@ -850,11 +871,30 @@ document.addEventListener('keyup',e=>{
 });
 function showHeldButtons(){
   for(const control of controls){
+    if(control===moveStick)continue;
     if([...pointers.values()].includes(control.dataset.action))control.dataset.held='';
     else delete control.dataset.held;
   }
 }
+moveStick.addEventListener('pointerdown',event=>{
+  if(mode!=='play'||event.button!==0)return;
+  if(event.pointerType!=='mouse'&&event.isPrimary&&stick.id!==null)dropStick();
+  if(stick.id!==null)return;
+  event.preventDefault();
+  stick.id=event.pointerId;stick.touch=event.pointerType==='touch';
+  moveStick.dataset.held='';
+  try{moveStick.setPointerCapture(event.pointerId)}catch(e){}
+  readStick(event);
+});
+moveStick.addEventListener('pointermove',event=>{
+  if(event.pointerId===stick.id)readStick(event);
+});
+moveStick.addEventListener('lostpointercapture',event=>{
+  if(event.pointerId===stick.id)dropStick();
+});
+moveStick.addEventListener('contextmenu',event=>event.preventDefault());
 for(const button of controls){
+  if(button===moveStick)continue;
   const {action}=button.dataset;
   button.addEventListener('pointerdown',event=>{
     if(mode!=='play'||event.button!==0)return;
@@ -888,11 +928,15 @@ for(const button of controls){
    1. 整個頁面任何地方收到「放開／取消」都算數
    2. 手指放開後檢查：畫面上已經沒有手指 → 全部放開；還有手指 → 只留下手指真的還在上面的按鈕
    3. 滑鼠在任何地方移動時，如果左鍵已經沒按著，就放開 */
-const pointerKind=new Map();
-function dropPointer(id){pointerKind.delete(id);if(pointers.delete(id))showHeldButtons();}
+function dropPointer(id){
+  if(stick.id===id)dropStick();
+  pointerKind.delete(id);
+  if(pointers.delete(id))showHeldButtons();
+}
 for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>dropPointer(e.pointerId),true);
 function touchCheck(e){
   const live=[...(e.touches||[])];
+  if(stick.touch&&/^touch(end|cancel)$/.test(e.type)&&!live.some(t=>Math.hypot(t.clientX-stick.x,t.clientY-stick.y)<42))dropStick();
   for(const [id,act] of pointers){
     if(pointerKind.get(id)==='mouse')continue;
     const btn=controls.find(b=>b.dataset.action===act),r=btn&&btn.getBoundingClientRect();
@@ -903,32 +947,46 @@ function touchCheck(e){
 }
 /* iPad：任何手指按下、移動、放開都檢查一次（按鈕上已經沒有手指，就放開那個按鈕） */
 for(const type of ['touchstart','touchmove','touchend','touchcancel'])window.addEventListener(type,touchCheck,{capture:true,passive:true});
-window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!(e.buttons&1)&&pointers.has(e.pointerId))dropPointer(e.pointerId);},true);
+window.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&!(e.buttons&1)&&(pointers.has(e.pointerId)||stick.id===e.pointerId))dropPointer(e.pointerId);
+},true);
 /* ===== 按鍵設定（2026-11-27）：按鈕大小 4 種、可以拖拉換位置；存在這台平板（每個座號分開，橫拿、直拿分開記位置） ===== */
 const KS_KEY='sky_keys_'+((()=>{try{return P&&P.seat&&P.seat()}catch(e){return ''}})()||'x');
-let ks={s:1,l:null,p:null},kEdit=false,kBack=null;
-try{const v=JSON.parse(localStorage.getItem(KS_KEY)||'null');if(v&&typeof v==='object')ks={s:[.8,1,1.25,1.5].includes(v.s)?v.s:1,l:v.l||null,p:v.p||null};}catch(e){}
+let ks={s:1,l:null,p:null,stick:{},style:'stick'},kEdit=false,kBack=null;
+try{
+  const v=JSON.parse(localStorage.getItem(KS_KEY)||'null');
+  if(v&&typeof v==='object')ks={s:[.8,1,1.25,1.5].includes(v.s)?v.s:1,l:v.l||null,p:v.p||null,stick:v.stick||{},style:v.style==='buttons'?'buttons':'stick'};
+}catch(e){}
 const kSave=()=>{try{localStorage.setItem(KS_KEY,JSON.stringify(ks))}catch(e){}};
 const kOri=()=>innerWidth>=innerHeight?'l':'p';
-const ctlBox=document.querySelector('.controls');
+const ctlBox=document.querySelector('.controls'),arrows=ctlBox.querySelector('.dir');
+const kLayouts=()=>ks.style==='stick'?ks.stick:ks;
+const kVisible=()=>controls.filter(b=>!b.hidden&&!b.parentElement.hidden);
 /* 把按鈕擺到記住的位置（存的是螢幕寬高的比例，換尺寸也會跟著）；沒有記就用原本的排法 */
 function kApply(){
   document.documentElement.style.setProperty('--ks',ks.s);
-  const pos=ks[kOri()];
+  const useStick=ks.style==='stick';
+  moveStick.hidden=!useStick;arrows.hidden=useStick;
+  el('controlHelp').textContent=(useStick?'左手拖搖桿向左或向右，':'左手按住方向鍵，')+'右手按跳躍。空中再按一次可以二段跳。看到預警線，先在平台等一下再跳。';
+  const pos=kLayouts()[kOri()];
   ctlBox.classList.toggle('free',!!pos);
-  for(const b of controls){
+  for(const b of kVisible()){
     const q=pos&&pos[b.dataset.action];
     if(q){const r=(b.offsetWidth/2||40)+22,tb=(document.querySelector('.top').getBoundingClientRect().bottom||0)+(b.offsetWidth/2||40)+6;b.style.left=clamp(q[0]*innerWidth,r,innerWidth-r)+'px';b.style.top=clamp(q[1]*innerHeight,Math.min(tb,innerHeight-r),innerHeight-r)+'px';}   // 離螢幕邊緣至少 22px（iPad 邊緣手勢），也不蓋到上面的數字列
     else{b.style.left='';b.style.top='';}
   }
   for(const x of document.querySelectorAll('#ksz button'))x.classList.toggle('on',+x.dataset.k===ks.s);
+  for(const x of document.querySelectorAll('#ktypes button')){
+    const selected=x.dataset.style===ks.style;x.classList.toggle('on',selected);x.setAttribute('aria-pressed',String(selected));
+  }
   resize();
 }
 /* 第一次拖的時候：先把按鈕現在的位置記下來，變成「自由擺放」 */
 function kFree(){
-  if(ks[kOri()])return;
-  const pos={};for(const b of controls){const q=b.getBoundingClientRect();pos[b.dataset.action]=[(q.left+q.width/2)/innerWidth,(q.top+q.height/2)/innerHeight];}
-  ks[kOri()]=pos;
+  const layout=kLayouts(),ori=kOri();
+  if(layout[ori])return;
+  const pos={};for(const b of kVisible()){const q=b.getBoundingClientRect();pos[b.dataset.action]=[(q.left+q.width/2)/innerWidth,(q.top+q.height/2)/innerHeight];}
+  layout[ori]=pos;
 }
 function kOpen(){
   if(mode==='play')pause();
@@ -941,16 +999,17 @@ function kClose(){
   if(typeof raceAfterKeys==='function')raceAfterKeys();
 }
 for(const x of document.querySelectorAll('#ksz button'))x.onclick=()=>{ks.s=+x.dataset.k;kApply();};
+for(const x of document.querySelectorAll('#ktypes button'))x.onclick=()=>{clearInput();ks.style=x.dataset.style;kApply();};
 el('kopen').onclick=kOpen;el('kdone').onclick=kClose;
-el('kreset').onclick=()=>{ks={s:1,l:null,p:null};kApply();};
+el('kreset').onclick=()=>{ks={s:1,l:null,p:null,stick:{},style:'stick'};kApply();};
 /* 拖拉按鈕（只有在設定畫面） */
 for(const b of controls){
   let drag=null;
   b.addEventListener('pointerdown',e=>{if(!kEdit)return;e.preventDefault();e.stopImmediatePropagation();drag=e.pointerId;try{b.setPointerCapture(e.pointerId)}catch(_){}},true);
-  b.addEventListener('pointermove',e=>{if(!kEdit||drag!==e.pointerId)return;const pos=ks[kOri()]||(kFree(),ks[kOri()]);pos[b.dataset.action]=[clamp(e.clientX/innerWidth,0,1),clamp(e.clientY/innerHeight,0,1)];kApply();},true);
-  for(const t of ['pointerup','pointercancel'])b.addEventListener(t,e=>{if(drag===e.pointerId){drag=null;kSave();}},true);
+  b.addEventListener('pointermove',e=>{if(!kEdit||drag!==e.pointerId)return;kFree();const pos=kLayouts()[kOri()];pos[b.dataset.action]=[clamp(e.clientX/innerWidth,0,1),clamp(e.clientY/innerHeight,0,1)];kApply();},true);
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>{if(drag===e.pointerId){drag=null;kSave();}},true);
 }
-addEventListener('resize',()=>kApply());
+addEventListener('resize',()=>{clearInput();kApply();});
 kApply();
 let mp=null;try{mp=P&&P.myPet()}catch(e){}
 selectPet(mp?mp.sp+'-'+mp.st:'');
@@ -1004,11 +1063,12 @@ function musPaint(){const b=el('mus');if(!b)return;b.classList.toggle('off',bgmO
 el('mus').onclick=()=>{bgmOff=!bgmOff;try{localStorage.setItem('sky_bgm_off',bgmOff?'1':'0')}catch(e){}if(bgmOff)bgmStop(true);else{acGet();musicSync();}musPaint();};
 musPaint();
 el('end').onclick=()=>{if(mode==='play')settle(false);};
-window.addEventListener('blur',()=>{keyboardEvents.clear();clearInput();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){keyboardEvents.clear();pause();record(true);}else updatePass();});
+window.addEventListener('blur',clearInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();pause();record(true);}else updatePass();});
 /* 關掉遊戲（回平台）時，爬到的最高高度一定要記下來 */
 let leftPausedPass=false;
 window.addEventListener('pagehide',()=>{
+  clearInput();
   if(mode==='play'||mode==='pause')record(true);
   if(soloPass){soloPass=null;leftPausedPass=true;}
 });

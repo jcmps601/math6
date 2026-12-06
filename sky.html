@@ -34,6 +34,11 @@ canvas{display:block;width:100%;height:100%}
 .controls{position:absolute;left:max(28px,env(safe-area-inset-left));right:max(28px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
 .controls .dir{display:flex;gap:12px}
 .controls button{pointer-events:auto;touch-action:none;width:calc(clamp(64px,14vmin,96px)*var(--ks,1));height:calc(clamp(64px,14vmin,96px)*var(--ks,1));border-radius:50%;padding:0;display:grid;place-items:center;background:#16293b8c;border:2px solid #e7f1ff6b;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.controls [data-action=stick]{width:calc(clamp(82px,17vmin,118px)*var(--ks,1));height:calc(clamp(82px,17vmin,118px)*var(--ks,1));position:relative;border-color:#bcdbf599;background:radial-gradient(circle,#3b576ca6,#14293dd9);box-shadow:0 3px 10px #08192e68,inset 0 0 0 4px #a8c9e326}
+.controls [data-action=stick]::before{content:'';position:absolute;inset:17%;border:1px solid #d3e9fa58;border-radius:50%;pointer-events:none}
+.controls .stick-knob{width:42%;height:42%;border:2px solid #e9f5ffe3;border-radius:50%;background:linear-gradient(#d6edff,#79a7d1);box-shadow:0 3px 7px #0c234db5,inset 0 0 0 3px #e9f7ff71;transform:translate(var(--stick-x,0px),var(--stick-y,0px));pointer-events:none}
+.controls [data-action=stick][data-held] .stick-knob{background:linear-gradient(#fff3c9,#f7c471);border-color:#ffebbb}
+.controls.free [data-action=stick]{position:absolute}
 .controls [data-action=jump]{width:calc(clamp(78px,17vmin,116px)*var(--ks,1));height:calc(clamp(78px,17vmin,116px)*var(--ks,1));background:#2f6b528c;border-color:#c9f0c08a}
 .controls button span{display:none}
 .controls.free{inset:0}.controls.free .dir{display:contents}.controls.free button{position:absolute;translate:-50% -50%}
@@ -41,6 +46,8 @@ canvas{display:block;width:100%;height:100%}
 .controls.edit button{outline:3px dashed #ffd280;outline-offset:4px;cursor:grab;background:#16293bcc}.controls.edit button span{display:block;position:absolute;bottom:100%;margin-bottom:6px;font-size:.8rem;white-space:nowrap;background:#122638d9;padding:1px 7px;border-radius:7px}
 .kset{position:fixed;z-index:4;top:16%;left:50%;translate:-50% 0;width:min(92%,360px);background:#17273af2;border:1px solid #9ac5ca99;border-radius:18px;padding:14px 16px;text-align:center;box-shadow:0 15px 42px #0c162a99}
 .kset h3{margin:0 0 4px;font-size:1.2rem}.kset p{margin:4px 0 8px;font-size:.86rem;color:#c9dbe6;line-height:1.4}
+.kset .ktypes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.kset .ktypes button.on{background:#ffd280;color:#282a37;border-color:#ffd280}
 .kset .ksz{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}.kset .ksz button{padding:6px 0}.kset .ksz button.on{background:#ffd280;color:#282a37;border-color:#ffd280}
 .kset .krow{display:flex;gap:8px;justify-content:center}.kset .krow button{flex:1}
 .kbtn{display:block;margin:8px auto 0;font-size:.86rem;min-height:36px;background:#24405a}
@@ -122,7 +129,8 @@ body.racing #pause,body.racing #end,body.racing #rank{display:none!important}
   <div class="message" id="message" role="status" hidden></div>
   <div class="count" id="count" hidden></div>
   <nav class="controls" aria-label="攀登操作">
-    <div class="dir">
+    <button type="button" id="moveStick" data-action="stick" aria-label="移動搖桿，向左或向右拖曳"><i class="stick-knob" aria-hidden="true"></i><span>移動搖桿</span></button>
+    <div class="dir" hidden>
       <button type="button" data-action="left" aria-label="向左"><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3 5 12l12 9z"/></svg><span>左移</span></button>
       <button type="button" data-action="right" aria-label="向右"><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3l12 9-12 9z"/></svg><span>右移</span></button>
     </div>
@@ -130,10 +138,11 @@ body.racing #pause,body.racing #end,body.racing #rank{display:none!important}
   </nav>
   <div class="keyhint">方向鍵移動・空白鍵跳躍・空中再按一次二段跳</div>
   <div class="veil" id="veil">
-    <div class="card"><p class="tag" id="tag">601 挑戰樂園</p><h2 id="title">你能爬多高？</h2><p id="detail">一張遊戲券玩 5 分鐘，時間到就結算。5 分鐘內掉下去，可以馬上再挑戰。</p><p class="help">左手按住方向、右手按跳躍；空中再按一次跳躍可以二段跳。看到預警線，先在平台等一下再跳。</p><p id="ticketLine" class="ticket-line"></p><button id="start" class="primary">開始</button><button id="raceBtn" class="racebtn">找同學連線競速<small>2～4 人・只有第一名不用券</small></button><button id="kopen" class="kbtn">按鍵設定（大小、位置）</button></div>
+    <div class="card"><p class="tag" id="tag">601 挑戰樂園</p><h2 id="title">你能爬多高？</h2><p id="detail">一張遊戲券玩 5 分鐘，時間到就結算。5 分鐘內掉下去，可以馬上再挑戰。</p><p class="help" id="controlHelp">左手拖搖桿向左或向右，右手按跳躍。空中再按一次可以二段跳。看到預警線，先在平台等一下再跳。</p><p id="ticketLine" class="ticket-line"></p><button id="start" class="primary">開始</button><button id="raceBtn" class="racebtn">找同學連線競速<small>2～4 人・只有第一名不用券</small></button><button id="kopen" class="kbtn">按鍵設定（大小、位置）</button></div>
   </div>
 </section>
-<div class="kset" id="kset" hidden><h3>按鍵設定</h3><p>選按鈕大小；用手指<b>拖拉按鈕</b>可以換位置。<br>設定會記在這台平板上。</p>
+<div class="kset" id="kset" hidden><h3>按鍵設定</h3><p>選擇移動方式和大小。用手指拖拉控制鍵可調整位置。</p>
+  <div class="ktypes" aria-label="移動方式" id="ktypes"><button type="button" data-style="stick">圓形搖桿</button><button type="button" data-style="buttons">左右按鍵</button></div>
   <div class="ksz" id="ksz"><button data-k=".8">小</button><button data-k="1">中</button><button data-k="1.25">大</button><button data-k="1.5">特大</button></div>
   <div class="krow"><button id="kreset">恢復預設</button><button id="kdone" class="primary" style="margin:0;min-width:0">完成</button></div></div>
 <div class="board" id="board" hidden><div class="bcard" role="dialog" aria-label="雲階排行榜">
@@ -157,4 +166,4 @@ body.racing #pause,body.racing #end,body.racing #rank{display:none!important}
   <div id="lRes" hidden><p class="tag" id="rSub"></p><h2 id="rTitle"></h2><ol class="rres" id="rList"></ol><p class="ticket-line" id="rTk"></p><p class="lwait" id="rNext"></p>
     <div class="lrow"><button class="primary" id="rAgain">再玩一局</button><button id="rRoom">回到房間</button><button id="rOut">離開</button></div></div>
 </div></div>
-<script src="sky.js?v=221"></script><script src="skyrace.js?v=220"></script></body></html>
+<script src="sky.js?v=243"></script><script src="skyrace.js?v=220"></script></body></html>
