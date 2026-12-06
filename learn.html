@@ -434,7 +434,7 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
 .br em.lkt{width:auto;font-size:.72em;color:#e8590c;text-align:left}
 .lkpet{width:1.7em;height:1.7em;object-fit:contain;flex:none;filter:drop-shadow(0 0 3px #ffc53d) drop-shadow(0 0 1px #f59f00);vertical-align:middle}
 :is(.br,.shr)>span.lkrow{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0}:is(.br,.shr) .lkid{display:flex;align-items:center;gap:.2rem;white-space:nowrap}.br .lkid small{margin-left:.1rem}
-:is(.br,.shr)>span.lkrow .lkt{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:.56em;padding:0 .3em;margin:.1rem 0 0;position:relative;z-index:2}.br>i{flex:none}
+:is(.br,.shr)>span.lkrow .lkt{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:.56em;padding:0 .3em;margin:.1rem 0 0;position:relative;z-index:2}.br>i{flex:none}
 .br .lkav.mini{width:1.9rem;height:1.9rem;margin:.6rem .4rem .45rem .55rem}.br .lkav.mini>i{font-size:.82rem}.br .lkid:has(.lkav)+.lkt{margin-top:-.3rem}
 @media (max-width:560px){.bcol .br{font-size:.98rem;gap:.2rem;padding:.2rem .25rem;margin:0 .1rem}.bcol .br>b{width:1.35rem;flex:none}.bcol .br>b .ico{width:1.2em;height:1.2em}.bcol .br>i{font-size:.9em}.bcol .br sup{font-size:.7em}.br .lkav.mini{margin:.55rem .3rem .4rem .45rem}}   /* 手機兩欄：字縮小，分數不會被擠出去 */
 /* .br em.lkt（稱號）：不要套到上面排名欄的固定寬度（會跟「我」疊在一起） */
@@ -458,14 +458,14 @@ body{background:url(img/ui/bg-platform.webp) center/cover fixed,#fff8ec}   /* �
 #login h1{font-size:3.2rem;background:linear-gradient(90deg,#22b573,#1c7ed6,#d6336c);-webkit-background-clip:text;background-clip:text;color:transparent}
 #seats .sg button{background:#e7f5ff;color:#1864ab;box-shadow:0 5px 0 #a5d8ff;transition:transform .08s}
 #seats .girl button{background:#fff0f6;color:#c2255c;box-shadow:0 5px 0 #fcc2d7}
-#seats .lkn{font-size:.95em;padding:0 .3em}#seats .lkt{font-size:.62rem;margin:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#seats .sn>.lkn{font-size:.95em;padding:0 .3em}#seats .lkt{font-size:.62rem;margin:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 #seats .lkt{position:relative;z-index:2}   /* 稱號蓋在頭像框上面，不會被框擋住 */
 /* 登入頁座號（2026-11-22 重排）：每格固定兩層——上面座號（有頭像框時框一樣大、置中），下面稱號（沒有也留空位）→ 同一排的座號、框、稱號都對齊 */
-#seats .sg button{display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;align-items:center;row-gap:.35rem;padding:.3rem .2rem .4rem;overflow:visible}
+#seats .sg button{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--seat-face,2.3rem) auto;align-content:center;justify-items:center;align-items:center;row-gap:.35rem;padding:.3rem .2rem .4rem;overflow:visible}
 #seats .sg button .sn{display:grid;place-items:center;line-height:1;min-height:0}
 #seats .sg button .lkt.e{visibility:hidden;border-color:transparent;background:none}
-#seats .lkav.seat{width:2.3rem;height:2.3rem;margin:0}#seats .lkav.seat>i{font-size:1.45rem}
-@media (max-width:560px){#seats .sg button{padding:.25rem .1rem .3rem;row-gap:.2rem}#seats .lkav.seat{width:1.55rem;height:1.55rem}#seats .lkav.seat>i{font-size:1rem}#seats .lkt{font-size:.5rem;padding:0 .2em;border-width:1px}}
+#seats .lkav.seat{width:var(--seat-face,2.3rem);height:var(--seat-face,2.3rem);margin:0}#seats .lkav.seat>i{font-size:1.45rem}
+@media (max-width:560px){#seats .sg button{--seat-face:1.55rem;aspect-ratio:auto;padding:.25rem .1rem .3rem;row-gap:.2rem}#seats .lkav.seat>i{font-size:1rem}#seats .lkt{font-size:.5rem;padding:0 .2em;border-width:1px}}
 #seats .sg button:active{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 #a5d8ff}
 #seats .girl button:active{box-shadow:0 1px 0 #fcc2d7}
 .fsb{border:3px solid #ffd8a8;background:#fff;border-radius:14px;color:#e8590c;font-size:1.05rem;font-weight:900;padding:.35rem .7rem}
@@ -812,8 +812,8 @@ html.rm .psk,html.rm .psk *{animation:none!important}html.rm .pskfx i{display:no
 .np-candy::after{animation-delay:-1.2s}
 @media (prefers-reduced-motion:reduce){.np-gold::after,.np-candy::after{animation:none;display:none}}
 .lkt{font-style:normal;display:inline-block;font-size:.72em;font-weight:900;color:#e8590c;background:#fff4e6;border:2px solid #ffd8a8;border-radius:8px;padding:0 .35em;margin-left:.3em;white-space:nowrap;vertical-align:middle;line-height:1.4}
-.lkav{position:relative;display:inline-grid;place-items:center;flex:none;width:2.4rem;height:2.4rem;vertical-align:middle}
-.lkav>i{font-style:normal;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#51cf66,#22b573);color:#fff;font:900 1.1rem 'Avenir Next',Arial,sans-serif}
+.lkav{position:relative;display:inline-grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;flex:none;width:2.4rem;height:2.4rem;vertical-align:middle}
+.lkav>i{font-style:normal;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#51cf66,#22b573);color:#fff;font:900 1.1rem/1 'Avenir Next',Arial,sans-serif}
 .lkav.mini{width:1.6rem;height:1.6rem;margin:0 .55rem 0 .35rem}.lkav.mini>i{font-size:.75rem}
 .lkav.big{width:4.2rem;height:4.2rem}.lkav.big>i{font-size:1.8rem}
 .lkfr{position:absolute;left:-35.5%;top:-35.5%;width:171%;height:171%;pointer-events:none;max-width:none}
@@ -835,12 +835,13 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 #meav.lkme{position:relative;overflow:visible;margin:.55rem .55rem .55rem .7rem}
 /* 有頭像框時：中間的圓配合框的顏色，稍微放大塞滿框的洞（不會露出白邊） */
 .f-fr-leaf{--a1:#a9e34b;--a2:#2f9e44}.f-fr-star{--a1:#ffe066;--a2:#f08c00}.f-fr-cloud{--a1:#a5d8ff;--a2:#339af0}.f-fr-candy{--a1:#ffa8c5;--a2:#e64980}.f-fr-flower{--a1:#96f2d7;--a2:#12b886}.f-fr-ocean{--a1:#74c0fc;--a2:#1864ab}.f-fr-sakura{--a1:#ffc9de;--a2:#e64980}.f-fr-science{--a1:#99e9f2;--a2:#0c8599}.f-fr-galaxy{--a1:#b197fc;--a2:#5f3dc4}.f-fr-flame{--a1:#ffc078;--a2:#e8590c}.f-fr-dragon{--a1:#ffe066;--a2:#e67700}.f-fr-crown{--a1:#ffd43b;--a2:#d9480f}
-.lkav[class*=" f-"]:not(.seatface)>i{background:linear-gradient(135deg,var(--a1),var(--a2));transform:scale(1.07);text-shadow:0 1px 2px rgba(0,0,0,.35)}.lkav.nf>i{transform:none}
+.lkav[class*=" f-"]>i{background:linear-gradient(135deg,var(--a1),var(--a2));transform:scale(1.07);text-shadow:0 1px 2px rgba(0,0,0,.35)}.lkav.nf>i{transform:none}
 #me .av.lkme[class*=" f-"]{background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 0 .12rem var(--a2);text-shadow:0 1px 2px rgba(0,0,0,.35)}
-/* 登入與排行榜共用：框的中心沿用座號的預設色，名牌只替換中心的底色。 */
-.lkav.seatface>i{background:#e7f5ff;color:#1864ab;transform:none;text-shadow:none}
-.lkav.seatface.warm>i{background:#fff0f6;color:#c2255c}
-.lkav.seatface>i>.lkn{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;padding:0;line-height:1;font-size:1em}
+/* 帶框座號置中；裝了名牌時，用滿版圓形底色蓋在頭像框的預設色上。 */
+.f-fr-silverflight{--a1:#a5c6e2;--a2:#506a8b}.f-fr-frostblade{--a1:#6ab5ff;--a2:#354697}.f-fr-mecharmor{--a1:#66768c;--a2:#262d39}.f-fr-prismcore{--a1:#754c9a;--a2:#351b57}
+.lkav .lknum,#meav .lknum{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;width:100%;height:100%;padding:0;border-radius:50%;font-variant-numeric:tabular-nums;line-height:1;text-align:center}
+.lkav .lknum.lkn,#meav .lknum.lkn{text-shadow:none}
+.lkav .lknum:is(.np-candy,.np-prismcore),#meav .lknum:is(.np-candy,.np-prismcore){text-shadow:0 1px 2px #0007}
 #menm .lkt{display:block;width:fit-content;margin:.15rem 0 0;font-size:.62em}#menm .lkn{white-space:nowrap}
 /* 首頁名片卡 */
 #lkcard{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}#lkcard .lkav{margin:.5rem}#lkcard .lkci{flex:1;min-width:10rem}
@@ -872,7 +873,7 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 #lkshop .lkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.6rem}
 #lkshop .lkc{position:relative;background:#fff;border:3px solid #f1f3f5;border-radius:18px;padding:1rem .5rem .6rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center}
 #lkshop .lkc.on{border-color:#7048e8;background:#f8f0fc}
-#lkshop .lkg.fr .lkp{min-height:7.8rem}#lkshop .lkg.fr .lkc{padding-top:1.5rem}#lkshop .lkp{min-height:5.6rem;display:grid;place-items:center;font-size:1.3rem;font-weight:900}#lkshop .lkg.tt .lkp{min-height:3rem}#lkshop .lkg.tt .lkt{font-size:1.1rem}
+#lkshop .lkg.fr .lkp{min-height:7.8rem}#lkshop .lkg.fr .lkc{padding-top:1.5rem}#lkshop .lkp{min-height:5.6rem;display:grid;place-items:center;font-size:1.3rem;font-weight:900}#lkshop .lkg.tt .lkp{min-height:3rem}#lkshop .lkg.tt .lkt{font-size:1.1rem;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin-left:0}
 #lkshop .lkcn{font-weight:900;color:#495057}
 #lkshop .lkq{position:absolute;top:.35rem;left:.45rem;font-style:normal;font-size:.75rem;font-weight:900;color:#fff;background:var(--qc,#adb5bd);border-radius:8px;padding:0 .4rem}#lkshop .lkq.e{background:#e8590c}
 #lkshop .lkb{width:100%;border:0;border-radius:12px;font-size:1rem;font-weight:900;padding:.4rem .3rem;min-height:44px}
@@ -2692,6 +2693,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v240',d:'12/6',it:[['','調整頭像框的座號置中與原本底色，農場會顯示完整的名牌圖樣，也修正稱號顯示。','img/ui/ic-title.webp']]},
   {v:'v239',d:'12/6',it:[['','排行榜的座號裝扮跟登入畫面一致了。頭像框在外圈，裝上的名牌會顯示在框內。','img/ui/ic-title.webp']]},
   {v:'v238',d:'12/6',it:[['','六個新彩蛋藏在平台裡，到名片的稱號區看看線索。金幣也能用來添購農場裝飾、遊戲裝飾和星穹觀景室。','img/ui/ic-sparkle.webp']]},
   {v:'v237',d:'12/7',it:[['📱','手機橫著拿做題更好用：選項和數字鍵盤都在畫面裡，不用再往下滑；文章很長時，左邊的文章自己捲動，「提示」「下一題」移到題目下面'],['📋','平板、手機上的「更新說明」：點日期可以打開、收起來了（以前點了沒反應）']]},
@@ -3453,8 +3455,8 @@ const LK_TT=[
   ['t-zh','國語小書蟲',1,'study','國語 5 個單元拿到 3 顆星',()=>lkU3('zh')>=5,lkP(()=>lkU3('zh'),5,'個單元'),'zh'],
   ['t-morning','早自修模範生',1,'study','早自修完成 20 天（11/20 起算）',()=>lkAm()>=20,lkP(lkAm,20,'天'),'morning'],
   ['t-sharp','神準射手',2,'study','累計練習滿 500 題，最近 50 題中至少 45 題第一次就答對',sharpReady,sharpProgress,'sharp'],
-  ['t-focus','專心小達人',1,'study','一天認真答對 50 題（第一次就答對、有獎勵的題目）',()=>lkFmx()>=50,lkP(lkFmx,50,'題（一天最多）'),'focus'],
-  ['t-focus2','認真學霸',3,'study','一天認真答對 150 題',()=>lkFmx()>=150,lkP(lkFmx,150,'題（一天最多）'),'focus2'],
+  ['t-focus','專心小達人',1,'study','一天認真答對 50 題（第一次就答對、有獎勵的題目）',()=>lkFmx()>=50,lkP(lkFmx,50,'題（一天最多）'),'img/ui/pr-hint.webp'],
+  ['t-focus2','認真學霸',3,'study','一天認真答對 150 題',()=>lkFmx()>=150,lkP(lkFmx,150,'題（一天最多）'),'img/ui/rw-star.webp'],
   ['t-wb','錯題剋星',2,'study','錯題本練會 50 題',()=>lkA('wb')>=50,lkP(()=>lkA('wb'),50,'題'),'wb'],
   ['t-30d','全勤小學霸',2,'study','練習做滿 30 天',()=>doneDays()>=30,lkP(doneDays,30,'天'),'30d'],
   ['t-1000','千題王',3,'study','累計練習 3,000 題',()=>lkTot()>=3000,lkP(lkTot,3000,'題'),'1000'],
@@ -3588,10 +3590,11 @@ const lkPlate=(id,text)=>LK_PLATES.has(id)
   ? `<span class="lkplate ${id}"><img src="img/look/${id}.webp" alt="" draggable="false" onerror="this.parentElement.classList.add('lkplate-fallback');this.remove()"><b>${text}</b></span>`
   : lkSeatNum(id,text);
 function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:''}`}
-function lkAv(seat,inner,cls,pv,fr){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I=LK[f];
-  return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${inner}</i>${I?`<img class="lkfr" src="img/look/${f}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}</span>`}
+const lkAvatarNumber=(number,np)=>`<span class="lknum${np?' lkn '+np:''}">${number}</span>`;
+function lkAv(seat,inner,cls,pv,fr,np=''){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I=LK[f];
+  return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${I?`<img class="lkfr" src="img/look/${f}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}</span>`}
 const lkSeatFace=(seat,L,size,text)=>L.fr
-  ? lkAv(seat,lkSeatNum(L.np,seat),size+' seatface'+(SEATS[1].includes(+seat)?' warm':''),null,L.fr)
+  ? lkAv(seat,seat,size,null,L.fr,L.np)
   : lkSeatNum(L.np,text);
 /* 排行榜沿用登入座號的框和名牌搭配，稱號顯示在座號下。 */
 /* 2026-11-24 帶傳說寵物的人：名字旁邊多一個發光的小寵物（自己的用這台的寵物，同學的讀 learn/pet） */
@@ -3600,7 +3603,8 @@ const lkRow=(seat,text,after='',L=lkOf(seat))=>`<span class="lkid">${lkSeatFace(
 function lkPub(){try{const p=PET.P();if(p)PET.pub(p)}catch(e){}}
 function paintMeLook(){if(!user)return;const a=document.getElementById('meav'),n=document.getElementById('menm');if(!a||isTest(user.seat)&&!lkMe().fr)return;
   const L=lkOf(user.seat),I=LK[L.fr];a.classList.toggle('lkme',!!I);a.style.setProperty('--fc',I?LK_TIER[I.t][2]:'transparent');a.className='av'+(I?' lkme g'+I.t+' f-'+L.fr:'');
-  a.innerHTML=`${isTest(user.seat)?'🧪':user.seat}${I?`<img class="lkfr" src="img/look/${L.fr}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}`;
+  const number=isTest(user.seat)?'🧪':user.seat;
+  a.innerHTML=`${I?lkAvatarNumber(number,L.np):number}${I?`<img class="lkfr" src="img/look/${L.fr}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}`;
   if(!isTest(user.seat))n.innerHTML=`${lkName(user.seat,user.seat+' 號')}<small>601</small>`}
 /* 名片商店 */
 const lkGameLook=slot=>{const id=sum?.look?.[slot];return LK[id]?.slot===slot&&lkHas(id)?id:''};
@@ -3627,7 +3631,7 @@ function lkShop(){if(!user||!sum)return;const old=document.getElementById('lksho
       const btn=on?`<button class="lkb eq" data-off="${id}">使用中</button>`:has?`<button class="lkb use" data-use="${id}">換上</button>`:
         (I.gate&&!eggN(I.gate)&&!T)?`<span class="lkhow">先找到「${I.gateTitle}」彩蛋</span>`:I.how?`<div class="lkhow">${I.how}<small>${I.prog()}</small></div>`:`<button class="lkb buy" data-buy="${id}">🪙 ${I.p}<small>${c<I.p?'先看看':'試戴看看'}</small></button>`;
       return `<div class="lkc${on?' on':''}${has?'':' lock'}">${tag}<div class="lkp">${pv}</div>${I.k!=='tt'?`<div class="lkcn">${I.n}</div>`:''}${btn}</div>`};
-    box.innerHTML=`<div class="lkbox"><div class="lktop"><div class="lkme2">${lkAv(user.seat,user.seat,'big')}<div><div class="lkt1">${lkName(user.seat,user.seat+' 號',null,true)}</div><div class="lks">同學在排行榜、農場、寵物看得到你的名片</div></div></div><div class="lkcoin">🪙 <b>${T?'∞':c}</b></div></div>
+    box.innerHTML=`<div class="lkbox"><div class="lktop"><div class="lkme2">${lkAv(user.seat,user.seat,'big',null,L.fr,L.np)}<div><div class="lkt1">${lkName(user.seat,user.seat+' 號',null,true)}</div><div class="lks">同學在排行榜、農場、寵物看得到你的名片</div></div></div><div class="lkcoin">🪙 <b>${T?'∞':c}</b></div></div>
       <div class="lktabs">${[['fr','頭像框'],['np','名牌'],['tt','稱號'],['fx','遊戲裝飾']].map(([k,n])=>`<button data-t="${k}" class="${lkTab===k?'on':''}">${n}</button>`).join('')}</div>
       ${lkTab==='tt'?`<div class="lktt">🎖️ 稱號不能買，做到條件就會自動解鎖（已經拿到 <b>${LK_TT.filter(x=>lkHas(x[0])).length}</b> / ${LK_TT.length} 個）</div>`+LK_CAT.map(([c,n,ic])=>`<div class="lkcat"><img class="ico ii" src="img/ui/${ic}.webp" alt="">${n}</div><div class="lkg tt">${ids.filter(id=>LK[id].cat===c).map(card).join('')}</div>`).join(''):`<div class="lkg ${lkTab}">${ids.map(card).join('')}</div>`}
       <div class="lkfoot"><button class="lkx">好了</button></div></div>`;
@@ -3646,14 +3650,14 @@ function lkShop(){if(!user||!sum)return;const old=document.getElementById('lksho
 function lkTry(id){const I=LK[id],s=user.seat,L=lkOf(s),fr=I.k==='fr'?id:L.fr,np=I.k==='np'?id:L.np,tt=L.tt,c=(()=>{try{return PET.coinOf(PET.P())}catch(e){return 0}})(),T=isTest(s),lack=!T&&c<I.p?I.p-c:0;
   const nm=t=>`${lkPlate(np,t)}${tt?`<em class="lkt">${LK[tt].n}</em>`:''}`;
   return new Promise(res=>{const m=el('div','pmod pask lktry',`<div class="pmc"><div class="pmh2">👀 換上看看：${I.n}</div>
-    ${I.k==='fx'?`<div class="lktop gtryb">${lkFxPreview(id)}<small>${I.caption}</small></div>`:`<div class="lktop"><div class="lkme2">${lkAv(s,s,'big',null,fr)}<div><div class="lkt1">${nm(s+' 號')}</div><div class="lks">同學在排行榜、農場、寵物看得到</div></div></div></div>
+    ${I.k==='fx'?`<div class="lktop gtryb">${lkFxPreview(id)}<small>${I.caption}</small></div>`:`<div class="lktop"><div class="lkme2">${lkAv(s,s,'big',null,fr,np)}<div><div class="lkt1">${nm(s+' 號')}</div><div class="lks">同學在排行榜、農場、寵物看得到</div></div></div></div>
     <div class="lktryr"><small>排行榜上</small><div class="br"><b>1</b><span class="lkrow">${lkRow(s,s+' 號','',{fr,np,tt})}</span></div></div>`}
     <div class="pbtns"><button class="go" data-a="1"${lack?' disabled':''}>${lack?`金幣不夠，還差 🪙${lack}`:`🪙 ${I.p} 買下並換上`}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
     document.body.appendChild(m);m.querySelectorAll('[data-a]').forEach(b=>tap(b,()=>{if(b.disabled)return;m.remove();res(b.dataset.a==='1')}));
     tap(m,e=>{if(e.target===m){m.remove();res(false)}})})}
 /* 首頁的名片卡 */
 function lookCard(){const c=el('div','cd');c.id='lkcard';const L=lkOf(user.seat);
-  c.innerHTML=`${lkAv(user.seat,isTest(user.seat)?'🧪':user.seat,'big')}<div class="lkci"><div class="a">我的名片</div><div class="b">${lkName(user.seat,isTest(user.seat)?'測試帳號':user.seat+' 號',null,true)}</div><div class="s">${L.fr||L.np||L.tt?'同學在排行榜、農場看得到':'用金幣買頭像框、名牌、稱號'}</div></div>`;
+  c.innerHTML=`${lkAv(user.seat,isTest(user.seat)?'🧪':user.seat,'big',null,L.fr,L.np)}<div class="lkci"><div class="a">我的名片</div><div class="b">${lkName(user.seat,isTest(user.seat)?'測試帳號':user.seat+' 號',null,true)}</div><div class="s">${L.fr||L.np||L.tt?'同學在排行榜、農場看得到':'用金幣買頭像框、名牌、稱號'}</div></div>`;
   const g=el('button','go','裝扮名片 ▶');tap(g,lkShop);c.appendChild(g);return c}
 tap(document.getElementById('me'),()=>{if(user&&sum)lkShop()});   // 點左上角自己的頭像也能打開名片商店
 const gIco=n=>`<img class="gi" src="img/game/tank-ui-${n}-v2.webp" alt="" draggable="false">`;
@@ -4731,7 +4735,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v239';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v240';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

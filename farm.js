@@ -854,7 +854,7 @@
       .sort((a, b) => (b.help + b.ripe) - (a.help + a.ripe) || a.s - b.s);
     const f = F(), today = dkey(), hc = f.hd === today ? f.hc || 0 : 0;
     C.innerHTML = `<div class="fvhead">👫 去同學的農場幫忙：澆水、除草、捉蟲，每次 🪙+1（今天還能拿 ${Math.max(0, HELP_COIN_MAX - hc)} 枚）。${f.sm ? '🥷 你開了偷菜模式：名字旁邊有 🥷 的同學，成熟超過 1 小時的菜可以偷摘 1 個（每天最多 ' + TAKE_MAX + ' 個）' : '想玩偷菜的話，到「我的農場」打開 🥷 偷菜模式（打開以後別人也能偷你的）'}</div>
-      ${cards.length ? `<div class="fvg">${cards.map(c => `<button data-s="${c.s}"><div class="fvm">${farmSVG(c.Fm, { mini: 1 })}</div><b>${window.lkName ? lkName(c.s, seatName(c.s), R.pets[c.s]) : seatName(c.s)}${c.Fm.sm ? ' 🥷' : ''}　<small>Lv.${c.lv}</small></b><span>${c.help ? `<i class="h">🙋 可以幫忙 ${c.help}</i>` : ''}${c.ripe ? `<i class="r">🥷 可以偷 ${c.ripe}</i>` : ''}${!c.help && !c.ripe ? '<i>一切都好</i>' : ''}</span></button>`).join('')}</div>` : '<div class="ld">同學們還沒開始種菜，邀請大家一起來吧！</div>'}`;
+      ${cards.length ? `<div class="fvg">${cards.map(c => `<button data-s="${c.s}"><div class="fvm">${farmSVG(c.Fm, { mini: 1 })}</div><div class="fvid">${window.lkName ? lkName(c.s, seatName(c.s), R.pets[c.s], true) : seatName(c.s)}${c.Fm.sm ? ' 🥷' : ''}<small>Lv.${c.lv}</small></div><span>${c.help ? `<i class="h">🙋 可以幫忙 ${c.help}</i>` : ''}${c.ripe ? `<i class="r">🥷 可以偷 ${c.ripe}</i>` : ''}${!c.help && !c.ripe ? '<i>一切都好</i>' : ''}</span></button>`).join('')}</div>` : '<div class="ld">同學們還沒開始種菜，邀請大家一起來吧！</div>'}`;
     C.querySelectorAll('[data-s]').forEach(b => tap(b, () => visit(+b.dataset.s)));
   }
   async function visit(s) {
@@ -863,7 +863,7 @@
     /* 已經有人幫過（主人還沒打開）也先算進去，畫面才會對 */
     const mine = new Set();
     for (const a of Object.values(inbox)) { if (!a || !plotOpen(a.k, lvOf(Fm.xp).lv)) continue; const P = Fm.p[a.k]; if (!P || P.t !== a.pt) continue; if (a.a === 'w') P.w = (P.w || 0) + 1; if (a.a === 'g') P.g = 2; if (a.a === 'b') P.b = 2; if (a.a === 's') P.s = (P.s || 0) + 1; if (a.f === user.seat) mine.add(a.k + a.a); }
-    const m = modal(`<div class="pmh">🌾 ${window.lkName ? lkName(s, seatName(s), pv) : seatName(s)}的農場　<small>Lv.${lvOf(Fm.xp).lv}</small></div>${zoneButtons(lvOf(Fm.xp).lv, 0)}<div class="fbox vis" id="fvbox"><div id="fvsvg"></div></div><div class="finfo" id="fvinfo">👆 點有 💧🌿🐛 的田幫忙${F().sm && Fm.sm ? '，點 ✨ 的田可以偷摘 1 個 🥷' : ''}</div><div class="fres c"><span>💧 <b id="fvw">${F().water || 0}</b></span><span>🪙 <b id="fvc">${coins()}</b></span></div><button class="pmx">回去</button>`);
+    const m = modal(`<div class="pmh fvtitle">🌾 ${window.lkName ? lkName(s, seatName(s), pv, true) : seatName(s)}的農場　<small>Lv.${lvOf(Fm.xp).lv}</small></div>${zoneButtons(lvOf(Fm.xp).lv, 0)}<div class="fbox vis" id="fvbox"><div id="fvsvg"></div></div><div class="finfo" id="fvinfo">👆 點有 💧🌿🐛 的田幫忙${F().sm && Fm.sm ? '，點 ✨ 的田可以偷摘 1 個 🥷' : ''}</div><div class="fres c"><span>💧 <b id="fvw">${F().water || 0}</b></span><span>🪙 <b id="fvc">${coins()}</b></span></div><button class="pmx">回去</button>`);
     let visitZone = 0;
     const paintV = () => { m.querySelector('#fvsvg').innerHTML = farmSVG(Fm, { zone: visitZone }); m.querySelector('#fvw').textContent = F().water || 0; m.querySelector('#fvc').textContent = coins(); };
     paintV();
@@ -972,7 +972,10 @@
   .fvhead{font-size:1.05rem;font-weight:900;color:#5c940d;background:#f4fce3;border-radius:14px;padding:.55rem .8rem;margin-bottom:.7rem}
   .fvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:.7rem}
   .fvg button{background:#fff;border:0;border-radius:18px;box-shadow:0 4px 0 #d8f5a2;padding:.4rem;display:flex;flex-direction:column;align-items:center;font-family:inherit}
-  .fvg .fvm{width:100%}.fvg .fvm svg{display:block;width:100%;height:auto;border-radius:12px}.fvg b{font-size:1.1rem;color:#5c940d}.fvg b small{color:#888}.fvg span{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:center;margin-top:.2rem}
+  .fvg .fvm{width:100%}.fvg .fvm svg{display:block;width:100%;height:auto;border-radius:12px}.fvid{display:flex;gap:.22rem .42rem;flex-wrap:wrap;justify-content:center;align-items:center;width:100%;font-size:1.1rem;font-weight:900;color:#5c940d}.fvid>small{color:#888;white-space:nowrap}
+  .fvid>.lkt{max-width:100%;margin-left:0;white-space:normal;overflow-wrap:anywhere}
+  .fvid .lkplate,.fvtitle .lkplate{width:min(100%,10rem)}.fvtitle .lkplate{display:inline-grid;vertical-align:middle}
+  .fvg button>span{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:center;margin-top:.2rem}
   .fvg i{font-style:normal;font-size:.85rem;font-weight:900;border-radius:10px;padding:.1rem .45rem;background:#f1f3f5;color:#888}.fvg i.h{background:#e7f5ff;color:#1c7ed6}.fvg i.r{background:#fff9db;color:#e67700}
   .fbox.vis{max-width:40rem;margin:0 auto}
   #farmmini{display:flex;align-items:center;gap:.9rem;width:100%;margin-top:1rem;text-align:left;border:0;background:linear-gradient(135deg,#fff,#f4fce3);cursor:pointer;font-family:inherit}
