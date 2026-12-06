@@ -232,6 +232,7 @@ function makeSegment(n){
     return {x,y:tower+n*chunkHeight+offset,w:width,type,i:path.length+n*chunkSize+i,born:null};
   });
   /* 隱藏成就「登上 601」：第 3 段無盡雲階的休息平台改成剛好 601 公尺的「601 雲台」（2026-11-27） */
+  if(n===1)seg[7].eggDoor=true;
   if(n===2){const q=seg[7];q.y=SKY601*10;q.type='p601';q.w=200;}
   return seg;
 }
@@ -422,6 +423,7 @@ function land(p){
     if(!recDone&&runBest&&runBest.a>0&&meters(peak)>runBest.a){recDone=true;SFX.record();tell('新紀錄！ '+meters(peak)+' m');}
   }
   if(p.type==='beacon')tell('通過燈塔！繼續挑戰無盡雲階');
+  if(p.eggDoor&&P?.skyDoorEgg?.(window)){tell('找到雲門！發現隱藏成就！');SFX.record();}
   if(p.type==='p601'&&!p.got){p.got=true;let nw=false;try{nw=!!(P&&P.skyEgg&&P.skyEgg())}catch(e){}tell(nw?'登上 601！發現隱藏成就！':'登上 601 雲台！');SFX.record();}
 }
 const held=action=>keys.has(action)||[...pointers.values()].includes(action);
@@ -668,6 +670,16 @@ function platform(p){
   }
   ctx.globalAlpha=1;
   if(solid){ctx.fillStyle='#fff4c94a';ctx.fillRect(left,top-1,p.w,1);}
+  if(p.eggDoor){
+    const cx=middle+30;
+    const arch=(r,h,color)=>{
+      ctx.beginPath();ctx.moveTo(cx-r,top);ctx.lineTo(cx-r,top-h+r);
+      ctx.arc(cx,top-h+r,r,Math.PI,0);ctx.lineTo(cx+r,top);ctx.fillStyle=color;ctx.fill();
+    };
+    arch(19,48,'#f4eaff');arch(13,42,'#8e7fbe');
+    ellipse(cx-18,top-4,15,7,'#ffffff');ellipse(cx+18,top-4,14,7,'#ece3ff');
+    ellipse(cx+7,top-20,2,2,'#ffe794');
+  }
   if(p.type==='save'||p.type==='guide')prop(5,middle-20,top-1,29);
   if(p.type==='ice'&&p.i%3===0)prop(4,left+13,top,24);
   if(p.type==='beacon')beacon(middle+32,top-2);
@@ -775,6 +787,12 @@ function selectPet(id){
 function drawPet(){
   const foot=py(y),pet=selectedPet;
   if(standing)ellipse(x,foot+2,15,3,'#1d2b3d65');
+  const trail=!standing&&(mode==='play'||mode==='pause')&&P?.gameLook?.('skyfx')==='fx-cloudtrail'&&!P?.gameReducedMotion?.();
+  if(trail){
+    ellipse(x-facing*21,foot-9,9,5,'#f7eeffb8');
+    ellipse(x-facing*31,foot-5,6,4,'#dfedff9c');
+    ellipse(x-facing*39,foot-3,4,2,'#ffffff72');
+  }
   if(!pet||!pet.image.complete||!pet.image.naturalWidth){
     ellipse(x,foot-18,13,16,'#93be9b88');return;
   }

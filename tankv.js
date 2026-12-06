@@ -1025,5 +1025,14 @@
     const n = names || [], row = (t, i) => { const st = t.st; return `<tr><td><i style="background:${(TEAMC[S.mode === 'team' ? 'team' : 'ffa'][i] || TEAMC.ffa[0]).main}"></i>${n[i] || '玩家' + (i + 1)}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.far ? Math.round(st.far / 10) + ' 公尺' : '—'}</td><td>${st.best ? '-' + st.best : '—'}</td></tr>`; };
     return `<table class="tkst"><tr><th></th><th>命中率</th><th>最遠一砲</th><th>最痛一擊</th></tr>${S.T.map(row).join('')}</table>`;
   }
-  root.TKV = { mount, start, stop, update, setLive, busy, fit, unlock, turnAge, shown: () => shown, statsHTML, wIcon, SKINS, SKIN_N, bodyName, _age: ms => { turnAt -= ms; }, _tick: n => { for (let k = 0; k < n && running; k++) frame(tPrev + 1000 / 60); }, _dbg: () => ({ shownN, queue: queue.length, anim: anim && anim.ph, aim, drive, V, pendingFire }) };
+  function winDecoration(title, bridge, result, player, won, reason) {
+    title.classList.toggle('tank-firework', !!(won && bridge?.gameLook?.('tankfx') === 'fx-lastfirework'));
+    title.classList.toggle('tank-firework-still', !!bridge?.gameReducedMotion?.());
+    const tank = result?.T?.[player];
+    const knockout = ['打倒了所有對手', '把對方整隊打倒了'].includes(reason) && result?.reason === reason;
+    if (won && knockout && result.over && !result.boss && !result.draw && TK.result(result.winner, player) === 1 &&
+        tank && !tank.out && tank.hp > 0 && tank.hp <= tank.max * .1 &&
+        bridge?.tankLastEgg?.(window)) title.textContent += ' · 找到彩蛋！';
+  }
+  root.TKV = { winDecoration, mount, start, stop, update, setLive, busy, fit, unlock, turnAge, shown: () => shown, statsHTML, wIcon, SKINS, SKIN_N, bodyName, _age: ms => { turnAt -= ms; }, _tick: n => { for (let k = 0; k < n && running; k++) frame(tPrev + 1000 / 60); }, _dbg: () => ({ shownN, queue: queue.length, anim: anim && anim.ph, aim, drive, V, pendingFire }) };
 })(window);

@@ -186,6 +186,12 @@ button{font-family:inherit;cursor:pointer}
 #ovSt:empty{display:none}
 @media (max-width:560px){.sites button{font-size:.8rem;flex-direction:column;gap:.1rem}}
 @media (orientation:landscape) and (max-height:720px) and (min-width:700px){#pdOpt{grid-column:2;grid-row:6}}
+
+#ovT.tank-firework::before,#ovT.tank-firework::after{content:'';display:inline-block;width:1.45em;height:1.45em;margin:0 .24em;vertical-align:middle;background:url('img/ui/ic-party-popper.webp') center/contain no-repeat;animation:tankPrize .48s ease-out both}
+#ovT.tank-firework::after{scale:-1 1}
+@keyframes tankPrize{from{opacity:.2;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#ovT.tank-firework::before,#ovT.tank-firework::after{animation:none}}
+#ovT.tank-firework-still::before,#ovT.tank-firework-still::after{animation:none}
 </style></head><body>
 
 <section class="scr on" id="home">
@@ -461,13 +467,14 @@ function onState(){
   if(G.mode==='net')guard(st);const R=replayNow(st),len=(st.moves||'').split(',').filter(Boolean).length;
   if(len!==G.lastLen){if(len>G.lastLen&&R.check&&G.type==='xq')setTimeout(sfx.chk,150);G.lastLen=len;G.sel=-1}
   render();
-  if(st.phase==='end'&&st.winner==='none'){$('#ovT').textContent='⏸️ 這局不算';$('#ovT').style.color='#7a5a32';$('#ovS').textContent=st.reason||'';$('#over').classList.add('on');if(inPlat()&&P.xqPending)P.xqPending(null);sendTk();paintAgain()}
+  if(st.phase==='end'&&st.winner==='none'){TKV.winDecoration($('#ovT'),null,null,-1,false);$('#ovT').textContent='⏸️ 這局不算';$('#ovT').style.color='#7a5a32';$('#ovS').textContent=st.reason||'';$('#over').classList.add('on');if(inPlat()&&P.xqPending)P.xqPending(null);sendTk();paintAgain()}
   else if(st.phase==='end'){const w=st.winner,draw=w==='draw',mine=G.mode==='net'&&w===G.me;record(draw?2:w===G.me,st.reason,len);
     if(G.type==='pd'&&TKV.busy()){$('#over').classList.remove('on');return}   // 等砲彈、爆炸播完再跳結束畫面
     /* 暗棋:玩家是 r(先下)/b(後下),顏色要看翻到什麼 */
     const cw=G.type==='aq'&&!draw?(R.col&&R.col[w])||w:w,side=x=>G.type==='pd'?sideName(x):x==='r'?'紅方':'黑方';
     $('#ovT').textContent=draw?'🤝 和局':G.mode==='net'?(mine?'🎉 你贏了！':'再接再厲！'):(G.type==='pd'?(cw==='r'?'🔴 紅隊勝！':'🔵 藍隊勝！'):cw==='r'?'🔴 紅方勝！':'⚫ 黑方勝！');
     $('#ovT').style.color=draw?'#7a5a32':cw==='r'?'#c0392b':G.type==='pd'?'#2563eb':'#222';
+    TKV.winDecoration($('#ovT'),P,R,pIdx(G.me),G.type==='pd'&&mine,st.reason);
     $('#ovSt').innerHTML=G.type==='pd'?TKV.statsHTML(R,pdHost.names()):'';
     $('#ovS').textContent=(G.mode==='net'&&!draw?side(cw)+'勝・':'')+(st.reason||'')+(G.mode==='net'&&inPlat()&&!draw&&!mine&&!(P.isTest&&P.isTest())?'（用掉 1 張遊戲券）':'');
     if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(mine||G.mode==='solo')sfx.win()}paintAgain()}

@@ -92,7 +92,7 @@
   const TIER = ['', '稀有', '傳說'], EGG_N = ['普通蛋', '稀有蛋', '傳說蛋'];
   /* 有圖的寵物（img/pet/種類-0/1/2.webp）。圖還沒來之前是空的，全部用 SVG 畫 */
   const ART = new Set(Object.keys(SPECIES));
-  const ROOM_ART = new Set(['home', 'meadow', 'beach', 'space']);   // img/pet/room-房間.webp
+  const ROOM_ART = new Set(['home', 'meadow', 'beach', 'space', 'observatory']);   // img/pet/room-房間.webp
   const IMG = 'img/pet/';
   const PA = {"chick":[[101.1,139.8,20.9,-10.7,10.5,96.6,115.7,53.8,157.6,185.8,62.6,136.7],[94.1,109.6,23.7,6.2,11.8,98.0,73.1,59.5,130.5,185.8,37.7,161.6],[89.4,78.2,23.0,2.9,11.5,91.4,38.5,51.8,103.5,185.8,6.2,188.1]],"cat":[[94.5,120.5,38.1,-7.3,19.0,90.0,85.2,80.2,151.2,186.1,48.7,151.0],[81.9,90.9,38.0,-4.2,19.0,79.4,57.2,72.9,125.4,186.1,27.5,172.2],[72.0,69.4,30.9,13.3,15.5,81.6,28.7,65.7,96.0,186.1,18.0,184.9]],"dragon":[[94.1,114.7,30.2,-11.2,15.1,88.9,88.1,61.4,136.4,185.3,48.9,150.8],[63.8,104.1,27.6,1.3,13.1,64.5,69.6,53.8,121.1,185.6,36.6,162.7],[81.9,86.0,25.4,-0.5,11.1,81.7,60.7,42.2,98.8,185.6,6.0,193.6]],"bunny":[[81.7,120.1,34.2,6.6,15.7,86.1,82.3,72.2,143.8,185.9,43.5,155.9],[66.0,100.5,33.2,4.4,15.1,68.3,71.1,68.9,132.8,185.9,29.7,169.7],[71.0,91.6,31.7,4.2,14.0,72.4,71.4,67.3,116.2,185.9,37.3,179.7]],"blob":[[103.4,131.6,46.3,-0.8,22.0,102.7,75.3,107.5,157.9,186.0,41.2,158.5],[104.3,109.5,46.4,-0.3,21.8,103.9,45.8,111.4,137.8,186.0,28.1,171.3],[103.7,104.6,51.9,-0.2,23.6,103.5,22.5,130.6,134.5,185.7,10.4,182.3]],"bear":[[107.6,95.5,43.4,-6.4,18.0,102.3,48.1,94.7,123.6,185.9,40.6,159.1],[111.5,75.0,40.6,-4.5,17.2,107.2,20.8,96.5,108.9,185.9,38.8,161.2],[110.5,61.6,35.9,-3.0,14.9,108.5,24.9,78.9,90.5,185.9,14.7,178.2]],"dog":[[89.2,101.6,40.9,4.2,15.7,92.5,56.3,80.6,122.3,185.9,25.6,160.1],[83.0,83.1,43.6,-1.0,15.9,82.3,39.0,84.5,110.2,185.9,15.6,183.8],[67.8,60.0,34.6,1.2,13.1,68.6,23.4,61.4,87.8,185.9,6.1,193.9]],"penguin":[[106.0,111.6,44.8,-4.6,17.1,101.7,58.3,87.3,142.0,186.0,35.8,163.9],[109.2,86.5,45.0,-4.1,16.9,105.0,27.3,80.4,118.1,186.0,27.6,172.1],[109.0,69.2,41.4,-2.3,15.9,106.6,9.4,76.9,101.5,186.0,14.3,185.4]],"otter":[[109.7,88.0,42.0,-10.7,16.5,101.4,44.0,94.0,114.4,185.9,38.4,161.3],[90.8,68.8,44.6,-10.9,17.4,80.8,17.0,97.6,105.2,185.9,23.9,175.8],[80.0,65.2,44.6,-9.7,16.0,82.6,12.8,90.4,99.7,185.9,12.6,188.3]],"fox":[[90.1,117.9,31.9,-10.2,15.5,84.1,84.4,65.3,139.1,185.6,36.9,162.5],[75.5,102.9,33.7,-7.9,16.1,70.3,65.7,76.8,128.0,185.9,16.2,183.5],[66.0,100.5,34.0,-11.4,16.4,58.6,63.8,73.0,123.3,185.6,10.5,186.8]],"hedgehog":[[88.8,130.3,37.0,8.9,15.3,96.8,78.5,69.1,150.3,185.9,37.3,162.7],[73.6,113.7,39.7,6.3,16.1,79.4,62.1,73.0,134.5,185.9,23.6,175.8],[77.2,102.0,36.0,5.0,14.2,83.0,35.4,80.6,128.3,185.9,23.6,175.8]],"deer":[[87.1,99.1,31.7,3.8,15.7,88.8,72.8,58.4,119.9,185.7,52.1,147.2],[87.5,82.3,26.6,5.2,13.2,89.6,59.4,46.7,105.2,185.7,42.6,156.7],[74.6,72.8,20.9,4.2,9.8,76.0,54.1,36.5,94.2,185.7,28.9,170.8]],"panda":[[106.8,93.4,35.4,-8.7,17.7,99.0,42.8,99.7,118.1,185.9,41.8,157.3],[116.8,74.2,45.2,-8.6,22.6,108.3,17.9,92.3,105.2,185.6,15.3,183.8],[95.8,51.6,38.4,-10.7,15.1,87.2,6.3,96.0,83.1,185.9,29.8,190.2]],"octopus":[[104.7,117.4,38.6,-7.0,17.9,98.9,69.7,96.0,142.4,186.0,39.5,159.9],[104.0,101.9,42.4,-8.8,19.6,96.2,51.0,103.7,127.2,186.0,21.2,178.2],[100.9,94.9,42.1,-6.8,19.4,94.4,40.3,107.5,124.2,186.0,5.7,194.0]],"robot":[[95.9,114.2,47.0,-0.0,20.7,95.9,79.3,96.0,140.6,186.0,44.5,155.2],[96.9,91.8,43.5,0.9,19.4,97.4,59.1,92.2,116.9,186.0,27.3,172.7],[92.4,80.7,41.1,0.8,18.5,93.1,34.0,78.7,106.8,186.0,6.5,192.9]],"mushroom":[[99.8,114.2,35.5,7.5,12.9,107.6,54.5,76.8,134.6,185.9,40.5,158.9],[96.0,108.3,35.9,4.7,12.7,101.2,45.2,73.0,127.4,185.6,23.0,176.7],[92.9,101.8,33.5,-4.3,12.9,88.9,48.5,69.1,123.9,185.6,5.8,193.9]],"whale":[[83.7,149.6,32.6,0.0,13.7,83.7,106.4,73.0,168.8,186.0,41.9,157.5],[66.4,136.8,36.5,0.0,15.3,66.4,105.8,69.1,162.4,186.2,21.8,177.7],[54.9,132.3,34.4,1.7,15.3,56.3,84.4,73.0,158.5,186.2,5.5,194.0]],"lion":[[109.4,104.6,33.9,-10.7,16.8,99.9,54.5,69.1,125.6,186.2,43.3,156.4],[82.3,89.0,37.1,-9.6,16.8,73.3,36.2,61.4,114.1,186.2,22.2,177.3],[87.9,74.9,39.0,2.9,19.0,90.4,25.7,71.0,100.9,186.2,21.7,188.9]],"unicorn":[[82.2,99.4,34.3,-11.5,17.2,73.1,54.5,61.4,120.0,185.7,44.5,155.2],[66.9,72.4,25.4,-17.6,12.7,56.1,38.2,65.3,98.5,185.7,20.2,179.5],[87.5,66.1,30.6,-7.0,15.3,80.7,11.0,53.8,89.5,185.7,5.9,193.7]],"turtle":[[125.2,75.2,36.1,-7.6,15.5,120.8,41.9,73.9,99.7,185.8,43.8,155.5],[115.7,51.4,36.2,-12.0,16.3,108.9,19.8,84.9,88.6,185.8,27.0,172.3],[108.8,47.8,37.1,-10.1,16.0,102.0,14.9,77.5,96.0,185.8,9.6,189.8]]};   // 每隻寵物三個型態：[兩眼中間x, y, 兩眼距離, 頭歪幾度, 眼睛大小, 頭頂x, 頭頂y, 頭寬, 下巴y, 腳底y, 身體左x, 身體右x]（200×200 座標）
   const AR = {"bow":0.668,"flower":0.578,"cap":0.723,"party":1.128,"beret":0.656,"tophat":0.715,"magic":0.859,"chef":0.801,"crown":0.727,"helmet":0.848,"halo":0.496,"grad":0.668,"round":0.434,"heart":0.418,"sun":0.406,"star":0.465,"goggle":0.707,"balloon":1.317,"grass":0.428,"petal":0.444,"cloud":0.45,"heartp":0.5,"starring":0.514,"rainbowc":0.522,"butterfly":0.886,"starkid":0.964,"rocketm":1.117,"moon":1.068};   // 配件圖的高÷寬
@@ -356,7 +356,7 @@
     { n: '夜空', f: 'hue-rotate(205deg) saturate(.95) brightness(.96)', lv: 20, p: 350, c: '#748ffc' },
     { n: '閃亮金', f: 'sepia(.6) saturate(2.2) hue-rotate(-12deg) brightness(1.08)', lv: 25, p: 500, c: '#fcc419' }
   ];
-  const ROOMS = [{ id: 'home', n: '溫馨小房間', lv: 1, p: 0 }, { id: 'meadow', n: '草原', lv: 7, p: 150 }, { id: 'beach', n: '海邊', lv: 14, p: 300 }, { id: 'space', n: '星空', lv: 20, p: 500 }];
+  const ROOMS = [{ id: 'home', n: '溫馨小房間', lv: 1, p: 0 }, { id: 'meadow', n: '草原', lv: 7, p: 150 }, { id: 'beach', n: '海邊', lv: 14, p: 300 }, { id: 'space', n: '星空', lv: 20, p: 500 }, { id: 'observatory', n: '星穹觀景室', lv: 25, p: 1400 }];
   /* ───────── 房間擺設：用金幣買，每個房間 5 個位置各放一件 ─────────
      p.fo = {代號:1} 買過的（每隻寵物共用）；p.fz = {房間:{位置:代號}}；p.fzu 最後擺的時間（兩台平板以最後擺的為準）
      圖：img/pet/代號.webp（512×512 正方形透明圖；放在地上的東西底部在圖的 93.75% 高）
@@ -367,6 +367,8 @@
     beach: { s: ['天空', 70, 68, 22, 200, 'i'], m: ['地上中間', 50, -3, 40, 200], l: ['左邊', 15, 6, 44, 300], r: ['右邊', 85, 4, 32, 300], b: ['寵物床', 76, 32, 28, 400, 'i'] },
     space: { s: ['天空', 24, 66, 22, 200, 'i'], m: ['地上中間', 50, -3, 40, 200], l: ['左邊', 15, 6, 42, 300], r: ['右邊', 85, 4, 34, 300], b: ['寵物床', 76, 30, 30, 400, 'i'] }
   };
+  FZ_ROOM.observatory = FZ_ROOM.space;
+  const roomFits = (id, rid) => FU[id]?.[1] === (rid === 'observatory' ? 'space' : rid);
   const FZ_ORD = ['w', 's', 'm', 'b', 'l', 'r'];   // 畫的順序：牆上／天空 → 地毯 → 床 → 左右
   /* 代號: [名稱, 房間, 位置, 大小（倍數，沒寫＝1）] */
   const FU = {
@@ -399,7 +401,7 @@
   }
   function furLayer(p, rid) {
     const Z = FZ_ROOM[rid], put = (p.fz && p.fz[rid]) || {}; if (!Z) return '';
-    const own = id => FU[id] && FU[id][1] === rid && (TST() || (p.fo && p.fo[id]));
+    const own = id => roomFits(id, rid) && (TST() || (p.fo && p.fo[id]));
     const imgs = FZ_ORD.filter(z => Z[z] && own(put[z]) && FU[put[z]][2] === z).map(z => { const id = put[z];
       return `<img class="pfu z${z}" data-fu="${id}" src="${IMG}${id}.webp" alt="" draggable="false" style="${fuStyle(id, z, Z, faClean((p.fa || {})[id]))}">`; }).join('');
     return imgs ? `<div class="pfur">${imgs}</div>` : '';
@@ -416,9 +418,9 @@
   const cropFood = id => { const C = window.FARM && FARM.CROPS[id]; return C ? { f: Math.min(45, 6 + C.s * 5), j: FRUIT[id] ? 8 : 0 } : null; };
   const NAMES = ['小布丁', '麻糬', '湯圓', '小餅乾', '奶茶', '豆花', '芒果', '布布', '泡芙', '棉花糖', '小可', '多多', '咪咪', '球球', '嘟嘟', '樂樂',
     '皮皮', '丸子', '小星', '月月', '雲朵', '珍珠', '可樂', '花生', '小米', '橘橘', '莓莓', '蜜蜜', '豆豆', '糖糖', '阿福', '旺旺', '跳跳', '小熊', '奇奇', '妞妞'];
-  const STICKERS = ['👍', '❤️', '😆', '🌟', '🎉'];
+  const STICKERS = ['👍', '❤️', '😆', '🌟', '🎉', '好久不見'];
   /* 貼圖改用圖片（跟平台其他圖示同一個畫風）；GPT 畫好新的 img/pet/stk-0～4.webp 之後，把這裡換成新的檔名就好 */
-  const STK_IMG = ['img/ui/ic-thumbs-up.webp', 'img/ui/ic-heart-happy.webp', 'img/ui/mascot-yay.webp', 'img/ui/rw-star.webp', 'img/ui/ic-party-popper.webp'];
+  const STK_IMG = ['img/ui/ic-thumbs-up.webp', 'img/ui/ic-heart-happy.webp', 'img/ui/mascot-yay.webp', 'img/ui/rw-star.webp', 'img/ui/ic-party-popper.webp', 'img/ui/ic-pet-pat.webp'];
   const stkImg = (i, cls) => STK_IMG[i] ? `<img class="${cls || 'pstki'}" src="${STK_IMG[i]}" alt="${STICKERS[i]}">` : (STICKERS[i] || '');
   /* 測試帳號（98、99）：金幣無限、配件不用等級、寵物頁上方有測試工具 */
   const TST = () => { try { return !!(user && isTest(user.seat)); } catch (e) { return false; } };
@@ -616,7 +618,7 @@
      帶在身邊的那隻：sp 種類、nm 名字、xp 經驗、h/g/k/b 配件、x 異色、xo 買過的異色、e18/e30 拿過蛋了沒
      其他：st 'egg'|'pet'、ex 第一顆蛋的經驗、coin、full/ft、joy/jt、own 買過的配件、box 其他寵物、eggs 蛋籃、dex 圖鑑、got 拿過的成就蛋、
      ach 成就計數 {wb 錯題練會、bw 打魔王幾週、bk 上次是哪一週、hv 收成次數}、rooms/room 房間、dd/dn 今天答對幾題、gd 每日任務獎勵、evo 等著看進化 */
-  const PF = ['nm', 'xp', 'h', 'g', 'k', 'b', 'x', 'xo', 'e18', 'e30', 'ajm'];   // ajm：配件位置每隻寵物各自記
+  const PF = ['nm', 'xp', 'h', 'g', 'k', 'b', 'x', 'xo', 'e18', 'e30', 'ajm', 'awaySince', 'welcomeBack'];   // ajm：配件位置每隻寵物各自記
   /* 金幣帳本：每台裝置各記一本（cl.e 賺了多少、cl.s 花了多少，以裝置分開），金幣＝起始 b＋全部賺的－全部花的。
      同一個學生用兩台平板、或打開時還沒跟雲端對好資料，兩邊的帳合起來（各裝置取大的那個數字），金幣就不會被另一台蓋掉。 */
   const dev = () => { let d = LS.get('learn601_dev', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 9); LS.set('learn601_dev', d); } return d; };
@@ -1219,9 +1221,11 @@
     if (night() && k !== 'pat') { say('😴 噓…牠在睡覺，明天早上再一起玩吧', 2500); return; }
     if (k === 'pat') {
       patJoy();
+      const back = p.welcomeBack && eggDiscover('petreturn');
+      if(back){delete p.welcomeBack;save(p)}
       let spin = false; try { spin = !!(window.eggPat && window.eggPat()); } catch (e) { }   // 隱藏成就「摸摸大師」：每摸 10 下害羞轉一圈
       fx('💗', 'heart', 3); bounce(spin ? 'eggspin' : 'squish', night() ? 'sleep' : 'happy', 900);
-      say(spin ? '好、好害羞喔～' : night() ? '呼嚕…Zzz' : pick2(['嘿嘿，好舒服～', '再摸一下！', '我好喜歡你喔！', SPECIES[p.sp].say]), 2200);
+      say(back ? '好久不見，我一直在等你！' : spin ? '好、好害羞喔～' : night() ? '呼嚕…Zzz' : pick2(['嘿嘿，好舒服～', '再摸一下！', '我好喜歡你喔！', SPECIES[p.sp].say]), 2200);
       tone2(880, .08);
     } else if (k === 'play') {
       if (playLeft(p) <= 0) { say('今天玩夠了，明天再一起玩！', 2500); return; }
@@ -1391,11 +1395,17 @@
     p.x = i; p.lu = Date.now(); save(p); refresh(); paintTab(); bounce('spin', 'happy', 1000); fx(i === 4 ? '✨' : '🎨', 'star', 4);
   }
   async function room(id) {
-    const p = P(), r = ROOMS.find(x => x.id === id); if ((p.room || 'home') === id) return;
+    const p = P(), r = ROOMS.find(x => x.id === id), account = typeof user === 'undefined' ? null : user;
+    if (!r || (p.room || 'home') === id) return;
     if (r.p && !p.rooms[id]) {
-      if (!(await tryOn('r', id))) return;
-      if (!TST() && (maxLv(p) < r.lv || (p.coin || 0) < r.p)) return;
-      coinAdd(p, -r.p); p.rooms[id] = 1;
+      if (!(await tryOn('r', id)) || (typeof user !== 'undefined' && user !== account)) return;
+      const current = P();
+      if (!current) return;
+      const paid = !!(current.rooms[id] || (id === 'observatory' && current.cl?.s?.room_observatory));
+      if (!paid && !TST() && (maxLv(current) < r.lv || coinOf(current) < r.p)) return;
+      if (id === 'observatory' && !TST() && !paid && !coinSpendOnce(current, 'room_observatory', r.p)) return;
+      if (id !== 'observatory' && !current.rooms[id]) coinAdd(current, -r.p);
+      current.rooms[id] = 1;current.room = id;current.lu = Date.now();save(current);render();return;
     }
     p.room = id; p.lu = Date.now(); save(p); render();
   }
@@ -1406,7 +1416,7 @@
     const p = P(), rid = p.room || 'home', Z = FZ_ROOM[rid], R = ROOMS.find(x => x.id === rid) || ROOMS[0], zs = FZ_ORD.filter(z => Z[z]);
     if (!zs.includes(fuZ)) fuZ = zs.includes('b') ? 'b' : zs[0];
     const put = (p.fz && p.fz[rid]) || {}, has = id => TST() || !!(p.fo && p.fo[id]), c = p.coin || 0;
-    const ids = Object.keys(FU).filter(id => FU[id][1] === rid && FU[id][2] === fuZ);
+    const ids = Object.keys(FU).filter(id => roomFits(id, rid) && FU[id][2] === fuZ);
     const cur = put[fuZ] && FU[put[fuZ]] && has(put[fuZ]) ? put[fuZ] : '';
     let h = `<div class="psec">🛋️ ${R.n}的擺設 <small>每個位置放一件・換房間在「👒 衣櫃」</small>${cur ? ` <button class="padjb" data-fadj="${cur}">調整位置</button>` : ''}</div>
       <div class="pfuz">${zs.map(z => `<button data-z="${z}" class="${z === fuZ ? 'on' : ''}">${Z[z][0]}<small>${put[z] && FU[put[z]] && has(put[z]) ? FU[put[z]][0] : '空的'}</small></button>`).join('')}</div><div class="pgrid pfug">`;
@@ -1419,7 +1429,7 @@
   }
   /* 調整擺設：拖曳移動、大小、角度、左右翻轉。拖曳時只改那一件的 style，不重畫房間（不會閃） */
   function furAdj(id) {
-    const p = P(), F = FU[id]; if (!F) return; const [n, rid, z] = F, Z = FZ_ROOM[rid]; if (!Z || !Z[z]) return;
+    const p = P(), F = FU[id]; if (!F) return; const [n, , z] = F, rid = p.room || 'home', Z = FZ_ROOM[rid]; if (!Z || !Z[z]) return;
     const ZERO = [0, 0, 1, 0, 0]; let U = faClean((p.fa || {})[id]) || ZERO.slice();
     const m = el('div', 'pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整擺設：${n}</div>
       <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(rid)}${furLayer(p, rid)}<div class="ppet">${petArt(look(p, { mood: 'happy', cls: 'big' }))}</div></div>
@@ -1455,7 +1465,7 @@
   }
   /* 擺設預覽：把這件擺進房間（同一個位置原本的先拿開），寵物站在裡面，看完再決定買不買 */
   function tryFur(id) {
-    const p = P(), [n, rid, z] = FU[id], pr = fuPrice(id), c = p.coin || 0, lack = c < pr ? pr - c : 0;
+    const p = P(), [n, , z] = FU[id], rid = p.room || 'home', pr = fuPrice(id), c = p.coin || 0, lack = c < pr ? pr - c : 0;
     const fz = Object.assign({}, p.fz || {}); fz[rid] = Object.assign({}, fz[rid] || {}, { [z]: id });
     const tmp = Object.assign({}, p, { fz, fo: Object.assign({}, p.fo || {}, { [id]: 1 }) });
     return new Promise(res => {
@@ -1469,7 +1479,7 @@
     });
   }
   async function furPut(id) {
-    const p = P(), [n, rid, z] = FU[id], pr = fuPrice(id); p.fo = p.fo || {}; p.fz = p.fz || {}; p.fz[rid] = p.fz[rid] || {};
+    const p = P(), [, , z] = FU[id], rid = p.room || 'home', pr = fuPrice(id); p.fo = p.fo || {}; p.fz = p.fz || {}; p.fz[rid] = p.fz[rid] || {};
     if (p.fz[rid][z] === id) { delete p.fz[rid][z]; p.fzu = Date.now(); save(p); render(); return; }   // 再點一次＝收起來
     if (!TST() && !p.fo[id]) {
       if (!(await tryFur(id))) return;   // 2026-11-26 先看擺進房間的樣子，按「買下」才買（金幣不夠也能先看，按鈕會寫還差多少）
@@ -1503,8 +1513,14 @@
   }
   async function switchTo(sp) {
     const p = P(); if (p.sp === sp || !p.box[sp]) return;
-    const r = p.box[sp]; if (!(await ask(`<div class="paskp">${petArt(look(r, { sp, mood: 'happy' }))}</div>換 ${NAMES[r.nm | 0]} 帶在身邊嗎？<small>${nameOf(p)}會回寵物屋休息，等級不會變</small>`, '換牠！'))) return;
-    p.box[p.sp] = pick(p); PF.forEach(k => delete p[k]); Object.assign(p, r); p.sp = sp; delete p.box[sp]; p.su = Date.now();
+    let r = p.box[sp]; if (!(await ask(`<div class="paskp">${petArt(look(r, { sp, mood: 'happy' }))}</div>換 ${NAMES[r.nm | 0]} 帶在身邊嗎？<small>${nameOf(p)}會回寵物屋休息，等級不會變</small>`, '換牠！'))) return;
+    if (p !== P() || p.sp === sp || !p.box[sp]) return;
+    r = p.box[sp];
+    const now = srvNow(), welcome = (r.awaySince > 0 && now-r.awaySince >= 7*86400000) || r.welcomeBack;
+    p.box[p.sp] = { ...pick(p), awaySince: now };
+    PF.forEach(k => delete p[k]); Object.assign(p, r); p.sp = sp; delete p.box[sp];
+    delete p.awaySince; if (welcome && !sum?.egg?.petreturn) p.welcomeBack = 1;
+    p.su = Date.now();
     save(p); toast(`🐾 ${nameOf(p)}來陪你了！`); render();
   }
   function eggTap(i) {
@@ -1636,7 +1652,7 @@
   function visit(s, v) {
     const sent = LS.get('learn601_petlk_' + user.seat, {}), today = dkey(), done = sent[s] === today, S = SPECIES[v.sp];
     const m = modal(`<div class="pmh">${seatName(s)}的 ${NAMES[v.nm | 0]}<small class="pfs">${formName(v.sp, v.lv, v.bt)}（${S.n}）・Lv.${v.lv | 0}${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pnow vis">${petArt(Object.assign({}, v, { mood: 'happy' }))}</div>
-      <div class="pstk">${done ? '<div class="pdone">今天已經送過貼圖了，明天再來吧！</div>' : STICKERS.map((e, i) => `<button data-e="${i}">${stkImg(i)}</button>`).join('')}</div><button class="gray pmx">關閉</button>`);
+      <div class="pstk">${done ? '<div class="pdone">今天已經送過貼圖了，明天再來吧！</div>' : STICKERS.map((e, i) => i===5&&!sum?.egg?.petreturn?'':`<button data-e="${i}">${stkImg(i)}</button>`).join('')}</div><button class="gray pmx">關閉</button>`);
     m.querySelectorAll('[data-e]').forEach(b => tap(b, async () => {
       sent[s] = today; LS.set('learn601_petlk_' + user.seat, sent);
       enqueue(`${ROOT}/petlike/${s}/${user.seat}`, { e: +b.dataset.e, d: today, t: Date.now() }, true);

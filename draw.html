@@ -50,6 +50,9 @@ button{font-family:inherit;cursor:pointer}
 #tWord .u{display:inline-block;width:.9em;height:1em;border-bottom:4px solid #b89a6a;margin:0 .08em;vertical-align:-.1em}#tWord .gap{display:inline-block;width:.5em}
 #tTime{flex:none;display:flex;align-items:center;gap:.15rem;font:900 clamp(1.3rem,4vw,1.9rem) 'Avenir Next',Arial,sans-serif;color:#2f3640;min-width:4.2rem;justify-content:flex-end}
 #tTime img{width:1.3em;height:1.3em}#tTime.hurry{color:#e03131}
+#board[data-frame=fx-aurora] canvas{outline:3px solid #399da8;box-shadow:0 0 0 5px #c4e6ec}
+#board[data-frame=fx-goldpen] canvas{outline:3px solid #c69835;box-shadow:0 0 0 5px #f4dd99}
+.egg-draw-note{display:block;color:#78500e;font-weight:800}
 #board{grid-area:board;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;position:relative}
 #cv{display:block;background:#fff;border-radius:14px;box-shadow:0 5px 16px rgba(60,40,10,.22);touch-action:none}
 #cv.pen{cursor:crosshair}
@@ -449,8 +452,17 @@ function paintBMsg(){const st=G.st,tn=st.tn,nm=names(),c=calc(),T=c.T[tn],w=word
   if(st.tp==='show'){h=T&&T.voided?`這一題被檢舉<b>作廢</b><small>答案是「${w.d}」${w.en?'（'+w.zh+'）':''}，這題大家都不得分</small>`
       :`答案是 <b>${w.d}</b>${w.en?'（'+w.zh+'）':''}<small>${T&&T.H.length?`${T.H.length} 個人猜對`:'沒有人猜對'}${isOut(tn)?'（畫的人離開了）':''}</small>`}
   else if(tlOf(tn)&&Net.now()-tlOf(tn).a<2200&&!(G.dw[tn]&&Object.keys(G.dw[tn]).length)&&!mine.length)h=myIdx()===tn?'輪到你畫了！<small>只能畫圖，不能寫字</small>':`<b>${nm[tn]}</b> 開始畫了<small>看圖打字猜答案</small>`;
+  if(st.tp==='show'&&drawEggTurn===gameKey()+'_'+tn)h+='<small class="egg-draw-note">發現「靈魂畫手」！</small>';
   if(B.dataset.h!==h){B.dataset.h=h;B.innerHTML=h}}
+let drawEggTurn='';
 function paintGame(){const st=G.st;if(!st||st.phase!=='play')return;
+  $('#board').dataset.frame=P?.drawFrame?.()||'';
+  const tn=st.tn;
+  if(st.tp==='show'&&myIdx()===tn&&!isOut(tn)&&!drawEggTurn){
+    const T=calc().T[tn];
+    if(T&&!T.voided&&T.gN===order().length-1&&T.gN>=2&&T.H.length>=T.gN
+      &&Object.keys(G.dw[tn]||{}).length&&P?.drawEgg?.(window))drawEggTurn=gameKey()+'_'+tn;
+  }
   if(amDrawer()&&G.dwReady&&mineFor!==gameKey()+'_'+st.tn){mineFor=gameKey()+'_'+st.tn;const d=G.dw[st.tn]||{};mine=Object.keys(d).sort().map(k=>({...d[k],k})).filter(s=>s.p);cur=null;redraw()}   // 重新整理後接著畫
   paintTop();paintScores();paintFeed();paintSide();paintBMsg()}
 

@@ -121,6 +121,10 @@
      圖：img/farm/代號.webp（透明背景、裁掉空白，底部中間＝放在地上的那一點） */
   const FD_SZ = { L: ['大', 600, 230, 230], M: ['中', 350, 165, 160], S: ['小', 150, 125, 118] };   // 名稱、價錢、畫出來最寬、最高（背景座標）
   const FD = {
+    'fd-firefly': ['螢火蟲提燈', 'S', 0, 120, 'firefly'],
+    'fd-pennant': ['星星小旗', 'S', 0, 90],
+    'fd-herbpot': ['香草小盆栽', 'S', 0, 110],
+    'fd-starcourt': ['星夜庭園', 'L', 0, 750],
     'fd-windmill': ['荷蘭風車', 'L'], 'fd-coop': ['小雞舍', 'L'], 'fd-well': ['石頭水井', 'L'], 'fd-fountain': ['噴水池', 'L'], 'fd-treehouse': ['小樹屋', 'L'],
     'fd-pumpkinman': ['南瓜稻草人', 'M'], 'fd-robotman': ['機器人稻草人', 'M'], 'fd-swing': ['鞦韆', 'M'], 'fd-picnic': ['野餐墊', 'M'], 'fd-mailbox': ['紅色郵筒', 'M'], 'fd-beehive': ['蜂箱', 'M'],
     'fd-barn': ['豐收小穀倉', 'M', 1],   // 隱藏成就「豐收穀倉」的獎勵：不能買，找到才有（第 3 格 1＝隱藏）
@@ -248,13 +252,15 @@
   /* 自己的裝飾 */
   function fdMe() { if (!sum) return { own: {}, s: fdNorm() }; const d = sum.fdc = sum.fdc || {}; d.own = d.own || {}; if (!Array.isArray(d.s) || d.s.length !== FD_SLOT.length) d.s = Array.from({ length: FD_SLOT.length }, (_, k) => (d.s && d.s[k]) || ''); return d; }
   const fdHas = id => !!FD[id] && (tst() || !!fdMe().own[id] || (id === 'fd-barn' && lvOf(F().xp).lv >= 40));
+  const fdPrice = id => FD[id][3] ?? FD_SZ[FD[id][1]][1];
+  const fdUnlocked = id => !FD[id][4] || !!sum?.egg?.[FD[id][4]] || tst();
   const fdS = () => fdMe().s.map(id => fdHas(id) ? id : '');
   /* 隱藏成就給的裝飾：直接放進「買過的」 */
   function fdGrant(id) { if (!FD[id] || !sum) return false; const D = fdMe(); if (D.own[id]) return false; D.own[id] = 1; D.u = Date.now(); saveSum(true); return true; }
   let fdK = 0;
   /* 裝飾預覽：把這件放進選好的位置（同一件原本放別處的先拿開），看整個農場的樣子，再決定要不要買 */
   function fdTry(id, k) {
-    const [n, z] = FD[id], pr = FD_SZ[z][1], T = tst(), c = coins(), lack = !T && c < pr ? pr - c : 0, d = fdS().slice(), at = d.indexOf(id);
+    const [n, z] = FD[id], pr = fdPrice(id), T = tst(), c = coins(), lack = !T && c < pr ? pr - c : 0, d = fdS().slice(), at = d.indexOf(id);
     if (at >= 0) d[at] = ''; d[k] = id;
     return new Promise(res => {
       const w = document.createElement('div'); w.className = 'pmod pask fdtry';
@@ -274,7 +280,8 @@
       const card = id => { const [n, z] = FD[id], Z = FD_SZ[z], has = fdHas(id), here = cur === id, at = D.s.indexOf(id), fit = fdFits(id, fdK);
         const btn = here ? `<button class="fdb off" data-off="${id}">收起來</button>` : !fit ? `<button class="fdb no" disabled>位置 ${fdK + 1} 放不下</button>`
           : has ? `<button class="fdb put" data-put="${id}">${at >= 0 ? `從位置 ${at + 1} 搬過來` : `放在位置 ${fdK + 1}`}</button>`
-          : `<button class="fdb buy" data-buy="${id}">🪙 ${Z[1]}${!T && c < Z[1] ? '<small>先看看</small>' : '<small>擺擺看</small>'}</button>`;   // 2026-11-26 金幣不夠也能先擺擺看
+          : !fdUnlocked(id) ? '<small>先找到農場的螢火蟲彩蛋</small>'
+          : `<button class="fdb buy" data-buy="${id}">🪙 ${fdPrice(id)}${!T && c < fdPrice(id) ? '<small>先看看</small>' : '<small>擺擺看</small>'}</button>`;   // 2026-11-26 金幣不夠也能先擺擺看
         return `<div class="fdc${here ? ' on' : ''}${has ? '' : ' lock'}${fit ? '' : ' nofit'}"><i class="fdz ${z}">${Z[0]}</i><img src="${IMG}${id}.webp" alt="" draggable="false"><b>${n}</b>${at >= 0 && !here ? `<small>在位置 ${at + 1}</small>` : ''}${btn}</div>`; };
       m.querySelector('#fdm').innerHTML = `<div class="pmh">🏡 農場裝飾　<small>🪙 ${T ? '∞' : c}</small></div>
         <div class="fdpv">${farmSVG(F(), { d: fdS(), slots: fdK })}</div>
@@ -286,10 +293,12 @@
       tap(m.querySelector('.fdpv'), e => { const g = e.target.closest('[data-fs]'); if (g) { fdK = +g.dataset.fs; draw(); } });
       m.querySelectorAll('[data-put]').forEach(b => tap(b, () => { const D = fdMe(), id = b.dataset.put, at = D.s.indexOf(id); if (at >= 0) D.s[at] = ''; D.s[fdK] = id; snd(660); set(); }));
       m.querySelectorAll('[data-off]').forEach(b => tap(b, () => { fdMe().s[fdK] = ''; snd(400); set(); }));
-      m.querySelectorAll('[data-buy]').forEach(b => tap(b, async () => { const id = b.dataset.buy, [n, z] = FD[id], pr = FD_SZ[z][1];
-        if (!(await fdTry(id, fdK))) return;   // 先看放進農場的樣子，按「買下」才買
-        if (!T && coins() < pr) return;
-        if (!T) addCoin(-pr); const D = fdMe(); D.own[id] = 1; D.s[fdK] = id; logAdd(`🏡 買了「${n}」裝飾農場`); try { sfx.ticket(); confetti(30); toast(`🎉 買到「${n}」了！`); } catch (e) { } set(); }));
+      m.querySelectorAll('[data-buy]').forEach(b => tap(b, async () => { const id = b.dataset.buy, [n] = FD[id], pr = fdPrice(id), slot = fdK, account = user;
+        if (!fdUnlocked(id) || document.querySelector('.fdtry')) return;
+        if (!(await fdTry(id, slot)) || user !== account || !m.isConnected) return;
+        const D = fdMe(); if (fdHas(id) && !T) return;
+        if (!T && !PET.coinSpendOnce(PET.P(), 'farm_' + id, pr)) return;
+        D.own[id] = 1; D.s[slot] = id; logAdd(`🏡 買了「${n}」裝飾農場`); try { sfx.ticket(); confetti(30); toast(`🎉 買到「${n}」了！`); } catch (e) { } set(); }));
       tap(m.querySelector('.pmx'), () => m.remove());
     }
     draw();
@@ -480,12 +489,33 @@
     }));
     tap(m.querySelector('.pmx'), () => m.remove());
   }
+  function harvestFirefly(f, k) {
+    if (sum?.egg?.firefly || k >= MAIN_PLOTS) return false;
+    const row = Math.floor(k / COLS) * COLS, lv = lvOf(f.xp).lv;
+    const pending = f.eggRow;
+    const same = (i, pair) => f.p[i]?.c === pair[0] && f.p[i]?.t === pair[1];
+    if (pending && Object.entries(pending).some(([i,p]) => !same(i,p))) delete f.eggRow;
+    if (!f.eggRow) {
+      const crops = new Map([[f.p[k].c,k]]);
+      for (let i = row; i < row + COLS && crops.size < 3; i++) {
+        if (plotOpen(i,lv) && stat(f.p[i]).ripe && !crops.has(f.p[i].c)) crops.set(f.p[i].c,i);
+      }
+      if (crops.size === 3) f.eggRow = Object.fromEntries([...crops.values()].map(i=>[i,[f.p[i].c,f.p[i].t]]));
+    }
+    if (!f.eggRow?.[k]) return false;
+    delete f.eggRow[k];
+    if (Object.keys(f.eggRow).length) return false;
+    delete f.eggRow;
+    return true;
+  }
   function harvest(k, quiet) {
     const f = F(), P = f.p[k], S = stat(P); if (night() || !plotOpen(k, lvOf(f.xp).lv) || !S.ripe) return 0;
+    const firefly = harvestFirefly(f,k);
     f.store[P.c] = (f.store[P.c] || 0) + S.yieldN;
     (f.discovery ||= {})[P.c] = 1;
     addXp(S.C.xp); f.p[k] = 0; markExpandedPlot(f, k); try { PET.note('hv', 1); } catch (e) { }
     try { const bonus = PET.skillLv('unicorn'); if (bonus && f.uh !== dkey()) { f.uh = dkey(); f.fert = (f.fert || 0) + bonus; setTimeout(() => PET.skillFx('unicorn', `今天第一次收成：多送 ${bonus} 包肥料！`), 300); } } catch (e) { }   // 彩虹馬（傳說技能）
+    if (firefly) eggDiscover('firefly');
     if (!quiet) { cheer(k); fx(k, `${S.C.n} ×${S.yieldN}`, 'har', P.c); snd(880); setTimeout(() => snd(1100), 120); save(); paint(); paintStore(); info(k); }
     return S.yieldN;
   }

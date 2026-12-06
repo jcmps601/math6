@@ -146,6 +146,12 @@ button{font-family:inherit;cursor:pointer}
 @media (max-width:640px){.tuts{grid-template-columns:1fr}.tu{flex-direction:row;text-align:left}.tu img{width:6.5rem;flex:none}.tu>b{display:none}.tu span::before{content:attr(data-t);display:block;font-size:1.15rem;color:#c2410c;font-weight:900}}
 @media (max-width:420px){.slot img.sk{display:none}.slot b{font-size:1.05rem}}   /* 手機：房間卡放不下坦克圖，名字會被擠成直的 */
 .mpi{width:1.45em;height:1.45em;vertical-align:-.4em;margin-right:.15em}#lwait{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:3.6rem}#lwait .mpi.big{width:3.2rem;height:3.2rem;margin:0;flex:none}
+
+#ovT.tank-firework::before,#ovT.tank-firework::after{content:'';display:inline-block;width:1.45em;height:1.45em;margin:0 .24em;vertical-align:middle;background:url('img/ui/ic-party-popper.webp') center/contain no-repeat;animation:tankPrize .48s ease-out both}
+#ovT.tank-firework::after{scale:-1 1}
+@keyframes tankPrize{from{opacity:.2;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#ovT.tank-firework::before,#ovT.tank-firework::after{animation:none}}
+#ovT.tank-firework-still::before,#ovT.tank-firework-still::after{animation:none}
 </style></head><body>
 
 <section class="scr on" id="home">
@@ -362,6 +368,7 @@ function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOver
   const t=$('#ovT');
   if(G.mode==='solo'||me<0){const W=(r.win||[]).map(i=>nm[i]).join('、');t.textContent=r.draw?'🤝 平手！':r.mode==='team'?((r.win||[])[0]%2?'🔵 藍隊勝利！':'🔴 紅隊勝利！'):`🏆 ${W} 贏了！`;t.style.color=r.draw?'#7a5a32':'#c2410c'}
   else{t.textContent=res===1?'🎉 你贏了！':res===2?'🤝 平手！':'再接再厲！';t.style.color=res===1?'#c2410c':'#7a5a32'}
+  TKV.winDecoration(t,P,r,me,G.mode==='net'&&res===1,st.reason);
   $('#ovS').textContent=(r.mode==='team'&&!r.draw?((r.win||[])[0]%2?'藍隊':'紅隊')+'勝・':'')+(st.reason||'');
   const L=$('#ovList');
   if(r.mode==='team'){L.innerHTML=[0,1].map(tm=>{const mem=[...Array(r.n).keys()].filter(i=>i%2===tm),won=(r.win||[]).includes(mem[0]);
@@ -373,7 +380,7 @@ function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOver
   if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(res===1||(G.mode==='solo'))sfx.win()}}
 
 function paintOverBoss(r){const st=G.st,me=myIdx(),nm=names(),B=TK.BOSS[r.boss],win=TK.result(st.winner,0)===1,col=PALETTE('boss');
-  const t=$('#ovT');t.innerHTML=win?`<img src="img/ui/boss-crown.webp" alt="" style="width:1.6em;height:1.6em;vertical-align:-.45em"> 打倒${B.n}了！`:`魔王贏了！再挑戰一次`;t.style.color=win?'#7c3aed':'#7a5a32';
+  const t=$('#ovT');TKV.winDecoration(t,P,r,me,false);t.innerHTML=win?`<img src="img/ui/boss-crown.webp" alt="" style="width:1.6em;height:1.6em;vertical-align:-.45em"> 打倒${B.n}了！`:`魔王贏了！再挑戰一次`;t.style.color=win?'#7c3aed':'#7a5a32';
   $('#ovS').textContent=win?`第 ${Math.min(r.per,r.bt+1)} 輪就打倒了，大家合作得很好！`:st.reason||'';
   $('#ovList').innerHTML=nm.map((n,i)=>`<div class="rk${i===me?' me':''}"><em></em><i style="background:${col[i]}"></i><span>${n}${i===me?'（我）':''}</span><small>${r.T[i].out?'離開了':r.T[i].hp>0?'剩 '+r.T[i].hp+' 血':'被打倒'}</small></div>`).join('');
   $('#ovSt').innerHTML=TKV.statsHTML(r,nm);
