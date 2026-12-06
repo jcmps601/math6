@@ -2723,6 +2723,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v244',d:'12/6',it:[['','無盡雲階的雲朵尾跡重新繪製，商店改用實際跳躍畫面當預覽。','img/look/fx-cloudtrail-preview-v2.webp']]},
   {v:'v243',d:'12/6',it:[['','無盡雲階和連線競速新增圓形移動搖桿，按鍵設定裡可以調位置、大小，或切回左右按鍵。','img/ui/ic-control-layout.webp']]},
   {v:'v242',d:'12/6',it:[['','坦克車庫分成車身造型、砲彈尾跡與勝利展示，新增六款裝飾並可試播。名片商店的遊戲裝飾也換上專屬預覽圖。黑曜龍甲新購為 3,500 金幣，已購可直接使用。','img/ui/ic-palette.webp']]},
   {v:'v241',d:'12/6',it:[['','雙堡遺跡加入坦克對戰，可以越過石牆，也可以炸出缺口再進攻。車庫新品有星火砲彈尾跡、冰晶勝利展示和黑曜龍甲套裝。','img/ui/vs-pd.webp']]},
@@ -3546,7 +3547,7 @@ const LK_FX_SLOTS=['fx','skyfx','tankfx'];
 const LK_FX=[
   ['fx-aurora','極光畫框',280,'fx','你畫我猜：自己的畫板邊框'],
   ['fx-goldpen','金筆畫框',350,'fx','你畫我猜：自己的畫板邊框','drawall','靈魂畫手'],
-  ['fx-cloudtrail','雲朵尾跡',300,'skyfx','無盡雲階：跳躍時的雲朵尾跡','skydoor','雲中訪客'],
+  ['fx-cloudtrail','雲朵尾跡',300,'skyfx','無盡雲階實際畫面。跳躍時會在身後留下逐漸散去的雲朵。','skydoor','雲中訪客'],
   ['fx-lastfirework','絕地煙火',420,'tankfx','連線坦克：勝利畫面的煙火','tanklast','絕地車長']
 ];
 const LK={};LK_FX.forEach(([id,n,p,slot,caption,gate,gateTitle])=>LK[id]={k:'fx',n,p,t:1,slot,caption,gate,gateTitle});
@@ -3664,7 +3665,7 @@ function lkGameEgg(frame, pages, key){
   if(!user||!vt||el?.contentWindow!==frame||!pages.includes(new URL(el.src,location.href).pathname.split('/').pop()))return false;
   return eggDiscover(key,true);
 }
-const lkFxPreview=id=>`<span class="lkfxchip"><img src="img/look/${id}-preview.webp" alt=""></span>`;
+const lkFxPreview=id=>`<span class="lkfxchip"><img src="img/look/${id==='fx-cloudtrail'?id+'-preview-v2':id+'-preview'}.webp" alt=""></span>`;
 let lkTab='fr';
 function lkShop(){if(!user||!sum)return;const old=document.getElementById('lkshop');if(old)old.remove();
   const box=el('div');box.id='lkshop';document.body.appendChild(box);const close=()=>{box.remove();paintMeLook();if(view==='home')render()};
@@ -4834,7 +4835,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v243';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v244';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

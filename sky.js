@@ -136,6 +136,10 @@ const canvas=el('field'), ctx=canvas.getContext('2d');
 function loadImage(src){const image=new Image();image.src=src;return image;}
 const platformArt=loadImage('img/sky/platforms.webp'), trapArt=loadImage('img/sky/traps.webp');
 let selectedPet=null;
+const cloudPuff=loadImage('img/sky/cloud-trail-puff-v1.webp');
+const cloudTrail=[];
+const CLOUD_LIFE=.54, CLOUD_INTERVAL=.062;
+let cloudTrailOn=false,nextCloud=0;
 const skyArt=new Image();
 skyArt.src='img/sky/sky.webp';
 let W=480;const WORLD=3580, gravity=1380, jumpSpeed=548, runSpeed=220;
@@ -379,6 +383,7 @@ function restart(){
   updateHud();
 }
 function place(){
+  cloudTrail.length=0;nextCloud=clock;
   x=checkpoint.x;y=checkpoint.y;vx=vy=queued=grace=0;
   standing=checkpoint;
   camera=Math.max(0,y-look());cameraX=clamp(x-W/2,0,WORLD-W);
@@ -567,6 +572,16 @@ function step(dt){
     y+=vy*dt;
     const landed=landingBetween(beforeX,oldY,x,y,clock-dt,clock,startedOn);
     if(landed)land(landed);
+  }
+  if(cloudTrailOn){
+    while(cloudTrail.length&&clock-cloudTrail[0].born>=CLOUD_LIFE)cloudTrail.shift();
+    if(standing)nextCloud=clock;
+    else if(clock>=nextCloud){
+      const rising=vy>35;
+      cloudTrail.push({x:x-facing*(rising?15:20),y:y+(rising?2:8),born:clock,
+        dir:facing,tilt:(Math.sin(clock*37)*.16-.12)*facing,size:37+6*Math.sin(clock*23)});
+      nextCloud=clock+CLOUD_INTERVAL;
+    }
   }
   camera+=(Math.max(0,y-look())-camera)*Math.min(1,dt*13);
   cameraX+=(clamp(x-W*.5+vx*.13,0,WORLD-W)-cameraX)*Math.min(1,dt*10);
@@ -806,15 +821,23 @@ function selectPet(id){
   const selected=PET_ASSETS[id]?id:'chick-0';
   selectedPet={...PET_ASSETS[selected],image:loadImage('img/sky/pet/'+selected+'.webp')};
 }
+function drawCloudTrail(){
+  if(!cloudTrailOn||!cloudPuff.naturalWidth)return;
+  const ratio=cloudPuff.naturalHeight/cloudPuff.naturalWidth;
+  for(const puff of cloudTrail){
+    const t=clamp((clock-puff.born)/CLOUD_LIFE,0,1);
+    const width=puff.size*(.78+.62*t),height=width*ratio;
+    ctx.save();
+    ctx.globalAlpha=.96*Math.pow(1-t,.9);
+    ctx.translate(puff.x-puff.dir*t*9,py(puff.y)+t*13);
+    ctx.rotate(puff.tilt);ctx.scale(puff.dir,1);
+    ctx.drawImage(cloudPuff,-width/2,-height/2,width,height);
+    ctx.restore();
+  }
+}
 function drawPet(){
   const foot=py(y),pet=selectedPet;
   if(standing)ellipse(x,foot+2,15,3,'#1d2b3d65');
-  const trail=!standing&&(mode==='play'||mode==='pause')&&P?.gameLook?.('skyfx')==='fx-cloudtrail'&&!P?.gameReducedMotion?.();
-  if(trail){
-    ellipse(x-facing*21,foot-9,9,5,'#f7eeffb8');
-    ellipse(x-facing*31,foot-5,6,4,'#dfedff9c');
-    ellipse(x-facing*39,foot-3,4,2,'#ffffff72');
-  }
   if(!pet||!pet.image.complete||!pet.image.naturalWidth){
     ellipse(x,foot-18,13,16,'#93be9b88');return;
   }
@@ -829,6 +852,8 @@ function frame(now){
   if(now-lastPassTick>=200){lastPassTick=now;updatePass();}
   const dt=lastTime?clamp((now-lastTime)/1000,0,.05):0;
   lastTime=now;
+  cloudTrailOn=(mode==='play'||mode==='pause')&&P?.gameLook?.('skyfx')==='fx-cloudtrail'&&!P?.gameReducedMotion?.();
+  if(!cloudTrailOn){cloudTrail.length=0;nextCloud=clock;}
   if(mode==='play'){
     accumulator+=dt;
     while(accumulator>=1/120&&mode==='play'){
@@ -841,6 +866,7 @@ function frame(now){
   refreshSegments(y);
   for(const p of nearby)platform(p);
   drawAirObstacles();
+  drawCloudTrail();
   if(RACE)raceDraw(dt);
   drawPet();
   ctx.restore();
