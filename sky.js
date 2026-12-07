@@ -318,7 +318,7 @@ function updateHud(){
 }
 /* 爬到新高度：交給平台記（最多 4 秒記一次，結算、離開時一定記） */
 function record(now){
-  const m=meters(peak);if(!P||!(m>0)||m<=recM)return;
+  const m=meters(peak);if(RACE?.items||!P||!(m>0)||m<=recM)return;
   if(!now&&Date.now()-recAt<4000)return;
   recAt=Date.now();recM=m;try{P.skyRec(m)}catch(e){}
 }
@@ -397,7 +397,9 @@ function saveCheckpoint(p){
 }
 function respawnIfFallen(){
   if(standing||y>=Math.max(-95,checkpoint.y-90))return false;
-  falls++;SFX.fall();place();tell('回到休息平台，繼續爬！');return true;
+  falls++;SFX.fall();
+  if(typeof itemRespawn==='function'&&itemRespawn(itemLive()))return true;
+  place();tell('回到休息平台，繼續爬！');return true;
 }
 function center(p,t){
   return p.type==='glide'?p.x+Math.sin(t*1.52+p.i*.82)*24:p.x;
@@ -412,6 +414,7 @@ function exists(p,t){
 function land(p){
   const airTime0=airTime;
   standing=p;y=deck(p,clock);vy=0;doubleReady=true;airTime=0;
+  if(typeof itemLastDeck==='function')itemLastDeck(p);
   if(departY-p.y>=150){falls++;tell('滑落 '+meters(departY-p.y)+' m，從這裡再爬');SFX.slip();}else if(airTime0>.25)SFX.land();
   departY=p.y;
   const entered=stageAt(p.y);
@@ -424,10 +427,10 @@ function land(p){
   saveCheckpoint(p);
   if(p.y>peak){
     peak=p.y;if(RACE)RACE.pkT=raceNow();
-    if(peak>best)best=peak;
+    if(!RACE?.items&&peak>best)best=peak;
     record(false);
     /* 這一局第一次超過自己的最佳紀錄：音效＋提示（一局只響一次） */
-    if(!recDone&&runBest&&runBest.a>0&&meters(peak)>runBest.a){recDone=true;SFX.record();tell('新紀錄！ '+meters(peak)+' m');}
+    if(!RACE?.items&&!recDone&&runBest&&runBest.a>0&&meters(peak)>runBest.a){recDone=true;SFX.record();tell('新紀錄！ '+meters(peak)+' m');}
   }
   if(p.type==='beacon')tell('通過燈塔！繼續挑戰無盡雲階');
   if(p.eggDoor&&P?.skyDoorEgg?.(window)){tell('找到雲門！發現隱藏成就！');SFX.record();}
@@ -460,6 +463,7 @@ function readStick(event){
 }
 function press(action){
   if(mode==='play'&&action==='jump')queued=.13;
+  if(action==='item'&&typeof itemActivate==='function')itemActivate();
 }
 function gustAt(x,y,t){
   if(y<sections[4].y||x<1850)return 0;
@@ -498,9 +502,9 @@ function edgeHazard(p,x,t){
   if(p.type==='spike')return trapPhase(p,t)==='live';
   return p.type==='gear'&&Math.abs(x-gearX(p,t))<=gearRadius(p);
 }
-function landingBetween(fromX,fromY,toX,toY,t0,t1,departed){
+function landingBetween(fromX,fromY,toX,toY,t0,t1,departed,extra){
   let first=null,firstTime=Infinity;
-  for(const p of nearby){
+  for(const p of extra?[...nearby,extra]:nearby){
     if(p===departed)continue;
     const above0=fromY-deck(p,t0),above1=toY-deck(p,t1);
     if(above0<-.001||above1>0||above0<=above1)continue;
@@ -533,6 +537,9 @@ function settle(timeUp){
 function step(dt){
   refreshSegments(y);
   clock+=dt;
+  const it=typeof itemLive==='function'?itemLive():null;
+  if(it)itemTick(it);
+  const rocket=it&&itemRunning(it,'rk');
   shockLock=Math.max(0,shockLock-dt);
   queued=Math.max(0,queued-dt);
   grace=standing?.10:Math.max(0,grace-dt);
@@ -549,30 +556,36 @@ function step(dt){
   x=clamp(x+(vx+(standing?0:gustAt(x,y,clock)+windFromFans(x,y,clock)))*dt+carry,13,WORLD-13);
   if(standing)walk=(walk+Math.abs(x-beforeX-carry))%58;
   if(standing&&(!exists(standing,clock)||!onDeck(standing,x,clock)))standing=null;
-  if(queued&&grace){
+  if(rocket){standing=null;vy=500;queued=grace=0;}
+  else if(queued&&grace){
     const onSpring=standing?.type==='spring';
-    vy=onSpring?665:jumpSpeed;standing=null;queued=grace=0;if(onSpring)SFX.spring();else SFX.jump();
+    vy=onSpring?665:jumpSpeed;if(it)vy=itemJumpVelocity(it,vy,true);standing=null;queued=grace=0;if(onSpring)SFX.spring();else SFX.jump();
     if(onSpring)tell('彈跳台 · 高跳');
-  }else if(queued&&doubleReady&&!standing&&airTime>.12){
-    vy=420;doubleReady=false;queued=0;SFX.dbl();
+  }else if(queued&&!standing&&airTime>.12&&(doubleReady||(it&&itemExtraJump(it)))){
+    if(!doubleReady)it.featherJump=false;
+    vy=it?itemJumpVelocity(it,420,false):420;doubleReady=false;queued=0;SFX.dbl();
     tell('二段跳');
   }
-  if(standing&&!shockLock&&edgeHazard(standing,x,clock)){
+  if(standing&&!shockLock&&!(it&&itemShield(it))&&edgeHazard(standing,x,clock)){
     const side=Math.sign(x-standing.x);
     const warning={spike:'紅晶伸出 · 站中央或等它縮回',gear:'被齒輪推開 · 落腳時瞄準金色中央',shock:'碰到電光 · 下次瞄準中央金踏板'};
     x=clamp(standing.x+side*(standing.w/2+9),13,WORLD-13);
     tell(warning[standing.type]);standing.type==='shock'?SFX.zap():SFX.bonk();
     standing=null;vy=-75;grace=0;shockLock=.75;
   }
-  hitAirObstacle();
+  if(!(it&&itemShield(it)))hitAirObstacle();
   if(!standing){
     airTime+=dt;
     const oldY=y;
-    vy-=gravity*dt;
+    if(!rocket){
+      const factor=it?itemGravity(it):1;
+      vy-=gravity*dt*factor;if(factor<1)vy=Math.max(vy,-260);
+    }
     y+=vy*dt;
-    const landed=landingBetween(beforeX,oldY,x,y,clock-dt,clock,startedOn);
+    const landed=!rocket&&landingBetween(beforeX,oldY,x,y,clock-dt,clock,startedOn,it?.tempCloud);
     if(landed)land(landed);
   }
+  if(it)itemCollect(it);
   if(cloudTrailOn){
     while(cloudTrail.length&&clock-cloudTrail[0].born>=CLOUD_LIFE)cloudTrail.shift();
     if(standing)nextCloud=clock;
@@ -866,13 +879,17 @@ function frame(now){
   refreshSegments(y);
   for(const p of nearby)platform(p);
   drawAirObstacles();
+  const it=typeof itemLive==='function'?itemLive():null;
+  if(it)itemDrawWorld(it);
   drawCloudTrail();
   if(RACE)raceDraw(dt);
   drawPet();
+  if(it){itemDrawPlayer(it);itemDrawScreen(it);}
   ctx.restore();
+  if(typeof itemHUD==='function')itemHUD();
   requestAnimationFrame(frame);
 }
-const actionOf={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump'};
+const actionOf={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyE:'item',ShiftLeft:'item',ShiftRight:'item'};
 document.addEventListener('keydown',e=>{
   if(e.code==='Escape'){
     if(!el('board').hidden){el('board').hidden=true;return;}
@@ -880,7 +897,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   const action=actionOf[e.code];
-  if(!action||mode!=='play')return;
+  if(!action||mode!=='play'||(action==='item'&&!(typeof itemLive==='function'&&itemLive())))return;
   e.preventDefault();
   if(!e.repeat){
     keyboardEvents.set(e.code,action);
@@ -890,7 +907,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{
   /* 2026-11-27 防卡鍵：有些鍵盤／中文輸入法放開時 code 是空的或不一樣，對不到就把鍵盤按住的全部放開 */
-  if(!keyboardEvents.has(e.code)){keyboardEvents.clear();keys.clear();return;}
+  if(!keyboardEvents.has(e.code)){if(actionOf[e.code]==='item')return;keyboardEvents.clear();keys.clear();return;}
   const action=keyboardEvents.get(e.code);
   keyboardEvents.delete(e.code);
   if(action&&![...keyboardEvents.values()].includes(action))keys.delete(action);
@@ -1000,6 +1017,18 @@ function kApply(){
     const q=pos&&pos[b.dataset.action];
     if(q){const r=(b.offsetWidth/2||40)+22,tb=(document.querySelector('.top').getBoundingClientRect().bottom||0)+(b.offsetWidth/2||40)+6;b.style.left=clamp(q[0]*innerWidth,r,innerWidth-r)+'px';b.style.top=clamp(q[1]*innerHeight,Math.min(tb,innerHeight-r),innerHeight-r)+'px';}   // 離螢幕邊緣至少 22px（iPad 邊緣手勢），也不蓋到上面的數字列
     else{b.style.left='';b.style.top='';}
+  }
+  /* 舊版自訂位置沒有道具鍵座標，先放在跳躍鍵旁邊，之後仍可拖曳。 */
+  const item=el('itemButton');
+  if(pos&&item&&!item.hidden&&!pos.item){
+    const jump=ctlBox.querySelector('[data-action=jump]').getBoundingClientRect();
+    const r=item.offsetWidth/2,iy=jump.top+jump.height/2,slot=[jump.left-r-9,jump.right+r+9];
+    const others=kVisible().filter(b=>b!==item).map(b=>b.getBoundingClientRect());
+    const fits=(cx,cy)=>cx-r>=12&&cx+r<=innerWidth-12&&cy-r>=0&&
+      !others.some(b=>cx+r>b.left&&cx-r<b.right&&cy+r>b.top&&cy-r<b.bottom);
+    const cx=jump.left+jump.width/2;
+    const fit=slot.find(v=>fits(v,iy));
+    item.style.left=(fit??cx)+'px';item.style.top=(fit==null?Math.max(r+12,jump.top-r-10):iy)+'px';
   }
   for(const x of document.querySelectorAll('#ksz button'))x.classList.toggle('on',+x.dataset.k===ks.s);
   for(const x of document.querySelectorAll('#ktypes button')){

@@ -8,8 +8,8 @@
    ・開跑前倒數 4 秒；掉下去回到最近踩過的休息平台（不會出局）。時間到：每台平板寫 fin/位置={m 最高公尺, k 爬到的時間}，
      大家都寫好（或多等 6 秒）就結束。名次：最高公尺 → 先爬到的人 → 中途離開的排最後。
    ・一張券一局：每一局打完都先回房間，大家按「我準備好了」，房主才能按開始；只有第一名不用遊戲券，其他人各用 1 張（中途離開算輸）。
-   ・戰績記在平台的對戰紀錄（g:'sr'，紀錄代號 sr 開頭）。競速爬到的高度也記在雲階排行榜（跟一個人玩同一個，都是 5 分鐘）。 */
-const SR_SLOTS=['p0','p1','p2','p3'],SR_MS=300000,SR_CD=4000,SR_FIN_WAIT=6000,SR_SILENT=15000,SR_STALE=3*60*60*1000,SR_VER=1;
+   ・兩種競速都記對戰紀錄。只有經典賽記無盡雲階排行榜。 */
+const SR_SLOTS=['p0','p1','p2','p3'],SR_MS=300000,SR_CD=4000,SR_FIN_WAIT=6000,SR_SILENT=15000,SR_STALE=3*60*60*1000,SR_VER=2;
 const SR_FB={apiKey:"AIzaSyD-frW7ISsXAHsv1DSZpGzvn_ok9t1NJ4U",authDomain:"quiz601.firebaseapp.com",databaseURL:"https://quiz601-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"quiz601",storageBucket:"quiz601.firebasestorage.app",messagingSenderId:"994429474121",appId:"1:994429474121:web:dc20be249385db6a60b698"};
 const srQ=new URLSearchParams(location.search);
 const srId=(()=>{let v=null;try{v=sessionStorage.getItem('sr_id')}catch(e){}if(!v){v=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('sr_id',v)}catch(e){}}return v})();
@@ -57,7 +57,10 @@ const srPetId=()=>{try{const m=P.myPet();return m?m.sp+'-'+m.st:''}catch(e){retu
 const srPetOk=p=>typeof p==='string'&&/^[a-z]+-[0-2]$/.test(p)?p:'';
 const NO_TK='要有 1 張遊戲券才能玩（只有第一名不用，其他人各用 1 張）。去練習 10 題答對 8 題就能拿到！';
 
-const G={pin:'',slot:'',st:null,players:{},pos:{},created:0,un:[],unConn:null,arm:'',rec:'',endSent:'',ovHide:'',inv:new Set(),lastSeen:{},posSeen:{},leaving:false,starting:0};
+const G={pin:'',slot:'',ver:SR_VER,modeBusy:false,st:null,players:{},pos:{},created:0,un:[],unConn:null,arm:'',rec:'',endSent:'',ovHide:'',inv:new Set(),lastSeen:{},posSeen:{},leaving:false,starting:0};
+const raceMode=st=>st?.mode==='item'?'item':'classic';
+const raceWriteDenied=e=>/permission.denied|permission denied/i.test(String(e?.code||e?.message||e));
+const raceWriteMessage=e=>raceWriteDenied(e)?'Firebase 拒絕寫入，請將錯誤回報老師：'+(e.code||e.message):'連線失敗，請再按一次';
 const gameKey=()=>`sr${G.pin}_${G.created}_${(G.st&&G.st.g)||0}`;
 const order=()=>String((G.st&&G.st.order)||'').split(',').filter(Boolean);
 const myIdx=()=>order().indexOf(G.slot);
@@ -111,9 +114,14 @@ function paintRoom(){const pl=G.players,hs=hostSlot(),n=SR_SLOTS.filter(k=>pl[k]
   $l('lSlots').innerHTML=SR_SLOTS.map((k,i)=>{const p=pl[k];if(!p)return '<div class="slot empty">等同學加入…</div>';const rd=isRdy(k);
     return `<div class="slot${k===G.slot?' me':''}${p.off?' off':''}${rd?' ok':''}">${petImg(p.p)}<div><b>${plName(p)}${k===G.slot?'（我）':''}${k===hs?'<em>房主</em>':''}</b><small>${p.off?MPI('reconnecting')+'重新連線中':p.tk===false?'沒有遊戲券':rd?MPI('ready')+'準備好了':MPI('waiting')+'還沒準備'}</small></div></div>`}).join('');
   const why=startBlock(),mr=isRdy(G.slot),st=G.st||{};
-  $l('lStart').hidden=!isHost();$l('lStart').disabled=!!why;
+  $l('lStart').hidden=!isHost();$l('lStart').disabled=!!why||G.modeBusy||!!G.starting;
   $l('lReady').textContent=mr?'取消準備':'我準備好了';$l('lReady').disabled=!mr&&(!srHasTk()||st.phase==='play');
   $l('lWait').innerHTML=lobbyLine(why);
+  const choice=raceMode(st),editable=isHost()&&G.ver>=2&&st.phase!=='play'&&!G.starting&&!G.modeBusy;
+  for(const b of $l('lMode').querySelectorAll('button')){
+    b.disabled=!editable;b.setAttribute('aria-pressed',String(b.dataset.raceMode===choice));
+  }
+  $l('lModeNote').textContent=choice==='item'?'路上有道具箱。這局有對戰紀錄，成績與無盡雲階榜分開。':'照原本的方式比高度，成績可記進無盡雲階榜。';
   $l('lInv2').hidden=!(srIn()&&P.invite)||n>=4;
   if(!srHasTk())rmsg('你的遊戲券用完了，不能按準備。去練習 10 題答對 8 題就能拿到！')}
 
@@ -129,9 +137,9 @@ async function create(){if(!srHasTk()){lmsg(NO_TK);return false}lmsg('建立中�
   try{let pin='';for(let i=0;i<30&&!pin;i++){const p=String(1000+Math.random()*9000|0);if(!(await SN.get(`rooms/${p}/meta`)))pin=p}
     if(!pin){lmsg('房間滿了，等一下再試');return false}
     const created=Date.now();
-    await SN.set(`rooms/${pin}`,{meta:{game:'sr',created,ver:SR_VER},state:{phase:'wait',g:0,t:created},players:{p0:meRow()}});
-    Object.assign(G,{pin,slot:'p0',st:null,players:{},pos:{},created,arm:'',rec:'',ovHide:''});lmsg('');listen();armLobby();return true
-  }catch(e){lmsg('連不上網路，請檢查網路後再試一次');return false}}
+    await SN.set(`rooms/${pin}`,{meta:{game:'sr',created,ver:SR_VER},state:{phase:'wait',g:0,t:created,mode:'item'},players:{p0:meRow()}});
+    Object.assign(G,{pin,slot:'p0',ver:SR_VER,st:null,players:{},pos:{},created,arm:'',rec:'',ovHide:''});lmsg('');listen();armLobby();return true
+  }catch(e){lmsg(raceWriteMessage(e));return false}}
 async function join(pin){if(!/^\d{4}$/.test(pin))return lmsg('房號是 4 個數字');if(!srHasTk())return lmsg(NO_TK);
   lmsg('加入中…');try{await srNet()}catch(e){return lmsg('連不上網路，請再試一次')}
   try{for(let tries=0;tries<4;tries++){
@@ -139,12 +147,11 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return lmsg('房號是 4 個數
       if(!room||!room.meta)return lmsg('找不到這個房間，看看房號對不對');
       if(room.meta.game!=='sr')return lmsg('這個房號是別的遊戲，請到那個遊戲加入');
       if(room.meta.ver>SR_VER)return lmsg('這個房間是新版開的：請關掉平台重新打開，再加入');
-      if((room.meta.ver||1)<SR_VER)return lmsg('這個房間是舊版開的：請開房的同學重新打開平台，再開一次房間');
       const pl=room.players||{};let slot=SR_SLOTS.find(k=>pl[k]&&pl[k].id===srId);
       if(!slot){slot=SR_SLOTS.find(k=>!pl[k]);if(!slot)return lmsg('這個房間已經有 4 個人了');
         await SN.set(`rooms/${pin}/players/${slot}`,meRow());
         await new Promise(r=>setTimeout(r,350));const chk=await SN.get(`rooms/${pin}/players/${slot}`);if(!chk||chk.id!==srId)continue}   // 同時有人搶到同一個位置：換下一個
-      Object.assign(G,{pin,slot,st:room.state,players:{...pl,[slot]:meRow()},pos:{},created:room.meta.created||0,arm:'',rec:'',ovHide:room.state&&room.state.phase==='end'?`sr${pin}_${room.meta.created||0}_${room.state.g||0}`:''});
+      Object.assign(G,{pin,slot,ver:room.meta.ver||1,st:room.state,players:{...pl,[slot]:meRow()},pos:{},created:room.meta.created||0,arm:'',rec:'',ovHide:room.state&&room.state.phase==='end'?`sr${pin}_${room.meta.created||0}_${room.state.g||0}`:''});
       lmsg('');listen();onState();return}
     lmsg('人太多了，請再試一次')}catch(e){lmsg('連不上網路，請再試一次')}}
 function listen(){G.un.forEach(f=>f());G.un=[
@@ -164,7 +171,7 @@ function armLobby(){if(!G.pin||G.arm==='lobby')return;G.arm='lobby';const p=`roo
   if(G.players[G.slot]&&G.players[G.slot].off)SN.set(p+'/off',null).catch(()=>{})}
 function armPlay(){const k=gameKey();if(myIdx()<0){armLobby();return}if(G.arm===k)return;G.arm=k;
   const p=`rooms/${G.pin}/players/${G.slot}`;SN.cancelDisc(p);SN.set(p+'/off',null).catch(()=>{});SN.onDisc(p+'/off');sendTk();
-  try{if(P.xqPending)P.xqPending({k,pin:G.pin,me:G.slot,o:seatsOf().find((s,i)=>i!==myIdx()&&s)||0,g:'sr',t:Date.now()})}catch(e){}}
+  try{if(P.xqPending)P.xqPending({k,pin:G.pin,me:G.slot,o:seatsOf().find((s,i)=>i!==myIdx()&&s)||0,g:'sr',item:raceMode(G.st)==='item',t:Date.now()})}catch(e){}}
 function sendTk(){if(!G.pin||!G.slot)return;const t=srHasTk();if(G.tkSent===G.pin+G.slot+t)return;G.tkSent=G.pin+G.slot+t;
   SN.update(`rooms/${G.pin}/players/${G.slot}`,{tk:t}).catch(()=>{G.tkSent=''})}
 
@@ -176,38 +183,66 @@ function onState(){const st=G.st;if(!st||!G.pin)return;
     if(RACE&&!(st.phase==='play'&&RACE.g===st.g))raceStop();armLobby();paintRoom();if($l('lPick').hidden||!G.pick)lView('lRoom');return}
   if(st.phase==='play'){armPlay();if(!RACE||RACE.g!==st.g)raceBegin(st);checkEnd();return}
   /* 結束 */
-  armLobby();if(RACE&&RACE.g===st.g&&mode!=='end'){mode='end';musicSync()}raceRecord();
+  armLobby();if(RACE&&RACE.g===st.g&&mode!=='end'){mode='end';clearInput();itemControls(false);musicSync()}raceRecord();
   setTimeout(paintResult,RACE&&RACE.g===st.g?900:300)}
 $l('lReady').onclick=async()=>{if(!G.players[G.slot])return;const on=!isRdy(G.slot);if(on&&!srHasTk())return rmsg(NO_TK);
   try{await SN.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:on?nextG():0,tk:srHasTk(),p:srPetId()})}catch(e){rmsg('連線失敗，請再按一次')}};
-$l('lStart').onclick=async()=>{if(!isHost()||G.starting)return;$l('lStart').disabled=true;let pl;
-  try{pl=await SN.get(`rooms/${G.pin}/players`)||{};const st=await SN.get(`rooms/${G.pin}/state`);if(st)G.st=st}catch(e){paintRoom();return rmsg('連線失敗，請再按一次')}
-  G.players=pl;if(startBlock())return paintRoom();const ks=SR_SLOTS.filter(isRdy);
-  const upd={phase:'play',order:ks.join(','),seats:ks.map(k=>+pl[k].seat||0).join(','),pets:ks.map(k=>srPetOk(pl[k].p)).join('|'),start:raceNow()+SR_CD,dead:null,fin:null,rank:null,winner:null,g:nextG(),t:Date.now()};
-  G.starting=1;const g0=(G.st&&G.st.g)||0;
-  /* 房間還沒開始、局數還是剛剛看到的那一局才開：連點、兩台同時按都只會開一局 */
-  try{const ok=await SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase==='play'||(cur.g||0)!==g0)return;const n={...cur,...upd};for(const k in n)if(n[k]===null)delete n[k];return n});
-    if(ok)SN.remove(`rooms/${G.pin}/pos`).catch(()=>{});else rmsg('這一局已經開始了')}
-  catch(e){rmsg('連線失敗，請再按一次')}finally{G.starting=0;paintRoom()}};
+for(const b of $l('lMode').querySelectorAll('button'))b.onclick=async()=>{
+  if(!isHost()||G.ver<2||G.modeBusy||G.starting||!G.st||G.st.phase==='play')return;
+  const pin=G.pin,g=G.st.g,choice=b.dataset.raceMode;
+  G.modeBusy=true;paintRoom();
+  try{
+    await SN.tx(`rooms/${pin}/state`,cur=>{
+      if(!cur||cur.g!==g||cur.phase==='play')return;
+      return {...cur,mode:choice};
+    });
+  }catch(e){if(G.pin===pin)rmsg(raceWriteMessage(e));}
+  finally{if(G.pin===pin){G.modeBusy=false;paintRoom();}}
+};
+$l('lStart').onclick=async()=>{
+  if(!isHost()||G.starting||G.modeBusy)return;
+  const pin=G.pin;
+  G.starting=1;paintRoom();
+  try{
+    const [pl,st]=await Promise.all([SN.get(`rooms/${pin}/players`),SN.get(`rooms/${pin}/state`)]);
+    if(!st||G.pin!==pin)return;
+    G.st=st;G.players=pl||{};
+    if(!isHost()||startBlock())return;
+    const ks=SR_SLOTS.filter(isRdy),g0=st.g||0;
+    const upd={phase:'play',order:ks.join(','),seats:ks.map(k=>+pl[k].seat||0).join(','),pets:ks.map(k=>srPetOk(pl[k].p)).join('|'),
+      start:raceNow()+SR_CD,dead:null,fin:null,rank:null,winner:null,g:g0+1,t:Date.now()};
+    const ok=await SN.tx(`rooms/${pin}/state`,cur=>{
+      if(!cur||cur.phase==='play'||(cur.g||0)!==g0)return;
+      if(G.pin!==pin||G.leaving)return;
+      const n={...cur,...upd};for(const k in n)if(n[k]===null)delete n[k];
+      return n;
+    });
+    if(!ok&&G.pin===pin)rmsg('這一局已經開始了');
+  }catch(e){if(G.pin===pin)rmsg(raceWriteMessage(e));}
+  finally{if(G.pin===pin){G.starting=0;paintRoom();}}
+};
 $l('lInv').onclick=async()=>{if(await create()){onState();openPick()}};
 $l('lJoin').onclick=()=>join($l('lPin').value.trim());
 $l('lPin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$l('lJoin').onclick()});
 $l('lLeave').onclick=()=>leave();
-$l('lKeys').onclick=()=>{lView('');G.keys=1;kOpen()};
-function raceAfterKeys(){if(G.keys){G.keys=0;el('veil').hidden=true;onState()}}
+$l('lKeys').onclick=()=>{lView('');G.keys=1;itemControls(raceMode(G.st)==='item');kOpen()};
+function raceAfterKeys(){if(G.keys){G.keys=0;itemControls(false);el('veil').hidden=true;onState()}}
 
 /* ═════════════ 比賽 ═════════════ */
 function raceBegin(st){
   RACE={g:st.g,start:+st.start||raceNow(),end:(+st.start||raceNow())+SR_MS,pkT:0,fin:false,ghost:{},lastPush:0,n:0,lastSec:-1,warned:false,silent:''};
   if(G.keys){G.keys=0;kClose()}G.pick=0;clearTimeout(pickT);
   lView('');el('veil').hidden=true;el('board').hidden=true;document.body.classList.add('racing');
+  RACE.items=raceMode(st)==='item'?itemCreate(gameKey()):null;
+  if(G.pos[G.slot]?.g===st.g)RACE.n=Number(G.pos[G.slot].n)||0;
+  el('raceError').hidden=true;itemControls(!!RACE.items);
   clock=peak=falls=walk=camera=cameraX=tagStage=shockLock=0;recDone=false;warned=false;lastTick=0;facing=1;runBest=myBest();recM=0;recAt=0;
   checkpoint=path[0];segmentCache.clear();chunkWindow='';refreshSegments(0);for(const p of path)p.born=null;
   place();mode='count';clearInput();updateHud();musicSync();
   /* 開跑時間已經過了（例如重新整理後回來）：直接開始 */
   raceTick();
 }
-function raceStop(){RACE=null;document.body.classList.remove('racing');el('count').hidden=true;el('rlive').innerHTML='';mode='ready';clearInput();musicSync()}
+function raceStop(){RACE=null;itemControls(false);el('raceError').hidden=true;document.body.classList.remove('racing');el('count').hidden=true;el('rlive').innerHTML='';mode='ready';clearInput();musicSync()}
 function countShow(t){const c=el('count');if(c.textContent!==t)c.textContent=t;c.hidden=!t}
 function raceTick(){if(!RACE)return;const now=raceNow();
   if(mode==='count'){const left=RACE.start-now;
@@ -219,11 +254,23 @@ function raceTick(){if(!RACE)return;const now=raceNow();
   if(mode==='play'){if(left<=30000&&!RACE.warned){RACE.warned=true;SFX.warn()}if(sec<=5&&sec!==lastTick){lastTick=sec;SFX.tick()}
     if(left<=0)raceTimeUp()}
   pushPos(false);paintLive();checkEnd();watchSilent()}
-function raceTimeUp(){if(!RACE||RACE.fin)return;RACE.fin=true;mode='fin';clearInput();SFX.whistle();record(true);countShow('時間到！');musicSync();
+function raceTimeUp(){if(!RACE||RACE.fin)return;RACE.fin=true;mode='fin';clearInput();itemControls(false);SFX.whistle();record(true);countShow('時間到！');musicSync();
   const m=meters(peak);if(G.st&&G.st.phase==='play')SN.update(`rooms/${G.pin}/state/fin`,{[G.slot]:{m,k:RACE.pkT||0}}).catch(()=>{});pushPos(true)}
 function petFrame(st,vx0,vy0,wk){return st?(Math.abs(vx0)>9?Math.floor(wk/58*4):0):vy0>26?4:5}
-function pushPos(force){if(!RACE||!G.pin||myIdx()<0)return;const now=Date.now();if(!force&&now-RACE.lastPush<250)return;RACE.lastPush=now;RACE.n++;
-  SN.set(`rooms/${G.pin}/pos/${G.slot}`,{g:RACE.g,x:Math.round(x),y:Math.round(y),f:facing,a:petFrame(standing,vx,vy,walk),m:meters(peak),k:RACE.pkT||0,n:RACE.n}).catch(()=>{})}
+function pushPos(force){if(!RACE||RACE.itemError||!G.pin||myIdx()<0)return;const now=Date.now();if(!force&&now-RACE.lastPush<250)return;RACE.lastPush=now;RACE.n++;
+  const round=RACE,pos={g:round.g,x:Math.round(x),y:Math.round(y),f:facing,a:petFrame(standing,vx,vy,walk),m:meters(peak),k:round.pkT||0,n:round.n};
+  if(round.items){
+    const e=mode==='play'&&itemEffect(round.items);
+    if(e)pos.e=e;
+    if(round.items.out)pos.u=round.items.out;
+  }
+  SN.set(`rooms/${G.pin}/pos/${G.slot}`,pos).catch(error=>{
+    if(RACE===round&&round.items&&raceWriteDenied(error)){
+      round.itemError=true;itemControls(false);
+      el('raceError').textContent=raceWriteMessage(error);el('raceError').hidden=false;
+    }
+  })}
+
 /* 同學的影子：半透明，慢慢追上同學真正的位置（太遠就直接跳過去） */
 const ghostArt={};
 function ghostPet(id){id=srPetOk(id)||'chick-0';if(!PET_ASSETS[id])id='chick-0';if(!ghostArt[id])ghostArt[id]={...PET_ASSETS[id],image:loadImage('img/sky/pet/'+id+'.webp')};return ghostArt[id]}
@@ -241,7 +288,8 @@ function raceDraw(dt){if(!RACE||!G.st)return;const ord=order(),pets=petsOf(),sea
     /* 頭上的座號牌 */
     const label=(seats[i]||'?')+' 號';ctx.save();ctx.font='800 12px "Microsoft JhengHei","PingFang TC",sans-serif';const tw=ctx.measureText(label).width+12;
     ctx.globalAlpha=.85;ctx.fillStyle='#122638';ctx.beginPath();ctx.roundRect?ctx.roundRect(g.x-tw/2,foot-64,tw,17,8):ctx.rect(g.x-tw/2,foot-64,tw,17);ctx.fill();
-    ctx.fillStyle='#fff7df';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,g.x,foot-55.5);ctx.restore()})}
+    ctx.fillStyle='#fff7df';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,g.x,foot-55.5);ctx.restore();
+    if(RACE.items&&Object.prototype.hasOwnProperty.call(SKY_ITEM_CELL,v.e))itemSprite(v.e,g.x,foot-82,33);})}
 /* 右上角：現在的名次 */
 function paintLive(){if(!RACE||!G.st)return;const seats=seatsOf(),pets=petsOf(),ord=order();
   const html=places().map(r=>{const i=ord.indexOf(r.k);return `<li class="${r.k===G.slot?'me':''}${r.left?' gone':''}"><em>${r.place}</em>${srPetOk(pets[i])?`<img src="img/pet/${pets[i]}.webp" alt="">`:'<i></i>'}<b>${seats[i]||'?'} 號</b><span>${r.left?'離開':r.m+' m'}</span></li>`}).join('');
@@ -272,7 +320,10 @@ function raceRecord(force){const st=G.st,me=myIdx();if(!srIn()||me<0||!st)return
   G.rec=k;const w=place0===1?1:0,seats=seatsOf(),ord=order(),R=String(st.rank||'').split(',').filter(Boolean),win=R[0]||(pl[0]&&pl[0].k);
   const oK=w?(R[1]||(pl[1]&&pl[1].k)):win,o=oK?seats[ord.indexOf(oK)]||0:0;
   G.myPlace=place0;G.myM=meters(peak);
-  let fresh=true;try{fresh=P.xqResult({k,o,w,r:(force===0?'中途離開':`${ord.length}人競速第${place0}名・${meters(peak)}m`).slice(0,20),n:0,g:'sr'})!==false}catch(e){}
+  const hasItems=RACE?!!RACE.items:raceMode(st)==='item';
+  const suffix=hasItems?'・道具賽':'';
+  const label=force===0?'中途離開':`${ord.length}人${hasItems?'':'競速'}第${place0}名・${meters(peak)}m`;
+  let fresh=true;try{fresh=P.xqResult({k,o,w,r:label.slice(0,20-suffix.length)+suffix,n:0,g:'sr'})!==false}catch(e){}
   if(fresh&&!w&&!srTest())try{P.useTicket('sr')}catch(e){}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   try{if(P.xqPending)P.xqPending(null)}catch(e){}sendTk()}
 function paintResult(){const st=G.st;if(!st||st.phase!=='end'||G.ovHide===gameKey()||!G.pin)return;
@@ -283,7 +334,10 @@ function paintResult(){const st=G.st;if(!st||st.phase!=='end'||G.ovHide===gameKe
   const me=R.indexOf(G.slot)+1||G.myPlace||0;
   $l('rTitle').textContent=me===1?'你是第一名！':me?`第 ${me} 名，再接再厲！`:'這一局結束了';
   $l('rTitle').classList.toggle('win',me===1);
-  $l('rSub').textContent=`${ord.length} 人雲階競速・5 分鐘`;$l('rList').innerHTML=rows;
+  $l('rSub').textContent=`${ord.length} 人雲階競速・${(RACE?!!RACE.items:raceMode(st)==='item')?'道具賽':'經典賽'}・5 分鐘`;$l('rList').innerHTML=rows;
+  const myItems=RACE?.items;
+  $l('rItems').hidden=!myItems;
+  $l('rItems').textContent=myItems?`拿到 ${myItems.boxes.size} 個道具・使用 ${myItems.used} 個`:'';
   $l('rTk').textContent=!me||srTest()?(srTest()?'測試帳號不用遊戲券':''):me===1?'第一名不用遊戲券':'用掉 1 張遊戲券';
   if($l('lRes').hidden){lView('lRes');countShow('');if(me===1)SFX.record();else SFX.end()}
   paintNext()}
@@ -301,7 +355,7 @@ $l('rOut').onclick=()=>leave();
 /* 給平台用：正在比賽、要離開時先算輸 */
 window.__xqBusy=()=>!!G.pin&&!!G.st&&G.st.phase==='play'&&myIdx()>=0&&!!RACE&&!(G.slot in deadMap());
 window.__xqQuit=()=>leave();
-function srReset(){G.un.forEach(f=>f());G.un=[];raceStop();Object.assign(G,{pin:'',slot:'',st:null,players:{},pos:{},arm:'',rec:'',leaving:false,ovHide:'',endSent:''});G.inv=new Set();closePick()}
+function srReset(){G.un.forEach(f=>f());G.un=[];raceStop();Object.assign(G,{pin:'',slot:'',ver:SR_VER,modeBusy:false,starting:0,st:null,players:{},pos:{},lastSeen:{},posSeen:{},arm:'',rec:'',leaving:false,ovHide:'',endSent:''});G.inv=new Set();closePick()}
 async function leave(){if(window.__xqBusy()&&!confirm('現在離開算你輸（會用掉 1 張遊戲券），確定嗎？'))return;
   if(G.pin){G.leaving=true;const st=G.st,me=myIdx();
     if(st&&st.phase==='play'&&me>=0){if(RACE)record(true);raceRecord(0);if(!(G.slot in deadMap()))try{await SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==st.g)return;return {...cur,dead:{...(cur.dead||{}),[G.slot]:Date.now()},t:Date.now()}})}catch(e){}}
