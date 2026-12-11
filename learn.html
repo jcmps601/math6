@@ -2356,7 +2356,7 @@ function giftShow(L){if(document.getElementById('giftm'))return;const tc=L.reduc
     toast(c||t?`🎁 收到了！${c?`🪙+${c}`:''}${c&&t?'、':''}${t?`🎟️+${t}`:''}`:'🎁 這份禮物已經領過了')})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(giftCheck,1200)});
 setInterval(()=>{if(document.visibilityState==='visible')giftCheck()},120000);
-function enterHome(){cfgApply();show$('home');presence();listenInv();listenSum();amLoad();wfLoad();hpCur(true);hpLoadAssignment();hpSyncWrongbook();setTimeout(resolveXqPending,1500);setTimeout(bkResync,5000);setTimeout(giftCheck,2500);setTimeout(newsCheck,4000);const isT=isTest(user.seat);document.getElementById('meav').textContent=isT?'🧪':user.seat;document.getElementById('menm').innerHTML=isT?'測試<small>不上排行榜</small>':`${user.seat} 號<small>601</small>`;paintNavs();paintMeLook();lkLoad();render();paintSync();
+function enterHome(){aqTry(()=>AQUA.finishWeekly(null,false));cfgApply();show$('home');presence();listenInv();listenSum();amLoad();wfLoad();hpCur(true);hpLoadAssignment();hpSyncWrongbook();setTimeout(resolveXqPending,1500);setTimeout(bkResync,5000);setTimeout(giftCheck,2500);setTimeout(newsCheck,4000);const isT=isTest(user.seat);document.getElementById('meav').textContent=isT?'🧪':user.seat;document.getElementById('menm').innerHTML=isT?'測試<small>不上排行榜</small>':`${user.seat} 號<small>601</small>`;paintNavs();paintMeLook();lkLoad();render();paintSync();
   acctSync()}
 /* 打開平台時讀雲端的進度、錯題本。2026-12-02：學校網路慢、10 秒內沒讀到時，以前要等下次切回畫面才會再讀，
    那台平板整節課都用舊的錯題本（學生看到昨天清掉的題目又跑回來）。改成：沒讀成功的話，一連上網路就再讀一次 */
@@ -2589,7 +2589,7 @@ function renderHome(P){const n=todayN(),done=n>=GOAL;
   f.appendChild(W);t.appendChild(f);P.appendChild(t);if(wd)P.appendChild(amCard());   // 早自修只在上學日（週一～五）顯示；週末專心做今日任務
   const G2=el('div','hgrid');G2.appendChild(nextCard());G2.appendChild(progCard());P.appendChild(G2);
   P.appendChild(wkCard());P.appendChild(hpCard());P.appendChild(PET.wishCard());P.appendChild(lookCard());   // 每週任務、願望、裝扮往下移
-  if(!LS.get('learn601_rwseen',0))setTimeout(()=>{if(view==='home'&&!document.getElementById('rwhelp'))rewardHelp()},600);
+  if(!LS.get('learn601_rwseen',0))setTimeout(()=>{if(view==='home'&&!document.querySelector('.pmod,.aq-modal'))rewardHelp()},600);
   statPush();P.appendChild(el('div','sec',`${ico('pr-pen','hi2')}學習排行榜`));P.appendChild(statCardHome());
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}全班挑戰・寵物・農場`));
   const H=el('div','hsum');H.appendChild(bossCard());H.appendChild(PET.homeCard());H.appendChild(FARM.homeCard());aqTry(()=>{const card=AQUA.homeCard();if(card)H.appendChild(card)});P.appendChild(H);
@@ -2805,6 +2805,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v250',d:'12/11',it:[['','水族箱新增「守護魚」！選一條魚當守護魚，練習時牠能幫你多拿水滴、肥料、寵物經驗；魚養得越大技能越強。現在每天認真練習，前 5 回內一定撈得到魚！寵物頁也會告訴你下一顆蛋怎麼拿，各項功能增加「？」說明。','img/ui/aq-guard.webp']]},
   {v:'v249',d:'12/11',it:[['','新的「水族箱」來了！認真練習有機會撈到魚，收集 24 種魚（含 4 種隱藏魚）。早自修及訂正錯題可換飼料，還能用金幣布置、擴建自己的水族箱。','img/ui/nav-aqua.webp']] },
   {v:'v248',d:'12/11',it:[['','新增「本週榮譽任務」！系統每週挑兩個需要加強的單元，練完並訂正錯題就能獲得榮譽卡點數。有進步也有點數，全班一起達成再加 1 點。','img/ui/hp-badge.webp']]},
   {v:'v247',d:'12/11',it:[['','偷菜模式改為獨立雲端設定，舊裝置存檔和農場還原不會再把它重新開啟。切換時需要連線確認。']]},
@@ -2883,10 +2884,25 @@ function newsShow(all,uo){if(document.getElementById('newsm'))return;const seen=
   m.addEventListener('click',e=>{if(e.target===m){m.remove();if(all)LS.set(newsK(),NEWS[0].v)}})}   // 跳出來的那一次點旁邊關掉＝還沒看，回首頁會再跳
 /* 進首頁 4 秒後：沒有其他視窗（老師送禮物、教學…）才跳，不要疊在一起 */
 function newsCheck(){if(!user||!sum||LS.get(newsK(),null)===NEWS[0].v)return;if(document.querySelector('.pmod,#giftm')||!(document.getElementById('home')||{classList:{contains:()=>0}}).classList.contains('on'))return setTimeout(newsCheck,5000);newsShow(false)}
-function rewardHelp(){const m=el('div','pmod','');m.id='rwhelp';m.innerHTML=`<div class="pmc rwh"><div class="pmh">學習獎勵</div>
-  <div class="rwr">${ico('rw-coin')}<b>金幣</b><span>買點心與造型</span></div><div class="rwr">${ico('ic-water-drop')}<b>水滴</b><span>照顧農場</span></div><div class="rwr">${ico('rw-ticket')}<b>遊戲券</b><span>進入挑戰樂園</span></div>
-  <div class="rws">練習答對就會拿到；每 10 題拿到 8 分換 1 張遊戲券（一次就答對 1 分，選擇題第二次才對 0.5 分）。完成「今日願望」還能集愛心，一週集滿 5 顆送限定配件</div><button class="go rwok">我知道了</button></div>`;document.body.appendChild(m);
-  const close=()=>{m.remove();LS.set('learn601_rwseen',1)};tap(m.querySelector('.rwok'),close);tap(m,e=>{if(e.target===m)close()})}
+
+/* Shared short guides, independent of the optional aquarium module. */
+const LP_GUIDES={
+ aqua:{title:'水族箱',icon:'nav-aqua',intro:'練習撈魚、養魚、選守護魚',rows:[['aq-bubble','怎麼撈魚','每天認真練習，前 5 回內一定撈到 1 條魚（錯題本、太快作答的不算）。五科走透透及挑戰單元完成也送魚。'],['rarity-legendary','魚有多稀有','普通最常見，傳說最難得；連續 40 次一定出傳說魚。圖鑑還有 4 條隱藏魚等你發現！'],['aq-guard','守護魚','選一條魚當守護魚，練習時牠能幫你多拿水、肥料或寵物經驗。魚越大，技能越強！'],['aq-food','怎麼養大','完成早自修、訂正錯題拿飼料。每天餵一次，記得先清理混濁水質。']]},
+ pet:{title:'寵物',icon:'nav-pet',intro:'練習、孵蛋、進化',rows:[['ic-learning-growth','怎麼長大','練習答對，寵物就會得到經驗。Lv.7、Lv.18 會進化。'],['ic-pet-dex','怎麼拿新的蛋','每一種寵物都有學習目標，達成就送蛋。看看「下一顆蛋」！'],['ic-pet-feed','蛋怎麼孵','拿到蛋以後繼續答對題目，蛋會慢慢孵出來。'],['rarity-legendary','傳說寵物','有特別的技能，帶在身邊才會發動。']]},
+ farm:{title:'農場',icon:'nav-farm',intro:'種植、收成、換金幣',rows:[['ic-water-drop','水滴','有獎勵的題目答對 1 題得 1 滴水，作物要澆水才會長大。'],['ic-fertilizer-bag','肥料','一回 10 題以上，至少 8 題一次就答對，送 1 包肥料。'],['ic-harvest-basket','收成','作物成熟後收成，可以賣掉換金幣。'],['ic-classmates','拜訪同學','可以幫同學澆水、除草、捉蟲。']]},
+ honor:{title:'本週榮譽任務',icon:'hp-badge',intro:'每週學習目標與榮譽卡點數',rows:[['wk-badge','基本穩定','五科走透透全部完成，早自修做滿 4 天。'],['hp-challenge','挑戰單元','系統挑 2 個需要加強的單元，各練 2 回、錯題訂正完，各得 1 點。'],['ic-learning-growth','進步','挑戰單元答對率比基準進步至少 10 個百分點，或達到 8 成（至少 2 回有效練習）。'],['ic-classmates','全班目標','全班 22 人以上完成兩個挑戰單元，全班各加 1 點。老師每週一結算加到榮譽卡。']]}
+};
+const lpHelpKey=k=>'learn601_help_v250_'+(user?.seat||'')+'_'+k;
+function lpGuide(k){const G=LP_GUIDES[k];if(!G||!user)return;document.getElementById('lphelp')?.remove();const m=el('div','pmod','');m.id='lphelp';m.innerHTML='<div class="pmc lp-help" role="dialog" aria-modal="true"><div class="pmh">'+ico(G.icon)+' '+G.title+'・怎麼玩</div>'+G.rows.map(([i,n,t])=>'<article>'+ico(i)+'<div><b>'+n+'</b><p>'+t+'</p></div></article>').join('')+'<button class="go lp-close">我知道了</button></div>';document.body.appendChild(m);LS.set(lpHelpKey(k),1);const close=()=>m.remove();tap(m.querySelector('.lp-close'),close);tap(m,e=>{if(e.target===m)close()})}
+function lpHelpAttach(target,k){if(!target||!LP_GUIDES[k])return;const b=el('button','lp-help-q','？');b.type='button';b.setAttribute('aria-label',LP_GUIDES[k].title+'說明');b.dataset.guide=k;tap(b,()=>lpGuide(k));target.appendChild(b);
+ const owner=user;let tries=0;const auto=()=>{if(user!==owner||!owner||!b.isConnected||LS.get(lpHelpKey(k),0)||!$('#home')?.classList.contains('on'))return;if(document.querySelector('.pmod,.aq-modal,#giftm')){if(++tries<20)setTimeout(auto,750);return}lpGuide(k)};setTimeout(auto,250)
+}
+function rewardHelp(){document.getElementById('rwhelp')?.remove();const m=el('div','pmod','');m.id='rwhelp';m.innerHTML='<div class="pmc lp-help lp-directory"><div class="pmh">學習獎勵・功能總目錄</div><div class="lp-help-grid"></div><button class="go rwok">我知道了</button></div>';document.body.appendChild(m);const close=()=>{m.remove();LS.set('learn601_rwseen',1)},grid=m.querySelector('.lp-help-grid');
+ const basics=[['rw-coin','金幣','練習答對取得；買點心、造型及水族箱裝飾。'],['ic-water-drop','水滴','練習有獎勵的答對題目取得；用於照顧農場。'],['rw-ticket','遊戲券','10 題累計 8 分換 1 張；一次答對 1 分，選擇題第二次答對 0.5 分。完成今日願望另有愛心。']];
+ for(const [i,n,t] of basics){const b=el('button','lp-help-tile',ico(i)+'<b>'+n+'</b><small>'+t+'</small>');b.type='button';tap(b,()=>{grid.querySelectorAll('.lp-basic-detail').forEach(x=>x.remove());const detail=el('p','lp-basic-detail','<b>'+n+'</b><br>'+t+(i==='rw-ticket'?' 一週集滿 5 顆願望愛心送限定配件。':''));grid.append(detail)});grid.append(b)}
+ for(const [k,g] of Object.entries(LP_GUIDES)){const b=el('button','lp-help-tile',ico(g.icon)+'<b>'+g.title+'</b><small>'+g.intro+'</small>');b.type='button';b.dataset.guide=k;tap(b,()=>{close();lpGuide(k)});grid.append(b)}tap(m.querySelector('.rwok'),close);tap(m,e=>{if(e.target===m)close()})
+}
+
 function statCard(){const rate=sum.total?Math.round(sum.first/sum.total*100):0;
   const S=el('div','stat',`<div>累計練習<b>${sum.total} 題</b></div><div>一次就答對<b>${rate}%</b></div><div>練習天數<b>${Object.values(sum.days).filter(v=>v>0).length} 天</b></div>`);
   const c=el('div','cd');c.style.marginTop='1rem';c.appendChild(S);return c}
@@ -2934,7 +2950,7 @@ function wkAdd(q,res){if(res!=='ok'&&res!=='ok2')return;const k=wkSubjOf(q);if(!
 /* 自動發獎：金幣記在「這個獎勵」自己的帳本格（wk週_3 等），遊戲券記在 sum.tkg；兩台裝置都發了也只算一次 */
 function wkReward(){if(!user||!sum)return;const W=wkCur(),L=wkSubs(),done=L.filter(k=>wkTot(W,k)>=WK_NEED),p=PET.P();if(!p)return;const give=[];
   if(L.length&&done.length>=Math.min(3,L.length)&&!W.r[3]){W.r[3]=1;give.push(['3',WK_R3])}
-  if(L.length&&done.length===L.length&&!W.r.a){W.r.a=1;give.push(['a',WK_RALL]);tkGift(`wk${W.w}a`,1);sum.wkb=(sum.wkb||0)+1;aqTry(()=>AQUA.weekly(W.w))}
+  if(L.length&&done.length===L.length&&!W.r.a){W.r.a=1;give.push(['a',WK_RALL]);tkGift(`wk${W.w}a`,1);sum.wkb=(sum.wkb||0)+1;aqTry(()=>AQUA.weekly(W.w,$('#prac').classList.contains('on')?round:null))}
   if(W.f&&wkTot(W,W.f)>=WK_NEED&&!W.r.f){W.r.f=1;give.push(['f',WK_RF])}
   if(!give.length)return;let c=0;give.forEach(([r,n])=>{if(PET.coinOnce(p,`wk${W.w}_${r}`,n))c+=n});saveSum(true);logPush({k:'wk',r:give.map(x=>x[0]).join(''),c});paintNavs();setTimeout(()=>wkChest(give),1700)}
 /* 已經確認寫進雲端的獎勵（上傳成功、或從雲端讀回來就有）：沒確認的顯示「同步中」 */
@@ -3164,7 +3180,7 @@ function hpRecordRound(R,k){
   const H=hpCur(true);if(!H||!R||R.hpRecorded||R.rushed||R.part||R.lgd?.some(Boolean)||!H.rank.some(r=>r.k===k)||!Array.isArray(R.res)||!R.res.length||R.res.some(x=>!x))return false;
   R.hpRecorded=true;R.hpId ||= uid();
   const D=hpDev(H);D.r ||= {};D.r[k] ||= {};
-  D.r[k][R.hpId]={f:R.res.filter(x=>x==='ok').length,n:R.res.length};aqTry(()=>{if(AQUA.model.valid(R,k))AQUA.challengeRound(H.w,R.hpId,k,H)});
+  D.r[k][R.hpId]={f:R.res.filter(x=>x==='ok').length,n:R.res.length};aqTry(()=>{if(AQUA.model.valid(R,k))AQUA.challengeRound(H.w,R.hpId,k,H,R)});
   hpChanged();return true;
 }
 function hpNotify(){
@@ -3191,6 +3207,7 @@ function hpCard(){
   const progress=hpPct(mine.baseline)+'% → '+(mine.r?hpPct(mine.pct)+'%':'尚未練習')+(mine.improved?'（已達成）':mine.r<HP_CFG.rounds?'（至少 '+HP_CFG.rounds+' 回有效練習）':'（再 '+hpPct(Math.max(0,mine.target-mine.pct))+' 個百分點）');
   c.innerHTML='<div class="hp-head">'+hpIcon('hp-badge','hp-medal')+'<div><b>本週榮譽任務</b><small>下週一老師結算後加到榮譽卡</small></div><strong id="hp-points">'+mine.points+'／'+HP_CFG.max+' <small>點</small></strong></div>'+
     '<div class="hp-list">'+row('wk-badge','基本穩定','五科走透透 '+(mine.walk?'完成':'待完成')+'／早自修 '+Math.min(mine.days,HP_CFG.days)+'／'+HP_CFG.days+' 天',mine.basic)+task(mine.a,'挑戰單元 A')+task(mine.b,'挑戰單元 B')+row('ic-learning-growth','進步',progress,mine.improved)+row('ic-classmates','全班目標','<span id="hp-class-count">讀取全班進度中…</span><span class="hp-track"><i id="hp-class-bar"></i></span>',false).replace('class="ico hp-state"','id="hp-class-state" class="ico hp-state"')+'</div>';
+  lpHelpAttach(c.querySelector('.hp-head'), 'honor');
   c.querySelectorAll('[data-hp-go]').forEach(b=>tap(b,()=>{const i=ukIdx(b.dataset.hpGo);if(i>=0)startPractice(i)}));
   c.querySelectorAll('[data-hp-fix]').forEach(b=>tap(b,()=>hpRepair(b.dataset.hpFix)));
   const account=user,w=H.w;
@@ -3939,7 +3956,7 @@ function eggFound(L){if(!L.length)return;const x=L[0];const m=el('div','pmod',''
   document.body.appendChild(m);tap(m.querySelector('.rwok'),()=>{m.remove();if(L.length>1)eggFound(L.slice(1))});try{sfx.win();confetti(80)}catch(e){}}
 /* 每次畫面更新時檢查：有新達成的稱號就跳通知；早自修做完記下這一天；以前買稱號的退錢 */
 let lkRfT=0;function lkAch(){if(!user||!sum||isTest(user.seat))return;const L=lkMe();
-  try{if(typeof amN==='function'&&amN()>0&&uqN('am')>=amN()){sum.amd=sum.amd||{};if(!sum.amd[dkey()]){sum.amd[dkey()]=1;aqTry(()=>AQUA.onMorning());saveSum(true)}}}catch(e){}
+  try{if(typeof amN==='function'&&amN()>0&&uqN('am')>=amN()){sum.amd=sum.amd||{};if(!sum.amd[dkey()]){sum.amd[dkey()]=1;aqTry(()=>AQUA.onMorning(typeof round!=='undefined'&&pu==='am'?round:null));saveSum(true)}}}catch(e){}
   try{const p=PET.P();if(p&&!(p.cl&&p.cl.e&&p.cl.e.ttrf)){const n=Object.keys(L.own||{}).reduce((a,id)=>a+(LK_OLDTT[id]||0),0);if(n){p.cl=p.cl||{b:p.coin||0};p.cl.e=p.cl.e||{};p.cl.e.ttrf=n;p.coin=PET.coinOf(p);saveSum(true);lkRfT=1;setTimeout(()=>toast(`🎁 稱號改成「做到就解鎖」，以前買稱號的 🪙${n} 退還給你了`),900)}}}catch(e){}
   try{eggCheck()}catch(e){}
   const first=!L.ach;L.ach=L.ach||{};const nw=LK_TT.filter(x=>!L.ach[x[0]]&&x[5]());if(!nw.length){if(first)saveSum(true);return}
@@ -4353,7 +4370,7 @@ const qfHas=q=>!!q&&pu!=='wb'&&qfDay().k.includes(qdKey(q));
 function qfAdd(q){if(pu==='wb')return;const D=qfDay(),k=qdKey(q);if(!D.k.includes(k)){D.k.push(k);if(D.k.length>400)D.k=D.k.slice(-400);saveSum(true)}}
 /* 早自修中途離開：記住今天這 10 題和做到哪裡，下次「繼續」從下一題開始，不會回到第一題 */
 const amRunK=()=>'learn601_amrun_'+(user?user.seat:0);
-function amRunSave(){if(pu!=='am'||!round)return;LS.set(amRunK(),{d:dkey(),qs:round.qs,res:round.res,det:round.det,amr:round.amr,lgd:round.lgd||[]})}
+function amRunSave(){if(pu!=='am'||!round)return;LS.set(amRunK(),{d:dkey(),qs:round.qs,res:round.res,det:round.det,amr:round.amr,lgd:round.lgd||[],aqBonuses:round.aqBonuses||{},aqRew:round.aqRew||{},aqRushed:!!(round.rushed||round.aqRushed)})}
 function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;R.qs=R.qs.map(rdUpgrade);return R}
 /* 2026-11 改版前就存起來的閱讀題（今天做到一半的早自修、錯題本裡的）補上新功能：先讀文章、答錯畫黃線。用題目代號找回原本那一題，選項順序、作答紀錄都不動 */
 function rdUpgrade(q){try{if(!q||q.t!=='閱讀測驗'||q.rt||!window.AMZ)return q;const m=/^〈(.+?)〉/.exec(q.text||'');const P=m&&AMZ.READ.find(p=>p.t===m[1]);if(!P)return q;
@@ -4391,7 +4408,7 @@ function newRound(){let qs;
     us.forEach((u,j)=>{const ts=shuf([...new Set(UN[u].types)]);for(let c=0;c<cnt[j];c++)items.push([u,ts[c%ts.length]])});
     items=shuf(items);for(let i=1;i<items.length;i++)if(items[i][0]===items[i-1][0]){const j=items.findIndex((x,k)=>k>i&&x[0]!==items[i-1][0]);if(j>0)[items[i],items[j]]=[items[j],items[i]]}
     qs=items.map(([u,t])=>fresh(u,t))}
-  else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
+  else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr,aqBonuses:R.aqBonuses||{},aqRew:R.aqRew||{},aqRushed:!!R.aqRushed};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
     qs=amQs()}
   else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLoad();if(HP_REPAIR&&!W.length){history.back();return}qs=W.slice(0,10).map(x=>{const q=rdUpgrade(JSON.parse(JSON.stringify(x.q))),j=fixU(q,'wb');if(j!=null)q.u=j;return q})}
   else qs=listFor(UN[pu].types,10).map(t=>fresh(pu,t));
@@ -4409,7 +4426,7 @@ function logRound(partial){if(!round)return;const L=round.lgd=round.lgd||[],ix=r
   const R=ix.map(i=>round.res[i]),first=R.filter(x=>x==='ok').length,all=R.filter(x=>x==='ok'||x==='ok2').length;
   logPush({k:'p',unit:typeof pu==='string'?pu:UN[pu].key,n:ix.length,first,all,sec:Math.round((Date.now()-round.t0)/1000),part:partial?1:0,q:ix.map(i=>Object.assign({r:round.res[i]},round.det[i]))});
   amRunSave();saveSum(true)}
-function leavePractice(){stopAu();$('#teach').classList.remove('on');logRound(true);if(!user)return show$('login');document.getElementById('end').classList.remove('on');enterHome()}
+function leavePractice(){aqTry(()=>AQUA.finishWeekly(round,false));stopAu();$('#teach').classList.remove('on');logRound(true);if(!user)return show$('login');document.getElementById('end').classList.remove('on');enterHome()}
 tap(document.getElementById('pback'),()=>history.back());
 
 const pad=$('#pad');
@@ -4574,7 +4591,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   else if(sum.tc>=TK_EVERY){const n=sum.tco||0;sum.tc=0;sum.tco=0;sum.trs=0;round.last10=n;
     if(n>=TK_NEED){tkAdd(1);round.got=(round.got||0)+1;toast(`🎟️ 得 ${n} 分，拿到 1 張遊戲券！`);logPush({k:'t',ok:n})}
     else{round.miss=(round.miss||0)+1;toast(`這 10 題得 ${n} 分，要 ${TK_NEED} 分才有券`)}}
-  const bh=rew?bossHit(round.res[cur]):0,pc=rew?PET.gain(round.res[cur],pu==='am'||pu==='wb'?null:(q.subj||UN[q.u]?.s)):0,fw=rew?FARM.gain(round.res[cur]):0;if(rew)try{wkAdd(q,round.res[cur])}catch(e){}   // 每週任務：這一科答對 +1
+  if(rew)aqTry(()=>AQUA.noteReward(round.res[cur],q));const bh=rew?bossHit(round.res[cur]):0,pc=rew?PET.gain(round.res[cur],pu==='am'||pu==='wb'?null:(q.subj||UN[q.u]?.s)):0,fw=rew?FARM.gain(round.res[cur]):0;if(rew)try{wkAdd(q,round.res[cur])}catch(e){}   // 每週任務：這一科答對 +1
   if(wnr){$('#fb').insertAdjacentHTML('beforeend','<span class="bhit capn">這題是在沒有獎勵的時候答錯的，訂正只算練習</span>')}
   else if(dup){$('#fb').insertAdjacentHTML('beforeend','<span class="bhit capn">這題今天做過了，這次只算練習</span>')}
   else if(!rew){round.capped=1;$('#fb').insertAdjacentHTML('beforeend',`<span class="bhit capn">最近 ${UQ_WIN} 題答對 ${uqHit(uk)} 題，要 ${UQ_NEED} 題才有獎勵</span>`)}
@@ -4606,7 +4623,7 @@ function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;sta
   if(pu==='am')LS.del(amRunK());
   if(pu==='am'&&round.amr!=null){sum.amr=Math.max(sum.amr||0,round.amr+1);saveSum(true)}   // 閱讀測驗下一次換下一篇
   const got=round.got||0;
-  hpRecordRound(round,bk);aqTry(()=>AQUA.onRound(round,bk));if(pu==='am'&&typeof amN==='function'&&amN()>0&&uqN('am')>=amN()){sum.amd ||= {};if(!sum.amd[dkey()]){sum.amd[dkey()]=1;aqTry(()=>AQUA.onMorning());saveSum(true)}}
+  hpRecordRound(round,bk);aqTry(()=>AQUA.onRound(round,bk));if(pu==='am'&&typeof amN==='function'&&amN()>0&&uqN('am')>=amN()){sum.amd ||= {};if(!sum.amd[dkey()]){sum.amd[dkey()]=1;aqTry(()=>AQUA.onMorning(round));saveSum(true)}}
   logRound(false);
   const U=unitOf(pu);$('#endt').textContent=`這次練習完成了！`;const low=first<Math.ceil(N/2);
   /* 我的進步：同一個單元、同樣題數的完整回合才記（錯題本不算） */
@@ -4616,7 +4633,7 @@ function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;sta
   /* 這回合拿到的：遊戲券、金幣、水、打魔王的傷害（0 的不放）；沒拿到遊戲券就寫還差多少（條件照舊） */
   const chip=(ic,t)=>`<span class="rw">${ic} ${t}</span>`,pc=round.pc||0,fw=round.fw||0,bd=round.bd||0;
   const farmMsg=FARM.endRound(round.capped?(round.rf||0):first,N),petMsg=PET.endMsg(),bossMsg=bossEndMsg();   // 各算一次（農場這裡會發肥料，不能重複呼叫）
-  $('#endsum').innerHTML=(got?chip('🎟️',`+${got} 遊戲券`):'')+(pc?chip('🪙',`+${pc}`):'')+(fw?chip('💧',`+${fw}`):'')+(/肥料/.test(farmMsg)?chip('🧴','+1 肥料'):'')+(bd?chip('⚔️',`魔王 -${bd}`):'')
+  $('#endsum').innerHTML=(got?chip('🎟️',`+${got} 遊戲券`):'')+(pc?chip('🪙',`+${pc}`):'')+(fw?chip('💧',`+${fw}`):'')+(/肥料/.test(farmMsg)?chip('🧴','+'+(1+(round.afert||0))+' 肥料'):'')+(bd?chip('⚔️',`魔王 -${bd}`):'')
     +`<span class="tkp">${got?`遊戲券共 ${sum.tk} 張`:round.rushed?`有 ${RUSH_MAX} 題太快作答，這輪 10 題重新算；看清楚題目，得 ${TK_NEED} 分就有遊戲券`:round.miss?`這 10 題得 ${round.last10} 分，要 ${TK_NEED} 分才有遊戲券，再挑戰一次！`:`再 ${tkLeft()} 題，得 ${TK_NEED} 分就拿 1 張遊戲券`}</span>`;
   $('#endnote').innerHTML='';const det=bossMsg+petMsg+farmMsg,D=$('#enddet');$('#enddetb').innerHTML=det;D.open=false;if(det)D.dataset.on=1;else delete D.dataset.on;
   const Bx=$('#endb');Bx.innerHTML='';const mb=(t,fn,c)=>{const b=el('button',c||'',t);tap(b,()=>{$('#end').classList.remove('on');fn()});Bx.appendChild(b)};
@@ -5249,7 +5266,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v249';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v250';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
