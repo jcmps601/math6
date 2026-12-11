@@ -204,6 +204,7 @@
     if (sum.farm && sum.farm.p && typeof sum.farm.p === 'object' && !Array.isArray(sum.farm.p)) { const o = sum.farm.p; sum.farm.p = Array.from({ length: MAXP }, (_, k) => o[k] || 0); }
     if (!sum.farm || !Array.isArray(sum.farm.p)) sum.farm = { xp: 0, water: START_WATER, fert: 1, p: Array(MAXP).fill(0), store: {}, log: [], u: 0, b: Date.now() };   // 新開的空農場：u 0、b 記開農場的時間（跟雲端合併時，雲端原本的農場不會被這份空的蓋掉）
     const f = sum.farm; f.store = f.store || {}; f.log = f.log || [];
+    setStealChoice(f, stealChoice(f));
     if (!f.discoveryVersion) {
       f.discovery = { ...f.discovery };
       for (const id of CK) if (f.store[id] > 0) f.discovery[id] = 1;
@@ -227,7 +228,7 @@
   let pubT = 0, pubSig = '';
   function pubNow(force) {
     if (!user || !sum) return; const f = F(); if (!f) return;
-    const v = JSON.parse(JSON.stringify({ xp: f.xp | 0, sm: f.sm ? 1 : 0, p: f.p.slice(0, MAXP).map(x => x || 0), d: fdS() }));
+    const v = JSON.parse(JSON.stringify(mergePublicFarm({ xp: f.xp | 0, p: f.p.slice(0, MAXP).map(x => x || 0), d: fdS() }, null, f)));
     const sg = user.seat + '|' + JSON.stringify(v); if (!force && sg === pubSig) return; pubSig = sg;
     v.t = Date.now(); enqueue(`${ROOT}/farm/${user.seat}`, v, true);
   }
@@ -810,7 +811,7 @@
     const txt = on ? '要打開 🥷 偷菜模式嗎？\n\n・你可以去偷「也有打開」的同學的菜\n・別人也可以偷你的菜（成熟 1 小時後、每塊田最多 1 個，會留 🪙1 回禮給你）\n・今天打開以後，明天才能關掉'
       : '要關掉 🥷 偷菜模式嗎？\n\n・別人就不能偷你的菜了\n・你也不能去偷別人的菜\n・今天關掉以後，明天才能再打開';
     if (!confirm(txt)) return;
-    f.sm = on; f.smd = today;
+    setStealChoice(f, { sm: on, smd: today, smv: Math.max(srvNow(), (f.smv || 0) + 1) });
     /* 2026-12-04 記下是什麼時候、在這台按的（農場消息看得到；老師後台的紀錄也有），學生說「自己打開」時可以查 */
     logAdd(on ? '🥷 你打開了偷菜模式' : '🛡️ 你關掉了偷菜模式'); try { logPush({ k: 'sm', on: on ? 1 : 0, dv: typeof DEV === 'string' ? DEV : '' }); } catch (e) { }   // dv：哪一台平板按的
     save(); render(); toast(on ? '🥷 偷菜模式打開了！' : '🛡️ 偷菜模式關掉了，你的菜很安全');
@@ -1031,22 +1032,55 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
 
-  // 偷菜選擇跟農場經驗、作物及還原紀錄各自合併。
+  // 選擇有自己的版本，不跟著農場經驗或存檔時間改變。舊版記錄可由明確的開關紀錄復原。
+  const stealDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) ? value : '';
+  const stealTime = value => Number.isSafeInteger(value) && value > 0 && value < 8.64e15 - 8 * 3600000 ? value : 0;
+  const stealKnown = farm => [true, false, 1, 0].includes(farm?.sm);
+  function stealChoice(farm) {
+    let sm = farm?.sm === true || farm?.sm === 1;
+    let smd = stealDay(farm?.smd), smv = stealKnown(farm) ? stealTime(farm.smv) : 0;
+    if (!smv) {
+      // v230 已記錄實際按鈕操作。只認這兩種明確訊息，避免把還原、拜訪等當成開關。
+      const log = Object.values(farm?.log || {}).filter(x => stealTime(x?.t) && ['🥷 你打開了偷菜模式', '🛡️ 你關掉了偷菜模式'].includes(x.m))
+        .sort((a, b) => b.t - a.t);
+      const entry = log[0];
+      if (entry) {
+        const day = new Date(entry.t + 8 * 3600000).toISOString().slice(0, 10);
+        if (day >= smd) {
+          sm = entry.m.includes('打開');
+          smd = day;
+          smv = entry.t;
+        }
+      }
+    }
+    if (!smv && !smd) sm = false; // 沒有明確選擇日期的舊開關，安全預設為關閉。
+    return { sm, smd, smv };
+  }
+  function newerStealChoice(a, b) {
+    if (a.smv !== b.smv) return a.smv > b.smv ? a : b;
+    if (a.smd !== b.smd) return a.smd > b.smd ? a : b;
+    return { sm: a.sm && b.sm, smd: a.smd, smv: a.smv };
+  }
+  function setStealChoice(farm, choice) {
+    farm.sm = choice.sm;
+    if (choice.smd) farm.smd = choice.smd;
+    else delete farm.smd;
+    if (choice.smv) farm.smv = choice.smv;
+    else delete farm.smv;
+    return farm;
+  }
   function mergeStealMode(merged, local, remote) {
-    const day = farm => /^\d{4}-\d{2}-\d{2}$/.test(farm?.smd || '') ? farm.smd : '';
-    const localDay = day(local), remoteDay = day(remote);
-    const on = farm => farm?.sm === true || farm?.sm === 1;
-    const known = farm => farm?.sm === true || farm?.sm === false || farm?.sm === 1 || farm?.sm === 0;
-    let sm;
-    if (localDay !== remoteDay) sm = on(localDay > remoteDay ? local : remote);
-    else if (known(local) && known(remote)) sm = on(local) && on(remote); // 同一天衝突時，以關閉為準
-    else sm = on(local) || on(remote);
-    const latestDay = localDay > remoteDay ? localDay : remoteDay;
-    if (merged.sm === sm && (merged.smd || '') === latestDay) return merged;
-    const copy = { ...merged, sm };
-    if (latestDay) copy.smd = latestDay;
-    else delete copy.smd;
-    return copy;
+    const a = stealChoice(local), b = stealChoice(remote);
+    const choice = newerStealChoice(a, b);
+    if (merged.sm === choice.sm && (merged.smd || '') === choice.smd && (merged.smv || 0) === choice.smv) return merged;
+    return setStealChoice({ ...merged }, choice);
+  }
+  // 公開農場只保護開關欄位；田地、裝飾與經驗仍然使用原本的公開內容。
+  function mergePublicFarm(payload, current, privateFarm) {
+    const choice = newerStealChoice(newerStealChoice(stealChoice(payload), stealChoice(privateFarm)), stealChoice(current));
+    const result = setStealChoice({ ...payload }, choice);
+    result.sm = choice.sm ? 1 : 0;
+    return result;
   }
   function paintStealMode() {
     const button = document.getElementById('fsm');
@@ -1057,9 +1091,9 @@
   }
   function restoreFarm(backup, current, now) {
     const restored = { ...backup, water: current?.water ?? backup?.water ?? 0, b: now, u: now, restoreAt: now };
-    restored.sm = current?.sm === true || current?.sm === 1;
-    if (current?.smd) restored.smd = current.smd;
-    else delete restored.smd;
+    const choice = stealChoice(current);
+    // 備份裡的舊消息不能在還原後成為新的開關選擇。
+    setStealChoice(restored, { ...choice, smv: choice.smv || stealTime(now) });
     restored.expandedPlots = { ...backup?.expandedPlots };
     restored.p = Array.from({ length: MAXP }, (_, k) => {
       // Older backups lack the extra land. Keep its current crops rather than clearing it.
@@ -1070,8 +1104,8 @@
     return restored;
   }
   function mergeFarm(local, remote) {
-    if (!local || !local.p || typeof local.p !== 'object') return remote;
-    if (!remote || !remote.p || typeof remote.p !== 'object') return local;
+    if (!local || !local.p || typeof local.p !== 'object') return remote ? mergeStealMode(remote, local, remote) : remote;
+    if (!remote || !remote.p || typeof remote.p !== 'object') return mergeStealMode(local, local, remote);
     if ((local.restoreAt || 0) !== (remote.restoreAt || 0)) return mergeStealMode((local.restoreAt || 0) > (remote.restoreAt || 0) ? local : remote, local, remote);
     const remoteWins = (remote.xp || 0) > (local.xp || 0) || (remote.xp || 0) === (local.xp || 0) && (remote.u || 0) > (local.u || 0);
     const chosen = remoteWins ? remote : local;
@@ -1105,5 +1139,5 @@
     }
     return mergeStealMode(merged, local, remote);
   }
-  window.FARM = { mergeFarm, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { mergeFarm, mergePublicFarm, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();

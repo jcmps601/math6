@@ -44,7 +44,7 @@
   }
   const ART = sk => ART_V[sk] || (V4[sk] ? 'v4' : 'v2'), bodyName = sk => `tank-${sk}-body-${ART(sk)}`, barName = sk => `tank-${sk}-barrel-${ART(sk)}`;
   /* 每款砲管圖量出來的砲口尖端 x（砲管圖座標） */
-  const MUZ_X = {"forest":197,"desert":197,"glacier":197,"ember":197,"volt":197,"nebula":197,"rhino":200,"falcon":200,"tortoise":200,"stormwolf":200,"auroracorn":200,"abyssshark":200,"solardragon":200,"phoenix":200,"astraltemple":200,"copperstag":198,"cobaltbeetle":198,"sandscorpion":198,"frostsaber":198,"jademantis":198,"amethystspider":198,"chronogryphon":198,"astralwhale":198,"thundermammoth":198};
+  const MUZ_X = {"forest":197,"desert":197,"glacier":197,"ember":197,"volt":197,"nebula":197,"rhino":200,"falcon":200,"tortoise":200,"stormwolf":200,"auroracorn":200,"abyssshark":200,"solardragon":200,"phoenix":200,"astraltemple":200,"copperstag":198,"cobaltbeetle":198,"sandscorpion":198,"frostsaber":198,"jademantis":198,"amethystspider":198,"chronogryphon":198,"astralwhale":198,"thundermammoth":198,"obsidiandragon":199};
   const BODY_W = 256, BODY_BOTTOM = 182, BAR_PIV = [28, 37.5], BAR_W = 200, BAR_H = 72;
   const TANK_WW = 66, BAR_K = .62;
   const FUEL_MIN = 6;   // 剩下的油少於這些（平地按一下「移動」走 3 小步的量，約 3%）就算沒油：顯示 0%、不能再開，免得顯示 1～3% 卻幾乎開不動   // 車身在場地上 66 寬；砲管縮到跟砲塔接口一樣粗
@@ -211,7 +211,8 @@
     const sk = skinOf(i), g = V4[sk], s = TANK_WW / BODY_W, P = g ? g.p : PORT[sk], bot = g ? g.bot : BODY_BOTTOM, rad = a * Math.PI / 180, face = Math.cos(rad) >= 0 ? 1 : -1, tilt = slope(x) * .8;
     const lx = (P[0] - BODY_W / 2) * s * face, ly = (P[1] - bot) * s, y0 = groundY(x) + 1;
     const px = x + lx * Math.cos(tilt) - ly * Math.sin(tilt), py = y0 + lx * Math.sin(tilt) + ly * Math.cos(tilt);
-    const L = (MUZ_X[sk] - (g ? g.piv[0] : BAR_PIV[0])) * s * (g ? g.k : BAR_K);
+    const muzzleX = MUZ_X[sk] ?? (g ? g.w : BAR_W);
+    const L = (muzzleX - (g ? g.piv[0] : BAR_PIV[0])) * s * (g ? g.k : BAR_K);
     return { px, py, mx: px + L * Math.cos(rad), my: py - L * Math.sin(rad) };
   }
   const blendK = i => { const k = 1 - i / BLEND; return k > 0 ? k * k : 0; };

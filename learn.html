@@ -1308,7 +1308,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   setInterval(()=>p('learn601_tmax',now()),30000);
 })();
 </script>
-<link rel="stylesheet" href="tank-look.css"><script src="tank-look.js"></script><script src="ico.js"></script><script src="honor-v58-home.js?view=7"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/m6.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
+<link rel="stylesheet" href="tank-look.css"><script src="tank-look.js"></script><script src="ico.js"></script><script src="honor-v58-home.js?view=8"></script><script src="pet.js"></script><script src="farm.js"></script><script src="bank/m5.js"></script><script src="bank/m6.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
 <script>
 const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
 function mk(p,t,a={},s){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;if(p)p.appendChild(e);return e}
@@ -1963,6 +1963,15 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
         it._ok=1;drop();qfObsolete(it);
         if(same()){const latest=result.snapshot.val();mergeSum(latest);LS.set('learn601_sum_'+user.seat,sum);bkDaily(latest);try{wkConfirm(latest)}catch(e){}pubSync()}
         continue;
+      }
+      if(it.p===ROOT+'/farm/'+account.seat){
+        // 連線後才送出的公開資料可能已過期，先讀本人真正的開關，再用交易保護已更新的狀態。
+        const cloudFarm=(await timeout(db.ref(base()+'/sum/farm').get(),10000)).val();
+        if(!same())break;
+        const payload=FARM.mergePublicFarm(it.v,cloudFarm,sum.farm);
+        const result=await timeout(ref.transaction(current=>FARM.mergePublicFarm(payload,current,cloudFarm),undefined,false),12000);
+        if(!result.committed)break;
+        it._ok=1;drop();qfObsolete(it);continue;
       }
       await timeout(it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);it._ok=1;drop();qfObsolete(it);}
     catch(e){const em=String(e&&(e.code||e.message)),kind=qKind(em);
@@ -2723,6 +2732,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v246',d:'12/11',it:[['','修正黑曜龍甲坦克的瞄準線及砲口特效。'],['','我的榮譽卡新增飲料基金餘額，即時顯示抽獎及老師調整後的金額。'],['','修正偷菜模式跨裝置與離線同步時可能被舊設定打開的問題。']]},
   {v:'v245',d:'12/7',it:[['','雲階競速新增道具賽！開道具箱拿火箭雲、彈簧鞋和泡泡護盾，落後也有機會追上。房主可以切回經典賽。','img/ui/sky-entry.webp']]},
   {v:'v244',d:'12/6',it:[['','無盡雲階的雲朵尾跡重新繪製，商店改用實際跳躍畫面當預覽。','img/look/fx-cloudtrail-preview-v2.webp']]},
   {v:'v243',d:'12/6',it:[['','無盡雲階和連線競速新增圓形移動搖桿，按鍵設定裡可以調位置、大小，或切回左右按鍵。','img/ui/ic-control-layout.webp']]},
@@ -4837,7 +4847,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v245';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v246';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
