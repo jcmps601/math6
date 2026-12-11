@@ -204,7 +204,7 @@
     if (sum.farm && sum.farm.p && typeof sum.farm.p === 'object' && !Array.isArray(sum.farm.p)) { const o = sum.farm.p; sum.farm.p = Array.from({ length: MAXP }, (_, k) => o[k] || 0); }
     if (!sum.farm || !Array.isArray(sum.farm.p)) sum.farm = { xp: 0, water: START_WATER, fert: 1, p: Array(MAXP).fill(0), store: {}, log: [], u: 0, b: Date.now() };   // 新開的空農場：u 0、b 記開農場的時間（跟雲端合併時，雲端原本的農場不會被這份空的蓋掉）
     const f = sum.farm; f.store = f.store || {}; f.log = f.log || [];
-    alignStealChoice(f);
+    guardianCompactFarm(f);alignStealChoice(f);
     if (!f.discoveryVersion) {
       f.discovery = { ...f.discovery };
       for (const id of CK) if (f.store[id] > 0) f.discovery[id] = 1;
@@ -308,6 +308,11 @@
   }
   const logAdd = t => { const f = F(); f.log.unshift({ t: Date.now(), m: t }); f.log = f.log.slice(0, 20); };
 
+  // Guardian water uses one monotone counter per device. Daily fertilizer receipts expire after 30 days.
+  function guardianWater(L){const out={...L};let old=0;for(const k of Object.keys(out)){if(!/^aq:\d{4}-\d{2}-\d{2}:/.test(k))continue;old+=+out[k]||0;delete out[k]}if(old)out['aq:legacy']=Math.max(+out['aq:legacy']||0,old);return out}
+  function guardianFert(L){const out={...L},d=new Date();d.setDate(d.getDate()-30);const cut=dkey(d);for(const k of Object.keys(out)){const m=k.match(/^aq:(?:fert|harvest):(\d{4}-\d{2}-\d{2})$/);if(m&&m[1]<cut)delete out[k]}return out}
+  function guardianCompactFarm(f){if(f?.aqg){f.aqg={...f.aqg};if(f.aqg.w)f.aqg.w=guardianWater(f.aqg.w);if(f.aqg.f)f.aqg.f=guardianFert(f.aqg.f)}return f}
+  function guardGrant(kind,key,n){const f=F();if(!f||!['w','f'].includes(kind)||!n)return 0;f.aqg ||= {};const L=f.aqg[kind] ||= {};if(kind==='w')key='aq:'+DEV;const old=+L[key]||0,add=kind==='w'?n:Math.max(0,n-old);if(!add)return 0;L[key]=old+add;const field=kind==='w'?'water':'fert';f[field]=(+f[field]||0)+add;f.u=Date.now();return add}
   /* 練習答對：💧 +1（learn.html 的 finish 會呼叫） */
   function gain(res) {
     if (res !== 'ok' && res !== 'ok2') return 0; const f = F(); if (!f) return 0;
@@ -317,9 +322,9 @@
   /* 一輪練完：10 題答對 8 題送肥料 */
   function endRound(first, N) {
     const f = F(); if (!f) return '';
-    let fert = 0; if (N >= 10 && first >= 8) { f.fert = (f.fert || 0) + 1; fert = 1; saveSum(true); }
+    let fert = round?.afert||0; if (N >= 10 && first >= 8) { f.fert = (f.fert || 0) + 1; fert += 1; saveSum(true); }
     const w = round && round.fw || 0; if (!w && !fert) return '';
-    return `<div class="tkget farmend">🌾 農場：💧 拿到 ${w} 滴水${fert ? '・🧴 拿到 1 包肥料！' : ''}</div>`;
+    return `<div class="tkget farmend">🌾 農場：💧 拿到 ${w} 滴水${fert ? '・🧴 拿到 '+fert+' 包肥料！' : ''}</div>`;
   }
 
   /* ───────── 我的農場 ───────── */
@@ -518,6 +523,7 @@
     (f.discovery ||= {})[P.c] = 1;
     addXp(S.C.xp); f.p[k] = 0; markExpandedPlot(f, k); try { PET.note('hv', 1); } catch (e) { }
     try { const bonus = PET.skillLv('unicorn'); if (bonus && f.uh !== dkey()) { f.uh = dkey(); f.fert = (f.fert || 0) + bonus; setTimeout(() => PET.skillFx('unicorn', `今天第一次收成：多送 ${bonus} 包肥料！`), 300); } } catch (e) { }   // 彩虹馬（傳說技能）
+    try{AQUA.harvestGuard()}catch(e){}
     if (firefly) eggDiscover('firefly');
     if (!quiet) { cheer(k); fx(k, `${S.C.n} ×${S.yieldN}`, 'har', P.c); snd(880); setTimeout(() => snd(1100), 120); save(); paint(); paintStore(); info(k); }
     return S.yieldN;
@@ -939,7 +945,7 @@
   /* ───────── 農場頁（左邊選單「農場」）：我的農場、同學的農場 ───────── */
   let tabK = 'mine';
   function farmView(P) {   // 不能叫 view：會蓋掉平台的 view（目前在哪一頁）
-    const h = el('div', 'h1', `<span class="tag">🌾</span>快樂農場`); h.style.setProperty('--c', '#74b816'); P.appendChild(h);
+    const h = el('div', 'h1', `<span class="tag">🌾</span>快樂農場`); h.style.setProperty('--c', '#74b816'); P.appendChild(h);try{lpHelpAttach(h,'farm')}catch(e){};
     const T = el('div', 'ptabs fk'); [['mine', '🌾 我的農場'], ['visit', '👫 同學的農場']].forEach(([k, n]) => { const b = el('button', tabK === k ? 'on' : '', n); tap(b, () => { if (tabK === k) return; tabK = k; render(); }); T.appendChild(b); });
     P.appendChild(T);
     const C = el('div', 'cd fkc'); P.appendChild(C);
@@ -1219,13 +1225,14 @@
     return restored;
   }
   function mergeFarm(local, remote) {
-    if (!local || !local.p || typeof local.p !== 'object') return remote ? mergeStealMode(remote, local, remote) : remote;
-    if (!remote || !remote.p || typeof remote.p !== 'object') return mergeStealMode(local, local, remote);
-    if ((local.restoreAt || 0) !== (remote.restoreAt || 0)) return mergeStealMode((local.restoreAt || 0) > (remote.restoreAt || 0) ? local : remote, local, remote);
+    if (!local || !local.p || typeof local.p !== 'object') return remote ? mergeStealMode(guardianCompactFarm(remote), local, remote) : remote;
+    if (!remote || !remote.p || typeof remote.p !== 'object') return mergeStealMode(guardianCompactFarm(local), local, remote);
+    if ((local.restoreAt || 0) !== (remote.restoreAt || 0)) return mergeStealMode(guardianCompactFarm((local.restoreAt || 0) > (remote.restoreAt || 0) ? local : remote), local, remote);
     const remoteWins = (remote.xp || 0) > (local.xp || 0) || (remote.xp || 0) === (local.xp || 0) && (remote.u || 0) > (local.u || 0);
     const chosen = remoteWins ? remote : local;
     const other = remoteWins ? local : remote;
     const merged = { ...chosen };
+    if(local.aqg||remote.aqg){merged.aqg={};for(const kind of ['w','f']){const L={...chosen.aqg?.[kind]},field=kind==='w'?'water':'fert',compact=kind==='w'?guardianWater:guardianFert,total=o=>Object.values(o).reduce((s,n)=>s+(+n||0),0);const base=total(compact(L));for(const [key,n] of Object.entries(other.aqg?.[kind]||{}))L[key]=Math.max(+L[key]||0,+n||0);merged.aqg[kind]=compact(L);const delta=total(merged.aqg[kind])-base;if(delta)merged[field]=(+merged[field]||0)+delta}}
     merged.p = Array.from({ length: MAXP }, (_, k) => {
       const chosenHasPlot = chosen.p[k] || chosen.expandedPlots?.[k];
       if (k >= MAIN_PLOTS && !chosenHasPlot && (other.p[k] || other.expandedPlots?.[k])) return other.p[k] || 0;
@@ -1254,5 +1261,5 @@
     }
     return mergeStealMode(merged, local, remote);
   }
-  window.FARM = { mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { guardGrant,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();
