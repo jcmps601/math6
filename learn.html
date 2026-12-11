@@ -371,7 +371,7 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
 .bgb,.bdb{border:3px solid #e9ecef;background:#fff;border-radius:14px;font-size:1.1rem;font-weight:900;color:#555;padding:.3rem .7rem}
 .bgb.on{border-color:#e8590c;background:#fff4e6;color:#e8590c}.bdb.on{border-color:#495057;background:#495057;color:#fff}
 #skycard{display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;flex-wrap:wrap;border-left:.6rem solid #5c7cfa}#skycard .ski{width:4.6rem;height:4.6rem;flex:none}#skycard .xi{flex:1;min-width:12rem}#skycard .t{font-size:1.7rem;font-weight:900}#skycard .s{font-size:1.15rem;color:#999;font-weight:800}#skycard .s b{color:#4263eb}#skycard .go{margin:0 0 0 auto}
-#fishcard{display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;flex-wrap:wrap;border-left:.6rem solid #28ac9b}#fishcard .ski{width:4.6rem;height:4.6rem;flex:none}#fishcard .xi{flex:1;min-width:12rem}#fishcard .t{font-size:1.7rem;font-weight:900}#fishcard .s{font-size:1.15rem;color:#999;font-weight:800}#fishcard .s b{color:#188c73}#fishcard .go{margin:0 0 0 auto}
+#fishcard{display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;flex-wrap:wrap;border-left:.6rem solid #28ac9b}#fishcard .ski{width:4.6rem;height:4.6rem;flex:none}#fishcard .xi{flex:1;min-width:12rem}#fishcard .t{font-size:1.7rem;font-weight:900}#fishcard .s{font-size:1.15rem;color:#999;font-weight:800}#fishcard .s b{color:#188c73}#fishcard .go{margin:0 0 0 auto}#fishcard.fishprep .go{opacity:.55;cursor:default}
 #xqcard{display:flex;align-items:center;gap:1.2rem;margin-top:.8rem}#xqcard .tkn{font-size:3rem}#xqcard .t{font-size:1.7rem;font-weight:900}#xqcard .s{font-size:1.15rem;color:#999;font-weight:800}#xqcard .go{margin:0 0 0 auto}
 #board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;background:none;box-shadow:none;padding:0}
 #wrboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;background:none;box-shadow:none;padding:0}
@@ -2810,6 +2810,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v252',d:'12/11',it:[['','釣魚遊戲先暫停一下，老師正在把它調整得更好玩，準備好了就會再開放！你的水族箱和已經釣到的魚都還在。','img/ui/fish-entry.webp']]},
   {v:'v251',d:'12/11',it:[['','新遊戲「601 釣魚」來了！到溪流、埤塘、漁港釣魚，總共 21 種，還有 3 條傳說魚。每天可以挑 3 條帶回水族箱，其他的賣給魚市場換金幣。用金幣到釣具店買更好的釣竿和魚餌，釣到大魚的機會更高！','img/ui/fish-entry.webp']]},
   {v:'v250',d:'12/11',it:[['','水族箱新增「守護魚」！選一條魚當守護魚，練習時牠能幫你多拿水滴、肥料、寵物經驗；魚養得越大技能越強。現在每天認真練習，前 5 回內一定撈得到魚！寵物頁也會告訴你下一顆蛋怎麼拿，各項功能增加「？」說明。','img/ui/aq-guard.webp']]},
   {v:'v249',d:'12/11',it:[['','新的「水族箱」來了！認真練習有機會撈到魚，收集 24 種魚（含 4 種隱藏魚）。早自修及訂正錯題可換飼料，還能用金幣布置、擴建自己的水族箱。','img/ui/nav-aqua.webp']] },
@@ -4172,10 +4173,12 @@ function skyCard(){const c=el('div','cd');c.id='skycard';const m=skyGet();
   const b=el('button','go','去爬雲階 ▶');tap(b,()=>openTool(SKY_TOOL));c.appendChild(b);return c}
 /* 601 釣魚：可選模組；整場時間由 iframe 管理，不留可重新使用的 pass。 */
 const FISH_TOOL={id:'fish',i:'',k:'遊戲',n:'601 釣魚',f:'fish.html'};
+/* 2026-12-11 老師試玩後先關閉，調整好再開：FISH_OPEN 改回 true 即可。測試帳號（98、99）仍可進入試玩 */
+const FISH_OPEN=false,fishOpen=()=>FISH_OPEN||!!(user&&isTest(user.seat));
 let fishSession=null,fishSerial=0;
 function fishStatMine(){return aqTry(()=>{const F=sum?.aq?.fstat;if(!F?.fw)return {};return {fw:F.fw,fs:F.fs||0,fr:F.fr||'bamboo',...(F.fz?{fz:F.fz}:{})}}, {})}
 function fishStatMerge(a,b){if(!a?.fw&&!b?.fw)return {};const fallback=()=>{const x=!b?.fw||a?.fw>b.fw||a?.fw===b?.fw&&(+a.fs||0)>=(+b.fs||0)?a:b;return {fw:x.fw,fs:x.fs||0,fr:x.fr||'bamboo',...(x.fz?{fz:x.fz}:{})}};return aqTry(()=>{const x=AQUA.model.mergeFishingStat(a,b);return {fw:x.fw,fs:x.fs,fr:x.fr,...(x.fz?{fz:x.fz}:{})}},fallback())}
-function fishCard(){if(!window.FISH251||!window.AQUA)return null;const c=el('div','cd');c.id='fishcard';c.innerHTML='<img class="ski" src="img/ui/fish-entry.webp" alt=""><div class="xi"><div class="t">601 釣魚</div><div class="s">溪流、埤塘、漁港・21 種魚！用遊戲券釣魚，帶回水族箱或賣給魚市場。</div></div>';const b=el('button','go','去釣魚 ▶');tap(b,()=>openTool(FISH_TOOL));c.append(b);return c}
+function fishCard(){if(!window.FISH251||!window.AQUA)return null;const c=el('div','cd');c.id='fishcard';c.innerHTML='<img class="ski" src="img/ui/fish-entry.webp" alt=""><div class="xi"><div class="t">601 釣魚</div><div class="s">溪流、埤塘、漁港・21 種魚！用遊戲券釣魚，帶回水族箱或賣給魚市場。</div></div>';if(!fishOpen()){c.classList.add('fishprep');c.querySelector('.s').textContent='釣魚遊戲正在調整中，準備好了就會開放，敬請期待！';const b=el('button','go gray','準備中');b.disabled=true;c.append(b);return c}const b=el('button','go','去釣魚 ▶');tap(b,()=>openTool(FISH_TOOL));c.append(b);return c}
 function fishFrame(frame){return !!user&&!!sum&&vt?.id==='fish'&&(!frame||document.getElementById('vframe')?.contentWindow===frame)}
 function fishInfo(){return aqTry(()=>{if(!user||!sum||!window.FISH251||!window.AQUA)return {error:'釣魚模組尚未載入，請重新進入平台'};const M=AQUA.model,a=M.fishData(AQUA.me()),p=PET.P(),g=AQUA.guardOf(a),week=FISH251.week();const st=a.fstat?.fw===week?a.fstat:null;
  return {keep:M.remainingFish(a,dkey()),market:M.marketTotal(a,dkey()),rod:a.gear.use.k,own:{...a.gear.rod},stock:Object.fromEntries(['worm','dough','shrimp','gold'].map(k=>[k,k==='worm'?999999:M.stock(a,k)])),fb:{...a.fb},fp:a.fp,week,weekSpot:FISH251.weekSpot(week),record:st,coins:PET.coinOf(p),tickets:tkN(),canStart:tkN()>0||isTest(user.seat),
@@ -4185,7 +4188,7 @@ function fishBuy(kind,k,n=1){return aqTry(()=>{if(!fishFrame()||fishSession&&!fi
  else if(kind==='bait'){const x=C.bait[k];n=Math.floor(+n||0);if(!x||k==='worm'||n<1||n>10)return {ok:false,error:'購買數量有誤'};if(!isTest(user.seat)&&!PET.coinSpendOnce(p,'fish_bait_'+DEV,x.p*n,true))return {ok:false,error:'金幣不足'};const b=a.gear.bb[DEV] ||= {};b[k]=(b[k]||0)+n}else return {ok:false,error:'未知商品'};
  a.b ||= Date.now();a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);paintRes();return {ok:true}}, {ok:false,error:'釣具店暫時無法使用'})}
 function fishEquip(kind,k){return aqTry(()=>{if(kind!=='rod'||!fishFrame())return {ok:false,error:'無法裝備'};const a=AQUA.model.fishData(AQUA.me());if(!a.gear.rod[k])return {ok:false,error:'尚未購買'};a.gear.use={k,u:Math.max(Date.now(),a.gear.use.u+1)};a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);return {ok:true}}, {ok:false,error:'目前無法裝備'})}
-function fishStart(bait,spot,frame){return aqTry(()=>{if(!fishFrame(frame)||!FISH251.FISH_CFG.spots[spot]||!FISH251.BAIT[bait])return {ok:false,error:'釣點或魚餌不正確'};if(fishSession&&!fishSession.settled)return {ok:false,error:'已有一場釣魚進行中'};
+function fishStart(bait,spot,frame){return aqTry(()=>{if(!fishOpen())return {ok:false,error:'釣魚遊戲準備中，敬請期待！'};if(!fishFrame(frame)||!FISH251.FISH_CFG.spots[spot]||!FISH251.BAIT[bait])return {ok:false,error:'釣點或魚餌不正確'};if(fishSession&&!fishSession.settled)return {ok:false,error:'已有一場釣魚進行中'};
  const a=AQUA.model.fishData(AQUA.me()),M=AQUA.model;if(M.stock(a,bait)<=0)return {ok:false,error:'魚餌已用完'};
  const r=window.__learn601.startPlay('fish',spot);if(!r?.ok)return {ok:false,error:'遊戲券不足'};const left=r.ms||PLAY_MS;if(bait!=='worm'){const b=a.gear.bu[DEV] ||= {};b[bait]=(b[bait]||0)+1}
  a.b ||= Date.now();a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);paintRes();const info=fishInfo();fishSession={id:DEV+'-'+Date.now()+'-'+(++fishSerial),owner:user,spot,bait,rod:info.rod,guard:info.guard,fp:info.fp,week:info.week,seconds:Math.min(FISH251.FISH_CFG.duration,left/1000),settled:false,frame:document.getElementById('vframe').contentWindow};return {ok:true,id:fishSession.id,rod:fishSession.rod,guard:fishSession.guard,fp:fishSession.fp,week:fishSession.week,seconds:fishSession.seconds,info}
@@ -5306,7 +5309,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v251';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v252';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
