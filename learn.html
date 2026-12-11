@@ -1924,6 +1924,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
   try{while(online&&same()){
     /* 只傳目前登入帳號的；空間不足、這一輪存不進失敗清單的先跳過，不擋住後面的 */
     const it=Q.find(x=>qMine(x)&&!qStuck.has(x));if(!it)break;
+    let farmChoice=null;
     const isLb=it.p.startsWith(ROOT+'/lb/')||it.p.startsWith(ROOT+'/xq/')||it.p.startsWith(ROOT+'/boss/')||it.p.startsWith(ROOT+'/stat/')||it.p.startsWith(ROOT+'/pet')||it.p.startsWith(ROOT+'/farm');   // pet/、petlike/、farm/、farmact/
     if(isLb&&!(await ensureBind()))break;
     if(!same())break;
@@ -1935,9 +1936,10 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
       for(const x of qfGet(qCur()))if(x.p===it.p&&x.v&&typeof x.v==='object')try{mergeSum(x.v)}catch(e){}
       try{const cv=(await timeout(db.ref(it.p).get(),10000)).val();
       if(!same())break;
+      if(cv?.farm||sum.farm||it.v?.farm){farmChoice=await FARM.syncStealChoice();if(!same())break}
       /* 2026-11-27 舊版平台不能蓋掉新版存的進度：雲端是比較新的版本存的，這台先不上傳（進度留在平板上），請學生更新後再送 */
       qAbsorb(it);   // 從備份救回來的進度：先併進這台的進度（本機那份可能是空間滿之前的舊資料）
-      if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){mergeSum(cv);LS.set('learn601_sum_'+user.seat,sum)}it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){break}
+      if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){mergeSum(cv);LS.set('learn601_sum_'+user.seat,sum)}FARM.alignStealChoice(sum.farm,farmChoice);it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){break}
       if(newer){qVerHold=true;verMust();break}}   // sy：這台平板最後一次把進度傳上雲端的時間（老師頁看誰很久沒同步）
     try{
       const ref=db.ref(it.p);
@@ -1957,7 +1959,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
           if((+current?.kv||0)>KV())return;
           const payload=JSON.parse(JSON.stringify(it.v));
           if(!current||typeof current!=='object')return payload;
-          const m=sumMergePure(payload,current);m.sy=payload.sy;m.kv=KV();return m;
+          const m=sumMergePure(payload,current);FARM.alignStealChoice(m.farm,farmChoice);m.sy=payload.sy;m.kv=KV();return m;
         },undefined,false),12000);
         if(!result.committed){if(user===account){qVerHold=true;verMust()}break}
         it._ok=1;drop();qfObsolete(it);
@@ -1965,11 +1967,11 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
         continue;
       }
       if(it.p===ROOT+'/farm/'+account.seat){
-        // 連線後才送出的公開資料可能已過期，先讀本人真正的開關，再用交易保護已更新的狀態。
-        const cloudFarm=(await timeout(db.ref(base()+'/sum/farm').get(),10000)).val();
+        // 每次公開前讀取獨立的選擇；舊佇列不能重新打開偷菜。
+        const choice=await FARM.syncStealChoice();
         if(!same())break;
-        const payload=FARM.mergePublicFarm(it.v,cloudFarm,sum.farm);
-        const result=await timeout(ref.transaction(current=>FARM.mergePublicFarm(payload,current,cloudFarm),undefined,false),12000);
+        if(!choice){qStuck.add(it);continue}
+        const result=await timeout(ref.transaction(current=>FARM.publicWithChoice(it.v,current,choice),undefined,false),12000);
         if(!result.committed)break;
         it._ok=1;drop();qfObsolete(it);continue;
       }
@@ -2078,7 +2080,7 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
   if(r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...(a.vg||[]),...(b.vg||[])])]};for(const slot of LK_FX_SLOTS){const stamp=slot+'u',au=a[stamp]||0,bu=b[stamp]||0;sum.look[slot]=(bu>au?b:a)[slot]||'';sum.look[stamp]=Math.max(au,bu)}if(a.ach||b.ach)sum.look.ach=achMerge(a.ach,b.ach)}
   if(r.amd)sum.amd=Object.assign({},sum.amd||{},r.amd);   // 早自修完成的日子
   if(r.fdc){const a=sum.fdc||{},b=r.fdc,nw=(b.u||0)>(a.u||0)?b:a;sum.fdc={own:Object.assign({},a.own||{},b.own||{}),s:Array.from({length:6},(_,k)=>(nw.s&&nw.s[k])||''),u:Math.max(a.u||0,b.u||0)}}   // 農場裝飾：買過的兩邊合起來，擺法以最後擺的那台為準
-  if(r.farm){const m=FARM.mergeFarm(sum.farm,r.farm);if(sum.farm&&m!==sum.farm&&typeof sum.farm==='object'){for(const k of Object.keys(sum.farm))delete sum.farm[k];Object.assign(sum.farm,m)}else sum.farm=m}   // 2026-12-03 合併後還是同一個物件（跟寵物一樣）：以前每次同步都換新物件，開著的倉庫還拿著舊的，賣菜時金幣加了、倉庫卻沒扣，學生再按一次就拿兩次錢
+  if(r.farm){const m=FARM.mergeFarm(sum.farm,r.farm);if(sum.farm&&m!==sum.farm&&typeof sum.farm==='object'){for(const k of Object.keys(sum.farm))delete sum.farm[k];Object.assign(sum.farm,m)}else sum.farm=m;if(!pure)FARM.alignStealChoice(sum.farm)}   // 2026-12-03 合併後還是同一個物件（跟寵物一樣）：以前每次同步都換新物件，開著的倉庫還拿著舊的，賣菜時金幣加了、倉庫卻沒扣，學生再按一次就拿兩次錢
   /* 隱藏成就：找到的、累計的取大；今天摸了幾下看同一天取大；現在連續答對幾題看比較新的那台 */
   if(r.egg){const a=sum.egg||{},b=r.egg,o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
       if(k==='pd'){const x=a.pd||{},y=b.pd||{};o.pd=x.d===y.d?{d:x.d,n:mx(x.n,y.n)}:(String(x.d||'')>String(y.d||'')?x:y)}
@@ -2525,18 +2527,19 @@ function renderHome(P){const n=todayN(),done=n>=GOAL;
   P.appendChild(statCard())}
 /* 登入期間一直聽雲端的進度：另一台平板一有新紀錄，這台馬上合併（平板休眠後重新連上網路也會收到） */
 let sumRef=null,sumCb=null;
-function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p)return;unlistenSum();listenWb();
+function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p){FARM.listenStealChoice();return}unlistenSum();listenWb();FARM.listenStealChoice();
   sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat,a0=user;
   sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user!==a0)return;   // 換了人（就算同座號）就不套用
     const before=JSON.stringify(sum.days)+(sum.amr||0),beforeTickets=tkN();
     const beforeSteal=!!sum.farm?.sm, beforeStage=!!sum.pet?.bts?.[sum.pet?.sp];
     mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);sharpUnlock();
-    if(beforeSteal!==!!sum.farm?.sm){FARM.paintStealMode?.();FARM.pub()}
+    if(FARM.stealNeedsSync(v.farm)){saveSum(true);FARM.pub(true)}
+    else if(beforeSteal!==!!sum.farm?.sm){FARM.paintStealMode?.();FARM.pub()}
     const ticketsChanged=tkN()!==beforeTickets;
     if(ticketsChanged)paintRes();
     if(view==='pet'&&$('#home').classList.contains('on')){if(beforeStage!==!!sum.pet?.bts?.[sum.pet?.sp])render();else PET.refreshBreakthrough()}
     if($('#home').classList.contains('on')&&((view==='home'&&(ticketsChanged||JSON.stringify(sum.days)+(sum.amr||0)!==before))||(view==='game'&&ticketsChanged)))render()},()=>{})}
-function unlistenSum(){if(sumRef&&sumCb)try{sumRef.off('value',sumCb)}catch(e){}sumRef=null;sumCb=null;if(wbRef&&wbCb)try{wbRef.off('value',wbCb)}catch(e){}wbRef=null;wbCb=null}
+function unlistenSum(){FARM.stopStealChoice();if(sumRef&&sumCb)try{sumRef.off('value',sumCb)}catch(e){}sumRef=null;sumCb=null;if(wbRef&&wbCb)try{wbRef.off('value',wbCb)}catch(e){}wbRef=null;wbCb=null}
 /* 錯題本即時同步（2026-12-02）：別台平板訂正、加題，這台馬上跟著變（以前只有登入、切回畫面時才讀一次） */
 let wbRef=null,wbCb=null;
 function listenWb(){if(!db||!user)return;const account=user;wbRef=db.ref(base()+'/wbq');wbCb=wbRef.on('value',sn=>{if(user!==account)return;wbApply(sn.val()||{})},()=>{})}
@@ -2732,6 +2735,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v247',d:'12/11',it:[['','偷菜模式改為獨立雲端設定，舊裝置存檔和農場還原不會再把它重新開啟。切換時需要連線確認。']]},
   {v:'v246',d:'12/11',it:[['','修正黑曜龍甲坦克的瞄準線及砲口特效。'],['','我的榮譽卡新增飲料基金餘額，即時顯示抽獎及老師調整後的金額。'],['','修正偷菜模式跨裝置與離線同步時可能被舊設定打開的問題。']]},
   {v:'v245',d:'12/7',it:[['','雲階競速新增道具賽！開道具箱拿火箭雲、彈簧鞋和泡泡護盾，落後也有機會追上。房主可以切回經典賽。','img/ui/sky-entry.webp']]},
   {v:'v244',d:'12/6',it:[['','無盡雲階的雲朵尾跡重新繪製，商店改用實際跳躍畫面當預覽。','img/look/fx-cloudtrail-preview-v2.webp']]},
@@ -4847,7 +4851,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v246';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v247';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

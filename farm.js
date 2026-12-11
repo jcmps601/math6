@@ -204,7 +204,7 @@
     if (sum.farm && sum.farm.p && typeof sum.farm.p === 'object' && !Array.isArray(sum.farm.p)) { const o = sum.farm.p; sum.farm.p = Array.from({ length: MAXP }, (_, k) => o[k] || 0); }
     if (!sum.farm || !Array.isArray(sum.farm.p)) sum.farm = { xp: 0, water: START_WATER, fert: 1, p: Array(MAXP).fill(0), store: {}, log: [], u: 0, b: Date.now() };   // 新開的空農場：u 0、b 記開農場的時間（跟雲端合併時，雲端原本的農場不會被這份空的蓋掉）
     const f = sum.farm; f.store = f.store || {}; f.log = f.log || [];
-    setStealChoice(f, stealChoice(f));
+    alignStealChoice(f);
     if (!f.discoveryVersion) {
       f.discovery = { ...f.discovery };
       for (const id of CK) if (f.store[id] > 0) f.discovery[id] = 1;
@@ -228,7 +228,9 @@
   let pubT = 0, pubSig = '';
   function pubNow(force) {
     if (!user || !sum) return; const f = F(); if (!f) return;
-    const v = JSON.parse(JSON.stringify(mergePublicFarm({ xp: f.xp | 0, p: f.p.slice(0, MAXP).map(x => x || 0), d: fdS() }, null, f)));
+    const choice = choiceForAccount();
+    if (!choice) return;
+    const v = JSON.parse(JSON.stringify(publicWithChoice({ xp: f.xp | 0, p: f.p.slice(0, MAXP).map(x => x || 0), d: fdS() }, null, choice)));
     const sg = user.seat + '|' + JSON.stringify(v); if (!force && sg === pubSig) return; pubSig = sg;
     v.t = Date.now(); enqueue(`${ROOT}/farm/${user.seat}`, v, true);
   }
@@ -329,7 +331,7 @@
     farmSeat = user?.seat;
     if (WK) WK.stop();
     C.innerHTML = `<div class="fhead"><div class="flv"><b id="flv-title"></b><div class="pbar s"><i id="flv-meter"></i></div><small id="flv-detail"></small></div>
-        <div class="fres"><span title="水（練習答對 1 題 +1）">💧 <b id="fwater">${f.water || 0}</b></span><span title="肥料（10 題答對 8 題送 1 包）">🧴 <b id="ffert">${f.fert || 0}</b></span><span>🪙 <b id="fcoin">${coins()}</b></span></div><button class="fsm${f.sm ? ' on' : ''}" id="fsm">🥷 偷菜模式：${f.sm ? '開' : '關'}</button></div>
+        <div class="fres"><span title="水（練習答對 1 題 +1）">💧 <b id="fwater">${f.water || 0}</b></span><span title="肥料（10 題答對 8 題送 1 包）">🧴 <b id="ffert">${f.fert || 0}</b></span><span>🪙 <b id="fcoin">${coins()}</b></span></div><button class="fsm${currentStealOn() ? ' on' : ''}" id="fsm">🥷 偷菜模式：${stealLabel()}</button></div>
       ${night() ? '<div class="fnight">🌙 晚上 10 點到早上 6 點農場休息，作物會繼續長大，明天早上再來照顧吧！</div>' : ''}
       <div id="f100-zones"></div>
       <div class="fmain"><div class="fbox" id="fbox"><div id="fsvg"></div><button class="fzoom" id="fzoom"></button><button class="fphelp" id="fphelp" hidden></button></div>
@@ -804,25 +806,51 @@
   }
 
   /* 偷菜模式的開關：一天只能切換一次（不能先開著去偷、再關掉保護自己） */
-  function smToggle() {
-    const f = F(), today = dkey();
-    if (f.smd === today) { toast('🥷 偷菜模式今天已經切換過了，明天才能再改'); return; }
-    const on = !f.sm;
-    const txt = on ? '要打開 🥷 偷菜模式嗎？\n\n・你可以去偷「也有打開」的同學的菜\n・別人也可以偷你的菜（成熟 1 小時後、每塊田最多 1 個，會留 🪙1 回禮給你）\n・今天打開以後，明天才能關掉'
-      : '要關掉 🥷 偷菜模式嗎？\n\n・別人就不能偷你的菜了\n・你也不能去偷別人的菜\n・今天關掉以後，明天才能再打開';
-    if (!confirm(txt)) return;
-    setStealChoice(f, { sm: on, smd: today, smv: Math.max(srvNow(), (f.smv || 0) + 1) });
-    /* 2026-12-04 記下是什麼時候、在這台按的（農場消息看得到；老師後台的紀錄也有），學生說「自己打開」時可以查 */
-    logAdd(on ? '🥷 你打開了偷菜模式' : '🛡️ 你關掉了偷菜模式'); try { logPush({ k: 'sm', on: on ? 1 : 0, dv: typeof DEV === 'string' ? DEV : '' }); } catch (e) { }   // dv：哪一台平板按的
-    save(); render(); toast(on ? '🥷 偷菜模式打開了！' : '🛡️ 偷菜模式關掉了，你的菜很安全');
+  async function smToggle() {
+    if (toggleBusy) return;
+    const account = user;
+    toggleBusy = true;
+    try {
+      if (!(await fbOnline()) || user !== account) return toast('請先連上網路，才能切換偷菜模式');
+      const choice = await syncStealChoice();
+      if (!choice || user !== account) return toast('還沒同步偷菜設定，請稍後再試');
+      const today = dkey(new Date(srvNow()));
+      if (choice.smd >= today) return toast('🥷 偷菜模式今天已經切換過了，明天才能再改');
+      const on = !choice.sm;
+      const txt = on ? '要打開 🥷 偷菜模式嗎？\n\n・你可以去偷「也有打開」的同學的菜\n・別人也可以偷你的菜（成熟 1 小時後、每塊田最多 1 個，會留 🪙1 回禮給你）\n・今天打開以後，明天才能關掉'
+        : '要關掉 🥷 偷菜模式嗎？\n\n・別人就不能偷你的菜了\n・你也不能去偷別人的菜\n・今天關掉以後，明天才能再打開';
+      if (!confirm(txt) || user !== account) return;
+      const next = { sm: on, smd: today, smv: Math.max(srvNow(), choice.smv + 1) };
+      const result = await timeout(db.ref(base() + '/farmSteal').transaction(current => {
+        const confirmed = validChoice(current);
+        // 同一天兩台裝置同時切換，只接受第一個已確認的操作。
+        if (!confirmed || confirmed.smd >= today || confirmed.smv !== choice.smv || confirmed.sm === on) return;
+        return next;
+      }, undefined, false), 12000);
+      if (user !== account) return;
+      if (!result.committed) {
+        await syncStealChoice();
+        return toast('偷菜模式剛在另一台裝置切換，已同步最新設定');
+      }
+      acceptStealChoice(validChoice(result.snapshot.val()), account);
+      logAdd(on ? '🥷 你打開了偷菜模式' : '🛡️ 你關掉了偷菜模式');
+      try { logPush({ k: 'sm', on: on ? 1 : 0, dv: typeof DEV === 'string' ? DEV : '' }); } catch (e) {}
+      save(); render(); toast(on ? '🥷 偷菜模式打開了！' : '🛡️ 偷菜模式關掉了，你的菜很安全');
+    } catch (e) {
+      if (user === account) toast('偷菜設定尚未確認，請重新連線後再試');
+    } finally {
+      if (user === account) toggleBusy = false;
+    }
   }
 
   /* ───────── 同學做的事：主人打開農場時算進去 ───────── */
   async function applyInbox() {
-    if (!(await fbOnline()) || !user) return; let v = null;
+    if (!(await fbOnline()) || !user) return; const account = user;
+    const choice = await syncStealChoice(); if (user !== account) return; let v = null;
     try { v = (await timeout(db.ref(`${ROOT}/farmact/${user.seat}`).get(), 8000)).val(); } catch (e) { return; }
-    if (!v) return; const f = F(); let changed = 0;
+    if (!v || user !== account) return; const f = F(); let changed = 0;
     for (const [id, a] of Object.entries(v)) {
+      if (a?.a === 's' && !choice) continue;
       const P = a && plotOpen(a.k, lvOf(f.xp).lv) ? f.p[a.k] : null;
       const ok = P && CROPS[P.c] && P.t === a.pt;
       if (ok) {
@@ -830,7 +858,7 @@
         if (a.a === 'w' && (P.w || 0) < S.C.w) { P.w = (P.w || 0) + 1; P.wt = Date.now(); logAdd(`💧 ${who}幫你的${S.C.n}澆水`); changed++; }
         else if (a.a === 'g' && S.weed) { P.g = 2; logAdd(`🌿 ${who}幫你的${S.C.n}拔雜草`); changed++; }
         else if (a.a === 'b' && S.bug) { P.b = 2; logAdd(`🐛 ${who}幫你的${S.C.n}捉蟲`); changed++; }
-        else if (a.a === 's' && f.sm && (P.s || 0) < STEAL_PER_PLOT) { P.s = (P.s || 0) + 1; addCoin(1); addXp(1); logAdd(`🥷 ${who}偷摘了 1 個${S.C.n}，留下 🪙1 回禮`); changed++; }
+        else if (a.a === 's' && choice?.sm && (P.s || 0) < STEAL_PER_PLOT) { P.s = (P.s || 0) + 1; addCoin(1); addXp(1); logAdd(`🥷 ${who}偷摘了 1 個${S.C.n}，留下 🪙1 回禮`); changed++; }
       }
       try { db.ref(`${ROOT}/farmact/${user.seat}/${id}`).remove(); } catch (e) { }
     }
@@ -854,7 +882,7 @@
     const cards = seats.map(s => { const x = R.v[s]; if (!x) return null; const Fm = normFarm(x); let help = 0, ripe = 0; Fm.p.slice(0, plotsFor(lvOf(Fm.xp).lv)).forEach(P => { const S = stat(P); if (S.empty) return; if (S.thirsty || S.weed || S.bug) help++; if (S.stealOK && Fm.sm && F().sm) ripe++; }); return { s, Fm, help, ripe, lv: lvOf(Fm.xp).lv }; }).filter(Boolean)
       .sort((a, b) => (b.help + b.ripe) - (a.help + a.ripe) || a.s - b.s);
     const f = F(), today = dkey(), hc = f.hd === today ? f.hc || 0 : 0;
-    C.innerHTML = `<div class="fvhead">👫 去同學的農場幫忙：澆水、除草、捉蟲，每次 🪙+1（今天還能拿 ${Math.max(0, HELP_COIN_MAX - hc)} 枚）。${f.sm ? '🥷 你開了偷菜模式：名字旁邊有 🥷 的同學，成熟超過 1 小時的菜可以偷摘 1 個（每天最多 ' + TAKE_MAX + ' 個）' : '想玩偷菜的話，到「我的農場」打開 🥷 偷菜模式（打開以後別人也能偷你的）'}</div>
+    C.innerHTML = `<div class="fvhead">👫 去同學的農場幫忙：澆水、除草、捉蟲，每次 🪙+1（今天還能拿 ${Math.max(0, HELP_COIN_MAX - hc)} 枚）。${currentStealOn() ? '🥷 你開了偷菜模式：名字旁邊有 🥷 的同學，成熟超過 1 小時的菜可以偷摘 1 個（每天最多 ' + TAKE_MAX + ' 個）' : '想玩偷菜的話，到「我的農場」打開 🥷 偷菜模式（打開以後別人也能偷你的）'}</div>
       ${cards.length ? `<div class="fvg">${cards.map(c => `<button data-s="${c.s}"><div class="fvm">${farmSVG(c.Fm, { mini: 1 })}</div><div class="fvid">${window.lkName ? lkName(c.s, seatName(c.s), R.pets[c.s], true) : seatName(c.s)}${c.Fm.sm ? ' 🥷' : ''}<small>Lv.${c.lv}</small></div><span>${c.help ? `<i class="h">🙋 可以幫忙 ${c.help}</i>` : ''}${c.ripe ? `<i class="r">🥷 可以偷 ${c.ripe}</i>` : ''}${!c.help && !c.ripe ? '<i>一切都好</i>' : ''}</span></button>`).join('')}</div>` : '<div class="ld">同學們還沒開始種菜，邀請大家一起來吧！</div>'}`;
     C.querySelectorAll('[data-s]').forEach(b => tap(b, () => visit(+b.dataset.s)));
   }
@@ -885,7 +913,7 @@
       const act = S.bug ? 'b' : S.weed ? 'g' : S.thirsty ? 'w' : S.ripe ? 's' : '';
       if (!act) return msg(`${S.C.n}：還要 ${mmss(S.left)}，現在不需要幫忙`);
       if (act === 's') {   // 偷菜：兩個人都要開偷菜模式、成熟超過 1 小時、每塊田只能被偷 1 個
-        if (!F().sm) return msg('🥷 你還沒開偷菜模式，不能偷菜。想玩的話到「我的農場」打開（打開以後別人也能偷你的）');
+        if (!currentStealOn()) return msg('🥷 你還沒開偷菜模式，不能偷菜。想玩的話到「我的農場」打開（打開以後別人也能偷你的）');
         if (!Fm.sm) return msg(`${seatName(s)}沒有開偷菜模式，不能偷他的菜喔`);
         if ((P.s || 0) >= STEAL_PER_PLOT) return msg('這塊田已經被偷過了，留給主人吧！');
         if (!S.stealOK) return msg(`${S.C.n}剛成熟，先讓主人收成吧！${mmss(S.stealIn)}後才能偷`);
@@ -1032,27 +1060,13 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
 
-  // 選擇有自己的版本，不跟著農場經驗或存檔時間改變。舊版記錄可由明確的開關紀錄復原。
+  // 舊版開關只讀取當時明確存下的設定，歷史訊息不能用來重新打開。
   const stealDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) ? value : '';
   const stealTime = value => Number.isSafeInteger(value) && value > 0 && value < 8.64e15 - 8 * 3600000 ? value : 0;
   const stealKnown = farm => [true, false, 1, 0].includes(farm?.sm);
   function stealChoice(farm) {
     let sm = farm?.sm === true || farm?.sm === 1;
-    let smd = stealDay(farm?.smd), smv = stealKnown(farm) ? stealTime(farm.smv) : 0;
-    if (!smv) {
-      // v230 已記錄實際按鈕操作。只認這兩種明確訊息，避免把還原、拜訪等當成開關。
-      const log = Object.values(farm?.log || {}).filter(x => stealTime(x?.t) && ['🥷 你打開了偷菜模式', '🛡️ 你關掉了偷菜模式'].includes(x.m))
-        .sort((a, b) => b.t - a.t);
-      const entry = log[0];
-      if (entry) {
-        const day = new Date(entry.t + 8 * 3600000).toISOString().slice(0, 10);
-        if (day >= smd) {
-          sm = entry.m.includes('打開');
-          smd = day;
-          smv = entry.t;
-        }
-      }
-    }
+    const smd = stealDay(farm?.smd), smv = stealKnown(farm) ? stealTime(farm.smv) : 0;
     if (!smv && !smd) sm = false; // 沒有明確選擇日期的舊開關，安全預設為關閉。
     return { sm, smd, smv };
   }
@@ -1075,19 +1089,120 @@
     if (merged.sm === choice.sm && (merged.smd || '') === choice.smd && (merged.smv || 0) === choice.smv) return merged;
     return setStealChoice({ ...merged }, choice);
   }
-  // 公開農場只保護開關欄位；田地、裝飾與經驗仍然使用原本的公開內容。
-  function mergePublicFarm(payload, current, privateFarm) {
-    const choice = newerStealChoice(newerStealChoice(stealChoice(payload), stealChoice(privateFarm)), stealChoice(current));
-    const result = setStealChoice({ ...payload }, choice);
-    result.sm = choice.sm ? 1 : 0;
+
+  // 獨立存在 u/座號/密碼/farmSteal，只接受明確切換與第一次雲端移轉。
+  // 舊版整份 sum 或公開農場存檔都不能成為新的選擇。
+  let choiceOwner = null, savedChoice = null, choiceRef = null, choiceCb = null, publicChoiceRef = null, publicChoiceCb = null, choiceTask = null, toggleBusy = false, choiceConfirmed = false;
+  const validChoice = value => stealKnown(value) && stealTime(value.smv) ? stealChoice(value) : null;
+  function choiceForAccount() {
+    if (choiceOwner !== user) {
+      choiceOwner = user;
+      choiceConfirmed = false;
+      savedChoice = user ? validChoice(LS.get('learn601_farm_steal_' + qCur(), null)) : null;
+    }
+    return savedChoice;
+  }
+  function currentStealOn() { const choice = choiceForAccount(); return !!(choiceConfirmed && choice?.sm); }
+  function stealLabel() { choiceForAccount(); return choiceConfirmed ? (currentStealOn() ? '開' : '關') : '待同步'; }
+  function alignStealChoice(farm, choice = choiceForAccount()) {
+    if (farm && choice) setStealChoice(farm, choice);
+    return farm;
+  }
+  function stealNeedsSync(farm, choice = choiceForAccount()) {
+    return !!(farm && choice && (farm.sm !== choice.sm || (farm.smd || '') !== choice.smd || (farm.smv || 0) !== choice.smv));
+  }
+  function acceptStealChoice(choice, account) {
+    if (!choice || user !== account) return;
+    const previous = choiceForAccount();
+    if (previous && previous.smv > choice.smv) return; // 避免較晚送達的舊監聽回應
+    const changed = !previous || previous.smv !== choice.smv || previous.sm !== choice.sm;
+    savedChoice = choice;
+    choiceConfirmed = true;
+    LS.set('learn601_farm_steal_' + qCur(), choice);
+    const farm = sum?.farm;
+    const mirrored = stealNeedsSync(farm, choice);
+    if (farm) alignStealChoice(farm, choice);
+    paintStealMode();
+    if (mirrored || changed) {
+      if (farm) saveSum(true);
+      if (farm) pubNow(true);
+    }
+  }
+  async function syncStealChoice() {
+    if (!user || !db || !online) return null;
+    const account = user, key = base();
+    if (choiceTask?.account === account) return choiceTask.promise;
+    const task = { account, promise: null };
+    choiceTask = task;
+    task.promise = (async () => {
+      try {
+        if (!(await ensureBind()) || user !== account) return null;
+        const ref = db.ref(key + '/farmSteal');
+        let value = validChoice((await timeout(ref.get(), 10000)).val());
+        if (user !== account) return null;
+        if (!value) {
+          // 第一次使用新版，依伺服器現有農場開關移轉。歷史消息僅供查看。
+          const farm = (await timeout(db.ref(key + '/sum/farm').get(), 10000)).val();
+          if (user !== account) return null;
+          const migrated = stealChoice(farm);
+          const initial = { sm: migrated.sm, smd: migrated.smd, smv: Math.max(srvNow(), migrated.smv) };
+          const result = await timeout(ref.transaction(current => validChoice(current) || initial, undefined, false), 12000);
+          if (!result.committed || user !== account) return null;
+          value = validChoice(result.snapshot.val());
+        }
+        acceptStealChoice(value, account);
+        return value;
+      } catch (e) { return null; }
+      finally { if (choiceTask === task) choiceTask = null; }
+    })();
+    return task.promise;
+  }
+  function listenStealChoice() {
+    if (!user || !db) return;
+    const account = user, path = base() + '/farmSteal';
+    if (choiceRef?.__path !== path) {
+      stopStealChoice();
+      choiceForAccount();
+      choiceRef = db.ref(path);
+      choiceRef.__path = path;
+      choiceCb = choiceRef.on('value', snap => {
+        if (user !== account) return;
+        const value = validChoice(snap.val());
+        if (value) acceptStealChoice(value, account);
+        else syncStealChoice();
+      }, () => {});
+      publicChoiceRef = db.ref(ROOT + '/farm/' + account.seat + '/sm');
+      publicChoiceCb = publicChoiceRef.on('value', snap => {
+        if (user !== account || !choiceConfirmed) return;
+        const choice = choiceForAccount();
+        if (choice && (snap.val() === 1 || snap.val() === true) !== choice.sm) pubNow(true);
+      }, () => {});
+    }
+    if (online) syncStealChoice();
+  }
+  function stopStealChoice() {
+    if (choiceRef && choiceCb) try { choiceRef.off('value', choiceCb); } catch (e) {}
+    if (publicChoiceRef && publicChoiceCb) try { publicChoiceRef.off('value', publicChoiceCb); } catch (e) {}
+    choiceRef = choiceCb = publicChoiceRef = publicChoiceCb = null;
+    choiceConfirmed = false;
+    choiceOwner = savedChoice = choiceTask = null;
+    toggleBusy = false;
+  }
+  function publicWithChoice(payload, current, choice) {
+    // 已有較新的正式公開版本時，不用較早讀取的設定覆蓋它；下一次監聽會再同步。
+    const published = validChoice(current);
+    const effective = published && published.smv > choice.smv && current?.smCanonical === published.smv ? published : choice;
+    const result = setStealChoice({ ...payload }, effective);
+    result.sm = effective.sm ? 1 : 0;
+    result.smCanonical = effective.smv;
     return result;
   }
   function paintStealMode() {
     const button = document.getElementById('fsm');
     if (!button) return;
-    const on = !!sum?.farm?.sm;
+    const on = currentStealOn();
     button.classList.toggle('on', on);
-    button.textContent = '🥷 偷菜模式：' + (on ? '開' : '關');
+    button.textContent = '🥷 偷菜模式：' + stealLabel();
   }
   function restoreFarm(backup, current, now) {
     const restored = { ...backup, water: current?.water ?? backup?.water ?? 0, b: now, u: now, restoreAt: now };
@@ -1139,5 +1254,5 @@
     }
     return mergeStealMode(merged, local, remote);
   }
-  window.FARM = { mergeFarm, mergePublicFarm, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();
