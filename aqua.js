@@ -39,9 +39,32 @@ const ROW=[
 ['perfect-king','滿分金魚王',4,'虛構故事：一題都沒有錯的旅人，會遇見金魚王。','聽說一題都不錯的人，會遇見牠'],
 ['sunrise-flyer','日出飛魚',4,'虛構故事：牠每天都迎著第一道陽光起飛。','每天早上都準時出現的人，才看得到日出'],
 ['brave-marlin','破浪旗魚',4,'虛構故事：牠不害怕大浪，勇敢地向前游。','勇敢挑戰最難的關卡吧'],
-['lantern-601','六〇一燈籠魚',4,'虛構故事：牠背上的星光拼出了班級的秘密數字。','數字 601 藏著秘密']
+['lantern-601','六〇一燈籠魚',4,'虛構故事：牠背上的星光拼出了班級的秘密數字。','數字 601 藏著秘密'],
+["w-zacco","溪哥",0,"成熟雄魚的身側呈現藍綠色的條帶，繁殖期特別明顯。","","stream",0.48,6,16],
+["w-acrossocheilus","臺灣石𩼧",0,"幼魚的深色條帶較明顯，喜歡乾淨、水流較快的溪流。","","stream",0.5,7,20],
+["w-kuhua","苦花（臺灣鏟頜魚）",1,"下頜像小鏟子，可以刮取石頭表面的藻類。","","stream",0.62,12,30],
+["w-ayu","香魚",1,"背鰭後有小脂鰭，胸鰭後方常帶有黃色斑塊。","","stream",0.6,12,25],
+["w-formosania","臺灣纓口鰍",2,"身體扁平，胸鰭和腹鰭寬闊，能在溪底活動。","","stream",0.48,5,15],
+["w-spinibarbus","何氏棘魞",2,"這是台灣的溪流魚類，體型較大，身上有醒目的大鱗片。","","stream",0.83,20,50],
+["w-legend-stream","翡翠溪龍",3,"遊戲虛構魚種：傳說牠能讓山間溪水染上翡翠光芒。","","stream",1.03,35,85],
+["w-tilapia","吳郭魚",0,"外來種，原產非洲；某些吳郭魚會在口中保護幼魚，不可任意放流。","","pond",0.72,15,40],
+["w-carp","鯉魚",0,"嘴邊有鬚，可在水底尋找食物。","","pond",0.82,25,60],
+["w-grasscarp","草魚",1,"外來種，主要吃水生植物，不能放流到野外。","","pond",0.86,30,85],
+["w-snakehead","斑鱧",1,"頭部像蛇，可以到水面呼吸空氣。","","pond",0.78,10,35],
+["w-koi","錦鯉",2,"錦鯉是鯉魚經人工選育的觀賞品系，花色有許多變化。","","pond",0.86,20,70],
+["w-bighead","大頭鰱",2,"外來種，眼睛位置低，利用鰓耙濾食浮游生物。","","pond",0.95,35,90],
+["w-legend-pond","月光錦鯉王",3,"遊戲虛構魚種：銀白的鱗片會閃出月光般的光澤。","","pond",1.07,40,100],
+["w-jack","竹莢魚",0,"側線上的硬質稜鱗是辨識牠的特徵。","","sea",0.62,15,35],
+["w-hairtail","白帶魚",0,"身體像銀色緞帶，尾巴愈接近末端愈細。","","sea",0.95,40,120],
+["w-blackbream","黑鯛",1,"身體側扁，常活動在沿岸或河口的水域。","","sea",0.7,18,40],
+["w-grouper","石斑",1,"點帶石斑的身上有橘褐色斑點，幼魚常出現在淺水域。","","sea",0.82,25,55],
+["w-mahimahi","鬼頭刀",2,"成年雄魚的額頭隆起，外型近方形，游泳能力很強。","","sea",1,50,125],
+["w-sunfish","翻車魚",2,"身體短而高，後方的舵鰭取代一般魚類的尾鰭。","","sea",0.86,60,200],
+["w-legend-sea","星海旗魚王",3,"遊戲虛構魚種：帆鰭上的星光像夜空一樣閃爍。","","sea",1.15,90,200]
 ];
-const FISH=Object.fromEntries(ROW.map(([id,name,r,fact,hint])=>[id,{id,name,r,fact,hint,size:AQ_CFG.size[id]}]));
+const BASE_ROW=ROW.filter(x=>!x[5]),WILD_ROW=ROW.filter(x=>x[5]);
+const FISH=Object.fromEntries(ROW.map(([id,name,r,fact,hint,spot,size,min,max])=>[id,{id,name,r,fact,hint,size:size||AQ_CFG.size[id],cat:spot?'wild':'aqua',spot,min,max}]));
+const SPOT_NAMES={stream:'山間溪流',pond:'埤塘湖泊',sea:'漁港堤防'};
 const RAR=['普通','稀有','史詩','傳說','隱藏'],RICON=['basic','advanced','epic','legendary','secret'];
 const DECOS=Object.fromEntries([
 ['weed-green','翠綠水草','M'],['weed-red','紅色水草','M'],['weed-ball','綠藻球','S'],['coral-pink','粉紅鹿角珊瑚','M'],['coral-fan','橘色扇形珊瑚','M'],['rock-small','灰藍石頭','S'],['rock-arch','青苔石拱門','L'],['castle','海底城堡','L'],['ship','沉船','L'],['chest','珍珠寶箱','M'],['shell','扇貝與海螺','S'],['bubbler','氣泡石','S'],['lighthouse','迷你燈塔','M'],['driftwood','漂流木','M'],['diver-pot','潛水頭盔','M']].map(([id,name,size])=>[id,{id,name,size,price:AQ_CFG.price[size]}]));
@@ -56,7 +79,7 @@ const rand=s=>hash(s)/4294967296;
 function trigger(seat,date){return rand(seat+'|day|'+date)<AQ_CFG.dailyChance?1+Math.floor(rand(seat+'|round|'+date)*AQ_CFG.dailyRounds):0}
 function draw(seat,key,pity=0,guarantee=false,g=null){
  let r=rand(seat+'|'+key+'|rarity'),i=0;if(pity>=AQ_CFG.pity-1)i=3;else{const weights=rarityWeights(guarantee,(key.startsWith('d:')&&g?.type==='daily'||key.startsWith('w:')&&g?.type==='weekly')?g:null);for(i=0;i<3;i++){if(r<weights[i])break;r-=weights[i]}}
- const list=ROW.filter(x=>x[2]===i);return list[Math.floor(rand(seat+'|'+key+'|species')*list.length)][0];
+ const list=BASE_ROW.filter(x=>x[2]===i);return list[Math.floor(rand(seat+'|'+key+'|species')*list.length)][0];
 }
 
 // Compact exact receipts, not lossy checkpoints: distinct late/offline days and corrections still union.
@@ -97,49 +120,87 @@ function compact(a,t){const n=todayNum(t);growNormalize(a);attachCatchJSON(a);
 
 // Old catch records keep the same key and exact timestamp/species/growth; serialize their values compactly.
 // In memory all existing consumers still receive {f,t,o,g}; normalize accepts RTDB arrays or numeric-key objects.
-function catchBase(k){const m=String(k).match(/^[dwc]:(\d{4}-\d{2}-\d{2})/);return m?dayNum(m[1])*dayMS:0}
-function decodeCatch(k,x){if(!x||typeof x!=='object')return null;if(x.f)return x;const idx=+x[0],f=ROW[idx]?.[0];if(!f||typeof x[1]!=='string')return null;return {f,t:catchBase(k)+parseInt(x[1],36),o:x[2],g:x[3]}}
-function attachCatchJSON(a){Object.defineProperty(a.fg,'toJSON',{configurable:true,enumerable:false,value:function(){return packDays(new Set(Object.keys(this).map(dayNum)))}});Object.defineProperty(a.cx,'toJSON',{configurable:true,enumerable:false,value:function(){return packCorrectionArchive(this)}});Object.defineProperty(a.e,'toJSON',{configurable:true,enumerable:false,value:function(){const out={},cut=(num(a.u)||Date.now())-14*dayMS;for(const [k,e] of Object.entries(this)){out[k]=e.t<cut?[ROW.findIndex(row=>row[0]===e.f),(e.t-catchBase(k)).toString(36),e.o?1:0,...(num(e.g)?[num(e.g)]:[])]:e}return out}})}
+function catchBase(k){const m=String(k).match(/^[dwck]:(\d{4}-\d{2}-\d{2})/);return m?dayNum(m[1])*dayMS:0}
+function decodeCatch(k,x){if(!x||typeof x!=='object')return null;if(x.f)return x;const idx=+x[0],f=ROW[idx]?.[0];if(!f||typeof x[1]!=='string')return null;return {f,t:catchBase(k)+parseInt(x[1],36),o:x[2],g:x[3],z:x[4],zr:x[5]}}
+function attachCatchJSON(a){Object.defineProperty(a.fg,'toJSON',{configurable:true,enumerable:false,value:function(){return packDays(new Set(Object.keys(this).map(dayNum)))}});Object.defineProperty(a.cx,'toJSON',{configurable:true,enumerable:false,value:function(){return packCorrectionArchive(this)}});Object.defineProperty(a.e,'toJSON',{configurable:true,enumerable:false,value:function(){const out={},cut=(num(a.u)||Date.now())-14*dayMS;for(const [k,e] of Object.entries(this)){out[k]=e.t<cut?[ROW.findIndex(row=>row[0]===e.f),(e.t-catchBase(k)).toString(36),e.o?1:0,...(e.z!=null?[num(e.g),num(e.z),num(e.zr??e.z)]:num(e.g)?[num(e.g)]:[])]:e}return out}})}
 
 function empty(t=0){return {v:1,b:t,u:t,e:{},tk:[],tu:0,fd:{},fg:{},gc:{},gb:{},fdx:'',amx:'',crx:{},sx:{},cl:t,vr:{},vd:{},gd:{k:'',u:0},wq:{},fo:{b:0,e:{},s:{}},ce:{},cx:{},ok2:{},cap:8,dc:{own:{},s:Array(8).fill('')},du:0,lk:0}}
 function normalize(raw){
  const a=copy(raw),b=empty(num(a.b));Object.assign(b,a);b.b=num(b.b);b.u=num(b.u);b.tu=num(a.tu??a.u);b.du=num(a.du??a.u);b.cap=AQ_CFG.capacity.includes(+a.cap)?+a.cap:8;
  for(const k of ['e','fd','fg','gc','gb','crx','sx','vr','vd','ce','ok2'])b[k]=obj(b[k]);b.cx=unpackCorrectionArchive(a.cx);if(typeof a.fg==='string')b.fg=Object.fromEntries([...unpackDays(a.fg)].map(n=>[numDay(n),1]));b.fo={b:num(a.fo?.b),e:obj(a.fo?.e),s:obj(a.fo?.s)};
- for(const k in b.e){const x=decodeCatch(k,b.e[k]);if(!x||!FISH[x.f])delete b.e[k];else b.e[k]={f:x.f,t:num(x.t),o:x.o?1:0,g:num(x.g)}}
+ for(const k in b.e){const x=decodeCatch(k,b.e[k]);if(!x||!FISH[x.f])delete b.e[k];else b.e[k]={f:x.f,t:num(x.t),o:x.o?1:0,g:num(x.g),...(x.z!=null&&FISH[x.f].cat==='wild'?{z:num(x.z),zr:num(x.zr??x.z)}:{})}}
  b.tk=[...new Set(arr(a.tk))].filter(k=>b.e[k]?.o).slice(0,b.cap);
  b.dc={own:obj(a.dc?.own),s:Array.from({length:8},(_,i)=>{const id=a.dc?.s?.[i];return DECOS[id]&&a.dc?.own?.[id]&&fits(i,id)?id:''})};
  // Growth ledger adds distinct fed days even when two offline devices each fed on separate days.
- b.wq=obj(a.wq);for(const w of Object.keys(b.wq))if(b.e['w:'+w]||!num(b.wq[w]))delete b.wq[w];b.gd={k:typeof a.gd?.k==='string'&&b.e[a.gd.k]?.o?a.gd.k:'',u:num(a.gd?.u)};growNormalize(b);attachCatchJSON(b);
+ normalizeFishing(b);b.wq=obj(a.wq);for(const w of Object.keys(b.wq))if(b.e['w:'+w]||!num(b.wq[w]))delete b.wq[w];b.gd={k:typeof a.gd?.k==='string'&&b.e[a.gd.k]?.o?a.gd.k:'',u:num(a.gd?.u)};growNormalize(b);attachCatchJSON(b);
  return b;
 }
+// Fishing: gear & sale demand are per-device monotone counters. Only the canonical sum transaction credits market coins.
+const FRODS=['bamboo','carbon','ocean','star'];
+const fishingCfg=()=>root.FISH251?.FISH_CFG||{keepMax:3,marketMax:40,pity:80,price:[2,5,12,30]};
+const fishingPresent=a=>['gear','fb','fp','fstat','fm','fmq','fmd'].some(k=>a?.[k]!=null);
+function normalizeFishing(a){if(!fishingPresent(a))return a;
+ const g=obj(a.gear),rod=Object.fromEntries(FRODS.filter(k=>k==='bamboo'||g.rod?.[k]).map(k=>[k,1]));a.gear={rod,use:{k:rod[g.use?.k]?g.use.k:'bamboo',u:num(g.use?.u)},bb:nested({},g.bb),bu:nested({},g.bu)};
+ a.fb=Object.fromEntries(Object.entries(obj(a.fb)).filter(([k,n])=>FISH[k]?.cat==='wild'&&num(n)>0).map(([k,n])=>[k,num(n)]));
+ a.fp=Math.min(fishingCfg().pity,num(a.fp));a.fpt=num(a.fpt);a.fm=nested({},a.fm);a.fmq=nested({},a.fmq);a.fmd=nested({},a.fmd);a.fstat=cleanFishingStat(a.fstat);return a
+}
+function fishData(a){if(!fishingPresent(a))a.gear={};return normalizeFishing(a)}
+const fishMeta=id=>root.FISH251?.FISH?.[id]||FISH[id];
+const lengthRatio=x=>{const f=fishMeta(x?.f);return f?.cat==='wild'?Math.max(0,Math.min(1,(num(x.zr)-f.min)/(f.max-f.min))):-1};
+function bigFish(a,b){if(lengthRatio(a)<0)return b||null;if(lengthRatio(b)<0)return a||null;return lengthRatio(a)>lengthRatio(b)||lengthRatio(a)===lengthRatio(b)&&((a.zr||0)>(b.zr||0)||a.zr===b.zr&&String(a.f)>=String(b.f))?a:b}
+function cleanFishingStat(x){const q=obj(x),f=q.fz,meta=fishMeta(f?.f),valid=meta?.cat==='wild'&&Number.isInteger(f.zr)&&f.zr>=meta.min&&f.zr<=meta.max&&FRODS.includes(f.r);return {fw:/^\d{4}-\d{2}-\d{2}$/.test(q.fw||'')?q.fw:'',fs:Math.min(50000,num(q.fs)),fr:FRODS.includes(q.fr)?q.fr:'bamboo',fz:valid?{f:f.f,z:num(f.z),zr:f.zr,r:f.r}:null}}
+function mergeFishingStat(a,b){a=cleanFishingStat(a);b=cleanFishingStat(b);if(a.fw!==b.fw)return a.fw>b.fw?a:b;const pick=a.fs>b.fs||a.fs===b.fs&&a.fr>=b.fr?a:b;return {fw:a.fw,fs:pick.fs,fr:pick.fr,fz:bigFish(a.fz,b.fz)}}
+function mergeFishing(a,b,m){if(!fishingPresent(a)&&!fishingPresent(b))return;fishData(a);fishData(b);const ga=a.gear,gb=b.gear,au=ga.use.u,bu=gb.use.u;
+ m.gear={rod:{...ga.rod,...gb.rod},use:au>bu||au===bu&&ga.use.k>=gb.use.k?ga.use:gb.use,bb:nested(ga.bb,gb.bb),bu:nested(ga.bu,gb.bu)};
+ m.fb=maxMap(a.fb,b.fb);m.fpt=max(a.fpt,b.fpt);m.fp=a.fpt===b.fpt?max(a.fp,b.fp):a.fpt>b.fpt?a.fp:b.fp;m.fm=nested(a.fm,b.fm);m.fmq=nested(a.fmq,b.fmq);m.fmd=nested(a.fmd,b.fmd);m.fstat=mergeFishingStat(a.fstat,b.fstat)
+}
+function pruneFishing(a,t=Date.now()){if(!fishingPresent(a))return;const d=day(t),p=prevDay(d);for(const k of ['fm','fmq','fmd'])for(const x of Object.keys(a[k]||{}))if(x!==d&&x!==p)delete a[k][x]}
+function stock(a,k){if(k==='worm')return Infinity;return Math.max(0,Object.values(a.gear?.bb||{}).reduce((n,x)=>n+num(x[k]),0)-Object.values(a.gear?.bu||{}).reduce((n,x)=>n+num(x[k]),0))}
+function remainingFish(a,d=day()){return Math.max(0,fishingCfg().keepMax-Object.keys(a.e||{}).filter(k=>k.startsWith('k:'+d+':')).length)}
+function marketTotal(a,d=day()){return total(a?.fm?.[d])}
+function marketRequest(a,d,dev,n){fishData(a);if(n){const m=a.fmq[d] ||= {};m[dev]=num(m[dev])+num(n)}}
+function marketSettle(summary,t=Date.now()){if(!summary?.aq?.fmq)return summary;const a=normalize(summary.aq);if(!fishingPresent(a))return summary;pruneFishing(a,t);let changed=false;const p=summary.pet;if(!p?.cl)return summary;const cl=p.cl;cl.e ||= {};cl.s ||= {};
+ for(const d of Object.keys(a.fmq).sort()){const q=a.fmq[d],done=a.fmd[d] ||= {},fm=a.fm[d] ||= {};for(const dev of Object.keys(q).sort()){const want=num(q[dev]),before=num(done[dev]);if(want<=before)continue;const award=Math.min(want-before,Math.max(0,fishingCfg().marketMax-total(fm)));done[dev]=want;if(award){fm[dev]=num(fm[dev])+award;const k='fm:'+dev;cl.e[k]=num(cl.e[k])+award}changed=true}}
+ if(changed){p.coin=Math.max(0,Math.round(num(cl.b)+total(cl.e)-total(cl.s))+Math.floor(total(cl.ag)/1000));p.u=Math.max(num(p.u),t);a.u=Math.max(a.u,t);summary.aq=a}return summary
+}
+function finishFishing(a,dev,catches,selected,w,rod,t=Date.now()){fishData(a);const d=day(t),left=remainingFish(a,d),keep=new Set([...new Set(selected.filter(i=>Number.isInteger(i)&&FISH[catches[i]?.f]?.cat==='wild'))].slice(0,left));let seq=0,score=0,sold=0,kept=0,tankChanged=false;const prefix='k:'+d+':'+dev+':';
+ for(const k of Object.keys(a.e))if(k.startsWith(prefix))seq=Math.max(seq,num(k.slice(prefix.length)));
+ let big=null;
+ catches.forEach((x,i)=>{score+=num(x.score);const f=FISH[x.f];if(f?.cat!=='wild')return;a.fb[x.f]=max(a.fb[x.f],x.z);if(f.r===3){a.fp=0;a.fpt=Math.max(t,num(a.fpt)+1)}else a.fp=Math.min(fishingCfg().pity,num(a.fp)+1);
+ const rec={f:x.f,z:x.z,zr:x.zr,r:rod};big=bigFish(big,rec);
+ if(keep.has(i)){const k=prefix+(++seq);a.e[k]={f:x.f,t,o:1,g:0,z:x.z,zr:x.zr};kept++;if(a.tk.length<a.cap){a.tk.push(k);tankChanged=true}}else sold+=Math.round(fishingCfg().price[f.r]*(.8+.4*lengthRatio(rec)))});
+ a.fstat=mergeFishingStat(a.fstat,{fw:w,fs:score,fr:rod,fz:big});marketRequest(a,d,dev,sold);pruneFishing(a,t);if(tankChanged)a.tu=Math.max(t,num(a.u)+1);a.u=Math.max(t,num(a.u)+1);a.b ||= t;fishCounts.delete(a);attachCatchJSON(a);return {kept,score,sold,day:d}
+}
+
 function fits(slot,id){return DECOS[id]&&'SML'.indexOf(DECOS[id].size)<='SML'.indexOf(AQ_CFG.slots[slot])}
 function merge(a,b){
  if(!a||!a.b&&!Object.keys(a.e||{}).length)return normalize(b);if(!b||!b.b&&!Object.keys(b.e||{}).length)return normalize(a);a=normalize(a);b=normalize(b);
  const choose=(field,stamp)=>{const at=a.b?a[stamp]:0,bt=b.b?b[stamp]:0;if(at!==bt)return at>bt?a[field]:b[field];return JSON.stringify(a[field])>=JSON.stringify(b[field])?a[field]:b[field]};
  const m=empty(Math.min(...[a.b,b.b].filter(Boolean),Infinity));if(!Number.isFinite(m.b))m.b=0;
  m.u=max(a.u,b.u);m.tu=max(a.tu,b.tu);m.du=max(a.du,b.du);m.cap=max(a.cap,b.cap);m.cl=max(a.cl,b.cl);m.lk=max(a.lk,b.lk);
- for(const k of keys(a.e,b.e)){const x=a.e[k],y=b.e[k];if(!x||!y){m.e[k]=copy(x||y);continue}const old=x.t!==y.t?(x.t<y.t?x:y):(x.f<=y.f?x:y);m.e[k]={f:old.f,t:old.t,o:max(x.o,y.o),g:max(x.g,y.g)}}
+ for(const k of keys(a.e,b.e)){const x=a.e[k],y=b.e[k];if(!x||!y){m.e[k]=copy(x||y);continue}const old=x.t!==y.t?(x.t<y.t?x:y):(x.f<=y.f?x:y);m.e[k]={f:old.f,t:old.t,o:max(x.o,y.o),g:max(x.g,y.g),...(old.z!=null?{z:old.z,zr:old.zr??old.z}:x.z!=null?{z:x.z,zr:x.zr??x.z}:y.z!=null?{z:y.z,zr:y.zr??y.z}:{})}}
  m.fd=maxMap(a.fd,b.fd);m.fdx=unionDays(a.fdx,b.fdx);m.vr=nested(a.vr,b.vr);m.vd=maxMap(a.vd,b.vd);m.gd=copy(a.gd.u>b.gd.u?a.gd:b.gd.u>a.gd.u?b.gd:a.gd.k>=b.gd.k?a.gd:b.gd);mergeCorrections(a,b,m);m.ok2=maxMap(a.ok2,b.ok2);
  for(const w of keys(a.wq,b.wq))if(!m.e['w:'+w])m.wq[w]=Math.min(...[num(a.wq[w]),num(b.wq[w])].filter(Boolean));mergeGrowth(a,b,m);
  m.fo={b:max(a.fo.b,b.fo.b),e:maxMap(rewardEntries(a),rewardEntries(b)),s:maxMap(spendEntries(a),spendEntries(b))};
- m.tk=choose('tk','tu');m.dc={own:maxMap(a.dc.own,b.dc.own),s:choose('dc','du').s};
+ mergeFishing(a,b,m);m.tk=choose('tk','tu');m.dc={own:maxMap(a.dc.own,b.dc.own),s:choose('dc','du').s};
  return normalize(m);
 }
 const total=o=>Object.values(obj(o)).reduce((s,v)=>s+num(v),0);
 const food=a=>Math.max(0,num(a.fo.b)+total(rewardEntries(a))+Object.values(a.ce).reduce((s,d)=>s+correctionCount(d),0)-total(spendEntries(a)));
 const fishCounts=new WeakMap();const count=(a,id)=>{let m=fishCounts.get(a);if(!m){m={};for(const x of Object.values(a.e))if(x.o)m[x.f]=(m[x.f]||0)+1;fishCounts.set(a,m)}return m[id]||0};
 const pending=a=>Object.keys(a.e).filter(k=>!a.e[k].o).sort((x,y)=>a.e[x].t-a.e[y].t||x.localeCompare(y));
-const collected=a=>ROW.filter(x=>count(a,x[0])>0).length;
+const collected=a=>BASE_ROW.filter(x=>count(a,x[0])>0).length;
+const wildCollected=a=>WILD_ROW.filter(x=>num(a?.fb?.[x[0]])>0).length;
 const stage=g=>g>=AQ_CFG.large?2:g>=AQ_CFG.adult?1:0,stageName=g=>['幼魚','成魚','大魚'][stage(g)];
 
 // Guardian configuration and immutable catch-time probability adjustment.
 const GUARDS=Object.fromEntries(Object.entries(AQ_CFG.guard.skills).flatMap(([id,s])=>s.fish.map(f=>[f,{id,...s}])));
-function guardOf(a,key=a?.gd?.k){const e=a?.e?.[key];if(!e?.o||!GUARDS[e.f])return null;const s=GUARDS[e.f],factor=AQ_CFG.guard.stage[stage(e.g)]*(count(a,e.f)>=AQ_CFG.shiny?AQ_CFG.guard.shiny:1);return {...s,key,fish:e.f,g:e.g,factor}}
+function guardOf(a,key=a?.gd?.k){const e=a?.e?.[key];if(!e?.o||!FISH[e.f])return null;const f=FISH[e.f],s=GUARDS[e.f]||(f.cat==='wild'?{id:'fish-'+f.r,type:'fish',fishType:['bite','green','odds','water'][f.r],name:['眼明手快','穩穩收線','大魚雷達','守護之水'][f.r]}:null);if(!s)return null;const factor=AQ_CFG.guard.stage[stage(e.g)]*(count(a,e.f)>=AQ_CFG.shiny?AQ_CFG.guard.shiny:1);return {...s,key,fish:e.f,g:e.g,factor}}
 const guardRate=g=>Math.min(AQ_CFG.guard.chanceCap,(g?.n||0)*(g?.factor||1));
 const guardAmount=g=>Math.round((g?.n||0)*(g?.factor||1));
 const pct=n=>Number((100*n).toFixed(1))+'%';
 function rarityWeights(guarantee=false,g=null){let w=AQ_CFG.rarity.slice();if(guarantee){w[0]=0;const sum=w[1]+w[2]+w[3];w=w.map(n=>n/sum);if(g?.type==='weekly'){const top=w[2]+w[3],target=Math.min(AQ_CFG.guard.chanceCap,top*(1+(g.n-1)*g.factor));w[1]=1-target;w[2]=target*w[2]/top;w[3]=target*w[3]/top}}else if(g?.type==='daily'){const reduction=Math.min(w[0],guardRate(g)),r=1-w[0];w=[w[0]-reduction,...w.slice(1).map(n=>n+reduction*n/r)]}return w}
-function guardText(g){if(!g)return '尚未設定';const n=guardAmount(g),rate=pct(guardRate(g));return {water:'一次答對有 '+rate+' 機會多 1 滴水',xp:'寵物經驗 +'+rate,morning:'早自修飼料 +'+n,fert:'每日首次 10 題對 8 題：肥料 +'+n,coin:'一次答對金幣 +'+pct(Math.min(AQ_CFG.guard.coinCap,g.n*g.factor)),harvest:'每日首次收成：肥料 +'+n,daily:'每日撈魚普通機率 '+pct(rarityWeights(false,g)[0]),perfect:'10 題一次全對：金幣 +'+n,joy:'早自修寵物開心度 +'+n,challenge:'挑戰單元飼料 +'+n,weekly:'五科魚史詩以上 '+pct(rarityWeights(true,g)[2]+rarityWeights(true,g)[3])}[g.type]||''}
+function guardText(g){if(!g)return '尚未設定';if(g.type==='fish')return '這條魚的技能只在釣魚時發動';const n=guardAmount(g),rate=pct(guardRate(g));return {water:'一次答對有 '+rate+' 機會多 1 滴水',xp:'寵物經驗 +'+rate,morning:'早自修飼料 +'+n,fert:'每日首次 10 題對 8 題：肥料 +'+n,coin:'一次答對金幣 +'+pct(Math.min(AQ_CFG.guard.coinCap,g.n*g.factor)),harvest:'每日首次收成：肥料 +'+n,daily:'每日撈魚普通機率 '+pct(rarityWeights(false,g)[0]),perfect:'10 題一次全對：金幣 +'+n,joy:'早自修寵物開心度 +'+n,challenge:'挑戰單元飼料 +'+n,weekly:'五科魚史詩以上 '+pct(rarityWeights(true,g)[2]+rarityWeights(true,g)[3])}[g.type]||''}
 function setGuardData(a,k,t){if(k&&!a.e[k]?.o)return false;a.gd={k:k||'',u:Math.max(num(t),num(a.gd?.u)+1)};return true}
 function coinGuardRate(g,whale){return g?.type==='coin'?Math.max(0,Math.min(AQ_CFG.guard.coinCap-(whale||0),g.n*g.factor)):0}
 function fullRound(R){return !!(R&&!R.part&&!R.rushed&&!R.aqRushed&&Array.isArray(R.res)&&R.res.length&&Array.from(R.res).every(x=>['ok','ok2','no'].includes(x)))}
@@ -147,7 +208,7 @@ const earnedFirst=R=>Object.values(R?.aqRew||{}).filter(x=>x==='ok').length;
 
 function add(a,seat,key,t=Date.now(),specific,g=guardOf(a)){
  if(a.e[key])return false;
- let p=0;const last=Object.entries(a.e).filter(([k])=>!k.startsWith('h:')&&!k.startsWith('test:')).sort((x,y)=>y[1].t-x[1].t||y[0].localeCompare(x[0]));
+ let p=0;const last=Object.entries(a.e).filter(([k,e])=>!k.startsWith('h:')&&!k.startsWith('test:')&&FISH[e.f]?.cat!=='wild').sort((x,y)=>y[1].t-x[1].t||y[0].localeCompare(x[0]));
  for(const [,e] of last){if(FISH[e.f].r===3)break;p++}
  a.e[key]={f:specific||draw(seat,key,p,key.startsWith('w:'),g),t,o:0,g:0};return true;
 }
@@ -168,8 +229,8 @@ function feed(a,t=Date.now()){
  return true
 }
 function openFish(a,key,place){const f=a.e[key];if(!f||f.o)return false;f.o=1;fishCounts.delete(a);if(place&&a.tk.length<a.cap)a.tk.push(key);return true}
-function prune(a,t){const d=day(t),p=prevDay(d);for(const k of Object.keys(a.vr))if(k!==d&&k!==p)delete a.vr[k];for(const k of Object.keys(a.vd||{}))if(k!==d&&k!==p)delete a.vd[k];const out=compact(a,t);attachCatchJSON(out);return out}
-function seed(a,t){a.cap=20;a.fo.b=999999;fishCounts.delete(a);ROW.forEach(([id],i)=>{const k='test:'+id;a.e[k] ||= {f:id,t:t+i,o:1,g:i%12};if(i<20&&!a.tk.includes(k))a.tk.push(k)});a.tk=a.tk.slice(0,20);return a}
+function prune(a,t){const d=day(t),p=prevDay(d);for(const k of Object.keys(a.vr))if(k!==d&&k!==p)delete a.vr[k];for(const k of Object.keys(a.vd||{}))if(k!==d&&k!==p)delete a.vd[k];const out=compact(a,t);pruneFishing(out,t);attachCatchJSON(out);return out}
+function seed(a,t){a.cap=20;a.fo.b=999999;fishCounts.delete(a);BASE_ROW.forEach(([id],i)=>{const k='test:'+id;a.e[k] ||= {f:id,t:t+i,o:1,g:i%12};if(i<20&&!a.tk.includes(k))a.tk.push(k)});a.tk=a.tk.slice(0,20);return a}
 function account(){return typeof user!=='undefined'&&user&&typeof sum!=='undefined'&&sum?user:null}
 let normRef=null,normAccount=null;
 function me(create=true){const U=account();if(!U)return null;
@@ -209,18 +270,20 @@ function finishWeekly(R,allow=false){if(!account())return;const a=me(false);if(!
 function challengeDone(w,slot){if(!account()||!['A','B'].includes(slot))return;changed(a=>{const x=add(a,user.seat,'c:'+w+':'+slot,Date.now());const both=a.e['c:'+w+':A']&&a.e['c:'+w+':B'];return (both&&hidden(a,user.seat,'brave-marlin',Date.now()))||x})}
 function challengeRound(w,id,k,H,R=null){if(!account()||![H.a,H.b].includes(k))return;changed(a=>{const key='cr:'+w+':'+id;if(rewardEntries(a)[key])return false;const g=R&&fullRound(R)&&Object.keys(R.aqRew||{}).length?guardOf(a):null;const bonus=g?.type==='challenge'?guardAmount(g):0;a.fo.e[key]=AQ_CFG.foodChallenge+bonus;if(bonus)skillToast(g,'飼料 +'+bonus)})}
 function merged(A0,B0,seat){const a=merge(A0,B0);const d=day();const p=prevDay(d);if(a.vd[p]||rand(seat+'|day|'+p)<.83)reconcileDay(a,seat,p,a.u||Date.now());reconcileDay(a,seat,d,a.u||Date.now());prune(a,Date.now());return a}
-const model={empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst};
+const model={empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing};
 if(typeof module==='object'&&module.exports)module.exports={AQ_CFG,FISH,DECOS,model};
 if(typeof document==='undefined')return;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=(name)=>'<img class="aq-icon" src="'+I+name+'.webp" alt="">';
-const img=(id,cls='')=>'<img class="'+cls+'" src="'+A+'fish-'+id+'.webp" alt="">';
+const fishPath=id=>FISH[id]?.cat==='wild'?'img/fish/wild-'+id+'.webp':A+'fish-'+id+'.webp';
+const img=(id,cls='')=>'<img class="'+cls+'" src="'+fishPath(id)+'" alt="">';
 const btn=(label,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.className='aq-btn '+cls;b.innerHTML=label;b.onclick=fn;return b};
 const make=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e};
 const msg=t=>typeof toast==='function'?toast(t):null;
-const assetNames=['tank-back','tank-floor','tank-front','caustic',...ROW.map(x=>'fish-'+x[0]),...Object.keys(DECOS).map(x=>'deco-'+x)];
+const assetNames=['tank-back','tank-floor','tank-front','caustic',...BASE_ROW.map(x=>'fish-'+x[0]),...Object.keys(DECOS).map(x=>'deco-'+x)];
 let imageMap={},guardBadge=null,preload=null,anim=null,stillFish=[],raf=0,last=0,frames=0,panel=null,overlay=null,serial=0,shown=null,previewCache=new Map(),previewDeco=null;
-function loadImages(){if(!preload)preload=Promise.all([...assetNames.map(id=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{imageMap[id]=im;ok()};im.onerror=()=>no(new Error(id));im.src=A+id+'.webp'})),new Promise(ok=>{const im=new Image();im.onload=()=>{guardBadge=im;ok()};im.onerror=ok;im.src=I+'aq-guard.webp'})]).catch(e=>{preload=null;throw e});return preload}
+const wildLoads=new Map();function loadWild(a){return Promise.all([...new Set((a?.tk||[]).map(k=>a.e[k]?.f).filter(id=>FISH[id]?.cat==='wild'))].map(id=>{const key='fish-'+id;if(imageMap[key])return Promise.resolve();if(!wildLoads.has(key))wildLoads.set(key,new Promise(ok=>{const im=new Image();im.onload=()=>{imageMap[key]=im;ok()};im.onerror=()=>{wildLoads.delete(key);ok()};im.src=fishPath(id)}));return wildLoads.get(key)}))}
+function loadImages(a=me(false)){if(!preload)preload=Promise.all([...assetNames.map(id=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{imageMap[id]=im;ok()};im.onerror=()=>no(new Error(id));im.src=A+id+'.webp'})),new Promise(ok=>{const im=new Image();im.onload=()=>{guardBadge=im;ok()};im.onerror=ok;im.src=I+'aq-guard.webp'})]).catch(e=>{preload=null;throw e});return preload.then(()=>loadWild(a))}
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0;anim=null;last=0;serial++}
 function closeModal(){if(overlay){overlay.remove();overlay=null}shown=null}
 function leave(){stop();closeModal();panel=null;previewDeco=null}
@@ -230,7 +293,7 @@ const baseW=1280,baseH=720;
 // Sample the 12-strip tail wave once into a short sprite sequence, then draw each fish in one operation.
 const spriteCache=new Map(),POSES=12,SPR=176,PAD=7;
 function sprite(id,shiny){const key=id+'|'+Number(shiny);if(spriteCache.has(key))return spriteCache.get(key);const im=imageMap['fish-'+id],special=id==='seahorse'||id==='manta',n=special?1:POSES,frames=[];for(let p=0;p<n;p++){const c=document.createElement('canvas');c.width=c.height=SPR+2*PAD;const ctx=c.getContext('2d');if(shiny&&'filter' in ctx)ctx.filter='hue-rotate(38deg) saturate(1.25)';if(special)ctx.drawImage(im,PAD,PAD,SPR,SPR);else for(let j=0;j<AQ_CFG.segments;j++){const sw=im.width/AQ_CFG.segments,dw=SPR/AQ_CFG.segments,dy=Math.sin(p*Math.PI*2/POSES+j*.65)*(1-j/(AQ_CFG.segments-1))*SPR*.035;ctx.drawImage(im,j*sw,0,Math.min(sw+.18,im.width-j*sw),im.height,PAD+j*dw,PAD+dy,dw+.5,SPR)}if(shiny&&!('filter' in ctx)){ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(62,191,232,.29)';ctx.fillRect(0,0,c.width,c.height);ctx.globalCompositeOperation='source-over'}frames.push(c)}spriteCache.set(key,frames);if(spriteCache.size>32)spriteCache.delete(spriteCache.keys().next().value);return frames}
-function warmSprites(a){for(const k of a.tk){const f=a.e[k];if(f)sprite(f.f,count(a,f.f)>=AQ_CFG.shiny)}}
+function warmSprites(a){for(const k of a.tk){const f=a.e[k];if(f&&imageMap['fish-'+f.f])sprite(f.f,count(a,f.f)>=AQ_CFG.shiny)}}
 const FISH_WIDTH={"angel":0.6914,"brave-marlin":0.8594,"butterfly":0.8438,"clown":0.8516,"cory":0.8516,"crystal-dragon":0.9219,"discus":0.8516,"gourami":0.8516,"guppy":0.8516,"lantern-601":0.8516,"lantern":0.8398,"lionfish":0.8516,"manta":0.8516,"medaka":0.8477,"moray":0.8516,"neon":0.8516,"perfect-king":0.8477,"puffer":0.8477,"ryukin":0.8516,"salmon":0.8516,"seahorse":0.4766,"sunrise-flyer":0.8516,"tw-betta":0.8594,"zebra":0.8516};
 function fishSize(a,f,x,cssWidth=0){const s=FISH[f.f].size*AQ_CFG.stages[stage(f.g)]*(count(a,f.f)>=AQ_CFG.stars?AQ_CFG.starScale:1)*(.6+.4*x.z);const floor=cssWidth>0?24*1280/cssWidth/(FISH_WIDTH[f.f]||.75):0;return Math.max(205*s,floor)}
 function swimmers(a){const N=a.tk.length,cols=Math.max(2,Math.ceil(Math.sqrt(N*1.4))),rows=Math.max(1,Math.ceil(N/cols));return a.tk.slice(0,20).map((k,i)=>{const h=hash(k),z=(h%100)/100,x=.12+.76*(i%cols+.5)/cols+((h>>>8)%11-5)*.003,homeY=.12+.60*(Math.floor(i/cols)+.5)/rows;return {k,x,y:homeY,homeY,z,dir:h%2?1:-1,turn:1,phase:(h%1000)/100,vel:.025+((h>>>20)%20)/1000}})}
@@ -282,12 +345,17 @@ function animate(c,a,fish){
 function staticPicture(a,c){const id=JSON.stringify([account()?.seat,a.tk.map(k=>[a.e[k]?.f,a.e[k]?.g,count(a,a.e[k]?.f)]),a.dc.s,a.fd[day()],muddy(a),isNight(),a.gd?.k]);const m=previewCache.get(id);if(m){c.getContext('2d').drawImage(m,0,0,c.width,c.height);return}loadImages().then(()=>{if(!c.isConnected)return;const tmp=document.createElement('canvas');tmp.width=480;tmp.height=270;drawScene(tmp.getContext('2d'),a,swimmers(a),0,0,true);if(previewCache.size>8)previewCache.clear();previewCache.set(id,tmp);c.getContext('2d').drawImage(tmp,0,0,c.width,c.height)}).catch(()=>{})}
 function modal(title){closeModal();overlay=make('div','aq-modal');const box=make('section','aq-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');const head=make('header','aq-head','<h3>'+esc(title)+'</h3>');head.append(btn(icon('ic-close')+' 關閉',closeModal));box.append(head);overlay.append(box);document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal()});return box}
 function refresh(){if(active())viewTank(panel.parentElement);else if(typeof render==='function'&&account()&&document.getElementById('home')?.classList.contains('on'))render()}
-function openDex(){const a=me(),box=modal('魚圖鑑 '+collected(a)+' / 24');box.append(make('p','aq-sub',RAR.map((r,i)=>r+' '+ROW.filter(x=>x[2]===i&&count(a,x[0])).length+'/'+ROW.filter(x=>x[2]===i).length).join('　')));
- const grid=make('div','aq-grid');ROW.forEach(([id,name,r,fact,hint])=>{const n=count(a,id),secret=r===4&&!n,b=btn('',()=>{if(n){const info=modal(name);const ix=Object.keys(a.e).filter(k=>a.e[k].o&&a.e[k].f===id).sort((x,y)=>a.e[y].g-a.e[x].g)[0],g=guardOf(a,ix);info.append(make('div','aq-detail',img(id)+'<p>'+esc(fact)+'</p><p class="aq-guard-info">'+icon('aq-guard')+' 守護技能：'+esc(g?.name||'')+'・'+esc(guardText(g))+'</p>'),btn('返回圖鑑',openDex))}},'aq-dex'+(n>=AQ_CFG.shiny?' aq-shiny':''));
+function openDex(tab='aqua'){if(tab==='wild')return openWildDex();const a=me(),box=modal('魚圖鑑 '+collected(a)+' / 24');box.append(dexTabs('aqua'),make('p','aq-sub',RAR.map((r,i)=>r+' '+BASE_ROW.filter(x=>x[2]===i&&count(a,x[0])).length+'/'+BASE_ROW.filter(x=>x[2]===i).length).join('　')));
+ const grid=make('div','aq-grid');BASE_ROW.forEach(([id,name,r,fact,hint])=>{const n=count(a,id),secret=r===4&&!n,b=btn('',()=>{if(n){const info=modal(name);const ix=Object.keys(a.e).filter(k=>a.e[k].o&&a.e[k].f===id).sort((x,y)=>a.e[y].g-a.e[x].g)[0],g=guardOf(a,ix);info.append(make('div','aq-detail',img(id)+'<p>'+esc(fact)+'</p><p class="aq-guard-info">'+icon('aq-guard')+' 守護技能：'+esc(g?.name||'')+'・'+esc(guardText(g))+'</p>'),btn('返回圖鑑',openDex))}},'aq-dex'+(n>=AQ_CFG.shiny?' aq-shiny':''));
  b.innerHTML='<div class="aq-dexpic">'+(secret?icon('rarity-secret'):'<img class="'+(n?'':'aq-sil')+'" style="--aq-fish-scale:'+FISH[id].size+';--aq-fish-width:'+(45+(FISH[id].size-.35)*48)+'%" src="'+A+'fish-'+id+'.webp" alt="">')+'</div><strong>'+esc(n?name:'？？？')+'</strong><small>'+icon('rarity-'+RICON[r])+(n?RAR[r]+'・'+n+' 條':secret?esc(hint):RAR[r])+'</small>'+(n?'<small>'+ (n>=3?'★2':'★1')+'　閃亮 '+Math.min(n,6)+'/6</small>':'');grid.append(b)});box.append(grid)}
+function dexTabs(k){const t=make('div','aq-actions aq-dex-tabs');t.append(btn('水族箱圖鑑',()=>openDex(),k==='aqua'?'sel':''),btn('釣魚圖鑑',()=>openDex('wild'),k==='wild'?'sel':''));return t}
+function openWildDex(){const a=fishData(me()),box=modal('釣魚圖鑑 '+wildCollected(a)+' / 21');box.append(dexTabs('wild'),make('p','aq-sub',Object.entries(SPOT_NAMES).map(([s,n])=>n+' '+WILD_ROW.filter(x=>x[5]===s&&a.fb[x[0]]).length+'/7').join('　')));
+ const grid=make('div','aq-grid');for(const [id,name,r,fact,hint,spot,size] of WILD_ROW){const n=num(a.fb[id]),b=btn('',()=>{if(!n)return;const detail=modal(name);detail.append(make('div','aq-detail',img(id)+'<p>'+SPOT_NAMES[spot]+'・'+RAR[r]+'</p><p>我的最大紀錄 '+n+' 公分</p><p>'+esc(fact)+'</p><p>釣到的魚可帶回水族箱或賣給魚市場；真實世界裡，外來種不可放流到野外。</p>'),btn('返回釣魚圖鑑',()=>openWildDex()))},'aq-dex');
+ b.innerHTML='<div class="aq-dexpic"><img class="'+(n?'':'aq-sil')+'" style="--aq-fish-width:'+(45+(size-.35)*48)+'%" src="'+fishPath(id)+'" alt=""></div><strong>'+esc(n?name:'？？？')+'</strong><small>'+icon('rarity-'+RICON[r])+RAR[r]+'・'+SPOT_NAMES[spot]+'</small>'+(n?'<small>最大 '+n+' 公分</small>':'');grid.append(b)}box.append(grid)}
+
 function openHome(){const a=me(),box=modal('魚的家');let sort='rarity';const select=make('select','aq-select','<option value="rarity">依稀有度</option><option value="type">依種類</option>'),list=make('div','aq-list');const drawList=()=>{const current=me();list.innerHTML='';const ks=Object.keys(current.e).filter(k=>current.e[k].o).sort((x,y)=>sort==='rarity'?FISH[current.e[y].f].r-FISH[current.e[x].f].r||current.e[x].f.localeCompare(current.e[y].f):current.e[x].f.localeCompare(current.e[y].f));
  list.append(make('p','aq-sub','魚缸 '+current.tk.length+'/'+current.cap+' 條；魚的家 '+(ks.length-current.tk.length)+' 條'));
- for(const k of ks){const f=current.e[k],b=btn(img(f.f)+'<span>'+esc(FISH[f.f].name)+'<small>'+stageName(f.g)+'・'+RAR[FISH[f.f].r]+'</small></span><b>'+(current.tk.includes(k)?'收回':'放入')+'</b>',()=>{if(isNight())return msg('晚上魚兒休息中');const ok=changed(a=>{if(a.tk.includes(k))a.tk=a.tk.filter(x=>x!==k);else if(a.tk.length<a.cap)a.tk.push(k);else return false},'tank');if(!ok)return msg('魚缸已滿');drawList();restartTank()},'aq-row');const g=guardOf(current,k),sel=current.gd?.k===k,wrap=make('div','aq-house-row');wrap.append(b,make('p','aq-guard-info',icon('aq-guard')+' '+esc(g?.name||'')+'・'+esc(guardText(g))+'（×'+g?.factor+'）'),btn(sel?'取消守護魚':'設為守護魚',()=>{selectGuard(sel?'':k);drawList();restartTank()},'aq-guard-set'+(sel?' sel':'')));list.append(wrap)}
+ for(const k of ks){const f=current.e[k],b=btn(img(f.f)+'<span>'+esc(FISH[f.f].name)+'<small>'+stageName(f.g)+'・'+RAR[FISH[f.f].r]+(f.z?'・'+f.z+' 公分':'')+'</small></span><b>'+(current.tk.includes(k)?'收回':'放入')+'</b>',()=>{if(isNight())return msg('晚上魚兒休息中');const ok=changed(a=>{if(a.tk.includes(k))a.tk=a.tk.filter(x=>x!==k);else if(a.tk.length<a.cap)a.tk.push(k);else return false},'tank');if(!ok)return msg('魚缸已滿');drawList();restartTank()},'aq-row');const g=guardOf(current,k),sel=current.gd?.k===k,wrap=make('div','aq-house-row');wrap.append(b,make('p','aq-guard-info',icon('aq-guard')+' '+esc(g?.name||'')+'・'+esc(guardText(g))+'（×'+g?.factor+'）'),btn(sel?'取消守護魚':'設為守護魚',()=>{selectGuard(sel?'':k);drawList();restartTank()},'aq-guard-set'+(sel?' sel':'')));list.append(wrap)}
  if(!ks.length)list.append(make('p','aq-sub','先完成練習，撈到魚並打開泡泡吧！'))};
  select.onchange=()=>{sort=select.value;drawList()};box.append(select,list);drawList()}
 function pay(key,price){if(isTest(user.seat))return true;const p=PET.P();if(!p||!PET.coinSpendOnce(p,'aqua_'+key,price)){msg('金幣不足，或已購買');return false}return true}
@@ -308,7 +376,7 @@ function showBubble(key){const a=me();if(!a.e[key]||a.e[key].o)return;const f=a.
 function dailyProgress(a){return a?.e?.['d:'+day()]?'今天的魚已經撈到了，明天再來！':'今天的撈魚機會：有效練習 '+Math.min(5,total(a?.vr?.[day()]))+'／5 回'}
 function weekProgress(){try{const W=wkCur(),L=wkSubs(),n=L.filter(k=>wkTot(W,k)>=WK_NEED).length;return '五科走透透 '+n+'／'+L.length+'：全部完成送一條稀有以上的魚'}catch(e){return '五科走透透全部完成送一條稀有以上的魚'}}
 function bubbleAtEnd(){const a=me(false),end=document.getElementById('endnote');if(!end)return;end.querySelector('.aq-endbubble')?.remove();end.querySelector('.aq-round-progress')?.remove();const note=typeof round!=='undefined'?round?.aqProgress:'';end.append(make('p','aq-round-progress',icon('aq-bubble')+' '+esc(note||dailyProgress(a))));if(!a)return;const k=pending(a)[0];if(k){const b=btn(icon('aq-bubble')+' 好像有東西游過來了…（'+pending(a).length+' 顆）',()=>showBubble(k),'aq-endbubble');end.append(b)}}
-function restartTank(){if(!active())return;const c=panel.querySelector('canvas'),a=me();if(c&&a&&Object.keys(imageMap).length===assetNames.length){canvasSize(c);animate(c,a,swimmers(a))}status()}
+function restartTank(){if(!active())return;const c=panel.querySelector('canvas'),a=me();if(c&&a&&assetNames.every(k=>imageMap[k])){loadWild(a).then(()=>{if(active()&&panel.querySelector('canvas')===c){canvasSize(c);animate(c,a,swimmers(a))}})}status()}
 function status(){if(!panel?.isConnected)return;const a=me();const s=panel.querySelector('.aq-state');if(s)s.innerHTML=icon('aq-food')+' 飼料 '+food(a)+'　'+icon('aq-clean')+' '+(muddy(a)?'水有點混濁':'水質清澈')+'　魚缸 '+a.tk.length+'/'+a.cap+'　圖鑑 '+collected(a)+'/24';
  const gs=panel.querySelector('.aq-guard-status');if(gs){const g=guardOf(a);gs.innerHTML=icon('aq-guard')+' <b>守護魚：</b>'+ (g?esc(FISH[g.fish].name)+'（'+stageName(g.g)+'）・'+esc(guardText(g))+'（×'+g.factor+'）':'尚未設定・到魚的家挑一條吧！')+'<small>'+esc(dailyProgress(a))+'<br>'+esc(weekProgress())+'</small>'}const row=panel.querySelector('.aq-controls');if(row){row.children[0].innerHTML=icon('aq-food')+' '+(muddy(a)?'先清理水質':a.fd[day()]?'今天已餵':'餵食（'+Math.ceil(a.tk.length/2)+'）');row.children[1].innerHTML=icon('aq-clean')+' '+(day(a.cl)===day()?'今天已清理':'清理');row.children[0].disabled=isNight()||(!muddy(a)&&(!!a.fd[day()]||!a.tk.length));row.children[1].disabled=isNight()||day(a.cl)===day();row.children[2].disabled=isNight();row.children[5].disabled=isNight()||a.cap===20}
  const bubble=panel.querySelector('.aq-pending');if(bubble){bubble.hidden=!pending(a).length;bubble.innerHTML=icon('aq-bubble')+' 有 '+pending(a).length+' 顆泡泡還沒打開'}}
@@ -325,7 +393,7 @@ function viewTank(P){
 }
 function homeCard(){const a=me(),c=make('div','cd aq-homecard');c.tabIndex=0;c.setAttribute('role','button');const canvas=document.createElement('canvas');canvas.width=480;canvas.height=270;canvas.className='aq-homepic';c.append(make('div','aq-home-title',icon('nav-aqua')+'<b>水族箱</b>'),canvas,make('p','aq-sub','圖鑑 '+collected(a)+'/24　'+(a.fd[day()]?'今天已餵食':'今天未餵食')+'<br>'+ (muddy(a)?'水質混濁':'水質清澈')+(pending(a).length?'・有 '+pending(a).length+' 顆未打開泡泡':'')+'<br>'+icon('aq-guard')+' 守護魚：'+esc(guardOf(a)?FISH[guardOf(a).fish].name:'尚未設定')));c.onclick=()=>goView('aqua');c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goView('aqua')}};staticPicture(a,canvas);return c}
 function onSync(){if(active()){restartTank()}else if(typeof view!=='undefined'&&view==='home'&&document.getElementById('home')?.classList.contains('on')){const c=document.querySelector('.aq-homecard');if(c)c.replaceWith(homeCard())}}
-async function teacher(){const m=document.getElementById('aqteachmsg'),out=document.getElementById('aqteachout');if(!m||!out)return;const rows=await fetchAllPath(m,'sum');if(!rows)return;const list=rows.filter(([s])=>!isTest(s)).sort((a,b)=>+a[0]-+b[0]);out.innerHTML='<div class="aq-table"><table><thead><tr><th>座號</th><th>圖鑑</th><th>傳說</th><th>隱藏</th><th>最後餵食</th></tr></thead><tbody>'+list.map(([s,v])=>{const a=normalize(v?.aq),e=Object.values(a.e).filter(x=>x.o);return '<tr><td>'+esc(s)+'</td><td>'+collected(a)+'/24</td><td>'+e.filter(x=>FISH[x.f].r===3).length+'</td><td>'+e.filter(x=>FISH[x.f].r===4).length+'</td><td>'+esc([...feedDays(a)].sort((x,y)=>x-y).map(numDay).pop()||'—')+'</td></tr>'}).join('')+'</tbody></table></div>';m.textContent='已更新（唯讀）'}
+async function teacher(){const m=document.getElementById('aqteachmsg'),out=document.getElementById('aqteachout');if(!m||!out)return;const rows=await fetchAllPath(m,'sum');if(!rows)return;const list=rows.filter(([s])=>!isTest(s)).sort((a,b)=>+a[0]-+b[0]);out.innerHTML='<div class="aq-table"><table><thead><tr><th>座號</th><th>圖鑑</th><th>傳說</th><th>隱藏</th><th>最後餵食</th></tr></thead><tbody>'+list.map(([s,v])=>{const a=normalize(v?.aq),e=Object.values(a.e).filter(x=>x.o);return '<tr><td>'+esc(s)+'</td><td>'+collected(a)+'/24</td><td>'+e.filter(x=>FISH[x.f].cat!=='wild'&&FISH[x.f].r===3).length+'</td><td>'+e.filter(x=>FISH[x.f].cat!=='wild'&&FISH[x.f].r===4).length+'</td><td>'+esc([...feedDays(a)].sort((x,y)=>x-y).map(numDay).pop()||'—')+'</td></tr>'}).join('')+'</tbody></table></div>';m.textContent='已更新（唯讀）'}
 
 // Public data deliberately disabled until the teacher has reviewed and installed the rules.
 const classSeat=s=>/^(?:[1-9]|1[0-5]|2[1-9]|3[0-3])$/.test(String(s));
@@ -346,6 +414,6 @@ async function visit(){if(!AQ_CFG.publicEnabled||!publicSeat(account()?.seat)||!
 }
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();closeModal();pubNow()}else if(active())restartTank()});
-root.addEventListener('pagehide',()=>{pubNow();leave()});root.addEventListener('resize',()=>{if(active()){const c=panel.querySelector('canvas');canvasSize(c);if(reduced()&&Object.keys(imageMap).length===assetNames.length)drawScene(c.getContext('2d'),me(),stillFish,0,0,true)}});
-root.AQ_CFG=AQ_CFG;root.AQUA={finishWeekly,noteReward,captureQuestion,harvestGuard,selectGuard,guardOf,guardText,RULE_DRAFT:AQ_RULE,model,FISH,DECOS,merge:merged,me,onRound,onCorrect,onMorning,onCorrection,weekly,challengeDone,challengeRound,view:viewTank,homeCard,bubbleAtEnd,leave,stop,onSync,teacher,pubNow,debug:()=>({frames,raf,active:!!anim,loaded:Object.keys(imageMap).length,minFishPx:anim&&anim.fish.length?Math.min(...anim.fish.map(x=>{const f=anim.a.e[x.k];return fishSize(anim.a,f,x,anim.c.clientWidth)*anim.c.clientWidth/1280*FISH_WIDTH[f.f]})):null})};
+root.addEventListener('pagehide',()=>{pubNow();leave()});root.addEventListener('resize',()=>{if(active()){const c=panel.querySelector('canvas');canvasSize(c);if(reduced()&&assetNames.every(k=>imageMap[k]))drawScene(c.getContext('2d'),me(),stillFish,0,0,true)}});
+root.AQ_CFG=AQ_CFG;root.AQUA={finishWeekly,noteReward,captureQuestion,harvestGuard,selectGuard,guardOf,guardText,RULE_DRAFT:AQ_RULE,model,FISH,DECOS,merge:merged,me,onRound,onCorrect,onMorning,onCorrection,weekly,challengeDone,challengeRound,view:viewTank,homeCard,bubbleAtEnd,leave,stop,onSync,teacher,pubNow,debug:()=>({frames,raf,active:!!anim,loaded:Object.keys(imageMap).length,minFishPx:anim&&anim.fish.length?Math.min(...anim.fish.map(x=>{const f=anim.a.e[x.k];return fishSize(anim.a,f,x,anim.c.clientWidth)*anim.c.clientWidth/1280*(FISH_WIDTH[f.f]||.85)})):null})};
 })(typeof window!=='undefined'?window:globalThis);

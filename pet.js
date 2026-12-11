@@ -642,11 +642,11 @@
   }
   /* 平板上的和雲端的寵物資料合在一起：其他東西用比較新的那一份，金幣帳本兩邊合起來 */
   // 同一件名片商品在兩台裝置同時確認，合併時共用一次扣款。
-  function coinSpendOnce(p, key, n) {
+  function coinSpendOnce(p, key, n, cumulative=false) {
     p.cl ||= { b: p.coin || 0, e: {}, s: {} };
     p.cl.s ||= {};
-    if (p.cl.s[key] || coinOf(p) < n) return false;
-    p.cl.s[key] = n;
+    if ((!cumulative&&p.cl.s[key]) || coinOf(p) < n) return false;
+    p.cl.s[key] = (cumulative?(+p.cl.s[key]||0):0)+n;
     coinAdd(p, 0);
     return true;
   }
