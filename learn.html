@@ -4209,7 +4209,7 @@ async function fishBoard(){return aqTry(async()=>{if(!user||!(await fbOnline()))
 /* v253 陪釣只讀現有公開紀錄，不新增 Firebase 欄位。 */
 function fishPetPath(sp,lv,bt){return PET.SPECIES[sp]?'img/pet/'+sp+'-'+(bt&&PET.SKILL[sp]&&lv>=PET.MAXLV?3:PET.stageOf(lv||1))+'.webp':'img/pet/egg-0.webp'}
 function fishPet(){try{const p=PET.P();return p?.st==='pet'?fishPetPath(p.sp,PET.lvOf(p.xp||0).lv,p.bts?.[p.sp]):'img/pet/egg-0.webp'}catch(e){return 'img/pet/egg-0.webp'}}
-async function fishPeers(){try{if(!fishFrame()||!(await fbOnline()))return [];const owner=user,w=FISH251.week(),v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{},list=Object.entries(v).filter(([k,x])=>+k>0&&!isTest(+k)&&+k!==+owner.seat&&x?.fw===w&&FISH251.FISH[x.fz?.f]&&Number.isFinite(+x.fz.z)).sort((a,b)=>(+b[1].fs||0)-(+a[1].fs||0)||+a[0]-+b[0]).slice(0,3);const rows=await Promise.all(list.map(async([k,x])=>{let p=null;try{p=(await timeout(db.ref(ROOT+'/pet/'+k).get(),6000)).val()}catch(e){}return {seat:+k,fz:{f:x.fz.f,z:+x.fz.z},art:p?fishPetPath(p.sp,p.lv,p.bt):'img/pet/egg-0.webp'}}));return user===owner&&fishFrame()?rows:[]}catch(e){return []}}
+async function fishPeers(){try{if(!fishFrame()||!(await fbOnline()))return {peers:[],records:[]};const owner=user,w=FISH251.week(),v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{},records=Object.entries(v).filter(([k,x])=>+k>0&&!isTest(+k)&&+k!==+owner.seat&&x?.fw===w&&FISH251.FISH[x.fz?.f]&&Number.isFinite(+x.fz.z)).map(([k,x])=>({seat:+k,fs:Math.max(0,+x.fs||0),fz:{f:x.fz.f,z:+x.fz.z}})),list=records.slice().sort((a,b)=>b.fs-a.fs||a.seat-b.seat).slice(0,3);const rows=await Promise.all(list.map(async x=>{let p=null;try{p=(await timeout(db.ref(ROOT+'/pet/'+x.seat).get(),6000)).val()}catch(e){}return {...x,art:p?fishPetPath(p.sp,p.lv,p.bt):'img/pet/egg-0.webp'}}));return user===owner&&fishFrame()?{peers:rows,records}:{peers:[],records:[]}}catch(e){return {peers:[],records:[]}}}
 /* game.html 在平台裡開啟時會呼叫這些(同一個網站,可以直接呼叫) */
 window.__learn601={
   seat:()=>user?user.seat:null,
@@ -5313,7 +5313,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v253';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v254';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
