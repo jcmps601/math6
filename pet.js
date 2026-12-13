@@ -1290,7 +1290,7 @@
     if (night()) return '😴 寵物睡著了，明天早上再餵吧';
     if (!(Fm.store[id] > 0)) return '倉庫裡沒有了';
     const f = fullNow(p); if (f >= 100) return `${nameOf(p)}吃不下了，肚子好飽！`;
-    Fm.store[id]--; if (!Fm.store[id]) delete Fm.store[id]; Fm.u = Date.now();
+    if(!FARM.stockChange(Fm,id,-1))return '倉庫裡沒有了'; Fm.u = Date.now();
     setFull(p, f + V.f); if (V.j) setJoy(p, joyNow(p) + V.j); careMark(p); save(p);
     return `😋 ${nameOf(p)}吃了${FARM.CROPS[id].n}！🍙+${V.f}${V.j ? ` 💖+${V.j}` : ''}`;
   }

@@ -2861,6 +2861,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v259',d:'12/13',it:[['','玩雲階競速時，如果網路卡住一下又恢復，不會再被當成離開了。','img/ui/nav-game.webp']]},
   {v:'v258',d:'12/13',it:[['','用手機看每日成語時，字和圖不會再被切到了。','img/ui/pr-pen.webp'],['','商店的關閉按鈕移到右上角，不用捲到最下面了。','img/ui/ic-close.webp']]},
   {v:'v252',d:'12/11',it:[['','釣魚遊戲先暫停一下，老師正在把它調整得更好玩，準備好了就會再開放！你的水族箱和已經釣到的魚都還在。','img/ui/fish-entry.webp']]},
   {v:'v251',d:'12/11',it:[['','新遊戲「601 釣魚」來了！到溪流、埤塘、漁港釣魚，總共 21 種，還有 3 條傳說魚。每天可以挑 3 條帶回水族箱，其他的賣給魚市場換金幣。用金幣到釣具店買更好的釣竿和魚餌，釣到大魚的機會更高！','img/ui/fish-entry.webp']]},
@@ -3750,9 +3751,10 @@ function xqPending(p){if(!user)return;if(p)LS.set(xqpKey(),p);else LS.del(xqpKey
 function chessWin(){if(!vt||(vt.id!==XQ_TOOL.id&&vt.id!==SKY_TOOL.id))return null;   // 無盡雲階的連線競速也算
 try{const w=document.getElementById('vframe').contentWindow;return w&&w.__xqBusy?w:null}catch(e){return null}}
 const chessBusy=()=>{const w=chessWin();try{return !!(w&&w.__xqBusy())}catch(e){return false}};
-let xqpBusy=false;
+let xqpBusy=false,srJoinGrace=null;
 async function resolveXqPending(){const p=user&&LS.get(xqpKey(),null);if(!p||!p.k||xqpBusy)return;
   if(chessBusy())return;   // 這一局還在下
+  if(p.g==='sr'&&vt?.id===SKY_TOOL.id&&srJoinGrace?.pin===String(p.pin)&&Date.now()<srJoinGrace.until)return; // 正在重載同一房間，先不當成主動離開
   xqpBusy=true;try{
     let st=null,meta=null;if(db&&online){try{st=(await timeout(db.ref(`rooms/${p.pin}/state`).get(),8000)).val();meta=(await timeout(db.ref(`rooms/${p.pin}/meta`).get(),8000)).val()}catch(e){return}}else return;
     const gn=+String(p.k).split('_').pop()||1,pre=meta&&meta.game==='pm'&&st&&st.mode==='boss'?'pb':meta&&meta.game&&meta.game!=='xq'?meta.game:'',same=st&&meta&&p.k===`${pre}${p.pin}_${meta.created||0}_${st.g||1}`;
@@ -3760,7 +3762,7 @@ async function resolveXqPending(){const p=user&&LS.get(xqpKey(),null);if(!p||!p.
     const pm=meta&&(meta.game==='pm'||meta.game==='dr');   // 大砲混戰：winner＝贏的人（0,2）或平手（d:1,3）；中途離開＝state/out 記一筆，其他人的平板會接著算
     if(same&&st.phase==='end'&&st.winner){if(st.winner==='none'){xqPending(null);return}
       if(pm){const s0=String(st.winner),d=s0.startsWith('d:'),L=(d?s0.slice(2):s0).split(',').map(Number);w=L.includes(+p.me)?(d?2:1):0}else w=st.winner==='draw'?2:st.winner===p.me?1:0;if(w!==0)r=st.reason||r}
-    else if(same&&st.phase==='play'&&(meta.game==='bk'||meta.game==='sr')){if(!(st.dead&&p.me in st.dead))try{await timeout(db.ref(`rooms/${p.pin}/state`).update({['dead/'+p.me]:firebase.database.ServerValue.TIMESTAMP,t:Date.now()}),8000)}catch(e){}}   // 方塊對戰：中途跑掉＝出局
+    else if(same&&st.phase==='play'&&(meta.game==='bk'||meta.game==='sr')){if(meta.game==='sr'){try{await timeout(db.ref(`rooms/${p.pin}/state`).transaction(cur=>{if(!cur||cur.phase!=='play'||cur.g!==st.g)return;return {...cur,dead:{...(cur.dead||{}),[p.me]:{at:srvNow(),g:st.g,quit:1}},t:Date.now()}},undefined,false),8000)}catch(e){}}else if(!(st.dead&&p.me in st.dead))try{await timeout(db.ref(`rooms/${p.pin}/state`).update({['dead/'+p.me]:firebase.database.ServerValue.TIMESTAMP,t:Date.now()}),8000)}catch(e){}}   // 方塊對戰：中途跑掉＝出局
     else if(same&&st.phase==='play'){try{await timeout(db.ref(`rooms/${p.pin}/state`).update(pm?{['out/i'+p.me]:meta.game==='dr'?(+st.tn||0):String(st.moves||'').split(',').filter(Boolean).length,t:Date.now()}:{phase:'end',winner:p.me==='r'?'b':'r',reason:'對手中途離開',t:Date.now()}),8000)}catch(e){}}
     if(p.g==='sr'&&p.item)r=r.slice(0,16)+'・道具賽';
     const fresh=xqResult({k:p.k,o:p.o,w,r,n:0,g:p.g});xqPending(null);
@@ -4340,7 +4342,7 @@ window.__learn601={
 /* ===================== 教具檢視 ===================== */
 let vt=null,vtStart=0,vtFrom='home';
 /* 每次換一個新的 iframe:這樣 iframe 裡換頁不會多出「上一頁」的紀錄(上一頁一定是回到平台) */
-function frameGo(u){fishSession=null;if(user&&!/^sky\.html/.test(u||''))LS.del('learn601_skyhold_'+user.seat);   // 離開無盡雲階（回平台、換別的遊戲）：暫停保留的時間作廢（老師的規則）
+function frameGo(u){fishSession=null;const sj=String(u||"").match(/^sky\.html\?[^#]*\bjoin=(\d{4})\b/);srJoinGrace=sj?{pin:sj[1],until:Date.now()+60000}:null;if(user&&!/^sky\.html/.test(u||''))LS.del('learn601_skyhold_'+user.seat);   // 離開無盡雲階（回平台、換別的遊戲）：暫停保留的時間作廢（老師的規則）
 const old=document.getElementById('vframe'),fr=document.createElement('iframe');fr.id='vframe';fr.title='教具';if(u&&u!=='about:blank')fr.src=u;old.replaceWith(fr);vLoad(u&&u!=='about:blank'?u:'',fr)}
 /* 開遊戲、教具：還沒載好先寫「正在載入」；15 秒還沒好就給「重新載入」（只重載這一頁） */
 let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElementById('vload');if(!u){if(m)m.remove();return}
@@ -5365,7 +5367,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v258';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v259';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

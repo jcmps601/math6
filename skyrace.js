@@ -3,13 +3,13 @@
    ・跟方塊對戰一樣：每台平板只跑自己的寵物，操作完全不用等網路；連線只傳「我在哪裡、爬到幾公尺」（每 0.25 秒一次），
      同學的寵物是半透明的「影子」，畫的時候慢慢追上去，網路慢一點也不會一直瞬移，而且影子碰不到自己。
    ・房間：rooms/房號（跟其他對戰同一個 Firebase），meta.game='sr'。
-     state={phase:wait|play|end, g:第幾局, order:'p0,p2', seats, pets, start:開跑時間（伺服器時間）, dead:{位置:時間}, fin:{位置:{m,k}}, rank, winner}
+     state={phase:wait|play|end, g:第幾局, order:'p0,p2', seats, pets, start:開跑時間（伺服器時間）, dead:{位置:{at,n,g,quit}}, fin:{位置:{m,k}}, rank, winner}
      players/位置={id,seat,name,tk:有沒有券,p:寵物圖,rdy:準備好第幾局,off:斷線時間}　pos/位置={g,x,y,f,a,m,k,n}
    ・開跑前倒數 4 秒；掉下去回到最近踩過的休息平台（不會出局）。時間到：每台平板寫 fin/位置={m 最高公尺, k 爬到的時間}，
      大家都寫好（或多等 6 秒）就結束。名次：最高公尺 → 先爬到的人 → 中途離開的排最後。
    ・一張券一局：每一局打完都先回房間，大家按「我準備好了」，房主才能按開始；只有第一名不用遊戲券，其他人各用 1 張（中途離開算輸）。
    ・兩種競速都記對戰紀錄。只有經典賽記無盡雲階排行榜。 */
-const SR_SLOTS=['p0','p1','p2','p3'],SR_MS=300000,SR_CD=4000,SR_FIN_WAIT=6000,SR_SILENT=15000,SR_STALE=3*60*60*1000,SR_VER=2;
+const SR_SLOTS=['p0','p1','p2','p3'],SR_MS=300000,SR_CD=4000,SR_FIN_WAIT=6000,SR_SILENT=20000,SR_CONFIRM=3000,SR_REJOIN=60000,SR_STALE=3*60*60*1000,SR_VER=3;
 const SR_FB={apiKey:"AIzaSyD-frW7ISsXAHsv1DSZpGzvn_ok9t1NJ4U",authDomain:"quiz601.firebaseapp.com",databaseURL:"https://quiz601-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"quiz601",storageBucket:"quiz601.firebasestorage.app",messagingSenderId:"994429474121",appId:"1:994429474121:web:dc20be249385db6a60b698"};
 const srQ=new URLSearchParams(location.search);
 const srId=(()=>{let v=null;try{v=sessionStorage.getItem('sr_id')}catch(e){}if(!v){v=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('sr_id',v)}catch(e){}}return v})();
@@ -65,6 +65,12 @@ const gameKey=()=>`sr${G.pin}_${G.created}_${(G.st&&G.st.g)||0}`;
 const order=()=>String((G.st&&G.st.order)||'').split(',').filter(Boolean);
 const myIdx=()=>order().indexOf(G.slot);
 const deadMap=()=>(G.st&&G.st.dead)||{};
+const deadAt=d=>typeof d==='object'&&d?+d.at||0:+d||0;
+const deadTemporary=(d,g)=>!!(d&&typeof d==='object'&&!d.quit&&d.g===g);
+const deadGrace=(d,g,now)=>deadTemporary(d,g)&&now-deadAt(d)<=SR_REJOIN;
+const seqOf=(p,g)=>p&&p.g===g?+p.n||0:0;
+const recoveryKey=()=>{try{return sessionStorage.getItem('sr_recovered')}catch(e){return ''}};
+const recoveredRound=()=>!!RACE&&(RACE.recovered||recoveryKey()===gameKey())&&!(G.slot in deadMap());
 const finMap=()=>(G.st&&G.st.fin)||{};
 const aliveSlots=()=>{const D=deadMap();return order().filter(k=>!(k in D))};
 const nextG=()=>((G.st&&G.st.g)||0)+1;
@@ -80,7 +86,7 @@ function scoreOf(k){const f=finMap()[k];if(f)return {m:+f.m||0,t:+f.k||0};if(k==
 function places(){const ord=order(),D=deadMap(),al=ord.filter(k=>!(k in D)),out=ord.filter(k=>k in D);
   const sc=al.map(k=>({k,i:ord.indexOf(k),...scoreOf(k)})).sort((a,b)=>b.m-a.m||(a.t||9e15)-(b.t||9e15)||a.i-b.i);
   let pl=0,prev=null;sc.forEach((r,j)=>{if(!prev||r.m!==prev.m||(r.t||0)!==(prev.t||0))pl=j+1;r.place=pl;prev=r});
-  out.sort((a,b)=>(+D[b]||0)-(+D[a]||0)).forEach(k=>sc.push({k,i:ord.indexOf(k),...scoreOf(k),place:sc.length+1,left:1}));
+  out.sort((a,b)=>deadAt(D[b])-deadAt(D[a])).forEach(k=>sc.push({k,i:ord.indexOf(k),...scoreOf(k),place:sc.length+1,left:1}));
   /* 成績一樣（同一公尺、同時間）的極少數情況也要分出唯一第一名：照位置順序 */
   sc.forEach((r,j)=>r.place=r.left?r.place:j+1);return sc}
 
@@ -147,17 +153,18 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return lmsg('房號是 4 個數
       if(!room||!room.meta)return lmsg('找不到這個房間，看看房號對不對');
       if(room.meta.game!=='sr')return lmsg('這個房號是別的遊戲，請到那個遊戲加入');
       if(room.meta.ver>SR_VER)return lmsg('這個房間是新版開的：請關掉平台重新打開，再加入');
+      if((room.meta.ver||1)<SR_VER)return lmsg('這是舊版房間，請請房主重新整理平台並開新房間。');
       const pl=room.players||{};let slot=SR_SLOTS.find(k=>pl[k]&&pl[k].id===srId);
       if(!slot){slot=SR_SLOTS.find(k=>!pl[k]);if(!slot)return lmsg('這個房間已經有 4 個人了');
         await SN.set(`rooms/${pin}/players/${slot}`,meRow());
         await new Promise(r=>setTimeout(r,350));const chk=await SN.get(`rooms/${pin}/players/${slot}`);if(!chk||chk.id!==srId)continue}   // 同時有人搶到同一個位置：換下一個
-      Object.assign(G,{pin,slot,ver:room.meta.ver||1,st:room.state,players:{...pl,[slot]:meRow()},pos:{},created:room.meta.created||0,arm:'',rec:'',ovHide:room.state&&room.state.phase==='end'?`sr${pin}_${room.meta.created||0}_${room.state.g||0}`:''});
+      Object.assign(G,{pin,slot,ver:room.meta.ver||1,st:room.state,players:{...pl,[slot]:meRow()},pos:room.pos||{},created:room.meta.created||0,arm:'',rec:'',ovHide:room.state&&room.state.phase==='end'?`sr${pin}_${room.meta.created||0}_${room.state.g||0}`:''});
       lmsg('');listen();onState();return}
     lmsg('人太多了，請再試一次')}catch(e){lmsg('連不上網路，請再試一次')}}
 function listen(){G.un.forEach(f=>f());G.un=[
   SN.on(`rooms/${G.pin}/state`,v=>{if(!v){if(G.pin&&!G.leaving){const was=G.pin;srReset();if(was){closeRace();openRace();lmsg('房間關掉了')}}return}
     const was=G.st&&G.st.phase;G.st=v;if(was!=='play'&&v.phase==='play')G.ovHide='';onState()}),
-  SN.on(`rooms/${G.pin}/pos`,v=>{G.pos=v||{};const now=Date.now();for(const [k,b] of Object.entries(G.pos))if(b&&b.n!==G.posSeen[k]){G.posSeen[k]=b.n;G.lastSeen[k]=now}}),
+  SN.on(`rooms/${G.pin}/pos`,v=>{G.pos=v||{};const now=Date.now();for(const [k,b] of Object.entries(G.pos))if(b&&b.g===G.st?.g&&(+b.n||0)>(G.posSeen[k]??-1)){G.posSeen[k]=+b.n||0;G.lastSeen[k]=now}}),
   SN.on(`rooms/${G.pin}/players`,v=>{const before=SR_SLOTS.filter(k=>G.players[k]).length;G.players=v||{};const after=SR_SLOTS.filter(k=>G.players[k]).length;
     if(after>before&&before)SFX.stage();if(!$l('lRes').hidden)paintNext();onState()}),
   SN.on(`rooms/${G.pin}/dec`,v=>{if(!v||!srIn()||Date.now()-(v.t||0)>60000)return;G.inv.delete(v.s);try{rmsg(P.decText(v))}catch(e){}})];
@@ -182,7 +189,8 @@ function onState(){const st=G.st;if(!st||!G.pin)return;
   if(st.phase==='wait'||!st.order||myIdx()<0||(st.phase==='end'&&G.ovHide===gameKey())){
     if(RACE&&!(st.phase==='play'&&RACE.g===st.g))raceStop();armLobby();paintRoom();if($l('lPick').hidden||!G.pick)lView('lRoom');return}
   if(st.phase==='play'){armPlay();if(!RACE||RACE.g!==st.g)raceBegin(st);checkEnd();return}
-  /* 結束 */
+  /* 結束：自己的重連交易尚未回應時，先等它完成再記券。 */
+  if(RACE?.recovering)return;
   armLobby();if(RACE&&RACE.g===st.g&&mode!=='end'){mode='end';clearInput();itemControls(false);musicSync()}raceRecord();
   setTimeout(paintResult,RACE&&RACE.g===st.g?900:300)}
 $l('lReady').onclick=async()=>{if(!G.players[G.slot])return;const on=!isRdy(G.slot);if(on&&!srHasTk())return rmsg(NO_TK);
@@ -230,11 +238,13 @@ function raceAfterKeys(){if(G.keys){G.keys=0;itemControls(false);el('veil').hidd
 
 /* ═════════════ 比賽 ═════════════ */
 function raceBegin(st){
-  RACE={g:st.g,start:+st.start||raceNow(),end:(+st.start||raceNow())+SR_MS,pkT:0,fin:false,ghost:{},lastPush:0,n:0,lastSec:-1,warned:false,silent:''};
+  RACE={g:st.g,start:+st.start||raceNow(),end:(+st.start||raceNow())+SR_MS,pkT:0,fin:false,ghost:{},lastPush:0,n:0,lastSec:-1,warned:false,suspect:{},marking:{},recovering:false,recovered:false};
   if(G.keys){G.keys=0;kClose()}G.pick=0;clearTimeout(pickT);
   lView('');el('veil').hidden=true;el('board').hidden=true;document.body.classList.add('racing');
   RACE.items=raceMode(st)==='item'?itemCreate(gameKey()):null;
   if(G.pos[G.slot]?.g===st.g)RACE.n=Number(G.pos[G.slot].n)||0;
+  if(deadTemporary(deadMap()[G.slot],st.g))RACE.n=Math.max(RACE.n,+deadMap()[G.slot].n||0);
+  RACE.recovered=recoveryKey()===gameKey(); G.lastSeen={};G.posSeen={}; for(const [k,v] of Object.entries(G.pos))if(v?.g===st.g){G.lastSeen[k]=Date.now();G.posSeen[k]=+v.n||0;}
   el('raceError').hidden=true;itemControls(!!RACE.items);
   clock=peak=falls=walk=camera=cameraX=tagStage=shockLock=0;recDone=false;warned=false;lastTick=0;facing=1;runBest=myBest();recM=0;recAt=0;
   checkpoint=path[0];segmentCache.clear();chunkWindow='';refreshSegments(0);for(const p of path)p.born=null;
@@ -257,20 +267,37 @@ function raceTick(){if(!RACE)return;const now=raceNow();
 function raceTimeUp(){if(!RACE||RACE.fin)return;RACE.fin=true;mode='fin';clearInput();itemControls(false);SFX.whistle();record(true);countShow('時間到！');musicSync();
   const m=meters(peak);if(G.st&&G.st.phase==='play')SN.update(`rooms/${G.pin}/state/fin`,{[G.slot]:{m,k:RACE.pkT||0}}).catch(()=>{});pushPos(true)}
 function petFrame(st,vx0,vy0,wk){return st?(Math.abs(vx0)>9?Math.floor(wk/58*4):0):vy0>26?4:5}
-function pushPos(force){if(!RACE||RACE.itemError||!G.pin||myIdx()<0)return;const now=Date.now();if(!force&&now-RACE.lastPush<250)return;RACE.lastPush=now;RACE.n++;
+function pushPos(force){if(!RACE||RACE.itemError||G.leaving||!G.pin||myIdx()<0)return;const now=Date.now();if(!force&&now-RACE.lastPush<250)return;RACE.lastPush=now;RACE.n++;
   const round=RACE,pos={g:round.g,x:Math.round(x),y:Math.round(y),f:facing,a:petFrame(standing,vx,vy,walk),m:meters(peak),k:round.pkT||0,n:round.n};
   if(round.items){
     const e=mode==='play'&&itemEffect(round.items);
     if(e)pos.e=e;
     if(round.items.out)pos.u=round.items.out;
   }
-  SN.set(`rooms/${G.pin}/pos/${G.slot}`,pos).catch(error=>{
+  SN.set(`rooms/${G.pin}/pos/${G.slot}`,pos).then(()=>recoverSilent(round,pos)).catch(error=>{
     if(RACE===round&&round.items&&raceWriteDenied(error)){
       round.itemError=true;itemControls(false);
       el('raceError').textContent=raceWriteMessage(error);el('raceError').hidden=false;
     }
   })}
 
+// Only the affected player can clear its own temporary mark; room transaction
+// checks the same round, membership and server-side position atomically.
+async function recoverSilent(round,pos){
+  const pin=G.pin,slot=G.slot,mark=deadMap()[slot];
+  if(RACE!==round||G.leaving||round.recovering||!deadGrace(mark,round.g,raceNow())||pos.n<=(+mark.n||0))return;
+  round.recovering=true;
+  try{
+    const ok=await SN.tx(`rooms/${pin}`,cur=>{
+      const st=cur?.state,d=st?.dead?.[slot],p=cur?.pos?.[slot];
+      if(RACE!==round||G.leaving||G.pin!==pin||cur?.meta?.created!==G.created||cur.meta.game!=='sr'||st?.phase!=='play'||st.g!==round.g||cur.players?.[slot]?.id!==srId||
+        !deadGrace(d,round.g,raceNow())||seqOf(p,round.g)<pos.n||seqOf(p,round.g)<=(+d.n||0))return;
+      const dead={...st.dead};delete dead[slot];
+      return {...cur,state:{...st,dead:Object.keys(dead).length?dead:null,t:Date.now()}};
+    });
+    if(ok&&RACE===round&&!G.leaving){round.recovered=true;try{sessionStorage.setItem('sr_recovered',gameKey())}catch(e){}}
+  }catch(e){}finally{round.recovering=false;if(RACE===round&&G.st?.phase==='end')onState()}
+}
 /* 同學的影子：半透明，慢慢追上同學真正的位置（太遠就直接跳過去） */
 const ghostArt={};
 function ghostPet(id){id=srPetOk(id)||'chick-0';if(!PET_ASSETS[id])id='chick-0';if(!ghostArt[id])ghostArt[id]={...PET_ASSETS[id],image:loadImage('img/sky/pet/'+id+'.webp')};return ghostArt[id]}
@@ -297,20 +324,31 @@ function paintLive(){if(!RACE||!G.st)return;const seats=seatsOf(),pets=petsOf(),
 /* 結束（大家的平板都會檢查，誰先看到誰寫）：大家都寫好成績、時間到又多等 6 秒、只剩一個人沒離開 */
 function checkEnd(){const st=G.st;if(!st||st.phase!=='play'||!RACE||RACE.g!==st.g)return;const ord=order(),al=aliveSlots(),fin=finMap(),now=raceNow();
   if(ord.length<2)return;
+  // A temporarily disconnected player can rejoin for 60 seconds. Do not
+  // prematurely end a 2-player room or finalize ranks while that grace exists.
+  if(ord.some(k=>deadGrace(deadMap()[k],st.g,now)))return;
   const allFin=al.length>0&&al.every(k=>k in fin),alone=al.length<=1&&now>RACE.start,late=now>RACE.end+SR_FIN_WAIT;
   if(!allFin&&!alone&&!late)return;
-  if(G.endSent===gameKey())return;G.endSent=gameKey();
+  const key=gameKey();if(G.endSent===key)return;G.endSent=key;
   if(alone&&!RACE.fin&&al[0]===G.slot)raceTimeUp();
-  const R=places().map(p=>p.k);
-  SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==st.g)return;return {...cur,phase:'end',winner:R[0],rank:R.join(','),t:Date.now()}}).catch(()=>{G.endSent=''})}
-/* 同學超過 15 秒沒傳位置（關掉、平板睡著、切到別的 App）：算離開（由還在比、排最前面的人寫） */
-function watchSilent(){const st=G.st;if(!st||st.phase!=='play'||!RACE||RACE.g!==st.g)return;const now=Date.now(),rn=raceNow();if(rn<RACE.start+3000)return;
-  const ord=order(),D=deadMap(),al=ord.filter(k=>!(k in D)),since=Date.now()-(rn-RACE.start);
+  const D=JSON.stringify(st.dead||{}),R=places().map(p=>p.k);
+  SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==st.g||JSON.stringify(cur.dead||{})!==D)return;return {...cur,phase:'end',winner:R[0],rank:R.join(','),t:Date.now()}}).then(ok=>{if(!ok&&G.endSent===key)G.endSent=''}).catch(()=>{G.endSent=''})}
+/* 20 秒未傳位置，間隔至少 3 秒再檢查；交易在整個既有房間內
+   原子核對 pos.n，避免較新的位置已寫入卻仍被判離開。 */
+function watchSilent(){const st=G.st,round=RACE;if(!st||st.phase!=='play'||!round||round.g!==st.g||G.leaving)return;const now=Date.now(),rn=raceNow();if(rn<round.start+3000)return;
+  const ord=order(),D=deadMap(),al=ord.filter(k=>!(k in D)),since=now-(rn-round.start);
   const fresh=k=>k===G.slot||now-(G.lastSeen[k]||since)<SR_SILENT,meAlive=al.includes(G.slot),watcher=meAlive&&al.filter(fresh)[0]===G.slot;
-  al.forEach(k=>{if(k===G.slot)return;const quiet=now-(G.lastSeen[k]||since);
-    if(quiet>SR_SILENT&&(watcher||(!meAlive&&quiet>SR_SILENT+8000))&&RACE.silent!==k){RACE.silent=k;
-      SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==st.g)return;const n={...cur,dead:{...(cur.dead||{}),[k]:Date.now()},t:Date.now()};return n}).catch(()=>{RACE.silent=''})}})}
-
+  for(const k of al){if(k===G.slot)continue;const quiet=now-(G.lastSeen[k]||since),n=seqOf(G.pos[k],st.g);
+    if(quiet<SR_SILENT||!(watcher||(!meAlive&&quiet>SR_SILENT+8000))){delete round.suspect[k];continue}
+    const first=round.suspect[k];if(!first||first.n!==n){round.suspect[k]={n,at:now};continue}
+    if(now-first.at<SR_CONFIRM||round.marking[k])continue;round.marking[k]=true;
+    const pin=G.pin,g=st.g;
+    SN.tx(`rooms/${pin}`,cur=>{
+      const state=cur?.state;if(RACE!==round||G.pin!==pin||cur?.meta?.created!==G.created||cur.meta.game!=='sr'||state?.phase!=='play'||state.g!==g||state.dead?.[k]!=null||
+        seqOf(cur.pos?.[k],g)!==n)return;
+      return {...cur,state:{...state,dead:{...(state.dead||{}),[k]:{at:raceNow(),n,g}},t:Date.now()}};
+    }).catch(()=>{}).finally(()=>{delete round.marking[k];delete round.suspect[k]});
+  }}
 /* ═════════════ 戰績、遊戲券 ═════════════ */
 /* 這局有我、結束了就記一次：第一名算贏、不用券；其他人算輸、用 1 張 */
 function raceRecord(force){const st=G.st,me=myIdx();if(!srIn()||me<0||!st)return;const k=gameKey();if(G.rec===k)return;
@@ -324,7 +362,7 @@ function raceRecord(force){const st=G.st,me=myIdx();if(!srIn()||me<0||!st)return
   const suffix=hasItems?'・道具賽':'';
   const label=force===0?'中途離開':`${ord.length}人${hasItems?'':'競速'}第${place0}名・${meters(peak)}m`;
   let fresh=true;try{fresh=P.xqResult({k,o,w,r:label.slice(0,20-suffix.length)+suffix,n:0,g:'sr'})!==false}catch(e){}
-  if(fresh&&!w&&!srTest())try{P.useTicket('sr')}catch(e){}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
+  if(fresh&&!w&&!srTest()&&!(force!==0&&recoveredRound()))try{P.useTicket('sr')}catch(e){}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   try{if(P.xqPending)P.xqPending(null)}catch(e){}sendTk()}
 function paintResult(){const st=G.st;if(!st||st.phase!=='end'||G.ovHide===gameKey()||!G.pin)return;
   const R=String(st.rank||'').split(',').filter(Boolean),ord=order(),seats=seatsOf(),pets=petsOf(),D=deadMap(),pl=places();
@@ -338,7 +376,7 @@ function paintResult(){const st=G.st;if(!st||st.phase!=='end'||G.ovHide===gameKe
   const myItems=RACE?.items;
   $l('rItems').hidden=!myItems;
   $l('rItems').textContent=myItems?`拿到 ${myItems.boxes.size} 個道具・使用 ${myItems.used} 個`:'';
-  $l('rTk').textContent=!me||srTest()?(srTest()?'測試帳號不用遊戲券':''):me===1?'第一名不用遊戲券':'用掉 1 張遊戲券';
+  $l('rTk').textContent=!me||srTest()?(srTest()?'測試帳號不用遊戲券':''):me===1?'第一名不用遊戲券':recoveredRound()?'網路恢復，本局免扣遊戲券':'用掉 1 張遊戲券';
   if($l('lRes').hidden){lView('lRes');countShow('');if(me===1)SFX.record();else SFX.end()}
   paintNext()}
 function paintNext(){const st=G.st,e=$l('rNext'),b=$l('rAgain');if(!st||st.phase!=='end'||!G.players[G.slot]){e.textContent='';b.hidden=true;return}
@@ -353,12 +391,12 @@ $l('rOut').onclick=()=>leave();
 
 /* ═════════════ 離開 ═════════════ */
 /* 給平台用：正在比賽、要離開時先算輸 */
-window.__xqBusy=()=>!!G.pin&&!!G.st&&G.st.phase==='play'&&myIdx()>=0&&!!RACE&&!(G.slot in deadMap());
+window.__xqBusy=()=>!!G.pin&&!!G.st&&G.st.phase==='play'&&myIdx()>=0&&!!RACE&&!G.leaving;
 window.__xqQuit=()=>leave();
 function srReset(){G.un.forEach(f=>f());G.un=[];raceStop();Object.assign(G,{pin:'',slot:'',ver:SR_VER,modeBusy:false,starting:0,st:null,players:{},pos:{},lastSeen:{},posSeen:{},arm:'',rec:'',leaving:false,ovHide:'',endSent:''});G.inv=new Set();closePick()}
 async function leave(){if(window.__xqBusy()&&!confirm('現在離開算你輸（會用掉 1 張遊戲券），確定嗎？'))return;
   if(G.pin){G.leaving=true;const st=G.st,me=myIdx();
-    if(st&&st.phase==='play'&&me>=0){if(RACE)record(true);raceRecord(0);if(!(G.slot in deadMap()))try{await SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==st.g)return;return {...cur,dead:{...(cur.dead||{}),[G.slot]:Date.now()},t:Date.now()}})}catch(e){}}
+    if(st&&st.phase==='play'&&me>=0){if(RACE)record(true);raceRecord(0);try{await SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==st.g)return;return {...cur,dead:{...(cur.dead||{}),[G.slot]:{at:raceNow(),n:seqOf(G.pos[G.slot],st.g),g:st.g,quit:1}},t:Date.now()}})}catch(e){}}
     G.un.forEach(f=>f());G.un=[];const p=`rooms/${G.pin}/players/${G.slot}`;SN.cancelDisc(p);
     try{await SN.remove(p);await SN.remove(`rooms/${G.pin}/pos/${G.slot}`);const pl=await SN.get(`rooms/${G.pin}/players`);if(!pl||!Object.values(pl).some(x=>x&&!x.off))await SN.remove(`rooms/${G.pin}`)}catch(e){}}
   if(G.inv.size&&srIn()&&P.uninvite)G.inv.forEach(s=>{try{P.uninvite(s)}catch(e){}});

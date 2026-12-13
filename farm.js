@@ -198,13 +198,179 @@
 
   /* ───────── 自己的資料 ───────── */
   const tst = () => { try { return !!(user && isTest(user.seat)); } catch (e) { return false; } };
+  // v259: ordinary supplies are PN counters per device. Only harvests have
+  // a shared identity. Seven-day receipts fold into per-plot frontiers;
+  // retirement keeps sixty sparse net credits plus a permanent prefix.
+  const DAY_MS=86400000, farmDay=()=>Math.floor(Date.now()/DAY_MS), n0=x=>Math.max(0,Number(x)||0);
+  const fDev=()=>typeof DEV!=='undefined'?DEV:'x';
+  const cloneF=x=>JSON.parse(JSON.stringify(x)), stableF=x=>x&&typeof x==='object'?(Array.isArray(x)?'['+x.map(stableF).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stableF(x[k])).join(',')+'}'):JSON.stringify(x);
+  const maxMap=(a,b)=>{const m={};for(const k of [...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].sort())m[k]=Math.max(n0(a?.[k]),n0(b?.[k]));return m};
+  const totalMap=m=>Object.values(m||{}).reduce((a,b)=>a+n0(b),0);
+  const stockBase=x=>Object.fromEntries(Object.keys(x||{}).filter(k=>CK.includes(k)&&Number.isFinite(+x[k])&&+x[k]!==0).sort().map(k=>[k,+x[k]]));
+  // Active device PN data remains exact; use crop-index varints on disk,
+  // retaining independent in/out totals (legacy object rows also readable).
+  function readPN(row,keys){if(!row||typeof row!=='string')return row||{};const q={},a=atob(row),p={i:0};while(p.i<a.length){const id=keys[getVar(a,p)],plus=getVar(a,p),minus=getVar(a,p);if(id)q[id]=[plus,minus]}return q}
+  function packPN(q,keys){const a=[];for(let i=0;i<keys.length;i++){const r=q[keys[i]],plus=n0(r?.[0]),minus=n0(r?.[1]);if(plus||minus){putVar(a,i);putVar(a,plus);putVar(a,minus)}}return bytes64(a)}
+  function pairs(a,b,keys){const out={};for(const dev of [...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].sort()){const q={},A=readPN(a?.[dev],keys),B=readPN(b?.[dev],keys);for(const id of keys){const x=Math.max(n0(A[id]?.[0]),n0(B[id]?.[0])),y=Math.max(n0(A[id]?.[1]),n0(B[id]?.[1]));if(x||y)q[id]=[x,y]}if(Object.keys(q).length)out[dev]=q}return out}
+  const deviceKeys=id=>id==='w'||id==='f'?['w','f']:CK;
+  const RETIRE_DAYS=30,RETIRE_MAX=60,HARVEST_DAYS=7;
+  const zz=n=>n>=0?n*2:-2*n-1,unzz=n=>n%2?-(n+1)/2:n/2;
+  function packNet(net,keys){const out=[];for(let i=0;i<keys.length;i++){const n=Number(net[keys[i]])||0;if(n){putVar(out,i);putVar(out,zz(n))}}return out.length?bytes64(out):''}
+  function unpackNet(code,keys){const o={};if(!code)return o;const a=atob(code),p={i:0};while(p.i<a.length){const k=keys[getVar(a,p)],n=unzz(getVar(a,p));if(k&&n)o[k]=n}return o}
+  function addNet(b,q,sign=1){for(const [k,n] of Object.entries(q||{})){const v=(+b[k]||0)+sign*(+n||0);if(v)b[k]=v;else delete b[k]}return b}
+  function netOf(q){const o={};let rev=0;for(const [k,r] of Object.entries(q||{})){const a=n0(r?.[0]),b=n0(r?.[1]);rev+=a+b;if(a!==b)o[k]=a-b}return {o,rev}}
+  // Legacy z rows retained in/out counters for every crop. Replace with
+  // sparse signed net plus a monotonic revision; their effect is already in b.
+  function liftDevice(L,keys){if(L.v===2)return;const rows=[];for(const row of L.z||[]){if(!Array.isArray(row)||!row[0])continue;const [id,day,...a]=row,q={};for(let i=0;i+2<a.length;i+=3){const k=keys[a[i]];if(k)q[k]=[n0(a[i+1]),n0(a[i+2])]}const {o,rev}=netOf(q),code=packNet(o,keys);rows.push(code?[id,day,rev,code]:[id,day,rev])}if(rows.length)L.z=rows;else delete L.z;L.v=2}
+  const frontierCmp=(a,b)=>(n0(a?.[0])-n0(b?.[0]))||lex(String(a?.[1]||''),String(b?.[1]||''));
+  const rowCmp=(a,b)=>n0(a[1])-n0(b[1])||lex(String(a[0]),String(b[0]));
+  const retiredCmp=(a,b)=>n0(a[2])-n0(b[2])||n0(a[1])-n0(b[1])||lex(String(a[3]||''),String(b[3]||''));
+  const prefixPick=(a,b)=>!a?b:!b?a:frontierCmp(a,b)>0?a:frontierCmp(a,b)<0?b:lex(String(a[2]||''),String(b[2]||''))>=0?a:b;
+  function retiredUnion(...rows){const m={};for(const a of rows)for(const r of a||[])if(Array.isArray(r)&&r[0]&&(!m[r[0]]||retiredCmp(r,m[r[0]])>0))m[r[0]]=r;return Object.values(m)}
+  function originDev(L,keys){let o={...L.b};if(L.q)addNet(o,unpackNet(L.q[2],keys),-1);for(const r of L.z||[])addNet(o,unpackNet(r[3],keys),-1);return o}
+  const originResource=R=>originDev(R,['w','f']);
+  function rebuildDeviceBase(L,origin,keys){let b={...origin};if(L.q)addNet(b,unpackNet(L.q[2],keys));for(const r of L.z||[])addNet(b,unpackNet(r[3],keys));L.b=keys===CK?stockBase(b):{w:+b.w||0,f:+b.f||0}}
+  function compactDev(L,origin,all,keys,day=farmDay()){
+    let prefix=all.q||null;const e={},d={},known=retiredUnion(all.z),seen=new Set(known.map(r=>r[0])),rows=known.filter(r=>!prefix||frontierCmp([r[1],r[0]],prefix)>0);
+    for(const id of Object.keys(all.e||{}).sort()){const q=readPN(all.e[id],keys),at=all.d?.[id]||day;
+      // An already retired id never contributes its former active counters.
+      if(seen.has(id)||prefix&&frontierCmp([at,id],prefix)<=0)continue;
+      if(at<day-RETIRE_DAYS){const {o,rev}=netOf(q),code=packNet(o,keys);rows.push(code?[id,at,rev,code]:[id,at,rev])}
+      else{e[id]=packPN(q,keys);d[id]=at}
+    }
+    rows.sort(rowCmp);
+    if(rows.length>RETIRE_MAX){const net=unpackNet(prefix?.[2],keys);for(const r of rows.splice(0,rows.length-RETIRE_MAX)){addNet(net,unpackNet(r[3],keys));prefix=[r[1],r[0],packNet(net,keys)]}}
+    L.e=e;L.d=d;if(rows.length)L.z=rows;else delete L.z;if(prefix)L.q=prefix;else delete L.q;
+    L.v=2;rebuildDeviceBase(L,origin,keys);
+  }
+  function mergedDev(A,B,keys){const q=prefixPick(A.q,B.q);let e=pairs(A.e,B.e,keys),d=maxMap(A.d,B.d),z=retiredUnion(A.z,B.z);
+    if(q){
+      // An evicted identity is no longer in z. A stale old generation
+      // cannot claim its previous balance even if it has a later local day.
+      // Preserve known live/retired IDs at the winning prefix and IDs issued
+      // after its cutoff. Unknown older identities are the bounded-offline
+      // loss case; counting them could re-credit a permanently folded net.
+      const common=L=>L.q&&frontierCmp(L.q,q)===0&&String(L.q[2]||'')===String(q[2]||'');
+      const known=new Set();for(const L of [A,B])if(common(L)){for(const id of Object.keys(L.e||{}))known.add(id);for(const r of L.z||[])known.add(r[0])}
+      const born=id=>{const m=String(id).match(/:(\d+):\d+$/);return m?+m[1]:0};
+      const allowed=id=>known.has(id)||born(id)>n0(q[0]);
+      e=Object.fromEntries(Object.entries(e).filter(([id])=>allowed(id)));d=Object.fromEntries(Object.entries(d).filter(([id])=>Object.hasOwn(e,id)));z=z.filter(r=>allowed(r[0]))
+    }return {e,d,z,q}
+  }
+  function selfDev(L){const raw=fDev(),matches=id=>id===raw||id.startsWith(raw+':'),live=Object.keys(L.e||{}).filter(matches).sort((a,b)=>n0(L.d?.[b])-n0(L.d?.[a])||lex(b,a));if(live.length)return live[0];
+    const z=(L.z||[]).filter(r=>matches(r[0]));
+    const day=Math.max(farmDay(),n0(L.q?.[0])+1);let i=1;const used=new Set(z.map(r=>r[0]));while(used.has(raw+':'+day+':'+i))i++;return raw+':'+day+':'+i
+  }
+  function pnAdd(L,id,n){L.e||={};L.d||={};const dev=selfDev(L),keys=deviceKeys(id),D=readPN(L.e[dev],keys),old=D[id],r=D[id]=[n0(old?.[0]),n0(old?.[1])];r[n>=0?0:1]+=Math.abs(n);L.e[dev]=packPN(D,keys);L.d[dev]=Math.max(farmDay(),n0(L.q?.[0])+1)}
+  function pnSum(L,id){const keys=deviceKeys(id);return Object.values(L.e||{}).reduce((a,d)=>{const r=readPN(d,keys)[id];return a+n0(r?.[0])-n0(r?.[1])},0)}
+  function putVar(a,x){x=Math.floor(x);while(x>=128){a.push(x%128+128);x=Math.floor(x/128)}a.push(x)}
+  function getVar(a,p){let v=0,m=1;while(p.i<a.length&&m<2**56){const x=a.charCodeAt(p.i++);v+=(x&127)*m;if(x<128)return v;m*=128}throw Error('farm archive invalid')}
+  // Crop indexes are permanent: CK may only append. Codec v1 supports 32
+  // crop types; migrate/version the codec before exceeding that count.
+  const packedCrop=(k,c,n)=>k+32*CK.indexOf(c)+1024*(n-1);
+  const unpackCrop=z=>({k:z%32,c:CK[Math.floor(z/32)%32],n:Math.floor(z/1024)+1});
+  function bytes64(a){let out='';for(let i=0;i<a.length;i+=4096)out+=String.fromCharCode(...a.slice(i,i+4096));return btoa(out)}
+  function readArchive(z){const out={};if(!z?.s)return out;const a=atob(z.s),p={i:0};let t=+z.t;
+    while(p.i<a.length){t+=getVar(a,p);const {k,c,n}=unpackCrop(getVar(a,p));if(k<MAXP&&c&&n)out[k+':'+t]=[c,n,'',0]}return out}
+  // Active receipt map is losslessly encoded for storage. Logical keys remain
+  // k:t, values remain [crop, quantity, device, harvest day].
+  const activeCache=new WeakMap();
+  function readActive(h){if(!h?.s)return h||{};if(activeCache.has(h))return activeCache.get(h);const out={},a=atob(h.s),p={i:0};let t=+h.t;
+    while(p.i<a.length){t+=getVar(a,p);const {k,c,n}=unpackCrop(getVar(a,p)),dev=h.d[getVar(a,p)],z=getVar(a,p),day=Math.floor(t/DAY_MS)+(z%2?-(z+1)/2:z/2);
+      if(k<MAXP&&c&&n)out[k+':'+t]=[c,n,dev,day]}
+    activeCache.set(h,out);return out;
+  }
+  function packActive(h){const rows=Object.entries(h).map(([id,r])=>{const [k,t]=id.split(':').map(Number);return {k,t,c:r[0],n:r[1],dev:String(r[2]||''),day:r[3]}}).sort((a,b)=>a.t-b.t||a.k-b.k);if(!rows.length)return {};
+    const d=[...new Set(rows.map(r=>r.dev))].sort(),a=[],t0=rows[0].t;let prev=t0;
+    for(const r of rows){putVar(a,r.t-prev);prev=r.t;putVar(a,packedCrop(r.k,r.c,r.n));putVar(a,d.indexOf(r.dev));const diff=r.day-Math.floor(r.t/DAY_MS);putVar(a,diff>=0?diff*2:-diff*2-1)}
+    const out={t:t0,d,s:bytes64(a)};activeCache.set(out,h);return out;
+  }
+  // Only the same k:t shares a receipt. Higher yield wins (fully tended crop);
+  // tie: lexicographically smaller device. Archive status always wins over age.
+  const receiptPick=(a,b)=>{if(!a)return b;if(!b)return a;const a0=+a[1]||0,b0=+b[1]||0,c=a0!==b0?(a0>b0?a:b):String(a[0])!==String(b[0])?(String(a[0])<String(b[0])?a:b):String(a[2])<=String(b[2])?a:b;
+    const day=!a[3]||!b[3]?0:Math.min(+a[3],+b[3]);return [c[0],Math.max(a0,b0),day?String(c[2]||''):'',day]};
+  function receiptUnion(...maps){const out={};for(const m of maps)for(const [id,r] of Object.entries(m||{}))if(Array.isArray(r)&&CROPS[r[0]]&&n0(r[1]))out[id]=receiptPick(out[id],r);return out}
+  // ha is a per-plot archived planting-time frontier. hb encodes sparse
+  // per-plot crop totals and harvest XP, not individual archived receipts.
+  function readHB(code){const rows=Array.from({length:MAXP},()=>({q:{},x:0}));if(!code)return rows;const a=atob(code),p={i:0};
+    while(p.i<a.length){const k=getVar(a,p),x=getVar(a,p),len=getVar(a,p),q={};for(let i=0;i<len;i++){const c=CK[getVar(a,p)],n=getVar(a,p);if(c&&n)q[c]=n}if(k<MAXP)rows[k]={q,x}}return rows}
+  function packHB(rows){const a=[];for(let k=0;k<MAXP;k++){const r=rows[k],ks=CK.filter(c=>n0(r?.q?.[c]));if(!ks.length&&!r?.x)continue;putVar(a,k);putVar(a,n0(r?.x));putVar(a,ks.length);for(const c of ks){putVar(a,CK.indexOf(c));putVar(a,n0(r.q[c]))}}return a.length?bytes64(a):''}
+  const haOf=S=>Array.from({length:MAXP},(_,k)=>n0(S.ha?.[k]));
+  function hbCmp(a,b){return n0(a.x)-n0(b.x)||totalMap(a.q)-totalMap(b.q)||lex(stableF(a),stableF(b))}
+  function mergeHB(S,T){const A=haOf(S),B=haOf(T),X=readHB(S.hb),Y=readHB(T.hb),ha=[],hb=[];for(let k=0;k<MAXP;k++){ha[k]=Math.max(A[k],B[k]);hb[k]=A[k]>B[k]?X[k]:B[k]>A[k]?Y[k]:hbCmp(X[k],Y[k])>=0?X[k]:Y[k]}return {ha,hb}}
+  function foldOne(ha,hb,k,t,r){const v=hb[k];v.q[r[0]]=(v.q[r[0]]||0)+r[1];v.x+=CROPS[r[0]].xp;ha[k]=Math.max(ha[k],t)}
+  function setReceipts(S,all,day=farmDay(),front=haOf(S),rows=readHB(S.hb),fold=true){
+    const h={},by=Array.from({length:MAXP},()=>[]);
+    for(const [id,r] of Object.entries(all||{})){const [k,t]=id.split(':').map(Number);if(Number.isInteger(k)&&k>=0&&k<MAXP&&Number.isSafeInteger(t)&&t>front[k])by[k].push({id,t,r})}
+    for(let k=0;k<MAXP;k++){let blocked=false;for(const {id,t,r} of by[k].sort((a,b)=>a.t-b.t)){
+      // Fold only an expired prefix; a younger receipt must not be hidden
+      // when a later, independently received receipt has an earlier day.
+      if(fold&&!blocked&&(!r[3]||r[3]<day-HARVEST_DAYS))foldOne(front,rows,k,t,r);
+      else{blocked=true;h[id]=r.slice(0,4)}
+    }}
+    S.ha=front;S.hb=packHB(rows);S.h=packActive(h);delete S.a
+  }
+  function migrateHarvest(S){if(!S.a?.s){delete S.a;return}const old=readArchive(S.a),all=receiptUnion(old,readActive(S.h)),ha=haOf(S),hb=readHB(S.hb);
+    // Legacy b already includes every exact archived receipt. Subtract
+    // before deriving stock from the replacement per-plot summary.
+    for(const r of Object.values(old))S.b[r[0]]=(+S.b[r[0]]||0)-r[1];
+    const frontier=ha.slice();for(const id of Object.keys(old)){const [k,t]=id.split(':').map(Number);frontier[k]=Math.max(frontier[k],t)}
+    const h={};for(const [id,r] of Object.entries(all)){const [k,t]=id.split(':').map(Number);if(t>frontier[k])h[id]=r}
+    // Include even a still-active older receipt during migration, to retain
+    // all value previously present in the reviewed v259 ledger.
+    for(const [id,r] of Object.entries(all).sort((a,b)=>+a[0].split(':')[1]-+b[0].split(':')[1])){const [k,t]=id.split(':').map(Number);if(t<=frontier[k]&&t>ha[k])foldOne(ha,hb,k,t,r)}
+    S.ha=ha;S.hb=packHB(hb);S.h=packActive(h);S.b=stockBase(S.b);delete S.a
+  }
+  function originStock(S){return stockBase(originDev(S,CK))}
+  function harvestXP(f){return readHB(f.sl?.hb).reduce((a,r)=>a+r.x,0)+Object.values(readActive(f.sl?.h)).reduce((a,r)=>a+CROPS[r[0]].xp,0)}
+  function materialStore(f){const S=f.sl,n={...S.b},store={};for(const q of Object.values(S.e||{}))addNet(n,netOf(readPN(q,CK)).o);for(const row of readHB(S.hb))addNet(n,row.q);for(const r of Object.values(readActive(S.h)))n[r[0]]=(+n[r[0]]||0)+r[1];for(const c of CK)if(n[c]>0)store[c]=n[c];f.store=store}
+  // Legacy guardian day/type/value triples can be decoded for migration.
+  // The new internal prefix keeps their credit and prevents stale re-awards.
+  const gdIndex=k=>{const m=String(k).match(/^aq:(fert|harvest):(\d{4}-\d{2}-\d{2})$/);return m?Math.floor(Date.parse(m[2])/DAY_MS)*2+(m[1]==='harvest'?1:0):null};
+  const gdKey=i=>'aq:'+(i%2?'harvest':'fert')+':'+new Date(Math.floor(i/2)*DAY_MS).toISOString().slice(0,10);
+  function readGuard(z){const o={};if(!z)return o;const a=atob(z),p={i:0};let i=0;while(p.i<a.length){i+=getVar(a,p);o[gdKey(i)]=getVar(a,p)}return o}
+  // Only the internal old daily archive is bounded. Live aqg.f remains the
+  // existing 30-day max receipt map; aqg.w and its device identities unchanged.
+  function mergeGuardPrefix(a,b){const p={};for(const k of ['f','h']){const x=a?.[k],y=b?.[k],r=!x?y:!y?x:n0(x[0])>n0(y[0])?x:n0(y[0])>n0(x[0])?y:n0(x[1])>=n0(y[1])?x:y;if(r)p[k]=r.slice(0,2)}return p}
+  const guardKeyKind=i=>i%2?'h':'f';
+  const prefixGuardTotal=f=>Object.values(f.rl?.gp||{}).reduce((a,r)=>a+n0(r[1]),0);
+  const guardAllF=f=>maxMap(readGuard(f.rl?.ga),f.aqg?.f);
+  function guardSplit(f,all,prefix=f.rl.gp||{}){
+    const p=mergeGuardPrefix(prefix,null),current=guardianFert(all),live={};
+    for(const [k,n] of Object.entries(all).sort((a,b)=>(gdIndex(a[0])??Infinity)-(gdIndex(b[0])??Infinity))){const i=gdIndex(k);if(i==null){if(Object.hasOwn(current,k))live[k]=n;continue}
+      const kind=guardKeyKind(i),old=p[kind];if(old&&i<=n0(old[0]))continue;
+      if(Object.hasOwn(current,k))live[k]=n;
+      else p[kind]=[i,n0(old?.[1])+n0(n)]
+    }
+    f.aqg||={};f.aqg.f=live;if(Object.keys(p).length)f.rl.gp=p;else delete f.rl.gp;delete f.rl.ga;
+  }
+  function materialResource(f){const R=f.rl;f.water=Math.max(0,(+R.b.w||0)+pnSum(R,'w')+totalMap(f.aqg?.w));f.fert=Math.max(0,(+R.b.f||0)+pnSum(R,'f')+totalMap(guardAllF(f))+prefixGuardTotal(f))}
+  const rankBase=(f,b)=>[n0(f.u),n0(f.xp)];
+  const lex=(a,b)=>a===b?0:a>b?1:-1;
+  function rankCmp(a,b,x,y){return (a?.[0]||0)-(b?.[0]||0)||(a?.[1]||0)-(b?.[1]||0)||lex(stableF(x),stableF(y))}
+  function initLedger(f){
+    if(!Array.isArray(f.p)||f.p.length!==MAXP)f.p=Array.from({length:MAXP},(_,k)=>f.p?.[k]||0);if(!Array.isArray(f.hk)||f.hk.length!==MAXP)f.hk=Array.from({length:MAXP},(_,k)=>n0(f.hk?.[k]));
+    const legacy=!f.sl;
+    if(legacy){const b=stockBase(f.store);f.sl={b,e:{},h:{},m:rankBase(f,b),v:2}}
+    liftDevice(f.sl,CK);migrateHarvest(f.sl);
+    if(!f.rl){const w=guardianWater(f.aqg?.w||{}),g={...f.aqg?.f};if(f.aqg)f.aqg={...f.aqg,w};const b={w:(+f.water||0)-totalMap(w),f:(+f.fert||0)-totalMap(g)};f.rl={b,e:{},m:rankBase(f,b),v:2};if(f.aqg)guardSplit(f,g)}
+    if(!f.xl)f.xl={b:n0(f.xp),e:{}};else if(legacy)f.xl={...f.xl,b:Math.max(n0(f.xl.b),n0(f.xp)-totalMap(f.xl.e)),e:f.xl.e||{}};
+    liftDevice(f.rl,['w','f']);f.sl.e||={};f.sl.h||={};f.rl.e||={};f.sl.m=(f.sl.m||rankBase(f,originStock(f.sl))).slice(0,2);f.rl.m=(f.rl.m||rankBase(f,originResource(f.rl))).slice(0,2);if(!f.sl.ha)f.sl.ha=haOf(f.sl);for(let k=0;k<MAXP;k++)f.hk[k]=Math.max(f.hk[k],n0(f.sl.ha[k]));
+    return f;
+  }
+  function stockChange(f,id,n){if(!f||!CROPS[id]||!Number.isFinite(n)||!n)return false;initLedger(f);if(n<0&&(f.store[id]||0)<-n)return false;pnAdd(f.sl,id,n);materialStore(f);return true}
+  function resChange(f,id,n){if(!f||!n)return false;initLedger(f);if(n<0&&(id==='w'?f.water:f.fert)<-n)return false;pnAdd(f.rl,id,n);materialResource(f);return true}
+  function recordHarvest(f,k,P,n){initLedger(f);const id=k+':'+P.t;if(Math.max(f.hk[k],n0(f.sl.ha?.[k]))>=P.t||readActive(f.sl.h)[id])return false;
+    const h={...readActive(f.sl.h),[id]:[P.c,n,fDev(),farmDay()]};f.sl.h=packActive(h);f.hk[k]=Math.max(f.hk[k],P.t);materialStore(f);return true}
+  function compactLedger(f){initLedger(f);for(let k=0;k<MAXP;k++)if(f.p[k]&&n0(f.p[k].t)<=f.hk[k])f.p[k]=0;const origin=originStock(f.sl),receipts=readActive(f.sl.h);compactDev(f.sl,origin,f.sl,CK);setReceipts(f.sl,receipts);const r0=originResource(f.rl);compactDev(f.rl,r0,f.rl,['w','f']);if(f.aqg||f.rl.ga||f.rl.gp){f.aqg||={};f.aqg.w=guardianWater(f.aqg.w||{});guardSplit(f,guardAllF(f))}materialStore(f);materialResource(f);return f}
+  const farmCompactSeen=new WeakMap();
   function F() {
     if (!sum) return null;
     /* 2026-11-27 雲端讀回來的田有時是「物件」不是陣列（例如中間有空格）：轉回陣列，不能當成沒有農場整個重開（會把菜弄不見） */
     if (sum.farm && sum.farm.p && typeof sum.farm.p === 'object' && !Array.isArray(sum.farm.p)) { const o = sum.farm.p; sum.farm.p = Array.from({ length: MAXP }, (_, k) => o[k] || 0); }
     if (!sum.farm || !Array.isArray(sum.farm.p)) sum.farm = { xp: 0, water: START_WATER, fert: 1, p: Array(MAXP).fill(0), store: {}, log: [], u: 0, b: Date.now() };   // 新開的空農場：u 0、b 記開農場的時間（跟雲端合併時，雲端原本的農場不會被這份空的蓋掉）
     const f = sum.farm; f.store = f.store || {}; f.log = f.log || [];
-    guardianCompactFarm(f);alignStealChoice(f);
+    if(farmCompactSeen.get(f)!==farmDay()||!f.sl||!f.rl){compactLedger(f);farmCompactSeen.set(f,farmDay())}alignStealChoice(f);
     if (!f.discoveryVersion) {
       f.discovery = { ...f.discovery };
       for (const id of CK) if (f.store[id] > 0) f.discovery[id] = 1;
@@ -212,8 +378,8 @@
     }
     while (f.p.length < MAXP) f.p.push(0);
     if (tst()) {   // 測試帳號（98、99）：水、肥料用不完，農場直接升到最高解鎖等級（24 塊田、所有種子）
-      if ((f.water || 0) < 999) f.water = 999; if ((f.fert || 0) < 99) f.fert = 99;
-      if (lvOf(f.xp).lv < TOP_LV) { let x = 0; for (let l = 1; l < TOP_LV; l++) x += xpNeed(l); f.xp = Math.max(f.xp || 0, x); }
+      if ((f.water || 0) < 999) resChange(f,'w',999-(f.water||0)); if ((f.fert || 0) < 99) resChange(f,'f',99-(f.fert||0));
+      if (lvOf(f.xp).lv < TOP_LV) { let x = 0; for (let l = 1; l < TOP_LV; l++) x += xpNeed(l); f.xp = Math.max(f.xp || 0, x);f.xl.b=Math.max(f.xl.b||0,f.xp-totalMap(f.xl.e)-harvestXP(f)); }
     }
     return f;
   }
@@ -243,9 +409,9 @@
   function markExpandedPlot(f, k) {
     if (k >= MAIN_PLOTS) (f.expandedPlots ||= {})[k] = 1;
   }
-  function addXp(n, uniqueKey) {
+  function addXp(n, uniqueKey, sharedHarvest=false) {
     const f = F(), b = lvOf(f.xp).lv;
-    if (!tst()) { const D = uniqueKey || (typeof DEV !== 'undefined' ? DEV : 'x'); if (!f.xl) f.xl = { b: f.xp || 0, e: {} }; f.xl.e = f.xl.e || {}; f.xl.e[D] = (f.xl.e[D] || 0) + n; }   // 農場經驗記帳：每台各記加了多少，合併時加起來（2026-11）
+    if (!tst()&&!sharedHarvest) { const D = uniqueKey || (typeof DEV !== 'undefined' ? DEV : 'x'); if (!f.xl) f.xl = { b: f.xp || 0, e: {} }; f.xl.e = f.xl.e || {}; f.xl.e[D] = (f.xl.e[D] || 0) + n; }   // 農場經驗記帳：每台各記加了多少，合併時加起來（2026-11）
     f.xp = (f.xp || 0) + n; const a = lvOf(f.xp).lv;
     if (a > b) setTimeout(() => {
       const un = CK.filter(k => CROPS[k].lv > b && CROPS[k].lv <= a).map(k => CROPS[k].n), more = plotsFor(a) - plotsFor(b);
@@ -313,17 +479,17 @@
   function guardianWater(L){const out={...L};let old=0;for(const k of Object.keys(out)){if(!/^aq:\d{4}-\d{2}-\d{2}:/.test(k))continue;old+=+out[k]||0;delete out[k]}if(old)out['aq:legacy']=Math.max(+out['aq:legacy']||0,old);return out}
   function guardianFert(L){const out={...L},d=new Date();d.setDate(d.getDate()-30);const cut=dkey(d);for(const k of Object.keys(out)){const m=k.match(/^aq:(?:fert|harvest):(\d{4}-\d{2}-\d{2})$/);if(m&&m[1]<cut)delete out[k]}return out}
   function guardianCompactFarm(f){if(f?.aqg){f.aqg={...f.aqg};if(f.aqg.w)f.aqg.w=guardianWater(f.aqg.w);if(f.aqg.f)f.aqg.f=guardianFert(f.aqg.f)}return f}
-  function guardGrant(kind,key,n){const f=F();if(!f||!['w','f'].includes(kind)||!n)return 0;f.aqg ||= {};const L=f.aqg[kind] ||= {};if(kind==='w')key='aq:'+DEV;const old=+L[key]||0,add=kind==='w'?n:Math.max(0,n-old);if(!add)return 0;L[key]=old+add;const field=kind==='w'?'water':'fert';f[field]=(+f[field]||0)+add;f.u=Date.now();return add}
+  function guardGrant(kind,key,n){const f=F();if(!f||!['w','f'].includes(kind)||!n)return 0;f.aqg ||= {};const L=f.aqg[kind] ||= {};if(kind==='w')key='aq:'+DEV;else{const i=gdIndex(key),p=i==null?null:f.rl.gp?.[guardKeyKind(i)];if(p&&i<=p[0])return 0}const old=kind==='f'?Math.max(+L[key]||0,+readGuard(f.rl?.ga)[key]||0):+L[key]||0,add=kind==='w'?n:Math.max(0,n-old);if(!add)return 0;L[key]=old+add;materialResource(f);f.u=Date.now();return add}
   /* 練習答對：💧 +1（learn.html 的 finish 會呼叫） */
   function gain(res) {
     if (res !== 'ok' && res !== 'ok2') return 0; const f = F(); if (!f) return 0;
     if ((f.water || 0) >= WATER_MAX) return 0;   // 2026-11-23 起水滴沒有上限（WATER_MAX＝Infinity）
-    f.water = (f.water || 0) + 1; if (round) round.fw = (round.fw || 0) + 1; return 1;
+    resChange(f,'w',1); if (round) round.fw = (round.fw || 0) + 1; return 1;
   }
   /* 一輪練完：10 題答對 8 題送肥料 */
   function endRound(first, N) {
     const f = F(); if (!f) return '';
-    let fert = round?.afert||0; if (N >= 10 && first >= 8) { f.fert = (f.fert || 0) + 1; fert += 1; saveSum(true); }
+    let fert = round?.afert||0; if (N >= 10 && first >= 8) { resChange(f,'f',1); fert += 1; saveSum(true); }
     const w = round && round.fw || 0; if (!w && !fert) return '';
     return `<div class="tkget farmend">🌾 農場：💧 拿到 ${w} 滴水${fert ? '・🧴 拿到 '+fert+' 包肥料！' : ''}</div>`;
   }
@@ -472,7 +638,7 @@
   function water(k, quiet) {
     const f = F(), P = f.p[k], S = stat(P); if (night() || !plotOpen(k, lvOf(f.xp).lv) || S.empty || S.ripe || !S.thirsty) return false;
     if ((f.water || 0) < 1) { if (!quiet) { const e = document.getElementById('finfo'); if (e) e.innerHTML = '💧 水用完了！<b>去練習</b>，每答對 1 題就有 1 滴水'; } return false; }
-    f.water--; P.w = (P.w || 0) + 1; P.wt = Date.now(); addXp(1); if (!quiet) { fx(k, '💧💧💧', 'water'); snd(600); save(); paint(); info(k); }
+    resChange(f,'w',-1); P.w = (P.w || 0) + 1; P.wt = Date.now(); addXp(1); if (!quiet) { fx(k, '💧💧💧', 'water'); snd(600); save(); paint(); info(k); }
     return true;
   }
 
@@ -509,7 +675,7 @@
       for (let i = row; i < row + COLS && crops.size < 3; i++) {
         if (plotOpen(i,lv) && stat(f.p[i]).ripe && !crops.has(f.p[i].c)) crops.set(f.p[i].c,i);
       }
-      if (crops.size === 3) f.eggRow = Object.fromEntries([...crops.values()].map(i=>[i,[f.p[i].c,f.p[i].t]]));
+      if (crops.size === 3) {f.eggRow=Object.fromEntries([...crops.values()].map(i=>[i,[f.p[i].c,f.p[i].t]]));f.eggRowId=Math.max(Date.now(),(f.eggRowId||0)+1)}
     }
     if (!f.eggRow?.[k]) return false;
     delete f.eggRow[k];
@@ -519,18 +685,18 @@
   }
   function harvest(k, quiet) {
     const f = F(), P = f.p[k], S = stat(P); if (night() || !plotOpen(k, lvOf(f.xp).lv) || !S.ripe) return 0;
+    if(!recordHarvest(f,k,P,S.yieldN))return 0;
     const firefly = harvestFirefly(f,k);
-    f.store[P.c] = (f.store[P.c] || 0) + S.yieldN;
     (f.discovery ||= {})[P.c] = 1;
-    addXp(S.C.xp); f.p[k] = 0; markExpandedPlot(f, k); try { PET.note('hv', 1); } catch (e) { }
-    try { const bonus = PET.skillLv('unicorn'); if (bonus && f.uh !== dkey()) { f.uh = dkey(); f.fert = (f.fert || 0) + bonus; setTimeout(() => PET.skillFx('unicorn', `今天第一次收成：多送 ${bonus} 包肥料！`), 300); } } catch (e) { }   // 彩虹馬（傳說技能）
+    addXp(S.C.xp,undefined,true); f.p[k] = 0; markExpandedPlot(f, k); try { PET.note('hv', 1); } catch (e) { }
+    try { const bonus = PET.skillLv('unicorn'); if (bonus && f.uh !== dkey()) { f.uh = dkey(); resChange(f,'f',bonus); setTimeout(() => PET.skillFx('unicorn', `今天第一次收成：多送 ${bonus} 包肥料！`), 300); } } catch (e) { }   // 彩虹馬（傳說技能）
     try{AQUA.harvestGuard()}catch(e){}
     if (firefly) eggDiscover('firefly');
     if (!quiet) { cheer(k); fx(k, `${S.C.n} ×${S.yieldN}`, 'har', P.c); snd(880); setTimeout(() => snd(1100), 120); save(); paint(); paintStore(); info(k); }
     return S.yieldN;
   }
   /* 全部收成：先列出這次可以收的田，再一塊一塊用單格收成（同一套計算，不另外加獎勵）。
-     收成會把那塊田清空，所以同一輪作物不會收兩次；整個農場是一份資料，跟雲端合併時留經驗比較多的那份，兩台平板同時收也只會算一次。
+     收成會把那塊田清空，所以同一輪作物不會收兩次；收成憑證以田格與種植時間去重，兩台同收只入庫一次。
      結果一次說清楚：收了幾塊、幾個；有沒收成的也寫出來；沒網路時寫「先存在這台平板」 */
   let hvBusy = 0, hvAt = 0;
   function harvestAll() {
@@ -555,19 +721,19 @@
     if (!ks.length) { if (e) e.innerHTML = '🧴 現在沒有可以施肥的田（沒種東西、已經成熟，或這一輪施過了）'; return; }
     if ((f.fert || 0) < 1) { if (e) e.innerHTML = '🧴 肥料用完了！一輪 10 題答對 8 題，就送 1 包肥料'; return; }
     ks.sort((a, b) => b[1] - a[1]); let n = 0;
-    for (const [k] of ks) { if ((f.fert || 0) < 1) break; const P = f.p[k], S = stat(P); f.fert--; P.f = (P.f || 0) + Math.round(S.left / 2); P.fz = 1; addXp(1); n++; }
+    for (const [k] of ks) { if ((f.fert || 0) < 1) break; const P = f.p[k], S = stat(P); resChange(f,'f',-1); P.f = (P.f || 0) + Math.round(S.left / 2); P.fz = 1; addXp(1); n++; }
     save(); paint(); snd(760); ks.slice(0, n).forEach(([k]) => fx(k, '🧴', 'water'));
     if (e) e.innerHTML = `🧴 施了 ${n} 塊田，用了 ${n} 包肥料，還剩 ${f.fert || 0} 包${ks.length > n ? `（還有 ${ks.length - n} 塊沒施，肥料不夠）` : ''}`;
   }
   function fertilize(k) {
     const f = F(), P = f.p[k], S = stat(P); if (night() || !plotOpen(k, lvOf(f.xp).lv) || S.empty || S.ripe || P.fz || (f.fert || 0) < 1) return;
-    f.fert--; P.f = (P.f || 0) + Math.round(S.left / 2); P.fz = 1; addXp(1); fx(k, '🧴 長得更快了！', 'water'); snd(760); save(); paint(); info(k);
+    resChange(f,'f',-1); P.f = (P.f || 0) + Math.round(S.left / 2); P.fz = 1; addXp(1); fx(k, '🧴 長得更快了！', 'water'); snd(760); save(); paint(); info(k);
   }
   function plant(k, id) {
     const f = F(), C = CROPS[id], lv = lvOf(f.xp).lv;
     if (night() || !C || !plotOpen(k, lv) || lv < C.lv || f.p[k] || !cropFits(id, k)) return false;
     if (coins() < C.p) { toast(`🪙 金幣不夠，${C.n}的${seedN(C)}要 ${C.p} 枚`); return false; }
-    addCoin(-C.p); f.p[k] = { c: id, t: Date.now() + k, w: 0 }; markExpandedPlot(f, k); addXp(1); return true;   // +k：同一秒種的田，蟲和雜草也不一樣
+    addCoin(-C.p); f.p[k] = { c: id, t: Math.max(Date.now() + k,(f.hk[k]||0)+1), w: 0 }; markExpandedPlot(f, k); addXp(1); return true;   // +k：同一秒種的田，蟲和雜草也不一樣
   }
   /* 小特效：在田上面跳出字 */
   /* 飄起來的字是畫在 SVG 裡的，ico.js 換不到：表情符號（🪙🐛🌿💧…）在這裡自己換成平台的圖示，
@@ -620,7 +786,7 @@
   function deliverOrder(id) {
     const f = F(), lv = lvOf(f.xp).lv, order = weekOrders(lv).find(o => o.id === id);
     if (lv < 30 || !order || f.orders?.[id] || !stockHas(f, order.items)) return false;
-    takeStock(f.store, order.items);
+    for(const [c,n] of order.items)stockChange(f,c,-n);
     (f.orders ||= {})[id] = { type: order.type, at: Date.now() };
     addXp(order.reward, 'order_' + id);
     save(); paint(); paintStore();
@@ -691,11 +857,11 @@
     if(typeof fixLongShop==='function')fixLongShop(m.querySelector('.fmc'),()=>m.remove());
     restoreAt(m, y0);
     let busy = false;
-    const sell = (id, n) => { if (busy || !m.isConnected) return; const g = F(); n = Math.min(n, g.store[id] || 0); if (!n) return; busy = true; g.store[id] -= n; if (!g.store[id]) delete g.store[id]; addCoin(n * CROPS[id].s); save(); try { sfx.ok(); } catch (e) { } const y = keepAt(m); m.remove(); storeModal(y); paint(); paintStore(); };
+    const sell = (id, n) => { if (busy || !m.isConnected) return; const g = F(); n = Math.min(n, g.store[id] || 0); if (!n) return; busy = true; if(!stockChange(g,id,-n)){busy=false;return;} addCoin(n * CROPS[id].s); save(); try { sfx.ok(); } catch (e) { } const y = keepAt(m); m.remove(); storeModal(y); paint(); paintStore(); };
     m.querySelectorAll('[data-s]').forEach(b => tap(b, () => sell(b.dataset.s, 1)));
     m.querySelectorAll('[data-a]').forEach(b => tap(b, () => sell(b.dataset.a, 999)));
     m.querySelectorAll('[data-f]').forEach(b => tap(b, () => { const t = PET.feedCrop(b.dataset.f); toast(t || '現在不能餵'); if (t.startsWith('😋')) { const y = keepAt(m); m.remove(); storeModal(y); paintStore(); if (WK) { WK.hop(); WK.say('好好吃！'); } } }));
-    const all = m.querySelector('#fsellall'); if (all) tap(all, () => { if (busy || !m.isConnected) return; const g = F(); let got = 0; CK.forEach(id => { const n = g.store[id] || 0; if (n > 0) { got += n * CROPS[id].s; delete g.store[id]; } }); if (!got) return; busy = true; addCoin(got); save(); try { sfx.ticket(); confetti(40); } catch (e) { } toast(`💰 賣了 ${got} 枚金幣！`); m.remove(); paint(); paintStore(); });
+    const all = m.querySelector('#fsellall'); if (all) tap(all, () => { if (busy || !m.isConnected) return; const g = F(); let got = 0; CK.forEach(id => { const n = g.store[id] || 0; if (n > 0) { if(stockChange(g,id,-n))got += n * CROPS[id].s; } }); if (!got) return; busy = true; addCoin(got); save(); try { sfx.ticket(); confetti(40); } catch (e) { } toast(`💰 賣了 ${got} 枚金幣！`); m.remove(); paint(); paintStore(); });
     tap(m.querySelector('.pmx'), () => m.remove());
   }
   function paintStore() {
@@ -935,9 +1101,9 @@
       const id = `${user.seat}_${k}_${act}_${P.t}`;
       enqueue(`${ROOT}/farmact/${s}/${id}`, { f: user.seat, a: act, k, pt: P.t, t: Date.now() });
       mine.add(k + act);
-      if (act === 'w') { f.water--; P.w = (P.w || 0) + 1; }
+      if (act === 'w') { resChange(f,'w',-1); P.w = (P.w || 0) + 1; }
       if (act === 'g') P.g = 2; if (act === 'b') P.b = 2;
-      if (act === 's') { P.s = (P.s || 0) + 1; f.tk = (f.tk || 0) + 1; f.store[P.c] = (f.store[P.c] || 0) + 1; msg(`🥷 偷摘了 1 個${S.C.n}，放進你的倉庫了！（會自動留 🪙1 回禮給主人）`); snd(900); }
+      if (act === 's') { P.s = (P.s || 0) + 1; f.tk = (f.tk || 0) + 1; stockChange(f,P.c,1); msg(`🥷 偷摘了 1 個${S.C.n}，放進你的倉庫了！（會自動留 🪙1 回禮給主人）`); snd(900); }
       else { addXp(1); try { PET.note('fh', 1); } catch (e) { } let got = false; if ((f.hc || 0) < HELP_COIN_MAX) { f.hc = (f.hc || 0) + 1; addCoin(1); got = true; }
         /* 以前拿滿 10 枚以後還是顯示 🪙+1（其實沒加）：只有真的加了才顯示 */
         msg(`${act === 'w' ? '💧 幫忙澆水' : act === 'g' ? '🌿 幫忙拔雜草' : '🐛 幫忙捉蟲'}了！謝謝你 ❤️${got ? `　🪙+1（今天還能拿 ${HELP_COIN_MAX - f.hc} 枚）` : `　今天的幫忙金幣 ${HELP_COIN_MAX} 枚已經拿滿了，明天再來`}`); snd(700); }
@@ -1215,55 +1381,53 @@
     button.textContent = '🥷 偷菜模式：' + stealLabel();
   }
   function restoreFarm(backup, current, now) {
-    const restored = { ...backup, water: current?.water ?? backup?.water ?? 0, b: now, u: now, restoreAt: now };
-    const choice = stealChoice(current);
-    // 備份裡的舊消息不能在還原後成為新的開關選擇。
-    setStealChoice(restored, { ...choice, smv: choice.smv || stealTime(now) });
-    restored.expandedPlots = { ...backup?.expandedPlots };
-    restored.p = Array.from({ length: MAXP }, (_, k) => {
-      // Older backups lack the extra land. Keep its current crops rather than clearing it.
-      const absent = k >= MAIN_PLOTS && !Object.hasOwn(backup?.p || {}, k);
-      if (absent && current?.expandedPlots?.[k]) restored.expandedPlots[k] = 1;
-      return (absent ? current?.p?.[k] : backup?.p?.[k]) || 0;
+    const restored=cloneF({...backup,water:current?.water??backup?.water??0,b:now,u:now,restoreAt:now});
+    const choice=stealChoice(current);setStealChoice(restored,{...choice,smv:choice.smv||stealTime(now)});
+    restored.expandedPlots={...backup?.expandedPlots};
+    restored.p=Array.from({length:MAXP},(_,k)=>{
+      const absent=k>=MAIN_PLOTS&&!Object.hasOwn(backup?.p||{},k);
+      if(absent&&current?.expandedPlots?.[k])restored.expandedPlots[k]=1;
+      return cloneF((absent?current?.p?.[k]:backup?.p?.[k])||0)
     });
-    return restored;
+    restored.hk=Array.from({length:MAXP},(_,k)=>restored.p[k]?0:Math.max(n0(current?.hk?.[k]),n0(current?.p?.[k]?.t)));
+    delete restored.sl;delete restored.rl;restored.xl={b:n0(restored.xp),e:{}};
+    return compactLedger(restored);
+  }
+  // Care state for the same planting time: monotonic values; no averaging.
+  function mergePlot(a,b,h){a=a?.t>h?a:0;b=b?.t>h?b:0;if(!a)return b;if(!b)return a;if(+a.t!==+b.t)return +a.t>+b.t?a:b;
+    // Timestamp collision with different crops: choose a stable crop identity.
+    if(a.c!==b.c)return String(a.c)<String(b.c)?a:b;
+    const p={};for(const k of [...new Set([...Object.keys(a),...Object.keys(b)])].sort()){p[k]=a[k]===undefined?b[k]:b[k]===undefined?a[k]:stableF(a[k])>=stableF(b[k])?a[k]:b[k]}
+    for(const k of ['w','wt','f','fz','g','b','s'])if(a[k]!=null||b[k]!=null)p[k]=Math.max(n0(a[k]),n0(b[k]));else delete p[k];
+    return p;
   }
   function mergeFarm(local, remote) {
-    if (!local || !local.p || typeof local.p !== 'object') return remote ? mergeStealMode(guardianCompactFarm(remote), local, remote) : remote;
-    if (!remote || !remote.p || typeof remote.p !== 'object') return mergeStealMode(guardianCompactFarm(local), local, remote);
-    if ((local.restoreAt || 0) !== (remote.restoreAt || 0)) return mergeStealMode(guardianCompactFarm((local.restoreAt || 0) > (remote.restoreAt || 0) ? local : remote), local, remote);
-    const remoteWins = (remote.xp || 0) > (local.xp || 0) || (remote.xp || 0) === (local.xp || 0) && (remote.u || 0) > (local.u || 0);
-    const chosen = remoteWins ? remote : local;
-    const other = remoteWins ? local : remote;
-    const merged = { ...chosen };
-    if(local.aqg||remote.aqg){merged.aqg={};for(const kind of ['w','f']){const L={...chosen.aqg?.[kind]},field=kind==='w'?'water':'fert',compact=kind==='w'?guardianWater:guardianFert,total=o=>Object.values(o).reduce((s,n)=>s+(+n||0),0);const base=total(compact(L));for(const [key,n] of Object.entries(other.aqg?.[kind]||{}))L[key]=Math.max(+L[key]||0,+n||0);merged.aqg[kind]=compact(L);const delta=total(merged.aqg[kind])-base;if(delta)merged[field]=(+merged[field]||0)+delta}}
-    merged.p = Array.from({ length: MAXP }, (_, k) => {
-      const chosenHasPlot = chosen.p[k] || chosen.expandedPlots?.[k];
-      if (k >= MAIN_PLOTS && !chosenHasPlot && (other.p[k] || other.expandedPlots?.[k])) return other.p[k] || 0;
-      return chosen.p[k] || 0;
-    });
-    if (local.expandedPlots || remote.expandedPlots) merged.expandedPlots = { ...other.expandedPlots, ...chosen.expandedPlots };
-    if (local.discovery || remote.discovery) merged.discovery = { ...local.discovery, ...remote.discovery };
-    if (local.discoveryVersion || remote.discoveryVersion) merged.discoveryVersion = 1;
-    if (local.orders || remote.orders) {
-      merged.orders = { ...chosen.orders };
-      merged.store = { ...chosen.store };
-      for (const [id, receipt] of Object.entries(other.orders || {})) {
-        if (Object.hasOwn(merged.orders, id) || !receipt || !orderTemplates[receipt.type]) continue;
-        takeStock(merged.store, orderTemplates[receipt.type]);
-        merged.orders[id] = receipt;
-      }
-    }
-    if (local.xl || remote.xl) {
-      const ledger = { b: Math.max(Number(local.xl?.b) || 0, Number(remote.xl?.b) || 0), e: {} };
-      for (const f of [local, remote]) {
-        for (const [key, value] of Object.entries(f.xl?.e || {})) ledger.e[key] = Math.max(ledger.e[key] || 0, Number(value) || 0);
-      }
-      merged.xl = ledger;
-      const total = ledger.b + Object.values(ledger.e).reduce((sum, n) => sum + n, 0);
-      merged.xp = Math.max(merged.xp || 0, total);
-    }
-    return mergeStealMode(merged, local, remote);
+    const valid=f=>f&&f.p&&typeof f.p==='object';
+    if(!valid(local)||!valid(remote)){const src=valid(local)?local:remote;if(!valid(src))return src;return mergeStealMode(compactLedger(cloneF(src)),local,remote)}
+    if((local.restoreAt||0)!==(remote.restoreAt||0))return mergeStealMode(compactLedger(cloneF((local.restoreAt||0)>(remote.restoreAt||0)?local:remote)),local,remote);
+    const L=initLedger(cloneF(local)),R=initLedger(cloneF(remote));
+    // Metadata order never depends on merged XP (which is a sum).
+    const Win=(a,b)=>n0(a.u)!==n0(b.u)?(n0(a.u)>n0(b.u)?a:b):stableF(a)>stableF(b)?a:b;
+    const W=Win(L,R),M={...W};const handled=new Set(['hk','p','expandedPlots','discovery','discoveryVersion','sl','rl','aqg','xl','xp','orders','ph','hd','hc','tk','uh','eggRow','eggRowId','b','u','log','store','water','fert','sm','smv','smd','restoreAt']);for(const k of new Set([...Object.keys(L),...Object.keys(R)]))if(!handled.has(k)){const a=L[k],b=R[k];M[k]=a===undefined?b:b===undefined?a:stableF(a)>=stableF(b)?a:b}
+    M.hk=Array.from({length:MAXP},(_,k)=>Math.max(L.hk[k],R.hk[k]));M.p=Array.from({length:MAXP},(_,k)=>mergePlot(L.p[k],R.p[k],M.hk[k]));
+    M.expandedPlots=maxMap(L.expandedPlots,R.expandedPlots);M.discovery=maxMap(L.discovery,R.discovery);M.discoveryVersion=Math.max(n0(L.discoveryVersion),n0(R.discoveryVersion));
+    const lo=originStock(L.sl),ro=originStock(R.sl),S=rankCmp(L.sl.m,R.sl.m,lo,ro)>=0?L.sl:R.sl;
+    const origin=S===L.sl?lo:ro;M.sl={b:origin,m:S.m,e:{},h:{},v:2};compactDev(M.sl,origin,mergedDev(L.sl,R.sl,CK),CK);
+    const H=mergeHB(L.sl,R.sl);setReceipts(M.sl,receiptUnion(readActive(L.sl.h),readActive(R.sl.h)),farmDay(),H.ha,H.hb,false); // merge first, compact on the daily local pass
+    for(let k=0;k<MAXP;k++){M.hk[k]=Math.max(M.hk[k],n0(M.sl.ha[k]));if(M.p[k]&&n0(M.p[k].t)<=M.hk[k])M.p[k]=0}
+    const lr=originResource(L.rl),rr=originResource(R.rl),B=rankCmp(L.rl.m,R.rl.m,lr,rr)>=0?L.rl:R.rl;
+    const r0=B===L.rl?lr:rr;M.rl={b:r0,m:B.m,e:{},v:2};compactDev(M.rl,r0,mergedDev(L.rl,R.rl,['w','f']),['w','f']);
+    if(L.aqg||R.aqg||L.rl.ga||R.rl.ga||L.rl.gp||R.rl.gp){M.aqg={w:guardianWater(maxMap(local.aqg?.w,remote.aqg?.w))};guardSplit(M,maxMap(guardAllF(L),guardAllF(R)),mergeGuardPrefix(L.rl.gp,R.rl.gp))}
+    M.xl={b:local.xl&&!remote.xl?n0(L.xl.b):remote.xl&&!local.xl?n0(R.xl.b):Math.max(n0(L.xl.b),n0(R.xl.b)),e:maxMap(L.xl.e,R.xl.e)};M.xp=M.xl.b+totalMap(M.xl.e)+harvestXP(M);const oldXp=Math.max(local.xl?0:n0(local.xp),remote.xl?0:n0(remote.xp));if(oldXp>M.xp){M.xl.b+=oldXp-M.xp;M.xp=oldXp}
+    M.orders={};for(const id of [...new Set([...Object.keys(L.orders||{}),...Object.keys(R.orders||{})])].sort()){const a=L.orders?.[id],b=R.orders?.[id];M.orders[id]=!a?b:!b?a:n0(a.at)!==n0(b.at)?(n0(a.at)>n0(b.at)?a:b):stableF(a)>stableF(b)?a:b}
+    if(L.ph||R.ph){const a=L.ph||{},b=R.ph||{};M.ph=(a.d||'')>(b.d||'')?a:(b.d||'')>(a.d||'')?b:{d:a.d||b.d||'',n:Math.max(n0(a.n),n0(b.n))}}
+    if(L.hd||R.hd){M.hd=[L.hd||'',R.hd||''].sort().at(-1);for(const k of ['hc','tk'])M[k]=Math.max(L.hd===M.hd?n0(L[k]):0,R.hd===M.hd?n0(R[k]):0)}
+    if(L.uh||R.uh)M.uh=[L.uh||'',R.uh||''].sort().at(-1);
+    if(L.eggRow||R.eggRow||L.eggRowId||R.eggRowId){const a=n0(L.eggRowId),b=n0(R.eggRowId);M.eggRowId=Math.max(a,b);const rows=a>b?L.eggRow:b>a?R.eggRow:Object.fromEntries([...new Set([...Object.keys(L.eggRow||{}),...Object.keys(R.eggRow||{})])].sort().map(k=>{const x=L.eggRow?.[k],y=R.eggRow?.[k];return [k,!x?y:!y?x:stableF(x)>=stableF(y)?x:y]}));M.eggRow=Object.fromEntries(Object.entries(rows||{}).filter(([k,r])=>M.p[k]?.c===r[0]&&M.p[k]?.t===r[1]));if(!Object.keys(M.eggRow).length)delete M.eggRow}
+    M.b=Math.min(n0(L.b)||Infinity,n0(R.b)||Infinity);if(!Number.isFinite(M.b))M.b=0;
+    const logs=new Map();for(const x of [...(L.log||[]),...(R.log||[])])logs.set(stableF(x),x);M.log=[...logs.values()].sort((a,b)=>n0(b.t)-n0(a.t)||lex(stableF(a),stableF(b))).slice(0,20);
+    M.u=Math.max(n0(L.u),n0(R.u));materialStore(M);materialResource(M);
+    return mergeStealMode(M,local,remote)
   }
-  window.FARM = { guardGrant,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { guardGrant,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();
