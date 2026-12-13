@@ -303,6 +303,7 @@
         if (!T && !PET.coinSpendOnce(PET.P(), 'farm_' + id, pr)) return;
         D.own[id] = 1; D.s[slot] = id; logAdd(`🏡 買了「${n}」裝飾農場`); try { sfx.ticket(); confetti(30); toast(`🎉 買到「${n}」了！`); } catch (e) { } set(); }));
       tap(m.querySelector('.pmx'), () => m.remove());
+      if(typeof fixLongShop==='function')fixLongShop(m.querySelector('#fdm'),()=>m.remove(),['.pmh','.fdsl']);
     }
     draw();
   }
@@ -632,6 +633,7 @@
       const done = f.orders?.[order.id];
       return `<article><b>${order.type >= 4 ? '跨區訂單' : '穀倉訂單 ' + (i + 1)}</b><div class="fstl">${order.items.map(([id, n]) => `<span>${produceImg(id)}${CROPS[id].n} ${f.store[id] || 0} / ${n}</span>`).join('')}</div><small>農場經驗 +${order.reward}</small><button class="fgo" data-order="${order.id}" ${done || !stockHas(f, order.items) ? 'disabled' : ''}>${done ? newIcon('delivered') + '已交貨' : '交貨'}</button></article>`;
     }).join('')}</div><button class="pmx">關閉</button>`);
+    if(typeof fixLongShop==='function')fixLongShop(m.querySelector('.fmc'),()=>m.remove());
     restoreAt(m, y0);
     m.querySelectorAll('[data-order]:not([disabled])').forEach(b => tap(b, () => {
       if (!m.isConnected) return;
@@ -655,9 +657,9 @@
   }
 
   /* 視窗按了「賣」「餵」「交貨」會重開一個新的：記住原本捲到哪裡，重開後捲回去，不要跳回最上面 */
-  const keepAt = m => (m && m.querySelector('.pmc') || {}).scrollTop || 0;
+  const keepAt = m => (m && (m.querySelector('.long-shop-goods') || m.querySelector('.pmc')) || {}).scrollTop || 0;
   function restoreAt(m, y) {
-    if (typeof y !== 'number' || !y || !m) return; const c = m.querySelector('.pmc'); if (!c) return;
+    if (typeof y !== 'number' || !y || !m) return; const c = m.querySelector('.long-shop-goods') || m.querySelector('.pmc'); if (!c) return;
     const go = () => { if (m.isConnected && !m._moved) c.scrollTop = y; };
     go(); requestAnimationFrame(go); setTimeout(go, 250); setTimeout(go, 700);
     c.addEventListener('touchstart', () => { m._moved = 1; }, { once: true, passive: true }); c.addEventListener('wheel', () => { m._moved = 1; }, { once: true, passive: true });
@@ -669,6 +671,7 @@
     const empty = available.length;
     const m = modal(`<div class="pmh">🌱 ${k >= 0 ? '要種什麼？' : '種子一覽'}　<small>🪙 ${coins()}</small></div><div class="fseeds">${CK.filter(id => k < 0 || cropFits(id, k)).map(id => { const C = CROPS[id], lock = lv < C.lv; return `<button data-c="${id}" class="${lock ? 'lock' : ''}"> ${produceImg(id, 'fsc')}<b>${C.n}</b><small>⏰ ${mmss(C.m * 60000)}・💧×${C.w}</small><small>收成 ${C.y} 個・一個賣 🪙${C.s}</small><em>${lock ? (C.lv - lv === 1 ? '🔒 農場再升 1 級就能種' : `🔒 農場升到 Lv.${C.lv} 解鎖`) : `${seedN(C)} 🪙 ${C.p}${C.zone === 'greenhouse' ? '・溫室' : ''}`}</em></button>`; }).join('')}</div>
       ${k >= 0 && empty > 1 ? `<button class="fall" id="fallchk" aria-pressed="false"><i></i>本區空田（${empty} 塊）全部種一樣的</button>` : ''}<button class="pmx">關閉</button>`);
+    if(typeof fixLongShop==='function')fixLongShop(m.querySelector('.fmc'),()=>m.remove());
     const fa = m.querySelector('#fallchk'); if (fa) tap(fa, () => { const on = !fa.classList.contains('on'); fa.classList.toggle('on', on); fa.setAttribute('aria-pressed', on); });   // 整條都可以按
     m.querySelectorAll('[data-c]').forEach(b => tap(b, () => {
       const id = b.dataset.c, C = CROPS[id]; if (!m.isConnected) return; if (lv < C.lv) { toast(`農場升到 Lv.${C.lv} 才能種${C.n}`); return; }
@@ -685,6 +688,7 @@
     const m = modal(`<div class="pmh">📦 倉庫　<small>🪙 ${coins()}${pet ? `・🐾 ${PET.nameOf(pp)} 🍙${PET.fullNow(pp)}` : ''}</small></div>${list.length ? `<div class="fsto">${list.map(id => `<div class="fsi">${produceImg(id)}<b>${CROPS[id].n} ×${f.store[id]}</b><small>一個 🪙${CROPS[id].s}</small>${pet ? `<button class="fpf" data-f="${id}">🐾 餵</button>` : ''}<button data-s="${id}">賣 1 個</button><button data-a="${id}">全部賣</button></div>`).join('')}</div>
       <button class="go fsell" id="fsellall">💰 全部賣掉（🪙 ${tot}）</button>` : '<div class="ld">倉庫是空的，快去收成吧！</div>'}<button class="pmx">關閉</button>`);
     /* 賣的時候用「現在」的倉庫（F()），不用打開視窗時記下來的那份；一次只處理一筆（連點、延遲時不會重複給錢） */
+    if(typeof fixLongShop==='function')fixLongShop(m.querySelector('.fmc'),()=>m.remove());
     restoreAt(m, y0);
     let busy = false;
     const sell = (id, n) => { if (busy || !m.isConnected) return; const g = F(); n = Math.min(n, g.store[id] || 0); if (!n) return; busy = true; g.store[id] -= n; if (!g.store[id]) delete g.store[id]; addCoin(n * CROPS[id].s); save(); try { sfx.ok(); } catch (e) { } const y = keepAt(m); m.remove(); storeModal(y); paint(); paintStore(); };

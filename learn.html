@@ -1069,6 +1069,23 @@ tr.rbad td{background:#fff4e6}
 .cyp{display:block;width:min(100%,30rem);max-height:44vh;object-fit:contain;border-radius:12px;border:2px solid #eee}
 #cyzoom{position:fixed;inset:0;z-index:9000;background:#000c;display:grid;place-items:center;padding:2vmin;cursor:zoom-out}#cyzoom img{max-width:100%;max-height:100%;border-radius:10px;background:#fff}
 .cys{text-align:left;font-size:1.5rem;line-height:1.7}.cyh{color:#d9480f;background:#fff4e6;border-radius:6px;padding:0 .15em}
+/* v258：手機成語排版，固定商店導覽／可捲動商品區 */
+@media(max-width:480px){
+ .cyc{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+ .cyw{gap:clamp(1px,.8vw,4px);max-width:100%;width:100%;flex-wrap:nowrap;justify-content:center}
+ .cyz{font-size:clamp(34px,9.4vw,40px);min-width:0;flex:0 1 auto}
+ .cyz .zy{font-size:10px!important;min-width:10px}.cyz .zy b,.cyz .zy i{font-size:10px}
+ .cypw{width:100%;max-width:100%;min-width:0}
+ .cyp{width:100%;max-width:100%;height:auto;box-sizing:border-box}
+}
+#lkshop .lkbox,#garage .gbox{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.lkfixed,.gfixed{flex:0 0 auto}
+.lkscroll,.gscroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+.lkclosebar{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;margin:0 0 .25rem}.lkclosebar.has-coin{justify-content:space-between}.lkclosebar.has-coin .lkcoin,.lkclosebar.has-coin .gcoin{margin:0;flex:none}
+.shop-close{font:inherit;font-size:14px;border:2px solid #d7cbb5;background:#fff;color:#5e503c;font-weight:900;border-radius:12px;padding:.35rem .75rem;min-width:44px;min-height:44px;cursor:pointer}
+.long-shop{display:flex;flex-direction:column;min-height:0;overflow:hidden!important}.long-shop-header{flex:none}.long-shop-goods{overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}.fmc:has(>#fdm.long-shop){display:flex;flex-direction:column;overflow:hidden}.fmc #fdm.long-shop{min-height:0;flex:1 1 auto}.long-shop-header .pmh{margin:.1rem 0 .5rem}.aq-head button{min-width:44px;min-height:44px}
+.module-failed{border:2px solid #ffd8a8;color:#674d31}.module-failed p{margin:.5rem 0;font-size:1rem}.module-failed .go{min-height:44px}
+
 /* 閱讀測驗的專名號（人名、地名…）和書名號：每個名字的底線分開畫 */
 .pn{text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.24em;text-decoration-skip-ink:none;margin:0 .07em}
 .bk{text-decoration:underline wavy;text-decoration-thickness:.05em;text-underline-offset:.22em;text-decoration-skip-ink:none;margin:0 .07em}
@@ -1366,8 +1383,26 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   setInterval(()=>p('learn601_tmax',now()),30000);
 })();
 </script>
-<link rel="stylesheet" href="tank-look.css"><script src="tank-look.js"></script><script src="ico.js"></script><script src="honor-v58-home.js?view=8"></script><script src="pet.js"></script><script src="farm.js"></script><link rel="stylesheet" href="aqua.css"><script src="aqua.js"></script><script src="fish.js"></script><script src="bank/m5.js"></script><script src="bank/m6.js"></script><script src="bank/zh.js"></script><script src="bank/en.js"></script><script src="bank/sci.js"></script><script src="bank/soc.js"></script><script src="am.js"></script><script src="bank/am_zh.js"></script><script src="bank/am_cy.js"></script>
+<script>window.__localModuleFailures=[];window.__localModuleFailed=src=>window.__localModuleFailures.push(src.split("?")[0]);window.__moduleErrorHandler=e=>{try{if(!e.filename)return;const u=new URL(e.filename,location.href),base=new URL('.',location.href);if(u.origin===base.origin&&u.pathname.startsWith(base.pathname)){const f=u.pathname.slice(base.pathname.length);if(/^(?:tank-look|ico|honor-v58-home|pet|farm|aqua|fish|am|bank\/[a-z0-9_]+)\.js$/.test(f))window.__localModuleFailed(f)}}catch(_){}};window.addEventListener('error',window.__moduleErrorHandler);</script>
+<link rel="stylesheet" href="tank-look.css"><script src="tank-look.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="ico.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="honor-v58-home.js?view=8" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="pet.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="farm.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><link rel="stylesheet" href="aqua.css"><script src="aqua.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="fish.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/m5.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/m6.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/zh.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/en.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/sci.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/soc.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="am.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/am_zh.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/am_cy.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script>
 <script>
+/* v258：學習可繼續；任一必要本地模組不完整時，暫停跨模組經濟與收藏寫入，絕不以空資料代替。 */
+window.removeEventListener('error',window.__moduleErrorHandler);
+const moduleFailures=new Set(window.__localModuleFailures||[]);
+const moduleCheck=(name,fn)=>{try{if(!fn())moduleFailures.add(name)}catch(e){moduleFailures.add(name)}};
+moduleCheck('tank-look.js',()=>window.TankLooks?.items&&Array.isArray(window.TankLooks.slots));
+moduleCheck('pet.js',()=>typeof window.PET?.mergePet==='function'&&typeof window.PET?.P==='function');
+moduleCheck('farm.js',()=>typeof window.FARM?.mergeFarm==='function'&&typeof window.FARM?.F==='function');
+moduleCheck('aqua.js',()=>typeof window.AQUA?.view==='function');
+moduleCheck('fish.js',()=>!!window.FISH251);
+const economyPaused=moduleFailures.size>0,actualAqua=()=>{try{return typeof window.AQUA?.view==='function'}catch(e){return false}};
+if(economyPaused){
+ const noop=()=>{},zero=()=>0,empty=()=>'',nullValue=()=>null,readOnlyCard=(title)=>failedModuleCard(title);
+ // No method below initializes, rewards, charges, publishes or mutates a pet/farm.
+ window.PET={P:nullValue,night:()=>false,gain:zero,note:noop,endMsg:empty,refreshBreakthrough:noop,pub:noop,coinAdd:noop,coinOnce:()=>false,coinSpendOnce:()=>false,coinOf:zero,mergePet:(a,b)=>b??a,homeCard:()=>readOnlyCard('寵物'),wishCard:()=>readOnlyCard('寵物願望'),page:p=>p.appendChild(readOnlyCard('我的寵物')),SPECIES:{},ITEMS:{},SKILL:{},lvOf:()=>({lv:0}),legIcon:empty,petArt:empty,look:nullValue};
+ window.FARM={F:nullValue,gain:zero,endRound:empty,mergeFarm:(a,b)=>b??a,alignStealChoice:a=>a,stealNeedsSync:()=>false,syncStealChoice:async()=>null,listenStealChoice:noop,stopStealChoice:noop,paintStealMode:noop,pub:noop,pubFlush:noop,homeCard:()=>readOnlyCard('農場'),view:p=>p.appendChild(readOnlyCard('我的農場')),lvOf:()=>({lv:0}),plotsFor:zero,fdGrant:noop};
+ if(moduleFailures.has('tank-look.js'))window.TankLooks={items:{},slots:[]};
+}
 const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
 function mk(p,t,a={},s){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;if(p)p.appendChild(e);return e}
 function tx(p,x,y,s,o={}){return mk(p,'text',Object.assign({x,y,'text-anchor':'middle','font-size':40,fill:'#333'},o),s)}
@@ -1894,8 +1929,22 @@ const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // 水族箱是選用模組：404 或執行失敗不能中斷既有平台、獎勵與同步。
-const aqTry=(fn,fallback)=>{try{const v=fn();return v&&typeof v.then==='function'?v.catch(()=>fallback):v}catch(e){return fallback}};
-const aqAvailable=()=>aqTry(()=>typeof AQUA==='object'&&typeof AQUA.view==='function',false);
+const aqTry=(fn,fallback)=>{if(economyPaused)return fallback;try{const v=fn();return v&&typeof v.then==='function'?v.catch(()=>fallback):v}catch(e){return fallback}};
+const aqAvailable=actualAqua;
+function failedModuleCard(title='部分功能'){const c=el('div','cd module-failed');c.append(el('b','',title),el('p','','這個功能暫時載入失敗，請重新整理。學習、錯題與遊戲券仍可使用；金幣及收藏獎勵暫停，原有資料會保留。'));const b=el('button','go','重新整理');tap(b,()=>location.reload());c.append(b);return c}
+function pausedNotice(){toast('這個功能暫時載入失敗，請重新整理');}
+function failedModuleModal(title){document.querySelector('#module-failed-modal')?.remove();const m=el('div','pmod');m.id='module-failed-modal';const box=el('div','pmc');box.append(failedModuleCard(title));const b=el('button','gray pmx','關閉');tap(b,()=>m.remove());box.append(b);m.append(box);document.body.append(m)}
+// Keep the original bottom control and move existing DOM nodes, preserving every purchase listener.
+function fixLongShop(host,close,selectors=['.pmh']){if(!host)return;host.classList.add('long-shop');const old=host.querySelector(':scope>.long-shop-header');if(old)return;const header=el('div','long-shop-header'),bar=el('div','lkclosebar'),b=el('button','shop-close','關閉');tap(b,close);bar.append(b);header.append(bar);const goods=el('div','long-shop-goods');for(const child of [...host.children]){if(selectors.some(q=>child.matches(q)))header.append(child);else goods.append(child)}host.append(header,goods)}
+
+const PROTECTED_FIELDS=['pet','farm','tks','aq','fdc','look'];
+const protectedSnapshot=x=>Object.fromEntries(PROTECTED_FIELDS.filter(k=>Object.hasOwn(x||{},k)).map(k=>[k,JSON.parse(JSON.stringify(x[k]))]));
+function preserveDegraded(remote,pure){
+ if(!economyPaused||!remote||typeof remote!=='object')return;
+ // A local-only pending snapshot is kept separately; a stale partial client never replaces the authoritative cloud fields.
+ if(!pure&&user){const key='learn601_module_recovery_'+user.seat,local=protectedSnapshot(sum),other=protectedSnapshot(remote);if(Object.keys(local).length&&JSON.stringify(local)!==JSON.stringify(other)&&!LS.get(key,null)&&!LS.set(key,local))return}
+ for(const k of PROTECTED_FIELDS){if(Object.hasOwn(remote,k))sum[k]=JSON.parse(JSON.stringify(remote[k]));else delete sum[k]}
+}
 // If the water module is unavailable, keep the cloud copy for platform sync and keep any unsynced water copy locally.
 function aqMergeGuard(local,remote,pure){const merged=aqTry(()=>AQUA.merge(local,remote,user?.seat),null),key=!pure&&user?'learn601_aq_recovery_'+user.seat:'';
  if(merged){if(key){const backup=LS.get(key,null);if(backup){const recovered=aqTry(()=>AQUA.merge(merged,backup,user.seat),null);if(recovered){LS.del(key);return recovered}}}return merged}
@@ -1995,6 +2044,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
     const it=Q.find(x=>qMine(x)&&!qStuck.has(x));if(!it)break;
     let farmChoice=null;
     const isLb=it.p.startsWith(ROOT+'/lb/')||it.p.startsWith(ROOT+'/xq/')||it.p.startsWith(ROOT+'/boss/')||it.p.startsWith(ROOT+'/stat/')||it.p.startsWith(ROOT+'/pet')||it.p.startsWith(ROOT+'/farm')||it.p.startsWith(ROOT+'/aqua/');   // pet/、petlike/、farm/、farmact/
+    if(economyPaused&&(/^learn\/(?:pet(?:\/|like\/)|farm(?:\/|act\/)|aqua\/)/.test(it.p)||it.p.endsWith('/farmSteal'))){qStuck.add(it);continue}
     if(isLb&&!(await ensureBind()))break;
     if(!same())break;
     /* 用「這一筆」來移除(上傳途中同一路徑若有更新的資料排進來,不會被誤刪) */
@@ -2124,7 +2174,7 @@ let user=LS.get('learn601_user',null);              // {seat,pin}
 let sum=null,tkCloudReady=false,tkCachedAt=0;
 const base=()=>`${ROOT}/u/${user.seat}/${user.pin}`;
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
-function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1}
+function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}}
 function saveSum(remote){if(!user||!sum)return;sum.last=Date.now();dvPrune();rvPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
 function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
@@ -2143,19 +2193,19 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
   tkMerge(r,myLast);tkCloudReady=true;
   if(sum.skySpentUntil||r.skySpentUntil){sum.skySpentUntil=mx(sum.skySpentUntil,r.skySpentUntil);if((sum.se||0)<=sum.skySpentUntil)sum.se=0}
   sum.gb2=sum.gb2||{};for(const g in r.gb2||{}){if(gBetter(g,r.gb2[g],sum.gb2[g]))sum.gb2[g]=r.gb2[g]}
-  if(r.pet){const m=PET.mergePet(sum.pet,r.pet);if(sum.pet&&m!==sum.pet&&typeof sum.pet==='object'){for(const k of Object.keys(sum.pet))delete sum.pet[k];Object.assign(sum.pet,m)}else sum.pet=m}   // 2026-11-26 合併後還是同一個物件（畫面上正在用的寵物資料不會變成舊的，換寵物、改裝扮才不會被蓋回去）   // 寵物:比較新的那份為準,金幣帳本兩邊合起來(不會被另一台蓋掉)
+  if(!economyPaused&&r.pet){const m=PET.mergePet(sum.pet,r.pet);if(sum.pet&&m!==sum.pet&&typeof sum.pet==='object'){for(const k of Object.keys(sum.pet))delete sum.pet[k];Object.assign(sum.pet,m)}else sum.pet=m}   // 2026-11-26 合併後還是同一個物件（畫面上正在用的寵物資料不會變成舊的，換寵物、改裝扮才不會被蓋回去）   // 寵物:比較新的那份為準,金幣帳本兩邊合起來(不會被另一台蓋掉)
   /* 農場：同一個農場（b 一樣）看誰比較新；不是同一個（新平板先開了一份空的）就留經驗比較多的，免得高等農場被空的蓋掉 */
   /* 名片：買過的兩邊合起來；穿戴看哪一邊最後換的 */
-  if(r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...(a.vg||[]),...(b.vg||[])])]};for(const slot of LK_FX_SLOTS){const stamp=slot+'u',au=a[stamp]||0,bu=b[stamp]||0;sum.look[slot]=(bu>au?b:a)[slot]||'';sum.look[stamp]=Math.max(au,bu)}if(a.ach||b.ach)sum.look.ach=achMerge(a.ach,b.ach)}
+  if(!economyPaused&&r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...(a.vg||[]),...(b.vg||[])])]};for(const slot of LK_FX_SLOTS){const stamp=slot+'u',au=a[stamp]||0,bu=b[stamp]||0;sum.look[slot]=(bu>au?b:a)[slot]||'';sum.look[stamp]=Math.max(au,bu)}if(a.ach||b.ach)sum.look.ach=achMerge(a.ach,b.ach)}
   if(r.amd)sum.amd=Object.assign({},sum.amd||{},r.amd);   // 早自修完成的日子
-  if(r.fdc){const a=sum.fdc||{},b=r.fdc,nw=(b.u||0)>(a.u||0)?b:a;sum.fdc={own:Object.assign({},a.own||{},b.own||{}),s:Array.from({length:6},(_,k)=>(nw.s&&nw.s[k])||''),u:Math.max(a.u||0,b.u||0)}}   // 農場裝飾：買過的兩邊合起來，擺法以最後擺的那台為準
-  if(r.farm){const m=FARM.mergeFarm(sum.farm,r.farm);if(sum.farm&&m!==sum.farm&&typeof sum.farm==='object'){for(const k of Object.keys(sum.farm))delete sum.farm[k];Object.assign(sum.farm,m)}else sum.farm=m;if(!pure)FARM.alignStealChoice(sum.farm)}   // 2026-12-03 合併後還是同一個物件（跟寵物一樣）：以前每次同步都換新物件，開著的倉庫還拿著舊的，賣菜時金幣加了、倉庫卻沒扣，學生再按一次就拿兩次錢
+  if(!economyPaused&&r.fdc){const a=sum.fdc||{},b=r.fdc,nw=(b.u||0)>(a.u||0)?b:a;sum.fdc={own:Object.assign({},a.own||{},b.own||{}),s:Array.from({length:6},(_,k)=>(nw.s&&nw.s[k])||''),u:Math.max(a.u||0,b.u||0)}}   // 農場裝飾：買過的兩邊合起來，擺法以最後擺的那台為準
+  if(!economyPaused&&r.farm){const m=FARM.mergeFarm(sum.farm,r.farm);if(sum.farm&&m!==sum.farm&&typeof sum.farm==='object'){for(const k of Object.keys(sum.farm))delete sum.farm[k];Object.assign(sum.farm,m)}else sum.farm=m;if(!pure)FARM.alignStealChoice(sum.farm)}   // 2026-12-03 合併後還是同一個物件（跟寵物一樣）：以前每次同步都換新物件，開著的倉庫還拿著舊的，賣菜時金幣加了、倉庫卻沒扣，學生再按一次就拿兩次錢
   /* 隱藏成就：找到的、累計的取大；今天摸了幾下看同一天取大；現在連續答對幾題看比較新的那台 */
   if(r.egg){const a=sum.egg||{},b=r.egg,o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
       if(k==='pd'){const x=a.pd||{},y=b.pd||{};o.pd=x.d===y.d?{d:x.d,n:mx(x.n,y.n)}:(String(x.d||'')>String(y.d||'')?x:y)}
       else if(k==='st')o.st=(a.u||0)>=(b.u||0)?(a.st||0):(b.st||0);else o[k]=mx(a[k],b[k])}sum.egg=o}
   if(r.uq&&r.uq.d===dkey()){if(!sum.uq||sum.uq.d!==r.uq.d)sum.uq={d:r.uq.d,u:Object.assign({},r.uq.u||{}),r:Object.assign({},r.uq.r||{})};else{sum.uq.u=sum.uq.u||{};for(const k in r.uq.u||{})sum.uq.u[k]=mx(sum.uq.u[k],r.uq.u[k])}}
-  if(r.tks){
+  if(!economyPaused&&r.tks){
     const a=sum.tks||{},b=r.tks,au=Object.hasOwn(TANK_SKINS,a.use)?a.u||0:-1,bu=Object.hasOwn(TANK_SKINS,b.use)?b.u||0:-1;
     const selected=bu>au?b:a;
     sum.tks={own:Object.assign({},a.own||{},b.own||{}),rf:Object.assign({},b.rf||{},a.rf||{}),u:Math.max(0,au,bu),look:{}};
@@ -2178,7 +2228,7 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
     const pw=sum.wk&&sum.wk.w?wkPrev(sum.wk.w):'';let PL=null;cand.forEach(x=>{if(!x||x.w!==pw)return;if(!PL)PL=x;else if(PL!==x)wkMerge(PL,x)});   // 上一週：晚到的另一台資料也合進去
     if(PL){sum.wkl=PL;sum.wkp=Object.fromEntries(Object.keys(PL.c||{}).map(k=>[k,wkTot(PL,k)]))}
     if(r.wk&&!pure)wkConfirm(r)}
-  if(r.hw||r.hwl)hpMergeInto(sum,r);if(r.aq)sum.aq=aqMergeGuard(sum.aq,r.aq,pure);
+  if(r.hw||r.hwl)hpMergeInto(sum,r);if(!economyPaused&&r.aq)sum.aq=aqMergeGuard(sum.aq,r.aq,pure);
   if(r.wkp&&!sum.wkp)sum.wkp=r.wkp;if(r.wkb)sum.wkb=mx(sum.wkb,r.wkb);
   for(const q of ['bsr','bss','bsr1'])if(r[q]&&r[q].d===dkey()&&(!sum[q]||sum[q].d!==r[q].d||(r[q].n||0)>(sum[q].n||0)))sum[q]={d:r[q].d,n:r[q].n||0};   // 今天打王拿過幾次金幣（bsr 多人、bsr1 一個人）、一個人打王開了幾場（bss）
   if(r.rv){sum.rv=sum.rv||{};for(const k in r.rv){const a=sum.rv[k],b=r.rv[k];if(b&&(!a||(b.m||0)>(a.m||0)))sum.rv[k]=b}}   // 延後複習：每一筆看比較新的
@@ -2190,7 +2240,7 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
   if(r.bks!=null&&(sum.bks==null||(r.last||0)>myLast))sum.bks=r.bks;if(r.bksp>0)sum.bksp=sum.bksp>0?Math.min(sum.bksp,r.bksp):r.bksp;
   /* 無盡雲階：歷史最高留大的；週別不一樣就留比較新的那一週 */
   if(r.sky){const a=r.sky,b=sum.sky||{},o={a:mx(a.a,b.a),t:mx(a.t,b.t)};if(a.w===b.w){o.w=a.w;o.ws=mx(a.ws,b.ws)}else{const n=String(a.w||'')>String(b.w||'')?a:b;o.w=n.w||'';o.ws=n.ws||0}sum.sky=o}
-  sum.gb3=sum.gb3||{};for(const k in r.gb3||{}){const g=k.slice(0,k.lastIndexOf('_'));if(sum.gb3[k]==null||sBetter(g,r.gb3[k],sum.gb3[k]))sum.gb3[k]=r.gb3[k]}}
+  sum.gb3=sum.gb3||{};for(const k in r.gb3||{}){const g=k.slice(0,k.lastIndexOf('_'));if(sum.gb3[k]==null||sBetter(g,r.gb3[k],sum.gb3[k]))sum.gb3[k]=r.gb3[k]}preserveDegraded(r,pure)}
 /* 雲端交易用：把 r 合併進 a，回傳合併結果；不改動目前的 sum、不寫本機、不發獎。
    合併規則跟平常一樣（mergeSum）：各裝置分開記的題數、金幣帳本、遊戲券帳本取各裝置的大值再加總，同一份重送不會多算 */
 function sumMergePure(a,r){const S=sum,T=tkCloudReady,C=tkCachedAt;
@@ -2336,7 +2386,7 @@ let view='home',subj=LS.get('learn601_subj','math');if(!SUBJ.some(S=>S.k===subj)
 /* 老師送的禮物：學生按「領取」才入帳。金幣記在帳本 gf_編號、遊戲券記在 sum.tkg 的 gf_編號：同一份禮物在哪台領、領幾次都只算一次 */
 const giftHad=id=>{const p=PET.P(),k='gf_'+id;return (sum&&sum.tkg&&sum.tkg[k]!=null)||!!(p&&p.cl&&p.cl.e&&p.cl.e[k]!=null)};
 let giftBusy=0;
-async function giftCheck(){if(!user||!sum||giftBusy||document.getElementById('giftm'))return;giftBusy=1;try{await fbReady;if(!db||!online)return;const s0=user.seat;
+async function giftCheck(){if(economyPaused||!user||!sum||giftBusy||document.getElementById('giftm'))return;giftBusy=1;try{await fbReady;if(!db||!online)return;const s0=user.seat;
   const v=(await timeout(db.ref(base()+'/gift').get(),8000)).val()||{};if(!user||user.seat!==s0)return;
   const L=Object.entries(v).filter(([id,g])=>g&&typeof g==='object'&&!g.got&&((+g.c||0)>0||(+g.t||0)>0));
   L.filter(([id])=>giftHad(id)).forEach(([id])=>enqueue(base()+`/gift/${id}/got`,Date.now()));   // 領過了、只是「領了」沒寫上雲端：補寫
@@ -2382,7 +2432,7 @@ function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';co
     const m=el('button',cur==='game'||cur==='wb'||cur==='aqua'?'on':'',`<i class="bmore">⋯</i><span>更多</span>`);m.style.setProperty('--c','#6d5a99');tap(m,openMore);B.appendChild(m)}
   paintRes()}
 /* 資源：金幣、水、遊戲券（窄版在上方、寬版在問候旁邊） */
-function resPills(){const p=PET.P(),f=FARM.F();return `<span class="rp" title="金幣">${ico('rw-coin','ii')}<b>${p?p.coin||0:0}</b></span><span class="rp" title="農場的水">${ico('ic-water-drop','ii')}<b>${f?f.water||0:0}</b></span><span class="rp" title="遊戲券">${ico('rw-ticket','ii')}<b>${tkN()}</b></span>`}
+function resPills(){const p=economyPaused?sum?.pet:PET.P(),f=economyPaused?sum?.farm:FARM.F();return `<span class="rp" title="金幣">${ico('rw-coin','ii')}<b>${p?p.coin||0:0}</b></span><span class="rp" title="農場的水">${ico('ic-water-drop','ii')}<b>${f?f.water||0:0}</b></span><span class="rp" title="遊戲券">${ico('rw-ticket','ii')}<b>${tkN()}</b></span>`}
 function paintRes(){const r=document.getElementById('res');if(r&&user&&sum)r.innerHTML=resPills()}
 /* 「更多」：遊戲、錯題、音效、全螢幕、登出 */
 function closeMore(){const m=document.getElementById('more');if(m)m.remove()}
@@ -2549,7 +2599,7 @@ function render(){try{tkRefund()}catch(e){}try{lkAch();lkWinLoad()}catch(e){}con
 function render0(){aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
   if(view==='pet')return PET.page(P);
   if(view==='farm')return FARM.view(P);
-  if(view==='aqua'){if(aqTry(()=>{AQUA.view(P);return true},false))return;P.innerHTML='<div class="cd">水族箱暫時無法載入，其他學習功能仍可正常使用。</div>';return}
+  if(view==='aqua'){if(economyPaused&&actualAqua()){P.appendChild(failedModuleCard('我的水族箱'));return}if(aqTry(()=>{AQUA.view(P);return true},false))return;P.appendChild(failedModuleCard('水族箱暫時無法載入'));return}
   if(view==='home')return renderHome(P);
   if(view==='learn')return renderLearn(P);
   if(view!=='wb'&&view!=='game')P.appendChild(subjBar());
@@ -2558,8 +2608,9 @@ function render0(){aqTry(()=>AQUA.leave());const P=document.getElementById('pane
   if(view==='game')return renderGame(P);
   const u=UN.find(x=>x.key===view);if(!u){view='home';paintNavs();return render()}renderUnit(P,u,UN.indexOf(u))}
 function renderHome(P){const n=todayN(),done=n>=GOAL;
-  P.appendChild(el('div','hello',`<span class="mascot">${ico(PET.night()?'mascot-sleep':done?'mascot-yay':'mascot-hi')}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${pick(done?CHEER_DONE:CHEER)}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
+  if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(PET.night()?'mascot-sleep':done?'mascot-yay':'mascot-hi')}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${pick(done?CHEER_DONE:CHEER)}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
   {const b=P.querySelector('#rwbtn');if(b)tap(b,rewardHelp)}
+  if(moduleFailures.has('honor-v58-home.js'))P.appendChild(failedModuleCard('我的榮譽卡'));
   if(window.HONOR_V58_HOME){
     const signedInUser=user;
     window.HONOR_V58_HOME.mountStudent(P,signedInUser.seat,async()=>{
@@ -2593,7 +2644,7 @@ function renderHome(P){const n=todayN(),done=n>=GOAL;
   if(!LS.get('learn601_rwseen',0))setTimeout(()=>{if(view==='home'&&!document.querySelector('.pmod,.aq-modal'))rewardHelp()},600);
   statPush();P.appendChild(el('div','sec',`${ico('pr-pen','hi2')}學習排行榜`));P.appendChild(statCardHome());
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}全班挑戰・寵物・農場`));
-  const H=el('div','hsum');H.appendChild(bossCard());H.appendChild(PET.homeCard());H.appendChild(FARM.homeCard());aqTry(()=>{const card=AQUA.homeCard();if(card)H.appendChild(card)});P.appendChild(H);
+  const H=el('div','hsum');H.appendChild(bossCard());H.appendChild(PET.homeCard());H.appendChild(FARM.homeCard());aqTry(()=>{const card=AQUA.homeCard();if(card)H.appendChild(card)});if(economyPaused&&actualAqua()){const c=failedModuleCard('我的水族箱');c.classList.add('aq-homecard');H.appendChild(c)}P.appendChild(H);
   P.appendChild(playCard());
   P.appendChild(statCard())}
 /* 登入期間一直聽雲端的進度：另一台平板一有新紀錄，這台馬上合併（平板休眠後重新連上網路也會收到） */
@@ -2810,6 +2861,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v258',d:'12/13',it:[['','用手機看每日成語時，字和圖不會再被切到了。','img/ui/pr-pen.webp'],['','商店的關閉按鈕移到右上角，不用捲到最下面了。','img/ui/ic-close.webp']]},
   {v:'v252',d:'12/11',it:[['','釣魚遊戲先暫停一下，老師正在把它調整得更好玩，準備好了就會再開放！你的水族箱和已經釣到的魚都還在。','img/ui/fish-entry.webp']]},
   {v:'v251',d:'12/11',it:[['','新遊戲「601 釣魚」來了！到溪流、埤塘、漁港釣魚，總共 21 種，還有 3 條傳說魚。每天可以挑 3 條帶回水族箱，其他的賣給魚市場換金幣。用金幣到釣具店買更好的釣竿和魚餌，釣到大魚的機會更高！','img/ui/fish-entry.webp']]},
   {v:'v250',d:'12/11',it:[['','水族箱新增「守護魚」！選一條魚當守護魚，練習時牠能幫你多拿水滴、肥料、寵物經驗；魚養得越大技能越強。現在每天認真練習，前 5 回內一定撈得到魚！寵物頁也會告訴你下一顆蛋怎麼拿，各項功能增加「？」說明。','img/ui/aq-guard.webp']]},
@@ -3322,7 +3374,7 @@ function statCardHome(){const c=el('div','cd');c.id='shome';c.innerHTML='<div cl
     const more=el('button','hmore','完整排行榜 ▶');tap(more,()=>{goView('learn');setTimeout(()=>{const e=document.getElementById('sboard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},300)});c.appendChild(more)}).catch(()=>{c.innerHTML='<div class="ld">讀取失敗，等一下再試</div>'});
   return c}
 /* 學習頁：科目 → 單元 */
-function renderLearn(P){const h=el('div','h1',`<span class="tag">✏️</span>學習`);h.style.setProperty('--c','#1c7ed6');P.appendChild(h);
+function renderLearn(P){if(moduleFailures.has('bank/'+subj+'.js')||subj==='math'&&(moduleFailures.has('bank/m5.js')||moduleFailures.has('bank/m6.js')))P.appendChild(failedModuleCard('部分題庫'));const h=el('div','h1',`<span class="tag">✏️</span>學習`);h.style.setProperty('--c','#1c7ed6');P.appendChild(h);
   P.appendChild(subjBar());P.appendChild(unitCards());P.appendChild(statCard());
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}學習排行榜<small>（測試帳號不上榜）</small>`));
   const sb=el('div','cd');sb.id='sboard';sb.innerHTML='<div class="ld">讀取中…</div>';P.appendChild(sb);statPush();loadStatBoard(sb);ldWatch(sb,()=>loadStatBoard(sb))}
@@ -3533,7 +3585,7 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
     tap(mi,()=>{sn--;upd()});tap(pl,()=>{sn++;upd()});tap(al,()=>{sn=tn;upd()});tap(go,()=>sellTk(sn));
     [mi,nv,pl].forEach(x=>st.appendChild(x));if(tn>1){st.appendChild(al);sr.appendChild(st)}sr.appendChild(go);upd();c.appendChild(sr)}
   P.appendChild(c);
-  P.appendChild(skyCard());aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});
+  P.appendChild(skyCard());aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});if(economyPaused)P.appendChild(failedModuleCard('601 釣魚'));
   const x=el('div','cd');x.id='xqcard';x.innerHTML='<div class="tkn">'+ico('vs-vs','tki')+'</div><div class="xi"><div class="t">雙人對戰</div><div class="s"><span>跟同學連線對戰</span><span>輸的人用 1 張遊戲券</span><span>中途離開算輸</span></div><div class="xr" id="xqrec"></div></div>';
   const xw=el('div');xw.className='xbtns';const xv=el('button','go',ico('vs-inv','bi')+'邀請同學');tap(xv,()=>openTool({...XQ_TOOL,f:'chess.html?pick=1'}));
   const xb=el('button','go gray',ico('vs-xq','bi')+'軍棋');tap(xb,()=>openTool({...XQ_TOOL,f:'chess.html?g=xq'}));
@@ -3789,7 +3841,7 @@ const tankEffects=()=>{const tail=tankEffectSelection('tail'),victory=tankEffect
 const TANK_TIER=['基本','進階','史詩','傳說'],TK_OLD={ember:300,volt:300,nebula:500};
 /* 調價退差額：以前用較高價買的，坦克保留、差額退回金幣。
    退的總額直接寫成帳本裡固定的一格（cl.e.tkrf），兩台平板各算一次也只會是同一個數字，不會重複退。 */
-function tkRefund(){if(!user||!sum||!sum.tks||!sum.tks.own)return;const T=sum.tks;T.rf=T.rf||{};const got=[];
+function tkRefund(){if(economyPaused||!user||!sum||!sum.tks||!sum.tks.own)return;const T=sum.tks;T.rf=T.rf||{};const got=[];
   for(const k in TK_OLD)if(T.own[k]&&!T.rf[k]){T.rf[k]=1;got.push(k)}
   if(!got.length)return;
   const p=PET.P();if(!p){got.forEach(k=>delete T.rf[k]);return}
@@ -3909,7 +3961,7 @@ const lkBadge=(id,cls)=>{const I=LK[id],C=LK_CAT.find(c=>c[0]===I.cat),src=I.img
 const EGG_PAT_DAY=50;
 function eggMe(){if(!sum)return {};return sum.egg=sum.egg||{}}
 const eggN=k=>{try{return +(sum&&sum.egg&&sum.egg[k])||0}catch(e){return 0}};
-function eggDiscover(key, defer=false){
+function eggDiscover(key, defer=false){if(economyPaused)return false;
   if(!user||!sum)return false;
   const e=eggMe();if(e[key])return false;
   e[key]=srvNow();saveSum(true);
@@ -3938,7 +3990,7 @@ async function eggTrain(){
 /* 2. 第 601 題：特別慶祝 */
 function egg601(){try{confetti(120);sfx.win()}catch(e){}toast('🎉 這是你練習的第 601 題！跟我們班一樣的數字！')}
 /* 3. 首頁連點小幫手 6 下：自己的寵物從畫面跑過去 */
-let eggTaps=[];function eggTap(){const now=Date.now();eggTaps=eggTaps.filter(t=>now-t<2500);eggTaps.push(now);if(eggTaps.length<6)return;eggTaps=[];
+let eggTaps=[];function eggTap(){if(economyPaused)return pausedNotice();const now=Date.now();eggTaps=eggTaps.filter(t=>now-t<2500);eggTaps.push(now);if(eggTaps.length<6)return;eggTaps=[];
   const E=eggMe(),first=!E.tap;E.tap=1;E.u=now;let coin=false;try{const p=PET.P();if(first&&p)coin=PET.coinOnce(p,'egg_tap',10)}catch(e){}saveSum(true);
   let art='';try{const p=PET.P();art=p&&p.st==='pet'?PET.petArt(PET.look(p,{mood:'happy'})):''}catch(e){}
   if(!eggRM()&&art){const r=document.createElement('div');r.className='eggrun';r.innerHTML=`<div class="eggpet">${art}</div><div class="eggsay">被你發現了！</div>`;document.body.appendChild(r);setTimeout(()=>r.remove(),4300)}
@@ -3962,7 +4014,7 @@ function eggGold(next){
 function eggFound(L){if(!L.length)return;const x=L[0];const m=el('div','pmod','');m.innerHTML=`<div class="pmc rwh eggm">${lkBadge(x[0])}<div class="pmh">發現隱藏成就！</div><div class="rws"><b>${x[1]}</b><br>${x[4]}${L.length>1?`<br>（還有 ${L.length-1} 個也一起找到了）`:''}<br><small>可以到名片把稱號裝上</small></div><button class="go rwok">好耶</button></div>`;
   document.body.appendChild(m);tap(m.querySelector('.rwok'),()=>{m.remove();if(L.length>1)eggFound(L.slice(1))});try{sfx.win();confetti(80)}catch(e){}}
 /* 每次畫面更新時檢查：有新達成的稱號就跳通知；以前買稱號的退錢 */
-let lkRfT=0;function lkAch(){if(!user||!sum||isTest(user.seat))return;const L=lkMe();
+let lkRfT=0;function lkAch(){if(economyPaused||!user||!sum||isTest(user.seat))return;const L=lkMe();
   try{const p=PET.P();if(p&&!(p.cl&&p.cl.e&&p.cl.e.ttrf)){const n=Object.keys(L.own||{}).reduce((a,id)=>a+(LK_OLDTT[id]||0),0);if(n){p.cl=p.cl||{b:p.coin||0};p.cl.e=p.cl.e||{};p.cl.e.ttrf=n;p.coin=PET.coinOf(p);saveSum(true);lkRfT=1;setTimeout(()=>toast(`🎁 稱號改成「做到就解鎖」，以前買稱號的 🪙${n} 退還給你了`),900)}}}catch(e){}
   try{eggCheck()}catch(e){}
   const first=!L.ach;L.ach=L.ach||{};const nw=LK_TT.filter(x=>!L.ach[x[0]]&&x[5]());if(!nw.length){if(first)saveSum(true);return}
@@ -3976,7 +4028,7 @@ let lkWinT=0;async function lkWinLoad(){if(!user||!sum||Date.now()-lkWinT<10*600
   const v=(await timeout(db.ref(`${ROOT}/xq/${user.seat}`).get(),8000)).val()||{},H=Object.entries(v).filter(([,x])=>x).map(([k,x])=>({...x,k}));
   const L=lkMe(),w=H.filter(x=>x.w===1&&!String(x.k).startsWith('pb')).length,g=[...new Set(H.map(x=>{try{return xqG(x)}catch(e){return x.g}}).filter(Boolean))];
   if(w!==(L.vw||0)||g.length!==((L.vg||[]).length)){L.vw=Math.max(L.vw||0,w);L.vg=[...new Set([...(L.vg||[]),...g])];saveSum(true);lkAch()}}catch(e){}}
-function lkMe(){if(!sum)return {own:{}};sum.look=sum.look||{own:{}};sum.look.own=sum.look.own||{};return sum.look}
+function lkMe(){if(economyPaused)return {...(sum?.look||{}),own:{...(sum?.look?.own||{})}};if(!sum)return {own:{}};sum.look=sum.look||{own:{}};sum.look.own=sum.look.own||{};return sum.look}
 const lkHas=id=>{const I=LK[id];if(!I||!user)return false;if(isTest(user.seat))return true;const L=lkMe();if(I.ok)return !!(L.ach?.[id]||I.ok());return !!L.own[id]};
 /* 同學的名片：讀 learn/pet（記 30 秒） */
 let LKC=null;
@@ -4014,10 +4066,10 @@ function lkGameEgg(frame, pages, key){
 }
 const lkFxPreview=id=>`<span class="lkfxchip"><img src="img/look/${id==='fx-cloudtrail'?id+'-preview-v2':id+'-preview'}.webp" alt=""></span>`;
 let lkTab='fr';
-function lkShop(){if(!user||!sum)return;const old=document.getElementById('lkshop');if(old)old.remove();
+function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!user||!sum)return;const old=document.getElementById('lkshop');if(old)old.remove();
   const box=el('div');box.id='lkshop';document.body.appendChild(box);const close=()=>{box.remove();paintMeLook();if(view==='home')render()};
   const coins=()=>{try{const p=PET.P();return p?PET.coinOf(p):0}catch(e){return 0}};
-  function paint(){const L=lkMe(),c=coins(),T=isTest(user.seat),ob=box.querySelector('.lkbox'),st=ob?ob.scrollTop:0;   // 重畫前記住捲到哪裡（按「換上」不要跳回最上面）
+  function paint(){const L=lkMe(),c=coins(),T=isTest(user.seat),ob=box.querySelector('.lkscroll'),st=ob?ob.scrollTop:0;   // 重畫前記住捲到哪裡（按「換上」不要跳回最上面）
     const ids=Object.keys(LK).filter(id=>LK[id].k===lkTab&&id!=='fx-lastfirework');
     const card=id=>{const I=LK[id],has=lkHas(id),on=L[I.slot||I.k]===id&&has;let pv='';
       if(I.k==='fr')pv=lkAv(user.seat,user.seat,'big',null,id);
@@ -4030,11 +4082,11 @@ function lkShop(){if(!user||!sum)return;const old=document.getElementById('lksho
       const btn=on?`<button class="lkb eq" data-off="${id}">使用中</button>`:has?`<button class="lkb use" data-use="${id}">換上</button>`:
         (I.gate&&!eggN(I.gate)&&!T)?`<span class="lkhow">先找到「${I.gateTitle}」彩蛋</span>`:I.how?`<div class="lkhow">${I.how}<small>${I.prog()}</small></div>`:`<button class="lkb buy" data-buy="${id}">🪙 ${I.p}<small>${c<I.p?'先看看':'試戴看看'}</small></button>`;
       return `<div class="lkc${on?' on':''}${has?'':' lock'}">${tag}<div class="lkp">${pv}</div>${I.k!=='tt'?`<div class="lkcn">${I.n}</div>`:''}${btn}</div>`};
-    box.innerHTML=`<div class="lkbox"><div class="lktop"><div class="lkme2">${lkAv(user.seat,user.seat,'big',null,L.fr,L.np)}<div><div class="lkt1">${lkName(user.seat,user.seat+' 號',null,true)}</div><div class="lks">同學在排行榜、農場、寵物看得到你的名片</div></div></div><div class="lkcoin">🪙 <b>${T?'∞':c}</b></div></div>
-      <div class="lktabs">${[['fr','頭像框'],['np','名牌'],['tt','稱號'],['fx','遊戲裝飾']].map(([k,n])=>`<button data-t="${k}" class="${lkTab===k?'on':''}">${n}</button>`).join('')}</div>
+    box.innerHTML=`<div class="lkbox"><div class="lkfixed"><div class="lkclosebar has-coin"><div class="lkcoin">🪙 <b>${T?'∞':c}</b></div><button type="button" class="shop-close">關閉</button></div><div class="lktop"><div class="lkme2">${lkAv(user.seat,user.seat,'big',null,L.fr,L.np)}<div><div class="lkt1">${lkName(user.seat,user.seat+' 號',null,true)}</div><div class="lks">同學在排行榜、農場、寵物看得到你的名片</div></div></div></div>
+      <div class="lktabs">${[['fr','頭像框'],['np','名牌'],['tt','稱號'],['fx','遊戲裝飾']].map(([k,n])=>`<button data-t="${k}" class="${lkTab===k?'on':''}">${n}</button>`).join('')}</div></div><div class="lkscroll">
       ${lkTab==='tt'?`<div class="lktt">🎖️ 稱號不能買，做到條件就會自動解鎖（已經拿到 <b>${LK_TT.filter(x=>lkHas(x[0])).length}</b> / ${LK_TT.length} 個）</div>`+LK_CAT.map(([c,n,ic])=>`<div class="lkcat"><img class="ico ii" src="img/ui/${ic}.webp" alt="">${n}</div><div class="lkg tt">${ids.filter(id=>LK[id].cat===c).map(card).join('')}</div>`).join(''):`<div class="lkg ${lkTab}">${ids.map(card).join('')}</div>`}
-      <div class="lkfoot"><button class="lkx">好了</button></div></div>`;
-    box.querySelector('.lkbox').scrollTop=st;box.querySelectorAll('.lktabs button').forEach(b=>tap(b,()=>{lkTab=b.dataset.t;paint();box.querySelector('.lkbox').scrollTop=0}));tap(box.querySelector('.lkx'),close);
+      <div class="lkfoot"><button class="lkx">好了</button></div></div></div>`;
+    box.querySelector('.lkscroll').scrollTop=st;box.querySelectorAll('.lktabs button').forEach(b=>tap(b,()=>{lkTab=b.dataset.t;paint();box.querySelector('.lkscroll').scrollTop=0}));tap(box.querySelector('.lkx'),close);tap(box.querySelector('.shop-close'),close);
     const set=(k,id)=>{const L=lkMe();L[k]=id;if(LK_FX_SLOTS.includes(k))L[k+'u']=srvNow();else L.u=Date.now();saveSum(true);lkPub();paintMeLook();try{sfx.ok()}catch(e){}paint()};
     box.querySelectorAll('[data-use]').forEach(b=>tap(b,()=>{const id=b.dataset.use;set(LK[id].slot||LK[id].k,id)}));
     box.querySelectorAll('[data-off]').forEach(b=>tap(b,()=>{const I=LK[b.dataset.off];set(I.slot||I.k,'')}));
@@ -4060,7 +4112,7 @@ function lookCard(){const c=el('div','cd');c.id='lkcard';const L=lkOf(user.seat)
   const g=el('button','go','裝扮名片 ▶');tap(g,lkShop);c.appendChild(g);return c}
 tap(document.getElementById('me'),()=>{if(user&&sum)lkShop()});   // 點左上角自己的頭像也能打開名片商店
 const gIco=n=>`<img class="gi" src="img/game/tank-ui-${n}-v2.webp" alt="" draggable="false">`;
-function garage(){return new Promise(done=>{
+function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Promise.resolve()}return new Promise(done=>{
   if(!user||!sum){done();return}
   document.getElementById('garage')?.remove();
   const owner=user,box=el('div');box.id='garage';document.body.appendChild(box);
@@ -4086,28 +4138,28 @@ function garage(){return new Promise(done=>{
     select(kind,k);saveSum(true);try{sfx.ok()}catch(e){}paint();
   }
   function paint(){
-    const sc=box.querySelector('.gbox')?.scrollTop||0,bank=coins(),sale=TANK_SKINS,look=tankEffects();
+    const sc=box.querySelector('.gscroll')?.scrollTop||0,bank=coins(),sale=TANK_SKINS,look=tankEffects();
     const selected={body:tankSkin(),...look},k=selected[section],def=section==='body'?'forest':'';
     const value=section==='body'?sale[k]?.n:TANK_EFFECTS[k]?.n;
     const list=Object.entries(section==='body'?sale:TANK_EFFECTS).filter(([,v])=>v.t===grades[section]&&(!v.slot||v.slot===section));
-    box.innerHTML=`<div class="gbox"><div class="gtop">${gIco('garage')}<div><div class="gt">坦克車庫</div><div class="gs">選一款車身、尾跡和勝利展示，組成自己的造型。</div></div><div class="gcoin">${gIco('coin')}<b>${isTest(owner.seat)?'∞':bank}</b></div></div>
+    box.innerHTML=`<div class="gbox"><div class="gfixed"><div class="lkclosebar has-coin"><div class="gcoin">${gIco('coin')}<b>${isTest(owner.seat)?'∞':bank}</b></div><button type="button" class="shop-close">關閉</button></div><div class="gtop">${gIco('garage')}<div><div class="gt">坦克車庫</div><div class="gs">選一款車身、尾跡和勝利展示，組成自己的造型。</div></div></div>
       <div class="gsections" aria-label="車庫分類">${Object.entries(sections).map(([id,n])=>`<button class="gsection${section===id?' on':''}" data-section="${id}" aria-pressed="${section===id}">${n}</button>`).join('')}</div>
       <div class="gtabs" aria-label="商品等級">${TANK_TIER.map((n,i)=>`<button class="gtab t${i}${grades[section]===i?' on':''}" data-t="${i}" aria-pressed="${grades[section]===i}"><img src="img/ui/rarity-${rarity[i]}.webp" alt="">${n}</button>`).join('')}</div>
       <div class="gcurrent"><span>目前使用　${value||'預設'}</span>${k!==def?'<button data-reset>換回預設</button>':''}</div>
-      <div class="glist${list.length===1?' one-item':''}">${list.map(([id,v])=>{
+      </div><div class="gscroll"><div class="glist${list.length===1?' one-item':''}">${list.map(([id,v])=>{
         const has=owned(section,id),on=k===id,src=v.slot?TankLooks.image(v):skinPreview(id);
         const action=on?`<button class="gb eq" disabled>${gIco('equipped')}使用中</button>`:has?`<button class="gb use" data-use="${id}">使用</button>`:
           unlocked(v)?`<button class="gb buy" data-buy="${id}">${gIco(v.p>bank?'lock':'coin')}${v.p} 金幣</button>`:'<span class="gneed">先找到「絕地車長」彩蛋</span>';
         return `<div class="gcard t${v.t}${v.slot?' cosmetic':''}${on?' on':''}${has?'':' lock'}"><div class="gpw"><img class="gprev" src="${src}" alt=""></div><div class="gn">${v.n}</div>${v.about?`<small>${v.about}</small>`:''}
           <div class="gbs"><button class="gb try" data-preview="${id}">${v.slot?'試播':'試穿'}</button>${action}</div></div>`;
-      }).join('')}</div><div class="gfoot"><button class="gx">${gIco('back')}好了</button></div></div>`;
-    box.querySelector('.gbox').scrollTop=sc;
-    box.querySelectorAll('[data-section]').forEach(b=>tap(b,()=>{section=b.dataset.section;paint();box.querySelector('.gbox').scrollTop=0}));
-    box.querySelectorAll('[data-t]').forEach(b=>tap(b,()=>{grades[section]=+b.dataset.t;paint();box.querySelector('.gbox').scrollTop=0}));
+      }).join('')}</div><div class="gfoot"><button class="gx">${gIco('back')}好了</button></div></div></div>`;
+    box.querySelector('.gscroll').scrollTop=sc;
+    box.querySelectorAll('[data-section]').forEach(b=>tap(b,()=>{section=b.dataset.section;paint();box.querySelector('.gscroll').scrollTop=0}));
+    box.querySelectorAll('[data-t]').forEach(b=>tap(b,()=>{grades[section]=+b.dataset.t;paint();box.querySelector('.gscroll').scrollTop=0}));
     box.querySelectorAll('[data-use]').forEach(b=>tap(b,()=>choose(section,b.dataset.use)));
     const reset=box.querySelector('[data-reset]');if(reset)tap(reset,()=>choose(section,def));
     box.querySelectorAll('[data-preview],[data-buy]').forEach(b=>tap(b,()=>preview(b.dataset.preview||b.dataset.buy)));
-    tap(box.querySelector('.gx'),close);
+    tap(box.querySelector('.gx'),close);tap(box.querySelector('.shop-close'),close);
   }
   function preview(id){
     if(document.querySelector('.g-look-preview')||user!==owner)return;
@@ -4179,7 +4231,7 @@ let fishSession=null,fishSerial=0;
 function fishStatMine(){return aqTry(()=>{const F=sum?.aq?.fstat;if(!F?.fw)return {};return {fw:F.fw,fs:F.fs||0,fr:F.fr||'bamboo',...(F.fz?{fz:F.fz}:{})}}, {})}
 function fishStatMerge(a,b){if(!a?.fw&&!b?.fw)return {};const fallback=()=>{const x=!b?.fw||a?.fw>b.fw||a?.fw===b?.fw&&(+a.fs||0)>=(+b.fs||0)?a:b;return {fw:x.fw,fs:x.fs||0,fr:x.fr||'bamboo',...(x.fz?{fz:x.fz}:{})}};return aqTry(()=>{const x=AQUA.model.mergeFishingStat(a,b);return {fw:x.fw,fs:x.fs,fr:x.fr,...(x.fz?{fz:x.fz}:{})}},fallback())}
 function fishCard(){if(!window.FISH251||!window.AQUA)return null;const c=el('div','cd');c.id='fishcard';c.innerHTML='<img class="ski" src="img/ui/fish-entry.webp" alt=""><div class="xi"><div class="t">601 釣魚</div><div class="s">溪流、埤塘、漁港・21 種魚！用遊戲券釣魚，帶回水族箱或賣給魚市場。</div></div>';if(!fishOpen()){c.classList.add('fishprep');c.querySelector('.s').textContent='釣魚遊戲正在調整中，準備好了就會開放，敬請期待！';const b=el('button','go gray','準備中');b.disabled=true;c.append(b);return c}const b=el('button','go','去釣魚 ▶');tap(b,()=>openTool(FISH_TOOL));c.append(b);return c}
-function fishFrame(frame){return fishOpen()&&!!user&&!!sum&&vt?.id==='fish'&&(!frame||document.getElementById('vframe')?.contentWindow===frame)}
+function fishFrame(frame){return !economyPaused&&fishOpen()&&!!user&&!!sum&&vt?.id==='fish'&&(!frame||document.getElementById('vframe')?.contentWindow===frame)}
 function fishInfo(){return aqTry(()=>{if(!user||!sum||!window.FISH251||!window.AQUA)return {error:'釣魚模組尚未載入，請重新進入平台'};const M=AQUA.model,a=M.fishData(AQUA.me()),p=PET.P(),g=AQUA.guardOf(a),week=FISH251.week();const st=a.fstat?.fw===week?a.fstat:null;
  return {keep:M.remainingFish(a,dkey()),market:M.marketTotal(a,dkey()),rod:a.gear.use.k,own:{...a.gear.rod},stock:Object.fromEntries(['worm','dough','shrimp','gold'].map(k=>[k,k==='worm'?999999:M.stock(a,k)])),fb:{...a.fb},fp:a.fp,week,weekSpot:FISH251.weekSpot(week),record:st,coins:PET.coinOf(p),tickets:tkN(),canStart:tkN()>0||isTest(user.seat),
  guard:g?.type==='fish'?{type:g.fishType,factor:g.factor,name:g.name}:null,guardText:g?g.type==='fish'?g.name+'・釣魚時發動（×'+g.factor+'）':'這條守護魚的技能在練習時發動':'尚未設定守護魚'}},{error:'釣魚模組尚未載入，請重新進入平台'})}
@@ -4296,7 +4348,7 @@ let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElement
   m.innerHTML='<span class="vls"></span>正在載入…';fr.addEventListener('load',()=>{if(document.getElementById('vframe')===fr){clearTimeout(vLoadT);m.remove()}},{once:true});
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
-function openTool(t,from){vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
+function openTool(t,from){if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
   document.getElementById('viewer').classList.add('on');document.body.classList.add('vw');history.pushState({v:1},'')}
 function closeTool(){if(!vt)return;const sec=Math.round((Date.now()-vtStart)/1000);
   sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec});vt=null;
@@ -4438,7 +4490,7 @@ function capModal(k,goAnyway){const m=el('div','pmod','');m.id='capm';const alt=
   tap(m.querySelector('.capgo'),()=>{m.remove();goAnyway()})}
 function setPU(k){pu=k;const U=unitOf(k);const PN=document.getElementById('prac');PN.style.setProperty('--c',U.c);PN.style.setProperty('--cb',U.cb);
   document.getElementById('pua').textContent=mixByKey(k)?'★ 綜合':k==='wb'?'📕 錯題':k==='am'?'🌅 早自修':uLab(U);document.getElementById('pub').textContent=U.name}
-function startPractice(k,force,repairUnit=null){if(!force&&capOf(k)){capModal(k,()=>startPractice(k,true));return}
+function startPractice(k,force,repairUnit=null){if(economyPaused)toast('部分功能暫時無法載入，這回仍可練習並累積遊戲券；金幣與收藏獎勵暫停，請重新整理');if(!force&&capOf(k)){capModal(k,()=>startPractice(k,true));return}
   HP_REPAIR=k==='wb'?repairUnit:null;hpCur(true);
   pu=k;const U=unitOf(k);const PN=document.getElementById('prac');PN.style.setProperty('--c',U.c);PN.style.setProperty('--cb',U.cb);
   document.getElementById('pua').textContent=mixByKey(k)?'★ 綜合':k==='wb'?'📕 錯題':k==='am'?'🌅 早自修':uLab(U);document.getElementById('pub').textContent=U.name;
@@ -4746,7 +4798,7 @@ async function bossLoad(wk){if(BOSSC&&BOSSC.wk===wk&&Date.now()-BOSSC.at<20000)r
   let tot=cls.reduce((a,r)=>a+r.s,0);if(user&&isTest(user.seat))tot+=myBoss(wk);   // 測試帳號:自己打的也看得到效果
   const R={wk,at:Date.now(),ok:!!v,denied,rows:cls,tests:rows.filter(r=>isTest(r.seat)),tot,hp:bossHP(wk)};if(v&&tot>=R.hp&&user)LS.set(bdeadK(wk),1);if(v){if(wk===bossWk())BOSSC=R;else BOSSL[wk]=R}return R}   // 沒讀到雲端的不要記(連上線後要重讀)
 const bossClaimed=wk=>!!(sum&&sum.bossR&&sum.bossR[wk]);
-function bossClaim(wk,R){if(!sum||bossClaimed(wk))return;
+function bossClaim(wk,R){if(economyPaused)return pausedNotice();if(!sum||bossClaimed(wk))return;
   if(wk>=BOSS_NEW){if(!R||!R.ok)return toast('📴 連上網路才能領（要看全班的名次）');const rk=bossRankOf(R,myBoss(wk)),c=bossPrize(rk);
     sum.bossR=sum.bossR||{};sum.bossR[wk]=1;const p=PET.P();p.cl.e=p.cl.e||{};p.cl.e['boss_'+wk]=c;p.coin=PET.coinOf(p);p.u=Date.now();saveSum(true);sfx.ticket();confetti(rk<=3?140:90);   // 寫成帳本裡固定的一格：兩台平板都領也只算一次
     toast(`🪙 ${bossOf(wk).n}被打倒了！${rk<=BOSS_TOP?`你是第 ${rk} 名，`:''}拿到 ${c} 金幣`);paintNavs();render();return}
@@ -4754,7 +4806,7 @@ function bossClaim(wk,R){if(!sum||bossClaimed(wk))return;
   if(!isTest(user.seat))tkGift('bw_'+wk,1);saveSum(true);logPush({k:'t',boss:wk});sfx.ticket();confetti(90);
   toast(`🎟️ ${bossOf(wk).n}被打倒了！拿到 1 張遊戲券`);paintNavs();render()}
 /* 自動發上週（和更早）沒領的魔王獎勵：一次領完，跳一個視窗告訴他拿到什麼（不會忘記領；兩台平板都領也只算一次，帳本記在同一格） */
-function bossAuto(list){const got=[];list.forEach(([w,X])=>{if(bossClaimed(w))return;const B=bossOf(w),m=myBoss(w);
+function bossAuto(list){if(economyPaused)return;const got=[];list.forEach(([w,X])=>{if(bossClaimed(w))return;const B=bossOf(w),m=myBoss(w);
     if(w>=BOSS_NEW){const rk=bossRankOf(X,m),c=bossPrize(rk);bossClaim(w,X);if(bossClaimed(w))got.push(`${B.n}：${rk<=BOSS_TOP?`第 ${rk} 名，`:''}🪙 ${c} 金幣`)}
     else{bossClaim(w,X);if(bossClaimed(w))got.push(`${B.n}：🎟️ 遊戲券 1 張`)}});
   if(!got.length||document.getElementById('bossam'))return;
@@ -4847,7 +4899,7 @@ function wqRender(){const O=$('#wqout');if(!WQ)return;const sj=$('#wqsubj').valu
 $('#wqsubj').innerHTML='<option value="">全部科目</option>'+SUBJ.map(x=>`<option value="${x.k}">${x.n}</option>`).join('');
 tap($('#wqload'),()=>wqLoad());$('#wqsubj').onchange=wqRender;$('#wqseat').onchange=wqRender;
 document.querySelectorAll('#wqmode button').forEach(b=>b.addEventListener('click',()=>{wqMode=b.dataset.m;document.querySelectorAll('#wqmode button').forEach(x=>x.classList.toggle('on',x===b));wqRender()}));
-function openSetup(){aqTry(()=>{const b=document.getElementById('aqteachload');if(b){b.disabled=!aqAvailable();b.onclick=()=>aqTry(()=>AQUA.teacher())}});show$('setup');tpinPaint();setTimeout(()=>{if(!DASH)dashLoad();if(!AMR)amrLoad();bossTeacher()},300);$('#rulemsg').textContent='檢查中…';rulesOK().then(ok=>{$('#rulemsg').innerHTML=ok?'✅ Firebase 規則已生效':ok===false?'❗ Firebase 規則還沒更新：請到 Firebase 主控台 → Realtime Database →「規則」，貼上 firebase_rules.json 的內容，按「發布」，再重新整理這頁':'📴 連不上 Firebase'});const p=LS.get('learn601_pins',null);if(p)$('#tabmsg').textContent=`這台電腦已存 ${Object.keys(p).length} 位學生的密碼`}
+function openSetup(){try{const b=document.getElementById('aqteachload');if(b){b.disabled=!actualAqua();b.onclick=()=>{if(actualAqua())try{AQUA.teacher()}catch(e){pausedNotice()}}}}catch(e){}show$('setup');tpinPaint();setTimeout(()=>{if(!DASH)dashLoad();if(!AMR)amrLoad();bossTeacher()},300);$('#rulemsg').textContent='檢查中…';rulesOK().then(ok=>{$('#rulemsg').innerHTML=ok?'✅ Firebase 規則已生效':ok===false?'❗ Firebase 規則還沒更新：請到 Firebase 主控台 → Realtime Database →「規則」，貼上 firebase_rules.json 的內容，按「發布」，再重新整理這頁':'📴 連不上 Firebase'});const p=LS.get('learn601_pins',null);if(p)$('#tabmsg').textContent=`這台電腦已存 ${Object.keys(p).length} 位學生的密碼`}
 let tapT=[];tap(document.querySelector('#login h1'),()=>{const t=Date.now();tapT=tapT.filter(x=>t-x<2500);tapT.push(t);if(tapT.length>=5){tapT=[];openSetup()}});
 tap($('#setback'),()=>{history.replaceState(null,'',location.pathname);show$('login')});
 let pinData=null;
@@ -5156,7 +5208,7 @@ function hpTeacherBind(){
 }
 
 hpTeacherBind();
-async function bkLoad(){const pins=LS.get('learn601_pins',null),M=$('#bkmsg'),O=$('#bkout'),s=$('#bkseat').value;O.innerHTML='';
+async function bkLoad(){if(economyPaused){$('#bkmsg').textContent='這個功能暫時載入失敗，請重新整理';return}const pins=LS.get('learn601_pins',null),M=$('#bkmsg'),O=$('#bkout'),s=$('#bkseat').value;O.innerHTML='';
   if(!pins||!pins[s]){M.textContent='請先到「帳號資料」分頁選擇 pins.json';return}M.textContent='讀取中…';await fbReady;if(!db){M.textContent='連不上 Firebase';return}
   const B=`${ROOT}/u/${s}/${pins[s]}`;let cur,bk;try{[cur,bk]=await Promise.all([timeout(db.ref(B+'/sum').get(),10000).then(x=>x.val()||{}),timeout(db.ref(B+'/bk').get(),10000).then(x=>x.val()||{})])}catch(e){M.textContent='讀取失敗，再按一次';return}
   const desc=v=>{const p=v.pet||{},f=v.farm||{},pets=[p.st==='pet'?`${(PET.SPECIES[p.sp]||{}).n||p.sp} Lv.${PET.lvOf(p.xp||0).lv}`:'🥚 蛋'].concat(Object.entries(p.box||{}).filter(([,x])=>x&&(x.xp||0)>0).map(([k,x])=>`${(PET.SPECIES[k]||{}).n||k} Lv.${PET.lvOf(x.xp||0).lv}`));return `寵物：${pets.join('、')}　農場 Lv.${FARM.lvOf(f.xp||0).lv}（${Object.values(f.p||{}).filter(Boolean).length} 塊田有種）　遊戲券 ${v.tk==null?'—':tkgN(v.tk)+' 張'}`};
@@ -5313,7 +5365,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v257';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v258';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
