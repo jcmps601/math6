@@ -138,11 +138,14 @@ function normalize(raw){
 // Fishing: gear & sale demand are per-device monotone counters. Only the canonical sum transaction credits market coins.
 const FRODS=['bamboo','carbon','ocean','star'];
 const fishingCfg=()=>root.FISH251?.FISH_CFG||{keepMax:3,marketMax:40,pity:80,price:[2,5,12,30]};
-const fishingPresent=a=>['gear','fb','fp','fstat','fm','fmq','fmd'].some(k=>a?.[k]!=null);
+// v260: only new, settled non-junk catches; absolute per-device counters, never per-fish receipts.
+const fishingPresent=a=>['gear','fb','fp','fstat','fm','fmq','fmd','fcn'].some(k=>a?.[k]!=null);
+function cleanFishingCounts(a){const m={};for(const [d,x] of Object.entries(obj(a))){if(!d||/[.#$\[\]/]/.test(d))continue;const n=num(x?.[0]),l=Math.min(n,num(x?.[1]));if(Number.isSafeInteger(n)&&Number.isSafeInteger(l)&&(n||l))m[d]=[n,l]}return m}
+function mergeFishingCounts(a,b){a=cleanFishingCounts(a);b=cleanFishingCounts(b);const m={};for(const d of [...new Set([...Object.keys(a),...Object.keys(b)])].sort()){m[d]=[max(a[d]?.[0],b[d]?.[0]),max(a[d]?.[1],b[d]?.[1])]}return m}
 function normalizeFishing(a){if(!fishingPresent(a))return a;
  const g=obj(a.gear),rod=Object.fromEntries(FRODS.filter(k=>k==='bamboo'||g.rod?.[k]).map(k=>[k,1]));a.gear={rod,use:{k:rod[g.use?.k]?g.use.k:'bamboo',u:num(g.use?.u)},bb:nested({},g.bb),bu:nested({},g.bu)};
  a.fb=Object.fromEntries(Object.entries(obj(a.fb)).filter(([k,n])=>FISH[k]?.cat==='wild'&&num(n)>0).map(([k,n])=>[k,num(n)]));
- a.fp=Math.min(fishingCfg().pity,num(a.fp));a.fpt=num(a.fpt);a.fm=nested({},a.fm);a.fmq=nested({},a.fmq);a.fmd=nested({},a.fmd);a.fstat=cleanFishingStat(a.fstat);return a
+ a.fp=Math.min(fishingCfg().pity,num(a.fp));a.fpt=num(a.fpt);a.fm=nested({},a.fm);a.fmq=nested({},a.fmq);a.fmd=nested({},a.fmd);a.fstat=cleanFishingStat(a.fstat);if(a.fcn!=null)a.fcn=cleanFishingCounts(a.fcn);return a
 }
 function fishData(a){if(!fishingPresent(a))a.gear={};return normalizeFishing(a)}
 const fishMeta=id=>root.FISH251?.FISH?.[id]||FISH[id];
@@ -152,7 +155,7 @@ function cleanFishingStat(x){const q=obj(x),f=q.fz,meta=fishMeta(f?.f),valid=met
 function mergeFishingStat(a,b){a=cleanFishingStat(a);b=cleanFishingStat(b);if(a.fw!==b.fw)return a.fw>b.fw?a:b;const pick=a.fs>b.fs||a.fs===b.fs&&a.fr>=b.fr?a:b;return {fw:a.fw,fs:pick.fs,fr:pick.fr,fz:bigFish(a.fz,b.fz)}}
 function mergeFishing(a,b,m){if(!fishingPresent(a)&&!fishingPresent(b))return;fishData(a);fishData(b);const ga=a.gear,gb=b.gear,au=ga.use.u,bu=gb.use.u;
  m.gear={rod:{...ga.rod,...gb.rod},use:au>bu||au===bu&&ga.use.k>=gb.use.k?ga.use:gb.use,bb:nested(ga.bb,gb.bb),bu:nested(ga.bu,gb.bu)};
- m.fb=maxMap(a.fb,b.fb);m.fpt=max(a.fpt,b.fpt);m.fp=a.fpt===b.fpt?max(a.fp,b.fp):a.fpt>b.fpt?a.fp:b.fp;m.fm=nested(a.fm,b.fm);m.fmq=nested(a.fmq,b.fmq);m.fmd=nested(a.fmd,b.fmd);m.fstat=mergeFishingStat(a.fstat,b.fstat)
+ m.fb=maxMap(a.fb,b.fb);m.fpt=max(a.fpt,b.fpt);m.fp=a.fpt===b.fpt?max(a.fp,b.fp):a.fpt>b.fpt?a.fp:b.fp;m.fm=nested(a.fm,b.fm);m.fmq=nested(a.fmq,b.fmq);m.fmd=nested(a.fmd,b.fmd);m.fstat=mergeFishingStat(a.fstat,b.fstat);if(a.fcn!=null||b.fcn!=null)m.fcn=mergeFishingCounts(a.fcn,b.fcn)
 }
 function pruneFishing(a,t=Date.now()){if(!fishingPresent(a))return;const d=day(t),p=prevDay(d);for(const k of ['fm','fmq','fmd'])for(const x of Object.keys(a[k]||{}))if(x!==d&&x!==p)delete a[k][x]}
 function stock(a,k){if(k==='worm')return Infinity;return Math.max(0,Object.values(a.gear?.bb||{}).reduce((n,x)=>n+num(x[k]),0)-Object.values(a.gear?.bu||{}).reduce((n,x)=>n+num(x[k]),0))}
@@ -165,10 +168,11 @@ function marketSettle(summary,t=Date.now()){if(!summary?.aq?.fmq)return summary;
 }
 function finishFishing(a,dev,catches,selected,w,rod,t=Date.now()){fishData(a);const d=day(t),left=remainingFish(a,d),keep=new Set([...new Set(selected.filter(i=>Number.isInteger(i)&&FISH[catches[i]?.f]?.cat==='wild'))].slice(0,left));let seq=0,score=0,sold=0,kept=0,tankChanged=false;const prefix='k:'+d+':'+dev+':';
  for(const k of Object.keys(a.e))if(k.startsWith(prefix))seq=Math.max(seq,num(k.slice(prefix.length)));
- let big=null;
- catches.forEach((x,i)=>{score+=num(x.score);const f=FISH[x.f];if(f?.cat!=='wild')return;a.fb[x.f]=max(a.fb[x.f],x.z);if(f.r===3){a.fp=0;a.fpt=Math.max(t,num(a.fpt)+1)}else a.fp=Math.min(fishingCfg().pity,num(a.fp)+1);
+ let big=null,caught=0,legend=0;
+ catches.forEach((x,i)=>{score+=num(x.score);const f=FISH[x.f];if(f?.cat!=='wild')return;caught++;if(f.r===3)legend++;a.fb[x.f]=max(a.fb[x.f],x.z);if(f.r===3){a.fp=0;a.fpt=Math.max(t,num(a.fpt)+1)}else a.fp=Math.min(fishingCfg().pity,num(a.fp)+1);
  const rec={f:x.f,z:x.z,zr:x.zr,r:rod};big=bigFish(big,rec);
  if(keep.has(i)){const k=prefix+(++seq);a.e[k]={f:x.f,t,o:1,g:0,z:x.z,zr:x.zr};kept++;if(a.tk.length<a.cap){a.tk.push(k);tankChanged=true}}else sold+=Math.round(fishingCfg().price[f.r]*(.8+.4*lengthRatio(rec)))});
+ if(caught){a.fcn=cleanFishingCounts(a.fcn);const n=a.fcn[dev]||[0,0];a.fcn[dev]=[n[0]+caught,n[1]+legend]}
  a.fstat=mergeFishingStat(a.fstat,{fw:w,fs:score,fr:rod,fz:big});marketRequest(a,d,dev,sold);pruneFishing(a,t);if(tankChanged)a.tu=Math.max(t,num(a.u)+1);a.u=Math.max(t,num(a.u)+1);a.b ||= t;fishCounts.delete(a);attachCatchJSON(a);return {kept,score,sold,day:d}
 }
 
@@ -192,6 +196,13 @@ const pending=a=>Object.keys(a.e).filter(k=>!a.e[k].o).sort((x,y)=>a.e[x].t-a.e[
 const collected=a=>BASE_ROW.filter(x=>count(a,x[0])>0).length;
 const wildCollected=a=>WILD_ROW.filter(x=>num(a?.fb?.[x[0]])>0).length;
 const stage=g=>g>=AQ_CFG.large?2:g>=AQ_CFG.adult?1:0,stageName=g=>['幼魚','成魚','大魚'][stage(g)];
+// Read-only achievements: decode both compact and expanded fish records; unopened fish do not count.
+function achievementProgress(a){
+ const found={},opened=new Set();let growth=0;
+ for(const [k,v] of Object.entries(obj(a?.e))){const x=decodeCatch(k,v);if(!x?.o||!FISH[x.f])continue;opened.add(k);found[x.f]=(found[x.f]||0)+1;growth=Math.max(growth,stage(x.g)+1)}
+ const cap=AQ_CFG.capacity.includes(+a?.cap)?+a.cap:AQ_CFG.capacity[0],tank=Math.min(cap,new Set(arr(a?.tk).filter(k=>opened.has(k))).size);
+ const fcn=Object.values(cleanFishingCounts(a?.fcn));return {tank,cap,growth,shiny:Math.max(0,...Object.values(found)),dex:BASE_ROW.filter(([id,,r])=>r!==4&&found[id]).length,secret:BASE_ROW.filter(([id,,r])=>r===4&&found[id]).length,fishTotal:fcn.reduce((n,x)=>n+x[0],0),fishLegend:fcn.reduce((n,x)=>n+x[1],0),fishDex:WILD_ROW.filter(([id])=>num(a?.fb?.[id])>0).length}
+}
 
 // Guardian configuration and immutable catch-time probability adjustment.
 const GUARDS=Object.fromEntries(Object.entries(AQ_CFG.guard.skills).flatMap(([id,s])=>s.fish.map(f=>[f,{id,...s}])));
@@ -238,7 +249,7 @@ function me(create=true){const U=account();if(!U)return null;
  if(sum.aq!==normRef||U!==normAccount){sum.aq=normalize(sum.aq);normRef=sum.aq;normAccount=U}
  if(typeof isTest==='function'&&isTest(U.seat)&&!sum.aq.e['test:lantern-601']){seed(sum.aq,Date.now());sum.aq.b ||= Date.now()}
  return sum.aq}
-function save(a,mode){const U=account();if(!U||!a)return;const t=Date.now();a.b ||= t;a.u=Math.max(t,a.u+1);if(mode==='tank')a.tu=a.u;if(mode==='decor')a.du=a.u;prune(a,t);sum.aq=a;normRef=a;fishCounts.delete(a);saveSum(true);previewCache.clear()}
+function save(a,mode){const U=account();if(!U||!a)return;const t=Date.now();a.b ||= t;a.u=Math.max(t,a.u+1);if(mode==='tank')a.tu=a.u;if(mode==='decor')a.du=a.u;prune(a,t);sum.aq=a;normRef=a;fishCounts.delete(a);saveSum(true);try{if(typeof lkAqUnlockNow==='function')lkAqUnlockNow()}catch(e){}previewCache.clear()}
 function changed(fn,mode){const a=me();if(!a)return false;const result=fn(a);if(result!==false){save(a,mode);return true}return false}
 const isNight=()=>typeof PET!=='undefined'&&PET.night();
 const reduced=()=>typeof cfgGet==='function'?(cfgGet().rm??(typeof sysRM==='function'&&sysRM())):false;
@@ -270,7 +281,7 @@ function finishWeekly(R,allow=false){if(!account())return;const a=me(false);if(!
 function challengeDone(w,slot){if(!account()||!['A','B'].includes(slot))return;changed(a=>{const x=add(a,user.seat,'c:'+w+':'+slot,Date.now());const both=a.e['c:'+w+':A']&&a.e['c:'+w+':B'];return (both&&hidden(a,user.seat,'brave-marlin',Date.now()))||x})}
 function challengeRound(w,id,k,H,R=null){if(!account()||![H.a,H.b].includes(k))return;changed(a=>{const key='cr:'+w+':'+id;if(rewardEntries(a)[key])return false;const g=R&&fullRound(R)&&Object.keys(R.aqRew||{}).length?guardOf(a):null;const bonus=g?.type==='challenge'?guardAmount(g):0;a.fo.e[key]=AQ_CFG.foodChallenge+bonus;if(bonus)skillToast(g,'飼料 +'+bonus)})}
 function merged(A0,B0,seat){const a=merge(A0,B0);const d=day();const p=prevDay(d);if(a.vd[p]||rand(seat+'|day|'+p)<.83)reconcileDay(a,seat,p,a.u||Date.now());reconcileDay(a,seat,d,a.u||Date.now());prune(a,Date.now());return a}
-const model={empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing};
+const model={empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing,achievementProgress};
 if(typeof module==='object'&&module.exports)module.exports={AQ_CFG,FISH,DECOS,model};
 if(typeof document==='undefined')return;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
