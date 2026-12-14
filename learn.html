@@ -313,6 +313,7 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
 .tkc small{font-size:.95rem;color:#c2410c}
 #toast{position:fixed;left:50%;top:18%;transform:translate(-50%,0);z-index:8;background:#fff;border:5px solid #ffd8a8;color:#e8590c;font-size:2.2rem;font-weight:900;border-radius:24px;padding:.6rem 1.6rem;box-shadow:0 8px 0 rgba(0,0,0,.12);opacity:0;pointer-events:none}
 #toast.on{animation:toast 2.2s ease forwards}
+#fish-exit-receipt{position:fixed;left:50%;bottom:max(90px,calc(env(safe-area-inset-bottom) + 80px));transform:translateX(-50%);z-index:40;width:min(92vw,32rem);box-sizing:border-box;border:3px solid #92d6a9;border-radius:20px;background:#f1fff3;color:#235c40;box-shadow:0 6px 18px #235c4040;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:1rem;line-height:1.4;font-weight:800}#fish-exit-receipt img{width:38px;height:38px;object-fit:contain;flex:none}#fish-exit-receipt span{flex:1;min-width:0;overflow-wrap:anywhere}#fish-exit-receipt button{min-width:44px;min-height:44px;flex:none;font-size:.9rem}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
 /* ===== 老師設定 ===== */
 #setup{flex-direction:column;gap:1rem;padding:1.2rem;overflow:auto;width:100%}
@@ -2861,6 +2862,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v261',d:'12/14',it:[['','釣魚的魚餌降價了！麵糰餌 5、鮮蝦餌 15、金光餌 35 金幣。','img/ui/fish-entry.webp'],['','調整了釣魚機率：越好的魚餌，越容易釣到稀有和傳說魚。釣具店可以看機率表。','img/ui/fish-entry.webp'],['','釣到的魚會顯示守護技能。魚市場每天最多可以賺 300 金幣。直接按返回也會自動結算，沒選的話會幫你帶回最好的魚。','img/ui/fish-entry.webp']]},
   {v:'v260',d:'12/14',it:[['','成就頁多了「水族」分類，有 4 個水族箱成就可以挑戰！','img/ui/nav-aqua.webp'],['','還有幾個跟水族箱有關的隱藏成就，等你來發現。','img/ui/nav-aqua.webp'],['','釣魚遊戲開放了！到挑戰樂園用遊戲券釣魚。釣魚條數和傳說魚的累計自 v260 起算，不回溯舊紀錄。','img/ui/fish-entry.webp']]},
   {v:'v259',d:'12/13',it:[['','玩雲階競速時，如果網路卡住一下又恢復，不會再被當成離開了。','img/ui/nav-game.webp']]},
   {v:'v258',d:'12/13',it:[['','用手機看每日成語時，字和圖不會再被切到了。','img/ui/pr-pen.webp'],['','商店的關閉按鈕移到右上角，不用捲到最下面了。','img/ui/ic-close.webp']]},
@@ -4280,7 +4282,7 @@ function fishCard(){if(!window.FISH251||!window.AQUA)return null;const c=el('div
 function fishFrame(frame){return !economyPaused&&fishOpen()&&!!user&&!!sum&&vt?.id==='fish'&&(!frame||document.getElementById('vframe')?.contentWindow===frame)}
 function fishInfo(){return aqTry(()=>{if(!user||!sum||!window.FISH251||!window.AQUA)return {error:'釣魚模組尚未載入，請重新進入平台'};const M=AQUA.model,a=M.fishData(AQUA.me()),p=PET.P(),g=AQUA.guardOf(a),week=FISH251.week();const st=a.fstat?.fw===week?a.fstat:null;
  return {keep:M.remainingFish(a,dkey()),market:M.marketTotal(a,dkey()),rod:a.gear.use.k,own:{...a.gear.rod},stock:Object.fromEntries(['worm','dough','shrimp','gold'].map(k=>[k,k==='worm'?999999:M.stock(a,k)])),fb:{...a.fb},fp:a.fp,week,weekSpot:FISH251.weekSpot(week),record:st,coins:PET.coinOf(p),tickets:tkN(),canStart:tkN()>0||isTest(user.seat),
- guard:g?.type==='fish'?{type:g.fishType,factor:g.factor,name:g.name}:null,guardText:g?g.type==='fish'?g.name+'・釣魚時發動（×'+g.factor+'）':'這條守護魚的技能在練習時發動':'尚未設定守護魚'}},{error:'釣魚模組尚未載入，請重新進入平台'})}
+ guard:g?.type==='fish'?{type:g.fishType,factor:g.factor,name:g.name}:null,guardText:g?g.type==='fish'?g.name+'・'+AQUA.guardText(g):'這條守護魚的技能在練習時發動':'尚未設定守護魚'}},{error:'釣魚模組尚未載入，請重新進入平台'})}
 function fishBuy(kind,k,n=1){return aqTry(()=>{if(!fishFrame()||fishSession&&!fishSession.settled)return {ok:false,error:'請先完成這場釣魚'};const C=FISH251.FISH_CFG,M=AQUA.model,a=M.fishData(AQUA.me()),p=PET.P();
  if(kind==='rod'){const x=C.rods[k];if(!x)return {ok:false,error:'未知釣竿'};if(!a.gear.rod[k]){if(!isTest(user.seat)&&!PET.coinSpendOnce(p,'fish_rod_'+k,x.p)){if(!p.cl?.s?.['fish_rod_'+k])return {ok:false,error:'金幣不足'}}a.gear.rod[k]=1}a.gear.use={k,u:Math.max(Date.now(),a.gear.use.u+1)}}
  else if(kind==='bait'){const x=C.bait[k];n=Math.floor(+n||0);if(!x||k==='worm'||n<1||n>10)return {ok:false,error:'購買數量有誤'};if(!isTest(user.seat)&&!PET.coinSpendOnce(p,'fish_bait_'+DEV,x.p*n,true))return {ok:false,error:'金幣不足'};const b=a.gear.bb[DEV] ||= {};b[k]=(b[k]||0)+n}else return {ok:false,error:'未知商品'};
@@ -4299,12 +4301,13 @@ async function fishCatch(result,frame){return aqTry(async()=>{const S=fishSessio
  if(S.settled)return S.result||{ok:false,error:'正在結算，請稍等'};
  if(!Array.isArray(result.catches)||result.catches.length>FISH251.FISH_CFG.maxCatch||!Array.isArray(result.keep))return {ok:false,error:'結算資料不正確'};
  const catches=result.catches.map(x=>FISH251.validateCatch(x,S.spot,S.rod));if(catches.some(x=>!x))return {ok:false,error:'漁獲資料不正確'};
- const a=AQUA.model.fishData(AQUA.me()),d=dkey(),before=+(a.fm?.[d]?.[DEV]||0);S.settled=true;const r=AQUA.model.finishFishing(a,DEV,catches,result.keep,FISH251.week(),S.rod);
+ const a=AQUA.model.fishData(AQUA.me()),d=dkey(),before=+(a.fm?.[d]?.[DEV]||0);const left=AQUA.model.remainingFish(a,d),selected=result.autoExit===true&&result.keep.length===0?FISH251.autoKeep(catches,a.fb,left):[...new Set(result.keep.filter(i=>Number.isInteger(i)&&FISH251.FISH[catches[i]?.f]))].slice(0,left);
+ S.settled=true;const r=AQUA.model.finishFishing(a,DEV,catches,selected,FISH251.week(),S.rod);
  try{fishMarkEggs(catches,result.catches);lkAqUnlockNow()}catch(e){}const demand=a.fmq?.[r.day]?.[DEV]||0;PET.P();saveSum(true);STATC=null;statPush();logPush({k:'gs',game:'fish',score:r.score});paintRes();
  // Market credits are made only inside the canonical sum transaction, including pending offline sales.
  let pending=r.sold>0&&+(a.fmd?.[r.day]?.[DEV]||0)<demand;
  if(pending&&online){const until=Date.now()+6000;while(user===S.owner&&Date.now()<until&&+(sum.aq?.fmd?.[r.day]?.[DEV]||0)<demand&&online)await new Promise(ok=>setTimeout(ok,120));pending=user!==S.owner||+(sum.aq?.fmd?.[r.day]?.[DEV]||0)<demand}
- const coins=user===S.owner?Math.max(0,(+sum.aq?.fm?.[r.day]?.[DEV]||0)-before):0;S.result={ok:true,kept:r.kept,score:r.score,coins:Math.min(r.sold,coins),sold:r.sold,pending};if(user===S.owner)paintRes();return S.result
+ const coins=user===S.owner?Math.max(0,(+sum.aq?.fm?.[r.day]?.[DEV]||0)-before):0;S.result={ok:true,kept:r.kept,score:r.score,coins:Math.min(r.sold,coins),sold:r.sold,pending,keptNames:selected.slice(0,r.kept).map(i=>FISH251.FISH[catches[i].f].n),soldCount:catches.filter(x=>!x.junk).length-r.kept};if(user===S.owner)paintRes();return S.result
  },{ok:false,error:'結算暫時失敗，請重新確認'})}
 async function fishBoard(){return aqTry(async()=>{if(!user||!(await fbOnline()))return null;const v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{},w=FISH251.week(),rows=[];for(const [k,x] of Object.entries(v)){const seat=+k;if(!seat||isTest(seat)||x?.fw!==w)continue;const p=AQUA.model.mergeFishingStat(null,x);rows.push({seat,...p})}if(!isTest(user.seat)){const mine=fishStatMine();if(mine.fw===w){const i=rows.findIndex(x=>x.seat===+user.seat),o={seat:+user.seat,...AQUA.model.mergeFishingStat(rows[i],mine)};if(i>=0)rows[i]=o;else rows.push(o)}}return {score:rows.filter(x=>x.fs>0).sort((a,b)=>b.fs-a.fs||a.seat-b.seat),big:rows.filter(x=>x.fz).sort((a,b)=>FISH251.position(b.fz.f,b.fz.zr)-FISH251.position(a.fz.f,a.fz.zr)||a.seat-b.seat)}},null)}
 
@@ -4398,16 +4401,44 @@ let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElement
   m.innerHTML='<span class="vls"></span>正在載入…';fr.addEventListener('load',()=>{if(document.getElementById('vframe')===fr){clearTimeout(vLoadT);m.remove()}},{once:true});
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
-function openTool(t,from){if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
+function openTool(t,from){document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
   document.getElementById('viewer').classList.add('on');document.body.classList.add('vw');history.pushState({v:1},'')}
-function closeTool(){if(!vt)return;const fromFishing=vt.id==='fish',sec=Math.round((Date.now()-vtStart)/1000);
+function fishExitReceipt(r){
+ const old=document.getElementById('fish-exit-receipt');if(old)old.remove();
+ const names=r.keptNames||[],money=r.pending?'金幣待連線後入帳。':'得到 '+r.coins+' 金幣。';
+ const box=el('div');box.id='fish-exit-receipt';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+ const art=el('img');art.src='img/ui/fish-entry.webp';art.alt='';box.append(art);
+ box.append(el('span','',(names.length?'已幫你帶回：'+names.join('、')+'；':'本次沒有帶回魚；')+'賣出 '+r.soldCount+' 條，'+money));
+ const done=el('button','go','知道了');tap(done,()=>box.remove());box.append(done);document.body.append(box);setTimeout(()=>box.remove(),6500)
+}
+let fishLeaving=null;
+function closeTool(){
+ if(!vt)return true;
+ if(vt.id!=='fish'||!fishSession||fishSession.result){closeToolNow();return true}
+ if(fishLeaving)return fishLeaving;
+ const tool=vt,owner=user,S=fishSession,frame=document.getElementById('vframe')?.contentWindow;
+ fishLeaving=Promise.resolve().then(async()=>{
+  try{
+   if(typeof frame?.fishBeforeClose!=='function'){toast('請先完成釣魚結算，再返回平台。');return false}
+   const ok=await frame.fishBeforeClose();
+   if(!ok||tool!==vt||owner!==user)return false;
+   closeToolNow();
+   const r=S.result;
+   if(r?.ok)fishExitReceipt(r);
+   return true
+  }catch(e){toast('釣魚結算尚未完成，請再試一次。');return false}
+ }).finally(()=>{fishLeaving=null});
+ return fishLeaving
+}
+function closeToolNow(){if(!vt)return;const fromFishing=vt.id==='fish',sec=Math.round((Date.now()-vtStart)/1000);
   sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec});vt=null;
   document.getElementById('viewer').classList.remove('on');document.body.classList.remove('vw');frameGo('about:blank');if(vtFrom==='home')render();else lkAch();if(fromFishing)lkAqNotify(true);setTimeout(resolveXqPending,2500)}
-tap(document.getElementById('vback'),()=>history.back());
+tap(document.getElementById('vback'),()=>{if(!fishLeaving)history.back()});
 addEventListener('popstate',()=>{if(vt){
     /* 下棋下到一半按上一頁/回平台:先問,確定就算輸 */
     if(chessBusy()){history.pushState({v:1},'');if(!confirm('現在離開，這局算你輸（輸的人用掉 1 張遊戲券）。確定要離開嗎？'))return;
       const w=chessWin();Promise.race([Promise.resolve().then(()=>w.__xqQuit()),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>history.back());return}
+    if(vt.id==='fish'){const t=vt;Promise.resolve(closeTool()).then(ok=>{if(!ok&&vt===t&&!history.state?.v)history.pushState({v:1},'')});return}
     return closeTool()}if(document.getElementById('prac').classList.contains('on'))leavePractice()});
 
 /* ===================== 計算紙 =====================
@@ -5415,7 +5446,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v260';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v261';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

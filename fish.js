@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const FISH_CFG=Object.freeze({
- duration:300, tick:1/30,maxDPR:2, minTouch:56, tip:27/512, keepMax:3, marketMax:40, pity:80, maxCatch:120,
+ duration:300, tick:1/30,maxDPR:2, minTouch:56, tip:27/512, keepMax:3, marketMax:300, pity:80, maxCatch:120,
  spots:{
  stream:{name:'山間溪流',water:[[0,.38],[.14,.34],[.30,.36],[.75,.35],[1,.37],[1,.83],[.83,.83],[.75,.95],[.25,.96],[.08,.85],[0,.75]],bank:.355},
  pond:{name:'埤塘湖泊',water:[[0,.35],[.17,.33],[.55,.33],[1,.34],[1,.78],[.86,.88],[.65,.95],[.24,.94],[.08,.86],[0,.70]],bank:.333},
@@ -21,12 +21,12 @@ const FISH_CFG=Object.freeze({
  ocean:{joint:[83,83],socket:[178,339],butt:[436,424],crankScale:.47,colors:['#14598d','#a7eaff','#e8b957']},
  star:{joint:[79,84],socket:[173,340],butt:[435,431],crankScale:.43,colors:['#5539aa','#c2a7ff','#ffcc54']}},
 
- odds:[[.12,.68,.17,.03,0],[.08,.58,.27,.065,.005],[.06,.46,.34,.12,.02]], weekBoost:1.5, rarityCap:2.2, legendCap:3, commonMin:.20, assistCap:.20,
+ odds:[[.12,.74,.12,.02,0],[.08,.66,.20,.055,.005],[.06,.56,.27,.095,.015]], weekBoost:1.3, commonMin:.20, assistCap:.20,
  chargeCycle:1.6, near:.40,mid:.75,wait:[2,8],nibbles:3,nibbleSec:.22,nibbleGap:[.55,1.05],
  bite:[.8,.7,.6,.55],green:[.34,.28,.22,.18],red:.88,snap:1.2,
  stamina:[3.2,4.5,6,7.5],struggle:[.08,.13,.19,.25],reelUp:.39,reelDown:.49,resultSec:1.65, score:[10,25,60,150],price:[2,5,12,30],junkScore:5,
  rods:{bamboo:{n:'新手竹竿',r:0,p:0,g:0,s:0,t:0,d:0,l:1},carbon:{n:'碳纖競技竿',r:1,p:800,g:.06,s:.10,t:.2,d:.10,l:1},ocean:{n:'海神三叉竿',r:2,p:2000,g:.10,s:.15,t:.35,d:.15,l:1},star:{n:'星辰傳說竿',r:3,p:4500,g:.14,s:.20,t:.5,d:.20,l:1.05}},
- bait:{worm:{n:'蚯蚓',r:0,p:0,w:1,m:1,l:1},dough:{n:'麵糰餌',r:1,p:10,w:.75,m:1,l:1},shrimp:{n:'鮮蝦餌',r:2,p:30,w:1,m:1.2,l:1},gold:{n:'金光餌',r:3,p:80,w:1,m:1.4,l:1.5}},
+ bait:{worm:{n:'蚯蚓',r:0,p:0,w:1,k:[1,1,1]},dough:{n:'麵糰餌',r:1,p:5,w:.75,k:[1,1,1]},shrimp:{n:'鮮蝦餌',r:2,p:15,w:1,k:[1.3,1.3,1.5]},gold:{n:'金光餌',r:3,p:35,w:1,k:[1.6,1.6,2.5]}},
  guard:{0:{name:'眼明手快',type:'bite',n:.10},1:{name:'穩穩收線',type:'green',n:.10},2:{name:'大魚雷達',type:'odds',n:.15},3:{name:'守護之水',type:'water',n:1}},
  // [id,name,spot,rarity,min,max,display scale,original educational fact]; length intervals are game estimates around common fish sizes, not biological maxima.
  fish:[
@@ -54,28 +54,51 @@ const FISH_CFG=Object.freeze({
  ]});
 const CFG=FISH_CFG,RODS=CFG.rods,BAIT=CFG.bait,RAR=['普通','稀有','史詩','傳說'],RICON=['basic','advanced','epic','legendary'],SPOTS=Object.keys(CFG.spots);
 const FISH=Object.fromEntries(CFG.fish.map(([id,n,spot,r,min,max,size,fact])=>[id,{id,n,spot,r,min,max,size,fact,cat:'wild'}]));
+const FISH_POOL=Object.fromEntries(SPOTS.map(spot=>[spot,Array.from({length:4},(_,rank)=>Object.values(FISH).filter(f=>f.spot===spot&&f.r===rank))]));
 const JUNK=['junk-boot','junk-bottle','junk-can'],JNAME={'junk-boot':'舊靴子','junk-bottle':'空寶特瓶','junk-can':'空鐵罐'};
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),rnd=(lo,hi,r=Math.random)=>lo+(hi-lo)*r();
 const taipei=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
 const date=(t=Date.now())=>taipei.format(new Date(t));
 function week(t=Date.now()){const d=new Date(date(t)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)}
 function weekSpot(w=week()){const n=Math.floor((Date.parse(w+'T00:00:00Z')-Date.UTC(2026,0,5))/604800000);return SPOTS[((n%3)+3)%3]}
+// Same skill coefficients as the fishing engine. Show effects at the selected growth factor.
+function guardInfo(rank,factor=1){
+ const g=CFG.guard[rank];if(!g)return null;
+ const pct=n=>Math.round(n*100)+'%';
+ const f=Math.max(1,Number(factor)||1);
+ const details={
+  bite:'咬鉤反應時間延長 '+pct(Math.min(CFG.assistCap,g.n*f))+'，更容易抓住上鉤時機。',
+  green:'收線亮色判定區加寬 '+pct(g.n*f)+'（最寬為整條的 40%）。',
+  odds:'稀有以上魚的出現機率加成 '+pct(Math.min(.50,g.n*f))+'（普通魚達下限時優先保留史詩與傳說加成）。',
+  water:'不會釣到垃圾，釣到的魚長度落在該魚種較大的區間。'
+ };
+ return {name:g.name,text:details[g.type]}
+}
 function position(f,z){const x=FISH[f];return x?clamp((+z-x.min)/(x.max-x.min),0,1):0}
 function compareFish(a,b){return position(a?.f,a?.zr)-position(b?.f,b?.zr)||(+a?.zr||0)-(+b?.zr||0)||String(a?.f||'').localeCompare(String(b?.f||''))}
 function betterFish(a,b){if(!FISH[a?.f])return b||null;if(!FISH[b?.f])return a;return compareFish(a,b)>=0?a:b}
+function waterGuard(guard){return guard?.type==='water'||guard?.water===true}
 function weights(spot,depth,bait='worm',guard=null,w=week()){
- const a=CFG.odds[depth].slice(),base=a.slice(),b=BAIT[bait]||BAIT.worm;const g=guard?.type==='odds'?Math.min(.50,CFG.guard[2].n*(+guard.factor||1)):0;
- const m=(spot===weekSpot(w)?CFG.weekBoost:1)*b.m*(1+g),m1=Math.min(CFG.rarityCap,m),ml=Math.min(CFG.legendCap,m*b.l);
- if(guard?.type==='water'){a[1]+=a[0];a[0]=0}
- const bonus=[base[2]*(m1-1),base[3]*(m1-1),base[4]*(ml-1)],need=bonus.reduce((s,n)=>s+n,0),scale=need?Math.min(1,Math.max(0,a[1]-CFG.commonMin)/need):1;
- for(let i=0;i<3;i++){a[i+2]+=bonus[i]*scale;a[1]-=bonus[i]*scale}
+ const base=CFG.odds[depth],a=base.slice(),b=BAIT[bait]||BAIT.worm;
+ const growth=Number.isFinite(+guard?.factor)?Math.max(0,+guard.factor):1;
+ const radar=guard?.type==='odds'?Math.min(.50,CFG.guard[2].n*growth):0;
+ const mult=(spot===weekSpot(w)?CFG.weekBoost:1)*(1+radar);
+ if(waterGuard(guard))a[0]=0;
+ for(let i=2;i<=4;i++)a[i]=base[i]*b.k[i-2]*mult;
+ a[1]=1-a[0]-a[2]-a[3]-a[4];
+ // Reclaim bonus only, in rarity order: preserve legendary and epic odds first.
+ let missing=Math.max(0,CFG.commonMin-a[1]);
+ for(let i=2;i<=4&&missing>0;i++){
+  const reclaim=Math.min(missing,Math.max(0,a[i]-base[i]));
+  a[i]-=reclaim;a[1]+=reclaim;missing-=reclaim;
+ }
  return a
 }
 function roll(spot,depth,bait,guard,miss,rod,w,r=Math.random){
  const rr=RODS[rod]||RODS.bamboo;let rank=-1;
  if(depth===2&&miss>=CFG.pity-1)rank=3;else{let q=r();const a=weights(spot,depth,bait,guard,w);for(let i=0;i<a.length;i++){if(q<a[i]||i===a.length-1){rank=i-1;break}q-=a[i]}}
  if(rank<0)return {f:JUNK[Math.floor(r()*JUNK.length)],junk:true,score:CFG.junkScore};
- const list=Object.values(FISH).filter(f=>f.spot===spot&&f.r===rank),f=list[Math.floor(r()*list.length)];const p=(r()+r())/2,frac=guard?.type==='water'?.5+.5*p:p,zr=Math.round(f.min+(f.max-f.min)*frac),z=Math.round(zr*rr.l);
+ const list=FISH_POOL[spot][rank],f=list[Math.floor(r()*list.length)];const p=(r()+r())/2,frac=waterGuard(guard)?.5+.5*p:p,zr=Math.round(f.min+(f.max-f.min)*frac),z=Math.round(zr*rr.l);
  return {f:f.id,zr,z,r:rod,rarity:f.r,score:Math.round(CFG.score[f.r]*(.8+.4*position(f.id,z)))}
 }
 function value(x){const f=FISH[x?.f];return f?Math.round(CFG.price[f.r]*(.8+.4*position(x.f,x.zr))):0}
@@ -85,6 +108,17 @@ function validateCatch(x,spot,rod){
  const z=Math.round(x.zr*r.l);return {f:x.f,zr:x.zr,z,r:rod,rarity:f.r,score:Math.round(CFG.score[f.r]*(.8+.4*position(x.f,z)))}
 }
 // Strict achievement is separate from the existing 'no misses' visual marker.
+// Auto-exit only: prefer each undiscovered species once, then rarity and length.
+function autoKeep(catches,best={},left=CFG.keepMax){
+ const seen=new Set(Object.keys(best||{}).filter(k=>+best[k]>0));
+ const pool=catches.map((x,i)=>({x,i})).filter(({x})=>!x?.junk&&FISH[x?.f]);
+ const kept=[];
+ while(pool.length&&kept.length<Math.min(CFG.keepMax,Math.max(0,Math.floor(+left||0)))){
+  pool.sort((a,b)=>Number(!seen.has(b.x.f))-Number(!seen.has(a.x.f))||FISH[b.x.f].r-FISH[a.x.f].r||b.x.z-a.x.z||a.i-b.i);
+  const {x,i}=pool.shift();kept.push(i);seen.add(x.f);
+ }
+ return kept
+}
 function eggFlags(valid,raw){return {fishperfect:valid.some((x,i)=>!x.junk&&x.rarity>=2&&raw[i]?.rhythmPerfect===true),fish601:valid.reduce((n,x)=>n+x.score,0)>=601}}
 function assists(rod,guard,rank){const r=RODS[rod]||RODS.bamboo,g=(type)=>guard?.type===type?Math.min(.5,CFG.guard[type==='bite'?0:1].n*(+guard.factor||1)):0;return {bite:CFG.bite[rank]*(1+Math.min(CFG.assistCap,g('bite'))),green:CFG.green[rank]+Math.min(CFG.assistCap,r.g+g('green')),snap:CFG.snap+r.t,speed:1+r.s}}
 function reelStats(rod,guard,rank){const r=RODS[rod]||RODS.bamboo,c=CFG.rhythm,g=guard?.type==='green'?CFG.guard[1].n*(+guard.factor||1):0;return {need:c.need[rank],sweep:c.sweep[rank],zone:Math.min(c.zoneCap,c.zone[rank]*(1+r.g)*(1+g)),perfect:c.perfect[rank],miss:c.miss[rank]+c.rodMiss[rod],drift:c.drift[rank],mult:CFG.reel.rodMult[rod]}}
@@ -143,7 +177,7 @@ class Engine{
   if(this.remaining<=1e-6&&!['land','reveal','trash'].includes(this.phase))this.finish()
  }
 }
-const api={FISH_CFG,FISH,RODS,BAIT,SPOTS,RAR,RICON,JUNK,JNAME,date,week,weekSpot,position,compareFish,betterFish,weights,roll,value,validateCatch,eggFlags,assists,reelStats,pointerAt,driftAt,largeCommon,needsRhythm,extendedRare,surgeText,Engine};
+const api={FISH_CFG,FISH,RODS,BAIT,SPOTS,RAR,RICON,JUNK,JNAME,date,week,weekSpot,guardInfo,position,compareFish,betterFish,weights,roll,value,validateCatch,autoKeep,eggFlags,assists,reelStats,pointerAt,driftAt,largeCommon,needsRhythm,extendedRare,surgeText,Engine};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.FISH251=api;
 if(typeof document==='undefined'||!document.getElementById('fishApp'))return;
@@ -209,7 +243,24 @@ function choose(){info=getInfo();show('choose');$('chooseTitle').textContent=CFG
 let shopMode='all';
 function rodText(x){const k=Object.keys(RODS).find(k=>RODS[k]===x);return '目標區 +'+Math.round(x.g*100)+'%｜成功進度 ×'+CFG.reel.rodMult[k]+'｜可失誤 +'+CFG.rhythm.rodMiss[k]+' 次｜拋竿最遠 +'+Math.round(x.d*100)+'%'+(x.l>1?'｜顯示長度 +5%':'')}
 function diffRod(x,current){const a=RODS[current],k=Object.keys(RODS).find(k=>RODS[k]===x),sg=n=>n>=0?'+'+n:String(n);return '和現在相比：目標區 '+sg(Math.round((x.g-a.g)*100))+'%、進度 '+sg(Math.round((CFG.reel.rodMult[k]-CFG.reel.rodMult[current])*100))+'%、失誤容許 '+sg(CFG.rhythm.rodMiss[k]-CFG.rhythm.rodMiss[current])+' 次、拋竿 '+sg(Math.round((x.d-a.d)*100))+'%、顯示長度 '+sg(Math.round((x.l-a.l)*100))+'%'}
-function baitText(id){return {worm:'沒有加成，無限使用',dough:'等魚時間縮短 25%',shrimp:'稀有以上機率 ×1.2',gold:'稀有以上 ×1.4；傳說再 ×1.5'}[id]}
+function baitText(id){return {worm:'沒有加成，無限使用',dough:'等魚時間縮短 25%',shrimp:'稀有、史詩 ×1.3，傳說 ×1.5',gold:'稀有、史詩 ×1.6，傳說 ×2.5'}[id]}
+let oddsWeekly=false;
+function renderOdds(){
+ const w=info.week||week(),special=weekSpot(w),normal=SPOTS.find(k=>k!==special),s=oddsWeekly?special:normal;
+ const useGuard=$('oddsGuard').checked,g=useGuard?info.guard:null;
+ $('oddsMode').querySelectorAll('button').forEach(b=>{const on=(b.dataset.week==='1')===oddsWeekly;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on))});
+ const fmt=n=>+(n*100).toFixed(1)+'%';
+ $('oddsContext').textContent='目前選擇：'+CFG.spots[spot].name+'｜'+(spot===special?'本週釣點':'一般釣點')+'；本週加成釣點：'+CFG.spots[special].name;
+ $('oddsGuard').disabled=!info.guard||!['odds','water'].includes(info.guard.type);
+ $('oddsTables').innerHTML=['近距離','中距離','遠距離'].map((n,d)=>'<article class="oddsGroup"><h3>'+n+'</h3><table><thead><tr><th scope="col">魚餌</th><th scope="col">垃圾</th><th scope="col">普通</th><th scope="col">稀有</th><th scope="col">史詩</th><th scope="col">傳說</th></tr></thead><tbody>'+['worm','shrimp','gold'].map(k=>'<tr><th scope="row">'+BAIT[k].n+'</th>'+weights(s,d,k,g,w).map((p,i)=>'<td class="odds-r'+i+'">'+fmt(p)+'</td>').join('')+'</tr>').join('')+'</tbody></table></article>').join('');
+}
+function showOdds(){
+ info=getInfo();if(info.error){menu();return}
+ oddsWeekly=spot===weekSpot(info.week||week());
+ $('oddsGuard').checked=!!info.guard&&['odds','water'].includes(info.guard.type);
+ $('oddsGuardLabel').textContent=info.guard&&['odds','water'].includes(info.guard.type)?'套用目前守護魚・'+info.guard.name:'目前守護魚沒有機率加成';
+ show('odds');renderOdds()
+}
 function shop(mode='all'){shopMode=mode;info=getInfo();if(info.error){menu();return}show('shop');$('shopTitle').textContent=mode==='all'?'釣具店':'我的釣具';$('shopCoins').innerHTML=ic('rw-coin')+' '+info.coins;
  $('rodList').innerHTML=Object.entries(RODS).filter(([k])=>mode==='all'||info.own?.[k]).map(([k,r])=>'<article>'+art('rod-'+k)+'<div><b>'+ic('rarity-'+RICON[r.r])+' '+r.n+'</b><p>'+rodText(r)+'</p><small>'+diffRod(r,info.rod)+'</small></div><button data-rod="'+k+'" '+((info.rod===k||(!info.own?.[k]&&info.coins<r.p))?'disabled':'')+'>'+(info.rod===k?'裝備中':info.own?.[k]?'裝備':info.coins<r.p?'還差 '+(r.p-info.coins):'購買 '+r.p)+'</button></article>').join('');
  $('baitShop').innerHTML=Object.entries(BAIT).map(([k,b])=>'<article>'+art('bait-'+k)+'<div><b>'+ic('rarity-'+RICON[b.r])+' '+b.n+'</b><p>'+baitText(k)+'</p><small>'+(k==='worm'?'無限使用':'庫存 '+Math.max(0,info.stock?.[k]||0)+' 份')+'</small></div>'+(k==='worm'||mode!=='all'?'':'<select data-qty="'+k+'" aria-label="購買數量">'+[1,3,5,10].map(n=>'<option value="'+n+'">'+n+' 份</option>').join('')+'</select><button data-bait="'+k+'" '+(info.coins<b.p?'disabled':'')+'>'+(info.coins<b.p?'還差 '+(b.p-info.coins):'購買 '+b.p)+'</button>')+'</article>').join('');
@@ -306,7 +357,7 @@ function update(fromPointer=false){if(!E||screen!=='play')return;const phase=E.p
  if(phase==='wait'&&peers.length&&E.age>=peerIdleAt){const p=peers[Math.floor(Math.random()*peers.length)];peerIdleReaction[p.seat]={until:E.age+1.2,mood:Math.random()<.5?'q':'sweat'};peerIdleAt=E.age+4+Math.random()*4}
  if(E.tugSerial!==lastTugSerial){lastTugSerial=E.tugSerial;effect('tug');if(E.longPull&&E.tugCount===CFG.pull.struggleTap&&E.struggleAt===E.tugAt)haptic('struggle');haptic('pull',fromPointer);const wrap=$('actionWrap');wrap.classList.remove('waterRise','waterMiss','judgeFlash','judgePerfect');void wrap.offsetWidth;wrap.classList.add('waterRise','judgeFlash')}
  if(E.judgment&&E.judgeSerial!==lastJudgment){lastJudgment=E.judgeSerial;haptic({'完美！':'perfect','很棒！':'great','不錯！':'good','失誤':'miss'}[E.judgment.kind],fromPointer);if(E.judgment.gain){effect('pull',E.judgment.streak);const wrap=$('actionWrap'),play=$('action').closest('.play');wrap.classList.remove('judgeFlash','judgePerfect','waterRise','waterMiss');play.classList.remove('perfectEdge');void wrap.offsetWidth;wrap.classList.add('judgeFlash','waterRise');if(E.judgment.kind==='完美！'){wrap.classList.add('judgePerfect');play.classList.add('perfectEdge')}}else{effect('snap');const wrap=$('actionWrap');wrap.classList.remove('judgeFlash','judgePerfect','waterRise','waterMiss');void wrap.offsetWidth;wrap.classList.add('waterMiss')}}
- if(phase==='reveal'&&E.lastCatch){const x=E.lastCatch;if(revealed!==x){revealed=x;const old=best[x.f]||0,isNew=!old,record=!isNew&&x.z>old;best[x.f]=Math.max(old,x.z);$('catchCard').dataset.rank=x.rarity;$('catchCard').dataset.size=E.cardBig?'big':'small';setText('catchTitle',E.cardBig?'釣到了！':'恭喜獲得');setText('confirmLabel',E.cardBig?'放進魚簍':'收下');$('confetti').innerHTML=E.cardBig&&!rm?Array.from({length:18},(_,i)=>'<i style="--x:'+(i*37%100)+'%;--delay:'+(i%6*.09)+'s;--color:'+['#f9d75c','#ff8ac2','#7cf2dc','#ab9dff'][i%4]+'"></i>').join(''):'';$('caughtArt').src='img/fish/'+fishKey(x.f)+'.webp';$('caughtArt').alt=FISH[x.f].n;$('caughtName').textContent=FISH[x.f].n;$('caughtStats').innerHTML=ic('rarity-'+RICON[x.rarity])+' '+RAR[x.rarity]+' <strong>'+x.z+' 公分</strong> <b>+'+x.score+' 分</b>';$('stamp').hidden=!isNew&&!record;$('stamp').classList.toggle('record',record);if(isNew||record){$('stampArt').src='img/fish/stamp-'+(isNew?'new':'record')+'.webp';$('stampText').textContent=isNew?'NEW':'新紀錄！'}setText('caughtExtra',isNew?'解鎖釣魚圖鑑':record?'刷新個人最大紀錄！':'');setText('catchBanner',record?'刷新個人紀錄！':isNew?'新魚種！':'');setHidden('catchBanner',!record&&!isNew);const same=classRecords.filter(p=>p.fz?.f===x.f),beaten=same.filter(p=>+p.fz.z<x.z).length;setText('classCompare','這條魚比本週 '+beaten+' 位同學的最大魚還大！');setHidden('classCompare',!E.cardBig||!same.length);setHidden('perfectReelMark',!E.cardBig||!E.perfectReel)}
+ if(phase==='reveal'&&E.lastCatch){const x=E.lastCatch;if(revealed!==x){revealed=x;const old=best[x.f]||0,isNew=!old,record=!isNew&&x.z>old;best[x.f]=Math.max(old,x.z);$('catchCard').dataset.rank=x.rarity;$('catchCard').dataset.size=E.cardBig?'big':'small';setText('catchTitle',E.cardBig?'釣到了！':'恭喜獲得');setText('confirmLabel',E.cardBig?'放進魚簍':'收下');$('confetti').innerHTML=E.cardBig&&!rm?Array.from({length:18},(_,i)=>'<i style="--x:'+(i*37%100)+'%;--delay:'+(i%6*.09)+'s;--color:'+['#f9d75c','#ff8ac2','#7cf2dc','#ab9dff'][i%4]+'"></i>').join(''):'';$('caughtArt').src='img/fish/'+fishKey(x.f)+'.webp';$('caughtArt').alt=FISH[x.f].n;$('caughtName').textContent=FISH[x.f].n;const skill=guardInfo(x.rarity);setText('caughtSkill',skill?'守護技能｜'+skill.name+'：'+skill.text:'');$('caughtStats').innerHTML=ic('rarity-'+RICON[x.rarity])+' '+RAR[x.rarity]+' <strong>'+x.z+' 公分</strong> <b>+'+x.score+' 分</b>';$('stamp').hidden=!isNew&&!record;$('stamp').classList.toggle('record',record);if(isNew||record){$('stampArt').src='img/fish/stamp-'+(isNew?'new':'record')+'.webp';$('stampText').textContent=isNew?'NEW':'新紀錄！'}setText('caughtExtra',isNew?'解鎖釣魚圖鑑':record?'刷新個人最大紀錄！':'');setText('catchBanner',record?'刷新個人紀錄！':isNew?'新魚種！':'');setHidden('catchBanner',!record&&!isNew);const same=classRecords.filter(p=>p.fz?.f===x.f),beaten=same.filter(p=>+p.fz.z<x.z).length;setText('classCompare','這條魚比本週 '+beaten+' 位同學的最大魚還大！');setHidden('classCompare',!E.cardBig||!same.length);setHidden('perfectReelMark',!E.cardBig||!E.perfectReel)}
  setHidden('reveal',false);setHidden('basketConfirm',E.elapsed<E.revealLock)
  }else{setHidden('reveal',true);revealed=null}
  if(phase==='trash'&&E.lastCatch){if($('catchNote').dataset.key!==String(E.catches.length)){reportFishEggs();$('catchNote').innerHTML=fishArt(E.lastCatch.f)+'<b>'+esc(E.notice)+'</b>';$('catchNote').dataset.key=String(E.catches.length)}setHidden('catchNote',false)}else setHidden('catchNote',true);
@@ -319,16 +370,49 @@ function pause(){if(screen!=='play'||!E||E.phase==='done')return;E.pause();stop(
 function resume(){if(!E||screen!=='play')return;$('pauseVeil').hidden=true;E.resume();startLoop()}
 const reportFishEggs=()=>{if(session&&E)call('fishEggs',session.id,E.catches.map(x=>({f:x.f,zr:x.zr,z:x.z,rhythmPerfect:x.rhythmPerfect===true})),window)};
 $('basketConfirm').onclick=()=>{if(!E||E.phase!=='reveal'||E.elapsed<E.revealLock)return;const x=E.lastCatch,a=$('caughtArt').getBoundingClientRect(),b=$('basketHUD').getBoundingClientRect();if(!E.confirmCatch())return;if(!x.junk&&x.rarity>=1)peers.forEach(p=>peerReaction[p.seat]=E.age+1.5);advanceScore();const basket=$('basketHUD');basket.classList.remove('confirmPop');void basket.offsetWidth;basket.classList.add('confirmPop');if(!rm){const f=document.createElement('img');f.src='img/fish/'+fishKey(x.f)+'.webp';f.className='flightIcon';f.style.left=(a.x+a.width/2-42)+'px';f.style.top=(a.y+a.height/2-42)+'px';node.append(f);requestAnimationFrame(()=>{f.style.transform='translate('+Math.round(b.x+b.width/2-a.x-a.width/2)+'px,'+Math.round(b.y+b.height/2-a.y-a.height/2)+'px) scale(.25)';f.style.opacity='0'});setTimeout(()=>f.remove(),500)}update();draw();reportFishEggs()};
-$('exitPlay').onclick=()=>{if(confirm('離開後這張遊戲券就結束，確定返回平台？')){stop();E?.pause();call('fishExit',window)}};
+$('exitPlay').onclick=()=>call('fishExit',window);
 function settleScreen(){show('settle');$('pauseVeil').hidden=true;info=getInfo();keep=new Set();settled=false;$('settleNotice').textContent='';renderSettle()}
 function renderSettle(){const biggest=E.catches.filter(x=>!x.junk).reduce((a,b)=>!a||b.z>a.z?b:a,null);$('bigCatch').hidden=!biggest;if(biggest)$('bigCatch').innerHTML=fishArt(biggest.f)+'<div><small>本場最大的魚</small><br><b>'+esc(FISH[biggest.f].n)+'・'+biggest.z+' 公分</b></div>';const limit=info.keep;const sold=E.catches.reduce((n,x,i)=>n+(!x.junk&&!keep.has(i)?value(x):0),0);$('settleTop').innerHTML=ic('nav-aqua')+' 選擇帶回 '+keep.size+'/'+limit+' 條；其餘賣給魚市場';
- const rows=[[],[],[]];E.catches.forEach((x,i)=>{const group=x.junk?2:keep.has(i)?0:1;rows[group].push('<label class="catchRow" data-rank="'+(x.rarity??0)+'">'+fishArt(x.f)+'<span><b>'+esc(x.junk?JNAME[x.f]:FISH[x.f].n)+'</b><small>'+(!x.junk?RAR[x.rarity]+'・'+x.z+' 公分':'垃圾・只給分數')+'｜'+x.score+' 分</small></span>'+(!x.junk?'<input type="checkbox" aria-label="帶回 '+esc(FISH[x.f].n)+'" data-i="'+i+'" '+(keep.has(i)?'checked':keep.size>=limit?'disabled':'')+'><em>'+(keep.has(i)?'帶回':'出售 '+value(x))+'</em>':'')+'</label>')});
+ const rows=[[],[],[]];E.catches.forEach((x,i)=>{const group=x.junk?2:keep.has(i)?0:1;rows[group].push('<label class="catchRow" data-rank="'+(x.rarity??0)+'">'+fishArt(x.f)+'<span><b>'+esc(x.junk?JNAME[x.f]:FISH[x.f].n)+'</b><small>'+(!x.junk?RAR[x.rarity]+'・'+x.z+' 公分':'垃圾・只給分數')+'｜'+x.score+' 分</small>'+(!x.junk?'<small class="fishSkillRow">'+esc(guardInfo(x.rarity).name+'：'+guardInfo(x.rarity).text)+'</small>':'')+'</span>'+(!x.junk?'<input type="checkbox" aria-label="帶回 '+esc(FISH[x.f].n)+'" data-i="'+i+'" '+(keep.has(i)?'checked':keep.size>=limit?'disabled':'')+'><em>'+(keep.has(i)?'帶回':'出售 '+value(x))+'</em>':'')+'</label>')});
  $('catchList').innerHTML=['帶回水族箱','賣給魚市場','清理的垃圾'].map((n,i)=>'<h3>'+ic(['nav-aqua','fish-market','ic-water-drop'][i])+' '+n+'</h3>'+(rows[i].join('')||'<p class="hint">'+(i===0?'在下方勾選想帶回的魚。':'這一區沒有漁獲。')+'</p>')).join('');
  $('catchList').querySelectorAll('input').forEach(b=>b.onchange=()=>{const i=+b.dataset.i;if(b.checked&&keep.size<limit)keep.add(i);else keep.delete(i);renderSettle()});$('total').innerHTML='本場總分 <b>'+E.score+'</b>　'+ic('rw-coin')+' 預計賣魚 '+Math.min(Math.max(0,CFG.marketMax-info.market),sold)+' 金幣';$('fullMarket').textContent=info.market>=CFG.marketMax?'今天魚市場的收購金額已經滿了，明天再來':sold>CFG.marketMax-info.market?'超過今天上限的部分仍收購，不再給金幣':''
 }
-async function finish(){if(busy||settled)return;busy=true;$('finish').disabled=true;try{const r=await call('fishCatch',{id:session.id,catches:E.catches.map(x=>({f:x.f,zr:x.zr,z:x.z,rhythmPerfect:x.rhythmPerfect===true})),keep:[...keep]},window);if(!r?.ok){$('settleNotice').textContent=r?.error||'暫時無法結算，請再試一次';return}settled=true;$('settleNotice').textContent='已帶回 '+r.kept+' 條；'+(r.pending?'魚市場收入待連線後入帳（請在隔天結束前同步）':'賣魚得到 '+r.coins+' 金幣')+'。本場 '+r.score+' 分';if(!r.pending&&r.coins<r.sold)$('fullMarket').textContent='今天魚市場的收購金額已經滿了，明天再來';$('finish').hidden=true;$('doneBack').hidden=false;sound('win')}finally{busy=false;$('finish').disabled=false}}
+let settleFlight=null;
+function finish(automatic=false){
+ if(settled)return Promise.resolve(true);
+ if(settleFlight)return settleFlight;
+ if(busy||!session||!E)return Promise.resolve(false);
+ busy=true;$('finish').disabled=true;
+ for(const input of $('catchList').querySelectorAll('input'))input.disabled=true;
+ const result={id:session.id,catches:E.catches.map(x=>({f:x.f,zr:x.zr,z:x.z,rhythmPerfect:x.rhythmPerfect===true})),keep:[...keep],autoExit:automatic===true};
+ settleFlight=(async()=>{
+  try{
+   const r=await call('fishCatch',result,window);
+   if(!r?.ok){$('settleNotice').textContent=r?.error||'暫時無法結算，請再試一次';return false}
+   settled=true;
+   $('settleNotice').textContent='已帶回 '+r.kept+' 條；'+(r.pending?'魚市場收入待連線後入帳（請在隔天結束前同步）':'賣魚得到 '+r.coins+' 金幣')+'。本場 '+r.score+' 分';
+   if(!r.pending&&r.coins<r.sold)$('fullMarket').textContent='今天魚市場的收購金額已經滿了，明天再來';
+   $('finish').hidden=true;$('doneBack').hidden=false;sound('win');return true;
+  }catch(e){$('settleNotice').textContent='暫時無法結算，請再試一次';return false}
+  finally{busy=false;$('finish').disabled=false;settleFlight=null;if(!settled)renderSettle()}
+ })();
+ return settleFlight
+}
+// Every exit (the platform button, browser Back, or the in-game button) uses this same settlement.
+root.fishBeforeClose=async function(){
+ if(!session||settled)return true;
+ if(settleFlight)return settleFlight;
+ if(busy||!E)return false;
+ if(screen!=='settle'){
+  const N=Math.max(0,Math.min(CFG.keepMax,+getInfo()?.keep||0));
+  if(E.remaining>0&&!confirm('還沒結算的魚，會自動幫你帶回最好的 '+N+' 條，其餘賣掉。確定要離開嗎？'))return false;
+  E.finish();settleScreen();
+ }
+ return finish(true)
+};
 async function board(){show('board');$('boards').textContent='讀取中…';const v=await call('fishBoard');if(screen!=='board')return;if(!v){$('boards').textContent='暫時無法讀取排行榜';return}const row=(x,i,fish)=>'<div class="boardRow"><b>'+String(1+(fish?v.big.filter(y=>position(y.fz.f,y.fz.zr)>position(x.fz.f,x.fz.zr)).length:v.score.filter(y=>y.fs>x.fs).length))+'</b><span>'+esc(x.seat)+' 號</span>'+art('rod-'+(fish?x.fz.r:x.fr))+(fish?fishArt(x.fz.f)+' '+esc(FISH[x.fz.f]?.n)+' '+x.fz.z+' 公分':'<strong>'+x.fs+' 分</strong>')+'</div>';$('boards').innerHTML='<h3>本週最高一場總分</h3>'+ (v.score.map((x,i)=>row(x,i,false)).join('')||'還沒有紀錄')+'<h3>本週最大的魚</h3>'+(v.big.map((x,i)=>row(x,i,true)).join('')||'還沒有紀錄')}
 function help(){ $('help').hidden=false }
+$('oddsBtn').onclick=showOdds;$('oddsBack').onclick=()=>shop(shopMode);$('oddsGuard').onchange=renderOdds;$('oddsMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{oddsWeekly=b.dataset.week==='1';renderOdds()});
 $('helpClose').onclick=()=>{$('help').hidden=true};$('helpBtn').onclick=help;$('shopsBtn').onclick=()=>shop();$('ownBtn').onclick=()=>shop('own');$('shopBack').onclick=menu;$('boardBtn').onclick=board;$('boardBack').onclick=menu;$('chooseBack').onclick=menu;$('start').onclick=start;$('pause').onclick=pause;$('resume').onclick=resume;$('finish').onclick=finish;$('doneBack').onclick=()=>{$('finish').hidden=false;$('doneBack').hidden=true;session=null;E=null;menu()};
 const action=$('action');syncHapticSettings();$('hapticSetting').onchange=e=>saveHapticSetting('v',e.target.checked);$('shakeSetting').onchange=e=>saveHapticSetting('s',e.target.checked);$('hapticTap').querySelector('input').addEventListener('focus',e=>e.target.blur());
 action.onpointerdown=e=>{e.preventDefault();if(!e.isPrimary||screen!=='play'||!E)return;try{action.setPointerCapture?.(e.pointerId)}catch(_){};E.press();update(true);draw()};
