@@ -2434,7 +2434,7 @@ function enterHome(){aqTry(()=>AQUA.finishWeekly(null,false));cfgApply();show$('
 /* 打開平台時讀雲端的進度、錯題本。2026-12-02：學校網路慢、10 秒內沒讀到時，以前要等下次切回畫面才會再讀，
    那台平板整節課都用舊的錯題本（學生看到昨天清掉的題目又跑回來）。改成：沒讀成功的話，一連上網路就再讀一次 */
 function acctSync(){const account=user;if(!account||acctSync.busy===account||acctSync.ok===account)return;acctSync.busy=account;
-  verify(account.seat,account.pin).then(r=>{if(acctSync.busy===account)acctSync.busy=null;if(user!==account)return;if(r.ok){acctSync.ok=account;resetIfCleared(r.val);mergeSum(r.val);saveSum(true);wbPull();listenSum();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
+  verify(account.seat,account.pin).then(r=>{if(acctSync.busy===account)acctSync.busy=null;if(user!==account)return;if(r.ok){acctSync.ok=account;resetIfCleared(r.val);mergeSum(r.val);try{fishRecoverPending()}catch(e){}saveSum(true);wbPull();listenSum();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
 /* 選單（2026-11-05 改版）
    ・寬版左側：首頁、學習、寵物、農場、遊戲，下面「其他」放錯題
    ・窄版（手機、直拿平板）：上方只留頭像和資源（金幣、水、遊戲券），底部固定 5 個：首頁、學習、寵物、農場、更多
@@ -2647,7 +2647,7 @@ function subjBar(){const B=el('div');B.id='subj';
     tap(b,()=>{if(subj===S.k)return;subj=S.k;LS.set('learn601_subj',subj);const u=UN.find(x=>x.key===view)||mixByKey(view);if(u&&u.s!==subj)view='learn';paintNavs();render()});B.appendChild(b)});
   return B}
 /* 同一頁重畫時，保留捲動的位置（不會跳回最上面） */
-function render(){try{tkRefund()}catch(e){}try{lkAch();lkWinLoad()}catch(e){}const P=document.getElementById('pane'),k=view+'|'+subj,same=render.k===k,st=same?P.scrollTop:0,ws=same?scrollY:0;
+function render(){try{if(!online||acctSync.ok===user)fishRecoverPending()}catch(e){}try{tkRefund()}catch(e){}try{lkAch();lkWinLoad()}catch(e){}const P=document.getElementById('pane'),k=view+'|'+subj,same=render.k===k,st=same?P.scrollTop:0,ws=same?scrollY:0;
   const h0=same?P.scrollHeight:0,d0=same?document.documentElement.scrollHeight:0;
   render0();render.k=view+'|'+subj;
   if(same&&(st||ws)){
@@ -2930,6 +2930,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v264',d:'12/15',it:[['','釣到魚就先記入圖鑑和傳說紀錄！意外離開後，回到同一台裝置也能自動結算漁獲。','img/ui/fish-entry.webp']]},
   {v:'v263',d:'12/19',it:[['','12/20～1/3 聖誕活動！每天完成今日任務三格，可以開聖誕禮物盒。','img/ui/xmas-gift-icon.webp'],['','全班一起答題點亮聖誕樹，每點亮一層都有限定獎勵。','img/ui/xmas-gift-icon.webp'],['','完成聖誕任務卡最多可以拿 10 點榮譽卡點數！','img/ui/xmas-gift-icon.webp'],['','傳說中，三個釣點的深水裡各住著一條神話魚。遠遠拋竿，也許有一天會遇見牠……','img/ui/fish-entry.webp']]},
   {v:'v262',d:'12/14',it:[['','從 12/15 起，今日任務改成三格：數學 4 題、今日弱點 3 題、自選 3 題，全部完成才算今日任務喔！','img/ui/pr-pen.webp'],['','已經很熟的單元獎勵會變少，去挑戰還不熟的單元吧！數學題獎勵 ×1.5。','img/ui/rw-star.webp'],['','舊的期中單元還是可以複習，獎勵是一半。','img/ui/nav-wb.webp']]},
   {v:'v261',d:'12/14',it:[['','釣魚的魚餌降價了！麵糰餌 5、鮮蝦餌 15、金光餌 35 金幣。','img/ui/fish-entry.webp'],['','調整了釣魚機率：越好的魚餌，越容易釣到稀有和傳說魚。釣具店可以看機率表。','img/ui/fish-entry.webp'],['','釣到的魚會顯示守護技能。魚市場每天最多可以賺 300 金幣。直接按返回也會自動結算，沒選的話會幫你帶回最好的魚。','img/ui/fish-entry.webp']]},
@@ -4365,27 +4366,34 @@ function fishBuy(kind,k,n=1){return aqTry(()=>{if(!fishFrame()||fishSession&&!fi
  else if(kind==='bait'){const x=C.bait[k];n=Math.floor(+n||0);if(!x||k==='worm'||n<1||n>10)return {ok:false,error:'購買數量有誤'};if(!isTest(user.seat)&&!PET.coinSpendOnce(p,'fish_bait_'+DEV,x.p*n,true))return {ok:false,error:'金幣不足'};const b=a.gear.bb[DEV] ||= {};b[k]=(b[k]||0)+n}else return {ok:false,error:'未知商品'};
  a.b ||= Date.now();a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);paintRes();return {ok:true}}, {ok:false,error:'釣具店暫時無法使用'})}
 function fishEquip(kind,k){return aqTry(()=>{if(kind!=='rod'||!fishFrame())return {ok:false,error:'無法裝備'};const a=AQUA.model.fishData(AQUA.me());if(!a.gear.rod[k])return {ok:false,error:'尚未購買'};a.gear.use={k,u:Math.max(Date.now(),a.gear.use.u+1)};a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);return {ok:true}}, {ok:false,error:'目前無法裝備'})}
-function fishStart(bait,spot,frame){return aqTry(()=>{if(!fishOpen())return {ok:false,error:'釣魚遊戲準備中，敬請期待！'};if(!fishFrame(frame)||!FISH251.FISH_CFG.spots[spot]||!FISH251.BAIT[bait])return {ok:false,error:'釣點或魚餌不正確'};if(fishSession&&!fishSession.settled)return {ok:false,error:'已有一場釣魚進行中'};
+function fishStart(bait,spot,frame){return aqTry(()=>{if(!fishOpen())return {ok:false,error:'釣魚遊戲準備中，敬請期待！'};if(!fishFrame(frame)||!FISH251.FISH_CFG.spots[spot]||!FISH251.BAIT[bait])return {ok:false,error:'釣點或魚餌不正確'};if(fishSession&&!fishSession.settled)return {ok:false,error:'已有一場釣魚進行中'};fishRecoverPending();if(AQUA.model.pendingFishing(AQUA.me(),DEV))return {ok:false,error:'上一場漁獲尚未結算，請稍後再試'};
  const a=AQUA.model.fishData(AQUA.me()),M=AQUA.model;if(M.stock(a,bait)<=0)return {ok:false,error:'魚餌已用完'};
  const r=window.__learn601.startPlay('fish',spot);if(!r?.ok)return {ok:false,error:'遊戲券不足'};const left=r.ms||PLAY_MS;if(bait!=='worm'){const b=a.gear.bu[DEV] ||= {};b[bait]=(b[bait]||0)+1}
- a.b ||= Date.now();a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);paintRes();const info=fishInfo();fishSession={id:DEV+'-'+Date.now()+'-'+(++fishSerial),owner:user,started:Date.now(),spot,bait,rod:info.rod,guard:info.guard,fp:info.fp,week:info.week,seconds:Math.min(FISH251.FISH_CFG.duration,left/1000),settled:false,frame:document.getElementById('vframe').contentWindow};return {ok:true,id:fishSession.id,rod:fishSession.rod,guard:fishSession.guard,fp:fishSession.fp,week:fishSession.week,seconds:fishSession.seconds,info}
+ a.b ||= Date.now();a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);paintRes();const info=fishInfo();fishSession={id:DEV+'-'+Date.now()+'-'+(++fishSerial),owner:user,started:Date.now(),spot,bait,rod:info.rod,guard:info.guard,fp:info.fp,week:info.week,known:Object.keys(info.fb||{}),seconds:Math.min(FISH251.FISH_CFG.duration,left/1000),settled:false,frame:document.getElementById('vframe').contentWindow};return {ok:true,id:fishSession.id,rod:fishSession.rod,guard:fishSession.guard,fp:fishSession.fp,week:fishSession.week,seconds:fishSession.seconds,info}
  },{ok:false,error:'釣魚模組暫時無法使用'})}
 // The game reports confirmed catches after the capture card closes. Persist eggs now,
  // then use the existing title/egg animations on return to the platform (never interrupt fishing).
 function fishMarkEggs(valid,raw){const flags=FISH251.eggFlags(valid,raw);if(!flags.fishperfect&&!flags.fish601)return false;const e=eggMe();let changed=false;for(const k of ['fishperfect','fish601'])if(flags[k]&&!e[k]){e[k]=1;changed=true}return changed}
 function fishEggs(id,raw,frame){return aqTry(()=>{const S=fishSession;if(!S||S.settled||S.owner!==user||!fishFrame(frame)||frame!==S.frame||id!==S.id||!Array.isArray(raw)||raw.length>FISH251.FISH_CFG.maxCatch)return false;const valid=raw.map(x=>FISH251.validateCatch(x,S.spot,S.rod));if(valid.some(x=>!x))return false;const changed=fishMarkEggs(valid,raw);if(changed){saveSum(true);lkAqUnlockNow()}return changed},false)}
+// v264 checkpoint is part of the student's normal aq summary, synced with the existing merge. Only this device settles its own pending sessions.
+function fishPersistAq(a){const old=sum.aq;sum.aq=a;if(!LS.set('learn601_sum_'+user.seat,sum)){sum.aq=old;return false}try{saveSum(true)}catch(e){}return true}
+function fishValidateRows(raw,S,prior){if(!Array.isArray(raw)||raw.length>FISH251.FISH_CFG.maxCatch)return null;const now=Date.now(),v=raw.map((x,i)=>{const f=FISH251.validateCatch(x,S.spot,S.rod);if(f){const at=Number.isSafeInteger(x.caughtAt)&&x.caughtAt>=S.started&&x.caughtAt<=now?x.caughtAt:prior?.c?.[i]?.[2]||now;f.caughtAt=at;f.rhythmPerfect=x.rhythmPerfect===true}return f});return v.some(x=>!x)?null:v}
+function fishRecord(id,raw,miss,frame){return aqTry(()=>{const S=fishSession;if(!S||S.settled||S.owner!==user||!fishFrame(frame)||frame!==S.frame||id!==S.id)return {ok:false,error:'這場已經離開或失效'};if(!Number.isSafeInteger(miss)||miss<0||miss>FISH251.FISH_CFG.maxCatch)return {ok:false,error:'魚獲資料不正確'};const M=AQUA.model,a=M.normalize(AQUA.me()),prior=M.pendingFishing(a,DEV),v=fishValidateRows(raw,S,prior);if(!v)return {ok:false,error:'魚獲資料不正確'};const p=M.checkpointFishing(a,DEV,S,v,miss);if(!p.ok)return p;if(p.unchanged)return {ok:true,n:p.cp.n};if(!fishPersistAq(a))return {ok:false,error:'裝置儲存不足，請勿關閉畫面，稍後重試'};try{lkAqUnlockNow();STATC=null;statPush()}catch(e){}return {ok:true,n:p.cp.n}}, {ok:false,error:'漁獲暫時未能存檔'})}
+function fishCheckpointLog(r,recovered=false){logPush({k:'gs',game:'fish',score:r.score,fish:r.catches.filter(x=>!x.junk).map(x=>[x.f,x.zr]),...(recovered?{recovered:1}:{})})}
+function fishRecoverPending(force=false){if(!user||!sum||economyPaused||!window.FISH251||!window.AQUA)return null;if(!force&&fishSession&&!fishSession.settled)return null;const M=AQUA.model;if(!M.pendingFishing(sum.aq,DEV))return null;const a=M.normalize(AQUA.me()),cp=M.pendingFishing(a,DEV);if(!cp)return null;
+ const now=Date.now(),t=Math.min(now,cp.at),catches=M.checkpointCatches(cp),known=Object.fromEntries(cp.known.map(k=>[k,1])),selected=FISH251.autoKeep(catches,known,M.remainingFish(a,dkey(new Date(t)))),r=M.settleFishingCheckpoint(a,DEV,cp.i,selected,t,now);if(!r||!fishPersistAq(a))return null;try{PET.P();saveSum(true);fishMarkEggs(r.catches,r.catches);lkAqUnlockNow();STATC=null;statPush();paintRes()}catch(e){}try{fishCheckpointLog(r,true)}catch(e){}try{if(r.catches.length)toast('已恢復上次釣魚的 '+r.catches.filter(x=>!x.junk).length+' 條漁獲，自動帶回 '+r.kept+' 條，其他依魚市場每日額度出售。')}catch(e){}return r}
 async function fishCatch(result,frame){return aqTry(async()=>{const S=fishSession;if(!S||S.owner!==user||!fishFrame(frame)||frame&&S.frame!==frame||result?.id!==S.id)return {ok:false,error:'這場已經離開或失效'};
  if(S.settled)return S.result||{ok:false,error:'正在結算，請稍等'};
  if(!Array.isArray(result.catches)||result.catches.length>FISH251.FISH_CFG.maxCatch||!Array.isArray(result.keep))return {ok:false,error:'結算資料不正確'};
- const catches=result.catches.map(x=>{const v=FISH251.validateCatch(x,S.spot,S.rod);if(v?.rarity===4)v.caughtAt=Number.isSafeInteger(x.caughtAt)&&x.caughtAt>=S.started&&x.caughtAt<=Date.now()?x.caughtAt:Date.now();return v});if(catches.some(x=>!x))return {ok:false,error:'漁獲資料不正確'};
- const a=AQUA.model.fishData(AQUA.me()),d=dkey(),before=+(a.fm?.[d]?.[DEV]||0);const left=AQUA.model.remainingFish(a,d),selected=result.autoExit===true&&result.keep.length===0?FISH251.autoKeep(catches,a.fb,left):[...new Set(result.keep.filter(i=>Number.isInteger(i)&&FISH251.FISH[catches[i]?.f]))].slice(0,left);
- const failed=result.fmiss==null?0:result.fmiss;if(!Number.isSafeInteger(failed)||failed<0||failed>FISH251.FISH_CFG.maxCatch)return {ok:false,error:'漁獲資料不正確'};S.settled=true;const r=AQUA.model.finishFishing(a,DEV,catches,selected,FISH251.week(),S.rod,Date.now(),{spot:S.spot,n:failed});
- try{fishMarkEggs(catches,result.catches);lkAqUnlockNow()}catch(e){}const demand=a.fmq?.[r.day]?.[DEV]||0;PET.P();saveSum(true);STATC=null;statPush();logPush({k:'gs',game:'fish',score:r.score});paintRes();
- // Market credits are made only inside the canonical sum transaction, including pending offline sales.
- let pending=r.sold>0&&+(a.fmd?.[r.day]?.[DEV]||0)<demand;
+ const failed=result.fmiss==null?0:result.fmiss;if(!Number.isSafeInteger(failed)||failed<0||failed>FISH251.FISH_CFG.maxCatch)return {ok:false,error:'漁獲資料不正確'};
+ const M=AQUA.model,a=M.normalize(AQUA.me()),prior=M.pendingFishing(a,DEV),validated=fishValidateRows(result.catches,S,prior);if(!validated)return {ok:false,error:'漁獲資料不正確'};const p=M.checkpointFishing(a,DEV,S,validated,failed);if(!p.ok)return p;
+ const catches=M.checkpointCatches(p.cp),d=dkey(),before=+(a.fm?.[d]?.[DEV]||0),left=M.remainingFish(a,d),known=Object.fromEntries(p.cp.known.map(k=>[k,1])),selected=result.autoExit===true&&result.keep.length===0?FISH251.autoKeep(catches,known,left):[...new Set(result.keep.filter(i=>Number.isInteger(i)&&FISH251.FISH[catches[i]?.f]))].slice(0,left);
+ const r=M.settleFishingCheckpoint(a,DEV,S.id,selected,Date.now());if(!r||!fishPersistAq(a))return {ok:false,error:'漁獲尚未存檔，請不要離開並再試一次'};S.settled=true;const demand=a.fmq?.[r.day]?.[DEV]||0;let pending=r.sold>0&&+(a.fmd?.[r.day]?.[DEV]||0)<demand;S.result={ok:true,kept:r.kept,score:r.score,coins:0,sold:r.sold,pending,keptNames:selected.slice(0,r.kept).map(i=>FISH251.FISH[catches[i].f].n),soldCount:catches.filter(x=>!x.junk).length-r.kept};
+ try{fishMarkEggs(catches,catches);lkAqUnlockNow()}catch(e){}try{PET.P();saveSum(true);STATC=null;statPush();paintRes()}catch(e){}try{fishCheckpointLog(r)}catch(e){}
  if(pending&&online){const until=Date.now()+6000;while(user===S.owner&&Date.now()<until&&+(sum.aq?.fmd?.[r.day]?.[DEV]||0)<demand&&online)await new Promise(ok=>setTimeout(ok,120));pending=user!==S.owner||+(sum.aq?.fmd?.[r.day]?.[DEV]||0)<demand}
  const coins=user===S.owner?Math.max(0,(+sum.aq?.fm?.[r.day]?.[DEV]||0)-before):0;S.result={ok:true,kept:r.kept,score:r.score,coins:Math.min(r.sold,coins),sold:r.sold,pending,keptNames:selected.slice(0,r.kept).map(i=>FISH251.FISH[catches[i].f].n),soldCount:catches.filter(x=>!x.junk).length-r.kept};if(user===S.owner)paintRes();return S.result
  },{ok:false,error:'結算暫時失敗，請重新確認'})}
+
 async function fishBoard(){return aqTry(async()=>{if(!user||!(await fbOnline()))return null;const v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{},w=FISH251.week(),rows=[],myths={};for(const [k,x] of Object.entries(v)){const seat=+k;if(!seat||isTest(seat))continue;const p=AQUA.model.mergeFishingStat(null,x);myths[seat]=p.fmy||{};if(p.fw===w)rows.push({seat,...p})}if(!isTest(user.seat)){const mine=fishStatMine(),seat=+user.seat;myths[seat]=AQUA.model.mergeMyth(myths[seat],mine.fmy);if(mine.fw===w){const i=rows.findIndex(x=>x.seat===seat),o={seat,...AQUA.model.mergeFishingStat(rows[i],mine)};if(i>=0)rows[i]=o;else rows.push(o)}}const myth=Object.entries(myths).flatMap(([seat,fs])=>Object.entries(fs).map(([f,t])=>({seat:+seat,f,t}))).sort((a,b)=>a.t-b.t||a.seat-b.seat||a.f.localeCompare(b.f));return {score:rows.filter(x=>x.fs>0).sort((a,b)=>b.fs-a.fs||a.seat-b.seat),big:rows.filter(x=>x.fz&&FISH251.FISH[x.fz.f]?.r<4).sort((a,b)=>FISH251.position(b.fz.f,b.fz.zr)-FISH251.position(a.fz.f,a.fz.zr)||a.seat-b.seat),myth}},null)}
 
 /* v253 陪釣只讀現有公開紀錄，不新增 Firebase 欄位。 */
@@ -4407,7 +4415,7 @@ window.__learn601={
   snd:()=>sndOn,   // 平台「設定 → 音效」有沒有開（無盡雲階的音效跟著它）
   /* 無盡雲階：最佳高度、記錄高度、排行榜 */
   skyBest:()=>skyGet(), skyRec:m=>skyRec(m), skyBoard:()=>skyBoard(),
-  fishPet:()=>fishPet(),fishPeers:()=>fishPeers(),fishExit:frame=>{if(fishFrame(frame))history.back()},fishInfo:()=>fishInfo(),fishStart:(bait,spot,frame)=>fishStart(bait,spot,frame),fishCatch:(result,frame)=>fishCatch(result,frame),fishEggs:(id,raw,frame)=>fishEggs(id,raw,frame),fishBuy:(kind,k,n)=>fishBuy(kind,k,n),fishEquip:(kind,k)=>fishEquip(kind,k),fishBoard:()=>fishBoard(),fishSound:id=>{try{if(sndOn&&typeof sfx[id]==='function')sfx[id]()}catch(e){}},
+  fishPet:()=>fishPet(),fishPeers:()=>fishPeers(),fishExit:frame=>{if(fishFrame(frame))history.back()},fishInfo:()=>fishInfo(),fishStart:(bait,spot,frame)=>fishStart(bait,spot,frame),fishCatch:(result,frame)=>fishCatch(result,frame),fishRecord:(id,raw,miss,frame)=>fishRecord(id,raw,miss,frame),fishEggs:(id,raw,frame)=>fishEggs(id,raw,frame),fishBuy:(kind,k,n)=>fishBuy(kind,k,n),fishEquip:(kind,k)=>fishEquip(kind,k),fishBoard:()=>fishBoard(),fishSound:id=>{try{if(sndOn&&typeof sfx[id]==='function')sfx[id]()}catch(e){}},
   /* 無盡雲階暫停時，剩下的時間另外記在這台平板（2026-12-02）：
      自己按返回離開＝作廢（frameGo 會清掉）；iPad 在背景把畫面清掉（沒經過返回）＝下次打開雲階可以接回來（12 小時內、只限這台） */
   skyHold(ms){if(!user)return;if(ms>0)LS.set('learn601_skyhold_'+user.seat,{r:Math.round(ms),t:Date.now()});else LS.del('learn601_skyhold_'+user.seat)},
@@ -4500,6 +4508,7 @@ function closeTool(){
    if(typeof frame?.fishBeforeClose!=='function'){toast('請先完成釣魚結算，再返回平台。');return false}
    const ok=await frame.fishBeforeClose();
    if(!ok||tool!==vt||owner!==user)return false;
+   if(!S.result){fishRecoverPending(true);if(AQUA.model.pendingFishing(AQUA.me(),DEV))return false}
    closeToolNow();
    const r=S.result;
    if(r?.ok)fishExitReceipt(r);
@@ -5564,7 +5573,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v263';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v264';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
