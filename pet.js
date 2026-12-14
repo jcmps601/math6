@@ -345,6 +345,11 @@
   /* 限定配件：今日願望一週集滿 5 顆愛心才拿得到，商店不賣。圖是 img/pet/acc-代號.webp；戴的位置和 base 那個配件一樣 */
   const LIM = [['lbow', 'bow', '薄荷蝴蝶結'], ['lflower', 'flower', '海風小花'], ['lcap', 'cap', '莓果棒球帽'], ['lparty', 'party', '藍天派對帽'], ['lberet', 'beret', '森林畫家帽'], ['ltophat', 'tophat', '星夜紳士帽'], ['lcrown', 'crown', '海洋皇冠']];
   LIM.forEach(([id, base, n]) => { ITEMS[id] = { k: 'h', n, lv: 1, p: 0, lim: 1, base }; AR[id] = AR[base]; });
+  Object.assign(ITEMS,{xmashat:{k:'h',n:'聖誕帽',lv:1,p:0,lim:1,xmas:1,base:'cap'},antler:{k:'h',n:'麋鹿角',lv:1,p:0,lim:1,xmas:1,base:'cap'},snowpal:{k:'b',n:'雪人小夥伴',lv:1,p:0,lim:1,xmas:1},giftpile:{k:'k',n:'禮物堆',lv:1,p:0,lim:1,xmas:1}});
+  for(const id of ['xmashat','antler']){for(const v of ['a','b','c'])VM[id+'-'+v]=VM['cap-'+v].slice();AR[id]=AR.cap}
+  AR.snowpal=247/256;AR.giftpile=135/256;
+  AP.snowpal=g=>({w:Math.max(40,Math.min(57,g.bw*.41)),x:Math.min(171,Math.max(28,g.bx1+18)),y:Math.max(155,Math.min(174,g.bot-10)),al:"c",r:0});
+  AP.giftpile=g=>({w:Math.max(48,Math.min(68,g.bw*.49)),x:Math.max(29,Math.min(172,g.bx0-4)),y:Math.min(190,g.bot+3),al:"b",r:0});
   const SLOTS = [['h', '👒 帽子'], ['g', '👓 眼鏡'], ['k', '✨ 腳下'], ['b', '🎈 身邊']];
   /* 舊版的脖子、背後配件（每隻寵物姿勢不同，戴起來不自然，已經拿掉）：買過的退錢 */
   const OLD_ITEMS = { bowtie: 20, bell: 35, scarf: 50, medal: 100, lei: 220, rainbow: 320, wings: 160, cape: 200, rocket: 280, swings: 400 };
@@ -585,6 +590,7 @@
   function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; }
   /* 一個配件單獨畫在小框框裡（商店用） */
   function itemSVG(k) {
+    if(ITEMS[k]?.xmas)return `<img class="isvg" src="${IMG}acc-${k}${['snowpal','giftpile'].includes(k)?'-shop':''}.webp" alt="" draggable="false">`;
     if (k === 'goggle') return `<img class="isvg" src="${IMG}acc-goggle-round.webp" alt="" draggable="false">`;   // 潛水鏡：商店圖示用新的圓臉款
     if (VM[k + '-a'] || VM[k + '-wide']) return `<img class="isvg" src="${IMG}acc-${k}-${VM[k + '-a'] ? 'a' : 'wide'}.webp" alt="" draggable="false">`;   // 新的三款：商店用正戴款、寬臉款
     if (AR[k]) return `<img class="isvg" src="${IMG}acc-${k}.webp" alt="" draggable="false">`;
@@ -1317,7 +1323,7 @@
       const own = p.own, ML = maxLv(p), L = lvOf(p.xp || 0).lv; let h = '<div class="ptryh">👀 還沒買的點一下，可以先試穿看看</div>';
       SLOTS.forEach(([k, n]) => {
         h += `<div class="psec">${n}${p[k] && ITEMS[p[k]] ? ` <button class="padjb" data-adj="${k}">調整位置</button>` : ''}</div><div class="pgrid">`;
-        Object.entries(ITEMS).filter(([id, I]) => I.k === k && (!I.lim || own[id] || TST())).forEach(([id, I]) => {
+        Object.entries(ITEMS).filter(([id, I]) => I.k === k && (!I.lim || own[id] || (TST()&&!I.xmas))).forEach(([id, I]) => {
           const on = p[k] === id, has = own[id], lock = !has && !TST() && ML < I.lv;
           h += `<button class="pitem w${on ? ' on' : ''}${lock ? ' lock' : ''}" data-i="${id}">${itemSVG(id)}<b>${I.lim ? '🎁 ' : ''}${I.n}</b><em>${on ? '✅ 穿著' : has ? '換上' : lock ? (I.lv - L === 1 ? '🔒 再升 1 級，就能使用' : `🔒 升到 Lv.${I.lv} 解鎖`) : `🪙 ${I.p}`}</em></button>`;
         });
@@ -1411,6 +1417,7 @@
     const p = P(), I = ITEMS[id];
     if (p[I.k] === id) { p[I.k] = ''; p.lu = Date.now(); save(p); refresh(); paintTab(); return; }   // 再點一次＝脫下來
     if (!p.own[id]) {
+      if(I.xmas)return;
       if (!(await tryOn('i', id))) return;   // 先試穿，按「買下」才買
       if (!TST() && maxLv(p) < I.lv || (p.coin || 0) < I.p && !TST()) return;
       coinAdd(p, -I.p); p.own[id] = 1; try { sfx.ticket(); } catch (e) { }

@@ -121,6 +121,7 @@
      圖：img/farm/代號.webp（透明背景、裁掉空白，底部中間＝放在地上的那一點） */
   const FD_SZ = { L: ['大', 600, 230, 230], M: ['中', 350, 165, 160], S: ['小', 150, 125, 118] };   // 名稱、價錢、畫出來最寬、最高（背景座標）
   const FD = {
+    'fm-xmastree': ['聖誕樹', 'M', 1, 0],
     'fd-firefly': ['螢火蟲提燈', 'S', 0, 120, 'firefly'],
     'fd-pennant': ['星星小旗', 'S', 0, 90],
     'fd-herbpot': ['香草小盆栽', 'S', 0, 110],
@@ -134,9 +135,10 @@
   const FD_SLOT = [[960, 330, 'L', 1], [560, 320, 'M', 1], [300, 540, 'L', 0], [1195, 450, 'M', 1], [530, 715, 'M', 0], [1105, 712, 'M', 0]];
   const fdFits = (id, k) => 'SML'.indexOf(FD[id][1]) <= 'SML'.indexOf(FD_SLOT[k][2]);
   const fdNorm = d => Array.from({ length: FD_SLOT.length }, (_, k) => { const id = d && d[k]; return FD[id] ? id : ''; });   // 雲端讀回來可能是陣列或物件
+  const fdArt=id=>id==='fm-xmastree'?'img/pet/fm-xmastree.webp':IMG+id+'.webp';
   function fdDraw(d, back) {
     return fdNorm(d).map((id, k) => { if (!id || !!FD_SLOT[k][3] !== back) return ''; const [x, y] = FD_SLOT[k], Z = FD_SZ[FD[id][1]];
-      return `<image href="${IMG}${id}.webp" x="${x - Z[2] / 2}" y="${y - Z[3]}" width="${Z[2]}" height="${Z[3]}" preserveAspectRatio="xMidYMax meet" class="fdeco" pointer-events="none"/>`; }).join('');
+      return `<image href="${fdArt(id)}" x="${x - Z[2] / 2}" y="${y - Z[3]}" width="${Z[2]}" height="${Z[3]}" preserveAspectRatio="xMidYMax meet" class="fdeco" pointer-events="none"/>`; }).join('');
   }
 
   /* 整個農場：F＝農場資料；o.mini 縮圖、o.zoom 只看田、o.pet 寵物 SVG、o.d 裝飾（沒給就用 F.d）、o.slots 標出裝飾位置（數字＝選中的位置） */
@@ -147,6 +149,7 @@
     const backdrop = o.mini && !area ? NEW + 'farm-bg-' + (scene || 'original') + '-mini.webp' :
       scene ? NEW + 'farm-bg-' + scene + '.webp' : IMG + 'bg.webp';
     out.push(`<image href="${backdrop}" x="0" y="${scene ? 80 : 0}" width="${BGW}" height="${scene ? 864 : BGH}" preserveAspectRatio="none"/>`);
+    if(!o.mini&&typeof xmasOn==='function'&&xmasOn())out.push('<rect x="0" y="0" width="1536" height="1024" fill="#ecfaff" fill-opacity=".20" pointer-events="none"/>');
     const prop = (id, x, y, w) => imgT(NEW + 'farm-prop-' + id + '.webp', x, y, w, w, 'fdeco');
     if (area === 1) {
       out.push(prop('backyard-arch', 213, 240, 220));
@@ -420,7 +423,7 @@
   }
   /* 自己的裝飾 */
   function fdMe() { if (!sum) return { own: {}, s: fdNorm() }; const d = sum.fdc = sum.fdc || {}; d.own = d.own || {}; if (!Array.isArray(d.s) || d.s.length !== FD_SLOT.length) d.s = Array.from({ length: FD_SLOT.length }, (_, k) => (d.s && d.s[k]) || ''); return d; }
-  const fdHas = id => !!FD[id] && (tst() || !!fdMe().own[id] || (id === 'fd-barn' && lvOf(F().xp).lv >= 40));
+  const fdHas = id => !!FD[id] && ((tst()&&id!=='fm-xmastree') || !!fdMe().own[id] || (id === 'fd-barn' && lvOf(F().xp).lv >= 40));
   const fdPrice = id => FD[id][3] ?? FD_SZ[FD[id][1]][1];
   const fdUnlocked = id => !FD[id][4] || !!sum?.egg?.[FD[id][4]] || tst();
   const fdS = () => fdMe().s.map(id => fdHas(id) ? id : '');
@@ -451,7 +454,7 @@
           : has ? `<button class="fdb put" data-put="${id}">${at >= 0 ? `從位置 ${at + 1} 搬過來` : `放在位置 ${fdK + 1}`}</button>`
           : !fdUnlocked(id) ? '<small>先找到農場的螢火蟲彩蛋</small>'
           : `<button class="fdb buy" data-buy="${id}">🪙 ${fdPrice(id)}${!T && c < fdPrice(id) ? '<small>先看看</small>' : '<small>擺擺看</small>'}</button>`;   // 2026-11-26 金幣不夠也能先擺擺看
-        return `<div class="fdc${here ? ' on' : ''}${has ? '' : ' lock'}${fit ? '' : ' nofit'}"><i class="fdz ${z}">${Z[0]}</i><img src="${IMG}${id}.webp" alt="" draggable="false"><b>${n}</b>${at >= 0 && !here ? `<small>在位置 ${at + 1}</small>` : ''}${btn}</div>`; };
+        return `<div class="fdc${here ? ' on' : ''}${has ? '' : ' lock'}${fit ? '' : ' nofit'}"><i class="fdz ${z}">${Z[0]}</i><img src="${fdArt(id)}" alt="" draggable="false"><b>${n}</b>${at >= 0 && !here ? `<small>在位置 ${at + 1}</small>` : ''}${btn}</div>`; };
       m.querySelector('#fdm').innerHTML = `<div class="pmh">🏡 農場裝飾　<small>🪙 ${T ? '∞' : c}</small></div>
         <div class="fdpv">${farmSVG(F(), { d: fdS(), slots: fdK })}</div>
         <div class="fdsl">${FD_SLOT.map((s, k) => `<button data-k="${k}" class="${k === fdK ? 'on' : ''}"><b>${k + 1}</b>${FD_SZ[s[2]][0]}位置<small>${fdS()[k] ? FD[fdS()[k]][0] : '空的'}</small></button>`).join('')}</div>
@@ -465,7 +468,7 @@
       m.querySelectorAll('[data-buy]').forEach(b => tap(b, async () => { const id = b.dataset.buy, [n] = FD[id], pr = fdPrice(id), slot = fdK, account = user;
         if (!fdUnlocked(id) || document.querySelector('.fdtry')) return;
         if (!(await fdTry(id, slot)) || user !== account || !m.isConnected) return;
-        const D = fdMe(); if (fdHas(id) && !T) return;
+        const D = fdMe(); if (id==='fm-xmastree'||(fdHas(id) && !T)) return;
         if (!T && !PET.coinSpendOnce(PET.P(), 'farm_' + id, pr)) return;
         D.own[id] = 1; D.s[slot] = id; logAdd(`🏡 買了「${n}」裝飾農場`); try { sfx.ticket(); confetti(30); toast(`🎉 買到「${n}」了！`); } catch (e) { } set(); }));
       tap(m.querySelector('.pmx'), () => m.remove());
@@ -479,6 +482,11 @@
   function guardianWater(L){const out={...L};let old=0;for(const k of Object.keys(out)){if(!/^aq:\d{4}-\d{2}-\d{2}:/.test(k))continue;old+=+out[k]||0;delete out[k]}if(old)out['aq:legacy']=Math.max(+out['aq:legacy']||0,old);return out}
   function guardianFert(L){const out={...L},d=new Date();d.setDate(d.getDate()-30);const cut=dkey(d);for(const k of Object.keys(out)){const m=k.match(/^aq:(?:fert|harvest):(\d{4}-\d{2}-\d{2})$/);if(m&&m[1]<cut)delete out[k]}return out}
   function guardianCompactFarm(f){if(f?.aqg){f.aqg={...f.aqg};if(f.aqg.w)f.aqg.w=guardianWater(f.aqg.w);if(f.aqg.f)f.aqg.f=guardianFert(f.aqg.f)}return f}
+  function xmasGrant(kind,day){
+    if(!['w','f'].includes(kind)||!/^202[67]-\d{2}-\d{2}$/.test(day)||day<'2026-12-20'||day>'2027-01-03')return false;
+    const f=F(),n=kind==='w'?5:1,key='xm:'+day;f.aqg||={};const L=f.aqg[kind]||={};
+    if(+L[key]>=n)return false;L[key]=n;materialResource(f);f.u=Date.now();return true
+  }
   function guardGrant(kind,key,n){const f=F();if(!f||!['w','f'].includes(kind)||!n)return 0;f.aqg ||= {};const L=f.aqg[kind] ||= {};if(kind==='w')key='aq:'+DEV;else{const i=gdIndex(key),p=i==null?null:f.rl.gp?.[guardKeyKind(i)];if(p&&i<=p[0])return 0}const old=kind==='f'?Math.max(+L[key]||0,+readGuard(f.rl?.ga)[key]||0):+L[key]||0,add=kind==='w'?n:Math.max(0,n-old);if(!add)return 0;L[key]=old+add;materialResource(f);f.u=Date.now();return add}
   /* 練習答對：💧 +1（learn.html 的 finish 會呼叫） */
   function gain(res) {
@@ -1429,5 +1437,5 @@
     M.u=Math.max(n0(L.u),n0(R.u));materialStore(M);materialResource(M);
     return mergeStealMode(M,local,remote)
   }
-  window.FARM = { guardGrant,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { guardGrant,xmasGrant,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();

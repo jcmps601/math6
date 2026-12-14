@@ -134,14 +134,15 @@ const SFX={
 document.addEventListener('visibilitychange',()=>{try{if(!ac)return;if(document.hidden)ac.suspend();else{ac.resume();musicSync()}}catch(e){}});
 const canvas=el('field'), ctx=canvas.getContext('2d');
 function loadImage(src){const image=new Image();image.src=src;return image;}
-const platformArt=loadImage('img/sky/platforms.webp'), trapArt=loadImage('img/sky/traps.webp');
+const xmasSky=(()=>{try{return !!parent.__learn601?.xmasOn?.()}catch(e){return false}})();
+const platformArt=loadImage(xmasSky?'img/sky/platforms-xmas.webp':'img/sky/platforms.webp'), trapArt=loadImage('img/sky/traps.webp');
 let selectedPet=null;
 const cloudPuff=loadImage('img/sky/cloud-trail-puff-v1.webp');
 const cloudTrail=[];
 const CLOUD_LIFE=.54, CLOUD_INTERVAL=.062;
 let cloudTrailOn=false,nextCloud=0;
 const skyArt=new Image();
-skyArt.src='img/sky/sky.webp';
+skyArt.src=xmasSky?'img/sky/sky-xmas.webp':'img/sky/sky.webp';
 let W=480;const WORLD=3580, gravity=1380, jumpSpeed=548, runSpeed=220;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const path=[
