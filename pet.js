@@ -845,13 +845,14 @@
   }
 
   /* ───────── 練習答完一題（learn.html 的 finish 會呼叫）：回傳拿到的金幣 ───────── */
-  function gain(res, subj) {
+  function gain(res, subj, mult = 1) {
     const p = P(); if (!p) return 0;
     recordCrystal(p, res, subj);
     const today = dkey(); if (p.dd !== today) { p.dd = today; p.dn = 0; }
     const right = !!GAIN[res]; let coin = 0, xp = 0, G = null, aqCoin=0, aqXp=0;
     if (right) { p.dn = (p.dn || 0) + 1; G = p.dn <= BOOST_N ? GAIN[res] : LATE[res]; coin = G[0]; xp = G[1];
       if (p.dn > BOOST_N && skillOn('turtle')) { const enhanced = !!p.bts?.turtle; coin = GAIN[res][0]; if (enhanced) { G = GAIN[res]; xp = G[1]; } if (p.skt !== today) { p.skt = today; skillFx('turtle', enhanced ? '接下來答對的金幣和經驗都不減半！' : '接下來答對的金幣不減半！'); } }   // 智慧龜
+      if (mult !== 1 && Number.isFinite(mult) && mult >= 0) { const r = round || (gain._r = gain._r || {}); r.balC = (r.balC || 0) + coin * mult; r.balX = (r.balX || 0) + xp * mult; coin = Math.floor(r.balC + 1e-9); r.balC -= coin; xp = Math.floor(r.balX + 1e-9); r.balX -= xp; }   // v263 均衡學習：精熟 ×0.3、期中 ×0.5、數學 ×1.5（小數在這一回累加）
       aqCoin=coin;aqXp=xp;if (res === 'ok' && coin && skillOn('whale')) { p.skw = (p.skw || 0) + coin * (p.bts?.whale ? 0.3 : 0.2); const b = Math.floor(p.skw + 1e-9); if (b) { p.skw = Math.max(0, p.skw - b); coin += b; if (round && !round.skw) { round.skw = 1; skillFx('whale', `金幣多 ${b} 枚！`); } } } }   // 星空鯨
     /* 練習就是餵養：答對寵物就吃飽、開心；做滿每日任務再補一點 */
     if (right && p.st === 'pet') { if (!p.pg || p.pg.d !== today) p.pg = { d: today, f: 0, j: 0 };   // 練習加的飽足、開心：每天最多各 30
@@ -859,7 +860,7 @@
       if (df > 0) { p.pg.f += df; setFull(p, fullNow(p) + df); } if (dj > 0) { p.pg.j += dj; setJoy(p, joyNow(p) + dj); } }
     if(right)try{AQUA.captureQuestion(res,{coin:aqCoin,xp:p.st==='pet'?Math.round(aqXp*(cared(p)?CARE_K:1)):0,sp:p.st==='pet'?p.sp:'',whale:skillOn('whale')?(p.bts?.whale?.30:.20):0})}catch(e){};
     /* 每日任務獎勵：第 10 題答錯也要給，所以放在「答對才有」的外面 */
-    if (((sum.days || {})[today] || 0) >= GOAL && p.gd !== today) { p.gd = today; const k2 = skillLv('lion') + 1; xp += DAY_XP * k2; coin += DAY_COIN * k2; if (k2 > 1) setTimeout(() => skillFx('lion', `每日任務獎勵 ${k2} 倍：金幣 +${DAY_COIN * k2}`), 900); if (round) round.pday = DAY_XP * k2; if (p.st === 'pet') { setFull(p, fullNow(p) + DAY_FILL); setJoy(p, joyNow(p) + DAY_FILL); } }
+    if ((typeof todayDone === 'function' ? todayDone(today) : ((sum.days || {})[today] || 0) >= GOAL) && p.gd !== today) { p.gd = today; const k2 = skillLv('lion') + 1; xp += DAY_XP * k2; coin += DAY_COIN * k2; if (k2 > 1) setTimeout(() => skillFx('lion', `每日任務獎勵 ${k2} 倍：金幣 +${DAY_COIN * k2}`), 900); if (round) round.pday = DAY_XP * k2; if (p.st === 'pet') { setFull(p, fullNow(p) + DAY_FILL); setJoy(p, joyNow(p) + DAY_FILL); } }
     if (right) { try { const wk = bossWk(); if (p.ach.bk !== wk) { p.ach.bk = wk; p.ach.bw = (p.ach.bw || 0) + 1; } } catch (e) { } wishHit(p); }
     if (!coin && !xp) { wishTick(p); p.u = Date.now(); return 0; }
     if (coin) coinAdd(p, coin); if (round) round.pc = (round.pc || 0) + coin;
@@ -896,7 +897,7 @@
   }
   function wishToday(p) { const today = dkey(); if (!p.wish || p.wish.d !== today) p.wish = makeWish(p, today); return p.wish; }
   const wishSay = w => w.k === 'wb' ? `幫我把錯題本訂正 ${w.need} 題！` : w.k === 'new' ? `我想看你挑戰${w.t}，答對 ${w.need} 題！` : w.k === 'low' ? `${w.t}再練一下，答對 ${w.need} 題！` : `好久沒練${w.t}了，答對 ${w.need} 題！`;
-  const wishParts = p => { const w = wishToday(p), a = ((sum.days || {})[dkey()] || 0) >= GOAL, b = !!w.ok, c = !!w.care || p.st === 'egg'; return { w, a, b, c, n: (a ? 1 : 0) + (b ? 1 : 0) + (p.st === 'egg' ? 0 : c ? 1 : 0), all: a && b && c }; };
+  const wishParts = p => { const w = wishToday(p), a = typeof todayDone === 'function' ? todayDone() : ((sum.days || {})[dkey()] || 0) >= GOAL, b = !!w.ok, c = !!w.care || p.st === 'egg'; return { w, a, b, c, n: (a ? 1 : 0) + (b ? 1 : 0) + (p.st === 'egg' ? 0 : c ? 1 : 0), all: a && b && c }; };
   const heartsOf = p => { const wk = bossWk(); if (!p.hw || p.hw.w !== wk) p.hw = { w: wk, n: 0, d: '', g: 0 }; return p.hw; };
   /* 這一題算不算學習願望（答對才算）；訂正錯題由 note('wb') 算 */
   function wishHit(p) {
@@ -944,14 +945,14 @@
   }
   function careMark(p) { const w = wishToday(p); if (w.care) return; w.care = 1; wishTick(p); }
   function wishCard(noPic) {
-    const p = P(), { w, a, b, c } = wishParts(p), n = Math.min(((sum.days || {})[dkey()] || 0), GOAL), H = heartsOf(p), egg = p.st === 'egg', nm = egg ? '蛋蛋' : nameOf(p);
+    const p = P(), { w, a, b, c } = wishParts(p), n = typeof tdProgress === 'function' ? tdProgress().n : Math.min(((sum.days || {})[dkey()] || 0), GOAL), H = heartsOf(p), egg = p.st === 'egg', nm = egg ? '蛋蛋' : nameOf(p);
     const C = el('div', 'cd' + (noPic ? ' np' : ''), ''); C.id = 'wish';
     /* 愛心、勾選框用平台自己的圖示（2026-11 介面優化包）；有幾顆的文字由旁邊的「集滿 5 顆」和 title 說明 */
     const hn = Math.min(H.n || 0, HEART_NEED), hi = on => `<img class="whi" src="img/ui/ui-wish-heart-${on ? 'filled' : 'empty'}.webp" alt="">`;
     const hearts = `<span class="whs" title="本週愛心 ${hn} / ${HEART_NEED}">${hi(1).repeat(hn)}${hi(0).repeat(HEART_NEED - hn)}</span>`;
     const row = (k, on, txt, pr) => `<button class="wr${on ? ' d' : ''}" data-w="${k}"${on ? ' disabled' : ''}><i><img class="wti" src="img/ui/ui-task-${on ? 'complete' : 'pending'}.webp" alt="${on ? '已完成' : '未完成'}"></i><span>${txt}</span>${pr ? `<b>${pr}</b>` : ''}${on ? '' : '<u>▶</u>'}</button>`;
     C.innerHTML = `${noPic ? '' : `<div class="wv">${egg ? eggSVG(Math.min(1, (p.ex || 0) / EGG_NEED[0]), '') : petArt(look(p, { mood: moodOf(p) }))}</div>`}<div class="wi"><div class="wt"><span>🐾 ${nm}的今日願望</span><small>${H.g ? '本週禮物領到了 🎁' : `<em>${hearts}</em> 集滿 ${HEART_NEED} 顆送限定配件`}</small></div>
-      ${row(1, a, `練習 ${GOAL} 題`, a ? '' : `${n}/${GOAL}`)}${row(2, b, wishSay(w), b ? '' : `${Math.min(w.n || 0, w.need)}/${w.need}`)}${egg ? '' : row(3, c, night() ? `摸摸${nm}的頭，陪牠睡覺` : `陪${nm}：餵點心或一起玩`)}</div>`;
+      ${row(1, a, (typeof tdProgress === 'function' && !tdProgress().old) ? '完成今日任務' : `練習 ${GOAL} 題`, a ? '' : `${n}/${GOAL}`)}${row(2, b, wishSay(w), b ? '' : `${Math.min(w.n || 0, w.need)}/${w.need}`)}${egg ? '' : row(3, c, night() ? `摸摸${nm}的頭，陪牠睡覺` : `陪${nm}：餵點心或一起玩`)}</div>`;
     C.querySelectorAll('.wr:not(.d)').forEach(B => tap(B, () => {
       const k = +B.dataset.w;
       if (k === 1) startPractice((mixOf(subj) || MIX).key);

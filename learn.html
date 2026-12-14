@@ -1191,6 +1191,15 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 @media(min-width:760px){#hpc .hp-action-row .hp-info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.8rem;align-items:center}#hpc .hp-action-row .hp-info>b{grid-column:1;grid-row:1}#hpc .hp-action-row .hp-info>small{grid-column:1;grid-row:2}#hpc .hp-action-row .hp-actions{grid-column:2;grid-row:1/span 2;justify-content:flex-end;margin:0}}
 @media(max-width:560px){#hpc .hp-head{gap:.4rem}#hpc .hp-medal{width:2.75rem;height:2.75rem}#hpc .hp-head b{font-size:1.10rem}#hpc #hp-points{font-size:1.27rem}#hpc .hp-row{padding:.45rem .4rem;gap:.42rem}#hpc .hp-icon{width:1.85rem;height:1.85rem}#hpc .hp-state{width:1.35rem;height:1.35rem}}
 
+.tdslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-top:.5rem}
+.tds{border:0;border-radius:14px;background:#fff4e6;color:#7a3d0a;padding:.45rem .5rem;text-align:left;display:flex;flex-direction:column;gap:.1rem;min-width:0;cursor:pointer;min-height:44px}
+.tds b{font-size:1.05rem;font-weight:900}.tds span{font-size:1.25rem;font-weight:900;color:#e8590c}.tds small{font-size:.8rem;font-weight:800;color:#9c6b3c;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tds.k{background:#ffe3e3;color:#8a1c1c}.tds.k span{color:#e03131}.tds.f{background:#e7f5ff;color:#1c4f7a}.tds.f span{color:#1c7ed6}.tds.ok{background:#d3f9d8;color:#1f6b33}.tds.ok span{color:#2b8a3e}
+@media (max-width:560px){#today{flex-wrap:wrap}.tdslots{gap:.3rem}.tds{padding:.35rem .4rem}.tds b{font-size:.95rem}.tds span{font-size:1.1rem}.tds small{font-size:.72rem}}
+.uc .baltag{display:inline-block;margin-top:.25rem;border-radius:8px;padding:.1rem .45rem;font-size:.78rem;font-weight:900;line-height:1.3}
+.baltag.mast{background:#e9ecef;color:#495057}.baltag.mid{background:#fff3bf;color:#8a6d00}.baltag.math{background:#e5dbff;color:#5f3dc4}
+.balend{display:block;margin-top:.4rem}.balgo{margin-top:.35rem;border:0;border-radius:12px;background:#ff922b;color:#fff;font:900 1rem inherit;padding:.4rem .8rem;min-height:40px}
+#balout table{border-collapse:collapse;width:100%;font-size:.92rem}#balout th,#balout td{border-bottom:1px solid #eee;padding:.3rem .35rem;text-align:center;white-space:nowrap}#balout th{cursor:pointer;background:#f8f9fa}#balout td.l{text-align:left;white-space:normal}#balout .red{color:#e03131;font-weight:900}#balout .balsum{margin:.4rem 0;font-weight:800;color:#555}#balout .balwrap{overflow-x:auto}
 </style>
 </head><body>
 
@@ -1268,6 +1277,10 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
    <div class="dper" id="dper"><button data-p="w" class="on">本週</button><button data-p="7">最近 7 天</button><button data-p="30">最近 30 天</button><button data-p="0">全部</button></div>
    <button id="dload">🔄 重新整理</button><button id="dxls" class="gray">📥 匯出 Excel</button><span id="dmsg"></span></div>
   <div id="dout"><div class="dnone">到「帳號資料」分頁選好 pins.json 以後，這裡會自動顯示全班的狀況</div></div>
+ </div>
+ <div class="cd" id="balc" data-tab="learn">
+  <div class="dhead"><b><img class="ico hi2" src="img/ui/subj-math.webp" alt=""> 學習均衡看板</b><button id="balload" type="button">讀取全班（最近 14 天）</button><button id="balcopy" type="button" class="gray" disabled>複製 CSV</button><span id="balmsg" role="status"></span></div>
+  <div id="balout"><div class="dnone">按「讀取全班」：每位學生最近 14 天各科題數、最常做的單元、在已精熟單元刷題的比例、每題秒數。紅字＝需要提醒（不含錯題本、早自修）。</div></div>
  </div>
  <div class="cd" data-tab="acct">
   <div><b>開通密碼（只要做一次）：選擇 pins.json</b></div>
@@ -2176,10 +2189,10 @@ let sum=null,tkCloudReady=false,tkCachedAt=0;
 const base=()=>`${ROOT}/u/${user.seat}/${user.pin}`;
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
 function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}}
-function saveSum(remote){if(!user||!sum)return;sum.last=Date.now();dvPrune();rvPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
+function saveSum(remote){if(!user||!sum)return;sum.last=Date.now();dvPrune();rvPrune();tdPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
 function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
-  for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);
+  for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);tdMerge(r);
   for(const k in r.tv||{})sum.tv[k]=mx(sum.tv[k],r.tv[k]);sum.total=mx(sum.total,r.total);sum.first=mx(sum.first,r.first);
   /* 2026-11 做題數改成「每台各記各的再加起來」：同一個人用兩台平板（或 iPad 的主畫面＋Safari）輪流做題，兩邊的題數都算（以前取大的，會少算一邊） */
   if(r.cb&&typeof r.cb==='object'){const c=sum.cb||{};sum.cb={n:mx(c.n,r.cb.n),f:mx(c.f,r.cb.f)}}
@@ -2574,11 +2587,50 @@ function tkUse(n){const L=tkL();L.s=L.s||{};L.s[DEV]=(L.s[DEV]||0)+n;tkFix()}
 function tkGift(k,n){sum.tkg=sum.tkg||{};if(sum.tkg[k]!=null)return false;sum.tkg[k]=n;if(sum.tl)tkFix();else sum.tk=(sum.tk||0)+n;return true}   // 獎勵券（禮物、每週任務、打魔王）：同一份兩台都領也只算一次
 function dvAdd(k){sum.dv=sum.dv||{};const m=sum.dv[DEV]=sum.dv[DEV]||{};m[k]=(m[k]||0)+1;sum.days[k]=(sum.days[k]||0)+1;dvFix(k)}
 function dvPrune(){if(!sum.dv)return;const old=dkey(new Date(Date.now()-21*864e5));for(const d in sum.dv){const m=sum.dv[d]||{};for(const k in m)if(k<old)delete m[k];if(!Object.keys(m).length)delete sum.dv[d]}}
+/* ===================== v263 均衡學習（2026-12） =====================
+   今日任務單：數學 4＋今日弱點 3＋自選 3，三格都滿才算完成。TD_CFG.start 以前的日子照舊（做滿 10 題）。
+   sum.td = {w:{日期:[今日弱點單元,決定時間]}, c:{裝置:{日期:[數學,弱點,自選]}}}：每台各記、加總，只留 21 天；完成的日子永久記在 sum.tdd。
+   精熟：某單元最近 3 回（每回至少 5 題）都答對 9 成以上 → 每題金幣、經驗 ×0.3、這回不算撈魚機會；期中舊單元 ×0.5；數學 ×1.5（可相乘）。
+   錯題本、早自修、每日任務獎勵不受影響。聖誕活動仍看 sum.days（做滿 10 題），不受今日任務單影響。 */
+const TD_CFG=Object.freeze({start:'2026-12-15',m:4,k:3,f:3,keep:21});
+const BAL_CFG=Object.freeze({rounds:3,minN:5,pct:.9,mast:.3,mid:.5,math:1.5});
+function unitMastered(S,key){if(!key)return false;const R=(S?.rh?.[key]||[]).filter(r=>r&&+r.n>=BAL_CFG.minN);if(R.length<BAL_CFG.rounds)return false;return R.slice(-BAL_CFG.rounds).every(r=>Math.min(+r.f||0,+r.n)/(+r.n)>=BAL_CFG.pct)}
+function qUnit(q){const U=q&&Number.isInteger(q.u)?UN[q.u]:null;if(U&&!isMix(U))return U;return typeof pu==='number'&&UN[pu]&&!isMix(UN[pu])?UN[pu]:null}
+function balInfo(U,S=sum){if(!U)return {m:1,mast:false,mid:false,math:false};const mast=unitMastered(S,U.key),mid=U.term==='mid'&&hasFin(U.s),math=(U.s||'math')==='math';let m=mast?BAL_CFG.mast:mid?BAL_CFG.mid:1;if(math)m*=BAL_CFG.math;return {m,mast,mid,math}}
+function balMult(q){if(pu==='wb'||pu==='am')return 1;return balInfo(qUnit(q)).m}
+function tdNew(d){return d>=TD_CFG.start}
+function tdCount(S,d){const t=[0,0,0];for(const D of Object.values(S?.td?.c||{})){const a=D&&D[d];if(Array.isArray(a))for(let i=0;i<3;i++)t[i]+=Math.max(0,+a[i]||0)}return {m:t[0],k:t[1],f:t[2]}}
+function tdDoneOf(S,d){if(!tdNew(d))return ((S?.days||{})[d]||0)>=GOAL;if(S?.tdd?.[d])return true;const T=tdCount(S,d);return T.m>=TD_CFG.m&&T.k>=TD_CFG.k&&T.f>=TD_CFG.f}
+function todayDone(d=dkey()){return !!sum&&tdDoneOf(sum,d)}
+function tdWeakPick(S){let R=[];try{R=hpRanking(S)}catch(e){}const r=R.find(x=>{const U=hpUnit(x.k);return U&&(U.s||'math')!=='math'&&!unitMastered(S,x.k)});return r?r.k:'*'}
+function tdWeak(d=dkey()){sum.td=sum.td||{};const W=sum.td.w=sum.td.w||{};if(Array.isArray(W[d])&&W[d][0])return W[d][0];const k=tdWeakPick(sum);W[d]=[k,Date.now()];return k}
+function tdMathFin(){return UN.filter(u=>u.s==='math'&&u.term==='fin'&&u.g&&!u.hid)}
+function tdMathAllMast(){const F=tdMathFin();return !F.length||F.every(u=>unitMastered(sum,u.key))}
+function tdMark(){if(!sum?.td?.c)return;const D=new Set();for(const L of Object.values(sum.td.c))for(const d in L||{})D.add(d);for(const d of D)if(tdNew(d)&&!sum.tdd?.[d]){const T=tdCount(sum,d);if(T.m>=TD_CFG.m&&T.k>=TD_CFG.k&&T.f>=TD_CFG.f){sum.tdd=sum.tdd||{};sum.tdd[d]=1}}}
+function tdSlot(U,d){const T=tdCount(sum,d),w=tdWeak(d),isMath=!!U&&(U.s||'math')==='math'&&(U.term==='fin'||tdMathAllMast()),isWeak=!!U&&(w==='*'?(U.s||'math')!=='math':U.key===w);
+  return isMath&&T.m<TD_CFG.m?0:isWeak&&T.k<TD_CFG.k?1:T.f<TD_CFG.f?2:-1}
+function tdAdd(q){const d=dkey();if(!tdNew(d)||!sum)return;const U=pu==='wb'||pu==='am'?null:qUnit(q),i=tdSlot(U,d);if(i<0)return;
+  const C=(sum.td=sum.td||{}).c=sum.td.c||{},D=C[DEV]=C[DEV]||{},a=D[d]=Array.isArray(D[d])?D[d]:[0,0,0];a[i]=(+a[i]||0)+1;tdMark()}
+function tdMerge(r){if(!r)return;if(r.tdd&&typeof r.tdd==='object')for(const d in r.tdd)if(r.tdd[d]){sum.tdd=sum.tdd||{};sum.tdd[d]=1}
+  if(!r.td||typeof r.td!=='object')return;sum.td=sum.td||{};const W=sum.td.w=sum.td.w||{};
+  for(const [d,x] of Object.entries(r.td.w||{})){if(!Array.isArray(x)||!x[0])continue;const y=W[d];if(!Array.isArray(y)||!y[0]||(+x[1]||0)<(+y[1]||0)||(+x[1]||0)===(+y[1]||0)&&String(x[0])<String(y[0]))W[d]=[String(x[0]),+x[1]||0]}
+  const C=sum.td.c=sum.td.c||{};for(const [dev,D] of Object.entries(r.td.c||{})){if(!D||typeof D!=='object')continue;const L=C[dev]=C[dev]||{};for(const [d,a] of Object.entries(D)){if(!Array.isArray(a))continue;const b=L[d]=Array.isArray(L[d])?L[d]:[0,0,0];for(let i=0;i<3;i++)b[i]=Math.max(+b[i]||0,+a[i]||0)}}tdMark()}
+function tdPrune(){if(!sum?.td)return;const old=dkey(new Date(Date.now()-TD_CFG.keep*864e5));for(const d in sum.td.w||{})if(d<old)delete sum.td.w[d];for(const dev in sum.td.c||{}){const D=sum.td.c[dev]||{};for(const d in D)if(d<old)delete D[d];if(!Object.keys(D).length)delete sum.td.c[dev]}}
+function tdProgress(d=dkey()){if(!tdNew(d)){const n=(sum.days||{})[d]||0;return {old:true,n:Math.min(n,GOAL),done:n>=GOAL}}const T=tdCount(sum,d);return {old:false,n:Math.min(T.m,TD_CFG.m)+Math.min(T.k,TD_CFG.k)+Math.min(T.f,TD_CFG.f),done:todayDone(d),m:T.m,k:T.k,f:T.f,w:tdWeak(d)}}
+function tdSlotsEl(TP){const box=el('div','tdslots'),w=TP.w,WU=w&&w!=='*'?hpUnit(w):null,acc=WU?unitAcc(sum,WU.key):null,MF=tdMathFin();
+  const mathGo=()=>{const R=MF.map(u=>({u,a:unitAcc(sum,u.key)})).filter(x=>!unitMastered(sum,x.u.key)).sort((a,b)=>(a.a??-1)-(b.a??-1));const u=(R[0]||{}).u||MF[0];subj='math';if(u)goView(u.key);else{subj='math';goView('learn')}};
+  const slot=(cls,label,sub,n,need,go)=>{const ok=n>=need,b=el('button','tds '+cls+(ok?' ok':''),`<b>${label}</b><span>${Math.min(n,need)} / ${need}${ok?' ✔':''}</span>${sub?`<small>${sub}</small>`:''}`);tap(b,go);box.appendChild(b)};
+  slot('m','數學','期末單元',TP.m,TD_CFG.m,mathGo);
+  slot('k','今日弱點',WU?`${subjOf(WU.s).n}・${WU.nav||WU.name}${acc!=null?`（答對率 ${acc}%）`:''}`:'任一國英自社單元',TP.k,TD_CFG.k,()=>{if(WU){subj=WU.s;goView(WU.key)}else goView('learn')});
+  slot('f','自選','任何單元都可以',TP.f,TD_CFG.f,()=>goView('learn'));return box}
+function unitAcc(S,key){const R=(S?.rh?.[key]||[]).filter(r=>r&&+r.n>0).slice(-5),n=R.reduce((a,r)=>a+(+r.n),0);return n?Math.round(100*R.reduce((a,r)=>a+Math.min(+r.f||0,+r.n),0)/n):null}
+function balTag(u){if(!u||isMix(u)||u===WB||u===AMU||!u.g)return '';const b=balInfo(u);return b.mast?'<span class="baltag mast">已精熟・獎勵變少</span>':b.mid?'<span class="baltag mid">複習用・獎勵 5 折</span>':b.math?'<span class="baltag math">獎勵 ×1.5</span>':''}
+function balSuggest(){const w=tdWeakPick(sum),U=w&&w!=='*'?hpUnit(w):null;return U?{U,acc:unitAcc(sum,U.key)}:null}
 /* 累計完成天數：做滿 10 題的天數，只會往上加 */
-function doneDays(){return Object.values(sum.days||{}).filter(v=>v>=GOAL).length}
+function doneDays(){const D=new Set([...Object.keys(sum.days||{}),...Object.keys(sum.tdd||{})]);return [...D].filter(d=>todayDone(d)).length}
 /* 連續完成天數：週末沒做不會中斷，有做一樣算 */
-function streak(){let n=0;const d=new Date();if((sum.days[dkey(d)]||0)<GOAL)d.setDate(d.getDate()-1);
-  for(let i=0;i<800;i++){if((sum.days[dkey(d)]||0)>=GOAL)n++;else if(d.getDay()%6)break;d.setDate(d.getDate()-1)}return n}
+function streak(){let n=0;const d=new Date();if(!todayDone(dkey(d)))d.setDate(d.getDate()-1);
+  for(let i=0;i<800;i++){if(todayDone(dkey(d)))n++;else if(d.getDay()%6)break;d.setDate(d.getDate()-1)}return n}
 function stars(b){return b>=9?'⭐⭐⭐':b>=7?'⭐⭐':b>=5?'⭐':''}
 function ringSVG(p){const r=52,C=2*Math.PI*r;return `<svg id="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="#f1f3f5" stroke-width="14"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${p>=1?'#22b573':'#ff922b'}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C*Math.min(p,1)} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="${p>=1?72:70}" text-anchor="middle" font-size="${p>=1?40:30}" font-weight="900" fill="#333" style="stroke:none">${p>=1?'✔':Math.round(p*100)+'%'}</text></svg>`}
 /* 科目切換:換科目時,如果正在看別科的單元就回首頁 */
@@ -2608,7 +2660,7 @@ function render0(){aqTry(()=>AQUA.leave());const P=document.getElementById('pane
   if(view==='wb')return renderWB(P);
   if(view==='game')return renderGame(P);
   const u=UN.find(x=>x.key===view);if(!u){view='home';paintNavs();return render()}renderUnit(P,u,UN.indexOf(u))}
-function renderHome(P){const n=todayN(),done=n>=GOAL;
+function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(PET.night()?'mascot-sleep':done?'mascot-yay':'mascot-hi')}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${pick(done?CHEER_DONE:CHEER)}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
   {const b=P.querySelector('#rwbtn');if(b)tap(b,rewardHelp)}
   if(moduleFailures.has('honor-v58-home.js'))P.appendChild(failedModuleCard('我的榮譽卡'));
@@ -2633,12 +2685,12 @@ function renderHome(P){const n=todayN(),done=n>=GOAL;
     const o=amOn?el('button','hmb',`${ico('pr-pen','ii')}<span>繼續練習<small>今日任務 ${Math.min(n,999)} / ${GOAL}</small></span>`):el('button','hmb',`${ico('rw-ticket','ii')}<span>遊戲券 × ${tkN()}<small>${tkInfo()}</small></span>`);
     tap(o,()=>amOn?pr():goView('game'));r.appendChild(o);m.appendChild(r);P.appendChild(m)}
   /* 今日任務＋連續天數：同一張卡片（主按鈕移到上面的主卡） */
-  const t=el('div','cd');t.id='today';t.innerHTML=ringSVG(n/GOAL)+`<div class="tinfo"><div class="t1">今日任務</div><div class="t2">${Math.min(n,999)} <small>/ ${GOAL} 題</small></div></div>`;
+  const t=el('div','cd');t.id='today';t.innerHTML=ringSVG(n/GOAL)+`<div class="tinfo"><div class="t1">今日任務</div><div class="t2">${Math.min(n,999)} <small>/ ${GOAL} 題</small></div></div>`;if(!TP.old)t.querySelector('.tinfo').appendChild(tdSlotsEl(TP));
   const tk=el('button','tkc',`${ico('rw-ticket','ii')}遊戲券 × ${tkN()}　<small>${tkInfo()}</small>`);tap(tk,()=>goView('game'));t.querySelector('.tinfo').appendChild(tk);
-  const f=el('div');f.id='fire';const st=streak(),cd=doneDays();f.innerHTML=`<div class="n">${ico('rw-fire','fi')}${cd}<span class="l">累計完成天數</span></div><div class="cs">${st>1?`🔥 已經連續 ${st} 天`:st===1?'今天完成了，明天繼續！':`今天做滿 ${GOAL} 題就加 1 天`}</div>`;
+  const f=el('div');f.id='fire';const st=streak(),cd=doneDays();f.innerHTML=`<div class="n">${ico('rw-fire','fi')}${cd}<span class="l">累計完成天數</span></div><div class="cs">${st>1?`🔥 已經連續 ${st} 天`:st===1?'今天完成了，明天繼續！':(TP.old?`今天做滿 ${GOAL} 題就加 1 天`:'完成今日任務就加 1 天')}</div>`;
   const W=el('div');W.id='week';const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
-  '一二三四五六日'.split('').forEach((c,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=dkey(d),v=sum.days[k]||0;
-    W.appendChild(el('div',k===dkey()?'td':'',`<i class="${v>=GOAL?'y':v>0?'p':''}">${v>=GOAL?'✔':v>0?v:''}</i>${c}`))});
+  '一二三四五六日'.split('').forEach((c,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=dkey(d),v=sum.days[k]||0,dn=todayDone(k);
+    W.appendChild(el('div',k===dkey()?'td':'',`<i class="${dn?'y':v>0?'p':''}">${dn?'✔':v>0?Math.min(v,99):''}</i>${c}`))});
   f.appendChild(W);t.appendChild(f);P.appendChild(t);if(wd)P.appendChild(amCard());   // 早自修只在上學日（週一～五）顯示；週末專心做今日任務
   const G2=el('div','hgrid');G2.appendChild(nextCard());G2.appendChild(progCard());P.appendChild(G2);
   P.appendChild(wkCard());P.appendChild(hpCard());P.appendChild(PET.wishCard());P.appendChild(lookCard());   // 每週任務、願望、裝扮往下移
@@ -2746,14 +2798,14 @@ function playCard(){const c=el('div','cd');c.id='playt';
 /* 單元卡片（首頁、學習頁共用）：目前科目的單元＋綜合＋錯題 */
 function unitCards(){const SM=mixOf(subj),SJ=subjOf(subj),G=el('div');G.id='ucards';
   if(!SM){const c=el('div','cd');c.id='prep';c.innerHTML=`<b>📝</b>${SJ.n}的題目準備中，先去練別的科目吧！`;G.appendChild(c)}
-  const card=u=>{const b=el('button','uc',`<span class="ui">${u.img?ico(u.img):(u.ic||'')}</span><div class="a">${isMix(u)?'★ 綜合':u===WB?'📕 錯題':uTag(u)}</div><div class="b">${u.name}</div><div class="s">${u===WB?`<span style="color:#c92a2a">${wbLoad().length} 題待練</span>`:u.g||isMix(u)?unitState(u.key):'📺 教具'}</div>${hpChallengeTag(u)}`);
+  const card=u=>{const b=el('button','uc',`<span class="ui">${u.img?ico(u.img):(u.ic||'')}</span><div class="a">${isMix(u)?'★ 綜合':u===WB?'📕 錯題':uTag(u)}</div><div class="b">${u.name}</div><div class="s">${u===WB?`<span style="color:#c92a2a">${wbLoad().length} 題待練</span>`:u.g||isMix(u)?unitState(u.key):'📺 教具'}</div>${hpChallengeTag(u)}${balTag(u)}`);
     if(b.querySelector('.hp-unit-tag'))b.classList.add('hp-target');b.style.setProperty('--c',u.c);tap(b,()=>goView(u.key));return b};
   const LV=UN.filter(u=>u.g&&u.s===subj&&live(u));   // 只有 1 個單元時不放綜合複習卡（內容一樣）
   [...LV,...(SM&&LV.length>=2?[SM]:[]),...(wbLoad().length?[WB]:[])].forEach(u=>G.appendChild(card(u)));
   /* 期中複習：收起來，按一下展開 */
   const MID=midOf(subj);if(!MID.length)return G;
   const W=el('div');W.appendChild(G);const open=!!LS.get('learn601_midopen',0);
-  const hd=el('div','sec hsec midh',`<span>${ico('nav-wb','hi2')}期中複習<small>（${MID.length} 個單元，星星和紀錄都還在）</small></span>`),tg=el('button','hmore',open?'收起來 ▲':'展開 ▼');hd.appendChild(tg);W.appendChild(hd);
+  const hd=el('div','sec hsec midh',`<span>${ico('nav-wb','hi2')}期中複習<small>（${MID.length} 個單元，星星和紀錄都還在・獎勵 5 折）</small></span>`),tg=el('button','hmore',open?'收起來 ▲':'展開 ▼');hd.appendChild(tg);W.appendChild(hd);
   const M=el('div');M.id='ucmid';M.hidden=!open;MID.forEach(u=>M.appendChild(card(u)));W.appendChild(M);
   tap(tg,()=>{M.hidden=!M.hidden;LS.set('learn601_midopen',M.hidden?0:1);tg.textContent=M.hidden?'展開 ▼':'收起來 ▲'});
   return W}
@@ -2862,6 +2914,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v262',d:'12/14',it:[['','從 12/15 起，今日任務改成三格：數學 4 題、今日弱點 3 題、自選 3 題，全部完成才算今日任務喔！','img/ui/pr-pen.webp'],['','已經很熟的單元獎勵會變少，去挑戰還不熟的單元吧！數學題獎勵 ×1.5。','img/ui/rw-star.webp'],['','舊的期中單元還是可以複習，獎勵是一半。','img/ui/nav-wb.webp']]},
   {v:'v261',d:'12/14',it:[['','釣魚的魚餌降價了！麵糰餌 5、鮮蝦餌 15、金光餌 35 金幣。','img/ui/fish-entry.webp'],['','調整了釣魚機率：越好的魚餌，越容易釣到稀有和傳說魚。釣具店可以看機率表。','img/ui/fish-entry.webp'],['','釣到的魚會顯示守護技能。魚市場每天最多可以賺 300 金幣。直接按返回也會自動結算，沒選的話會幫你帶回最好的魚。','img/ui/fish-entry.webp']]},
   {v:'v260',d:'12/14',it:[['','成就頁多了「水族」分類，有 4 個水族箱成就可以挑戰！','img/ui/nav-aqua.webp'],['','還有幾個跟水族箱有關的隱藏成就，等你來發現。','img/ui/nav-aqua.webp'],['','釣魚遊戲開放了！到挑戰樂園用遊戲券釣魚。釣魚條數和傳說魚的累計自 v260 起算，不回溯舊紀錄。','img/ui/fish-entry.webp']]},
   {v:'v259',d:'12/13',it:[['','玩雲階競速時，如果網路卡住一下又恢復，不會再被當成離開了。','img/ui/nav-game.webp']]},
@@ -2961,7 +3014,7 @@ function lpHelpAttach(target,k){if(!target||!LP_GUIDES[k])return;const b=el('but
  const owner=user;let tries=0;const auto=()=>{if(user!==owner||!owner||!b.isConnected||LS.get(lpHelpKey(k),0)||!$('#home')?.classList.contains('on'))return;if(document.querySelector('.pmod,.aq-modal,#giftm')){if(++tries<20)setTimeout(auto,750);return}lpGuide(k)};setTimeout(auto,250)
 }
 function rewardHelp(){document.getElementById('rwhelp')?.remove();const m=el('div','pmod','');m.id='rwhelp';m.innerHTML='<div class="pmc lp-help lp-directory"><div class="pmh">學習獎勵・功能總目錄</div><div class="lp-help-grid"></div><button class="go rwok">我知道了</button></div>';document.body.appendChild(m);const close=()=>{m.remove();LS.set('learn601_rwseen',1)},grid=m.querySelector('.lp-help-grid');
- const basics=[['rw-coin','金幣','練習答對取得；買點心、造型及水族箱裝飾。'],['ic-water-drop','水滴','練習有獎勵的答對題目取得；用於照顧農場。'],['rw-ticket','遊戲券','10 題累計 8 分換 1 張；一次答對 1 分，選擇題第二次答對 0.5 分。完成今日願望另有愛心。']];
+ const basics=[['rw-coin','金幣','練習答對取得；買點心、造型及水族箱裝飾。數學題 ×1.5；已經很熟的單元（最近 3 回都答對 9 成）只有 3 成，舊的期中單元一半。今日任務：數學 4 題＋今日弱點 3 題＋自選 3 題。'],['ic-water-drop','水滴','練習有獎勵的答對題目取得；用於照顧農場。'],['rw-ticket','遊戲券','10 題累計 8 分換 1 張；一次答對 1 分，選擇題第二次答對 0.5 分。完成今日願望另有愛心。']];
  for(const [i,n,t] of basics){const b=el('button','lp-help-tile',ico(i)+'<b>'+n+'</b><small>'+t+'</small>');b.type='button';tap(b,()=>{grid.querySelectorAll('.lp-basic-detail').forEach(x=>x.remove());const detail=el('p','lp-basic-detail','<b>'+n+'</b><br>'+t+(i==='rw-ticket'?' 一週集滿 5 顆願望愛心送限定配件。':''));grid.append(detail)});grid.append(b)}
  for(const [k,g] of Object.entries(LP_GUIDES)){const b=el('button','lp-help-tile',ico(g.icon)+'<b>'+g.title+'</b><small>'+g.intro+'</small>');b.type='button';b.dataset.guide=k;tap(b,()=>{close();lpGuide(k)});grid.append(b)}tap(m.querySelector('.rwok'),close);tap(m,e=>{if(e.target===m)close()})
 }
@@ -4762,7 +4815,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   round.det[cur].s=Math.round((Date.now()-qStart)/1000);
   const uk=ukeyOf(pu),dup=qdHas(q),wbe=pu==='wb'&&wbLoad().find(x=>x.k===qKey(q)),wnr=!!(pu==='wb'&&(q.nr||wbe&&wbe.q.nr)),over=!!uk&&uqN(uk)>=UNIT_CAP;if(uk&&!dup&&!wnr)uqPush(uk,round.res[cur]==='ok');
   const rew=!dup&&!wnr&&(!over||uqHit(uk)>=UQ_NEED);/* 超過 20 題：最近 10 題答對 8 題以上才有獎勵 */if(uk&&!dup){const uq=uqDay();uq.u[uk]=(uq.u[uk]||0)+1}if(!dup)qdAdd(q);   // 防刷題：這個單元今天前 UNIT_CAP 題才有獎勵；同一題今天做過就不再加
-  const k=dkey();if(rew){const first=round.res[cur]==='ok';dvAdd(k);ctAdd(first);sharpRecord(first);sum.total++;if(first){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k)}}
+  const k=dkey();if(rew){const first=round.res[cur]==='ok';dvAdd(k);tdAdd(q);ctAdd(first);sharpRecord(first);sum.total++;if(first){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k)}}
   aqTry(()=>{if(ok&&(rew||sum.first>=AQ_CFG.lanternTarget))AQUA.onCorrect(rew?round.res[cur]==='ok':true)});if(rew&&!isTest(user.seat)){try{eggAns(round.res[cur]==='ok')}catch(e){}if(sum.total===601)setTimeout(egg601,600)}   // 隱藏成就：連續答對、第 601 題
   const tkp=!ok||!rew?0:round.res[cur]==='ok'?1:q.type==='mc'?(q.opts.length>=3?0.5:0):q.type==='grp'?0.5:1;   // 這題的遊戲券分數
   let rushed=false;if(rew)sum.tc=(sum.tc||0)+1;sum.tco=(sum.tco||0)+tkp;sum.tct=Date.now();
@@ -4771,7 +4824,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   else if(sum.tc>=TK_EVERY){const n=sum.tco||0;sum.tc=0;sum.tco=0;sum.trs=0;round.last10=n;
     if(n>=TK_NEED){tkAdd(1);round.got=(round.got||0)+1;toast(`🎟️ 得 ${n} 分，拿到 1 張遊戲券！`);logPush({k:'t',ok:n})}
     else{round.miss=(round.miss||0)+1;toast(`這 10 題得 ${n} 分，要 ${TK_NEED} 分才有券`)}}
-  if(rew)aqTry(()=>AQUA.noteReward(round.res[cur],q));const bh=rew?bossHit(round.res[cur]):0,pc=rew?PET.gain(round.res[cur],pu==='am'||pu==='wb'?null:(q.subj||UN[q.u]?.s)):0,fw=rew?FARM.gain(round.res[cur]):0;if(rew)try{wkAdd(q,round.res[cur])}catch(e){}   // 每週任務：這一科答對 +1
+  if(rew)aqTry(()=>AQUA.noteReward(round.res[cur],q));const bh=rew?bossHit(round.res[cur]):0,pc=rew?PET.gain(round.res[cur],pu==='am'||pu==='wb'?null:(q.subj||UN[q.u]?.s),balMult(q)):0,fw=rew?FARM.gain(round.res[cur]):0;if(rew)try{wkAdd(q,round.res[cur])}catch(e){}   // 每週任務：這一科答對 +1
   if(wnr){$('#fb').insertAdjacentHTML('beforeend','<span class="bhit capn">這題是在沒有獎勵的時候答錯的，訂正只算練習</span>')}
   else if(dup){$('#fb').insertAdjacentHTML('beforeend','<span class="bhit capn">這題今天做過了，這次只算練習</span>')}
   else if(!rew){round.capped=1;$('#fb').insertAdjacentHTML('beforeend',`<span class="bhit capn">最近 ${UQ_WIN} 題答對 ${uqHit(uk)} 題，要 ${UQ_NEED} 題才有獎勵</span>`)}
@@ -4803,6 +4856,7 @@ function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;sta
   if(pu==='am')LS.del(amRunK());
   if(pu==='am'&&round.amr!=null){sum.amr=Math.max(sum.amr||0,round.amr+1);saveSum(true)}   // 閱讀測驗下一次換下一篇
   const got=round.got||0;
+  round.aqMast=typeof pu==='number'&&!!UN[pu]&&!isMix(UN[pu])&&unitMastered(sum,UN[pu].key);   // v263：已精熟的單元這回不算撈魚機會
   hpRecordRound(round,bk);aqTry(()=>AQUA.onRound(round,bk));amMarkComplete(round);
   logRound(false);
   const U=unitOf(pu);$('#endt').textContent=`這次練習完成了！`;const low=first<Math.ceil(N/2);
@@ -4810,6 +4864,7 @@ function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;sta
   if(pu!=='wb'){sum.rh=sum.rh||{};const a=(sum.rh[bk]=sum.rh[bk]||[]);a.push({t:Date.now(),f:first,n:N});sum.rh[bk]=a.slice(-5);sum.dn=sum.dn||{};sum.dn[bk]=(sum.dn[bk]||0)+1;saveSum(true)}$('#ends').textContent=stars(first)||'💪';
   $('#endm').src=`img/ui/${first>=N&&N>=5?'st-perfect':first>=8?'st-done':first>=5?'mascot-good':'mascot-think'}.webp`;$('#endn').innerHTML=`<small>一次答對</small>${first} / ${N}`;
   $('#endsub').innerHTML=`全部答對 ${all} 題`+(low?`<span class="enc">這次找到需要再練的地方${pu==='wb'?'，慢慢訂正就會越來越熟':'，答錯的題目放進錯題本了'}</span>`:'');
+  if(round.aqMast){const G=balSuggest();$('#endsub').insertAdjacentHTML('beforeend',`<span class="enc balend">這個單元你已經很熟了，獎勵變少囉！${G?`<button type="button" class="balgo">去挑戰：${G.U.nav||G.U.name}${G.acc!=null?`（答對率 ${G.acc}%）`:''}</button>`:'去練還不熟的單元吧！'}</span>`);const bg=$('#endsub').querySelector('.balgo');if(bg&&G)tap(bg,()=>{$('#end').classList.remove('on');subj=G.U.s;view=G.U.key;history.back()})}
   /* 這回合拿到的：遊戲券、金幣、水、打魔王的傷害（0 的不放）；沒拿到遊戲券就寫還差多少（條件照舊） */
   const chip=(ic,t)=>`<span class="rw">${ic} ${t}</span>`,pc=round.pc||0,fw=round.fw||0,bd=round.bd||0;
   const farmMsg=FARM.endRound(round.capped?(round.rf||0):first,N),petMsg=PET.endMsg(),bossMsg=bossEndMsg();   // 各算一次（農場這裡會發肥料，不能重複呼叫）
@@ -5041,6 +5096,33 @@ tap($('#aload'),async()=>{const pins=LS.get('learn601_pins',null),M=$('#amsg');i
       const T=typ[key]=typ[key]||{u:q.u,t:q.t,n:0,ok1:0,rev:0,ex:0,who:new Set()};T.n++;T.ok1+=ok1;T.rev+=rev;T.ex+=q.ex?1:0;if(!ok1)T.who.add(s);
       (q.w||[]).forEach(m=>{if(!m)return;const k=key+'|'+m;const E=err[k]=err[k]||{u:q.u,t:q.t,m,n:0,who:new Set()};E.n++;E.who.add(s)})}))});
   ANA={stu,typ,err,pins};renderAna();M.textContent=`共 ${total} 題作答紀錄`+(fail?`（${fail} 人讀取失敗）`:'')});
+/* ===== v263 學習均衡看板（老師端，只讀）：最近 14 天的練習紀錄（log 的 k:'p'），不含錯題本、早自修 ===== */
+let BAL=null,BALSORT={k:'s',d:1};
+const balSubjOf=k=>{const U=UN.find(u=>u.key===k);if(U)return U.s||'math';const M=mixByKey(k);return M?M.s||'math':null};
+const balUnitName=k=>{const U=UN.find(u=>u.key===k)||mixByKey(k);return U?`${subjOf(U.s||'math').n}・${U.nav||U.name}`:k};
+tap($('#balload'),()=>balLoad());
+async function balLoad(){const pins=LS.get('learn601_pins',null),M=$('#balmsg');if(!pins){M.textContent='請先到「帳號資料」分頁選擇 pins.json';return}
+  M.textContent='讀取中…';await fbReady;if(!db){M.textContent='連不上 Firebase';return}
+  const since=dkey(new Date(Date.now()-13*864e5)),from=dayStart(15),days14=[...Array(14)].map((_,i)=>dkey(new Date(Date.now()-i*864e5)));
+  const rows=await Promise.all(Object.keys(pins).filter(s=>!isTest(+s)).sort((a,b)=>a-b).map(async s=>{try{const [lg,sm]=await Promise.all([timeout(logRef(s,pins[s],from).get(),20000),timeout(db.ref(`${ROOT}/u/${s}/${pins[s]}/sum`).get(),15000)]);return [s,Object.values(lg.val()||{}),sm.val()]}catch(e){return [s,null,null]}}));
+  const out=[];let fail=0;
+  for(const [s,logs,S] of rows){if(!logs){fail++;continue}const by={},sub={math:0,zh:0,en:0,sci:0,soc:0},secs=[];let n=0,mast=0;
+    for(const l of logs){if(!l||l.k!=='p'||!l.n||l.d<since||l.unit==='wb'||l.unit==='am')continue;const u=l.unit,sj=balSubjOf(u);if(!sj)continue;const x=by[u]=by[u]||{n:0,f:0};x.n+=+l.n;x.f+=Math.min(+l.first||0,+l.n);n+=+l.n;if(sub[sj]!=null)sub[sj]+=+l.n;if(l.sec)secs.push(l.sec/l.n);if(S&&unitMastered(S,u))mast+=+l.n}
+    const top=Object.entries(by).sort((a,b)=>b[1].n-a[1].n)[0],weak=Object.values(by).filter(x=>x.n&&x.f/x.n<.7).reduce((a,x)=>a+x.n,0);secs.sort((a,b)=>a-b);
+    const R={s:+s,n,...sub,top:top?balUnitName(top[0]):'',topP:top&&n?Math.round(100*top[1].n/n):0,mastP:n?Math.round(100*mast/n):0,weakP:n?Math.round(100*weak/n):0,sec:secs.length?Math.round(secs[Math.floor(secs.length/2)]*10)/10:null,done:S?days14.filter(d=>tdDoneOf(S,d)).length:0};
+    R.flags={math:R.math<60,top:R.topP>40,mast:R.mastP>50,sec:R.sec!=null&&R.sec<3};out.push(R)}
+  BAL=out;M.textContent=`共 ${out.length} 人`+(fail?`（${fail} 人讀取失敗）`:'');$('#balcopy').disabled=!out.length;balPaint();return out}
+function balPaint(){if(!BAL)return;const k=BALSORT.k,d=BALSORT.d,rows=BAL.slice().sort((a,b)=>((a[k]??-1)>(b[k]??-1)?1:(a[k]??-1)<(b[k]??-1)?-1:a.s-b.s)*d);
+  const T=BAL.reduce((a,r)=>{for(const x of ['n','math','zh','en','sci','soc'])a[x]+=r[x];return a},{n:0,math:0,zh:0,en:0,sci:0,soc:0}),pc=x=>T.n?Math.round(100*x/T.n):0;
+  const mastAll=BAL.reduce((a,r)=>a+r.mastP*r.n,0),weakAll=BAL.reduce((a,r)=>a+r.weakP*r.n,0);
+  const H=[['s','座號'],['math','數'],['zh','國'],['en','英'],['sci','自'],['soc','社'],['top','最常做的單元'],['topP','佔比'],['mastP','精熟單元'],['weakP','弱點單元'],['sec','每題秒數'],['done','任務天數']];
+  const red=b=>b?' class="red"':'';
+  let h=`<div class="balsum">全班 ${T.n} 題：數學 ${pc(T.math)}%、國語 ${pc(T.zh)}%、英語 ${pc(T.en)}%、自然 ${pc(T.sci)}%、社會 ${pc(T.soc)}%；在已精熟單元 ${T.n?Math.round(mastAll/T.n):0}%、在答對率低於 7 成的單元 ${T.n?Math.round(weakAll/T.n):0}%</div><div class="balwrap"><table><tr>${H.map(([key,t])=>`<th data-k="${key}">${t}${BALSORT.k===key?(BALSORT.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr>`;
+  for(const r of rows)h+=`<tr><td><b>${r.s}</b></td><td${red(r.flags.math)}>${r.math}</td><td>${r.zh}</td><td>${r.en}</td><td>${r.sci}</td><td>${r.soc}</td><td class="l">${r.top||'—'}</td><td${red(r.flags.top)}>${r.topP}%</td><td${red(r.flags.mast)}>${r.mastP}%</td><td>${r.weakP}%</td><td${red(r.flags.sec)}>${r.sec??'—'}</td><td>${r.done}</td></tr>`;
+  h+=`</table></div><div class="amnote">紅字：數學 14 天少於 60 題（每週少於 30）、最常做的單元佔 4 成以上、在已精熟單元刷題超過 5 成、每題中位數少於 3 秒。按表頭可以排序。</div>`;
+  const O=$('#balout');O.innerHTML=h;O.querySelectorAll('th').forEach(th=>th.onclick=()=>{const key=th.dataset.k;BALSORT=BALSORT.k===key?{k:key,d:-BALSORT.d}:{k:key,d:key==='s'||key==='top'?1:-1};balPaint()})}
+tap($('#balcopy'),()=>{if(!BAL)return;const L=[['座號','數學','國語','英語','自然','社會','最常做的單元','佔比%','精熟單元%','弱點單元%','每題秒數','任務天數'].join('\t'),...BAL.map(r=>[r.s,r.math,r.zh,r.en,r.sci,r.soc,r.top,r.topP,r.mastP,r.weakP,r.sec??'',r.done].join('\t'))].join('\n');
+  try{navigator.clipboard.writeText(L).then(()=>{$('#balmsg').textContent='已複製（可以直接貼到 Excel）'},()=>{$('#balmsg').textContent='複製失敗'})}catch(e){$('#balmsg').textContent='複製失敗'}});
 function renderAna(sel){const {stu,typ,err}=ANA,O=$('#aout');let h='';
   /* 1. 各單元 × 學生 */
   h+=`<h3>各單元一次答對率<small>綠 ≥80%、黃 60～79%、紅 <60%；點一位學生看詳細</small></h3><table class="at"><tr><th>座號</th>${AU().map(u=>`<th>${uBadge(u)}<br>${UN[u].name}</th>`).join('')}<th>合計</th></tr>`;
@@ -5062,7 +5144,7 @@ function renderAna(sel){const {stu,typ,err}=ANA,O=$('#aout');let h='';
   h+='</table>';
   O.innerHTML=h;O.querySelectorAll('tr.st').forEach(tr=>tr.addEventListener('click',()=>renderAna(sel===tr.dataset.s?null:tr.dataset.s)))}
 tap($('#hcalc'),async()=>{const rows=await fetchAll($('#hmsg'));if(!rows)return;const per=+$('#hpd').value||0,cap=+$('#hcap').value||0,wk=weekKeys(+$('#hwk').value);
-  const out=rows.map(([s,v])=>{const days=v&&v!=='err'?wk.filter(k=>((v.days||{})[k]||0)>=GOAL).length:0;return [s,Math.min(cap,days*per),days]});
+  const out=rows.map(([s,v])=>{const days=v&&v!=='err'?wk.filter(k=>tdDoneOf(v,k)).length:0;return [s,Math.min(cap,days*per),days]});
   $('#hout').value=out.map(([s,p])=>`${s}\t${p}`).join('\n');
   $('#hmsg').textContent=`${wk[0].slice(5)}～${wk[6].slice(5)}：共 ${out.filter(x=>x[1]>0).length} 人加點`+(rows.some(r=>r[1]==='err')?'（有人讀取失敗）':'')});
 tap($('#hcopy'),async()=>{const t=$('#hout');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#hmsg').textContent='✅ 已複製，可以貼到榮譽卡系統'});
@@ -5074,7 +5156,7 @@ tap($('#tabload'),async()=>{const pins=LS.get('learn601_pins',null);if(!pins){$(
   const tfmt=t=>{const L=new Date(t);return `${L.getMonth()+1}/${L.getDate()} ${pad2(L.getHours())}:${pad2(L.getMinutes())}`};
   rows.forEach(([s,v])=>{if(!v||v==='err'){h+=`<tr class="none"><td>${s}</td><td colspan="6">${v==='err'?'讀取失敗':'還沒練習'}</td></tr>`;return}
     const old=v.sy&&Date.now()-v.sy>3*864e5;   // 平板 3 天以上沒把進度傳上來（例如帶回家沒網路）
-    h+=`<tr><td>${s}</td><td>${(v.days||{})[today]||0}</td><td>${wk.filter(k=>((v.days||{})[k]||0)>=GOAL).length}</td><td>${v.total||0}</td><td>${v.total?Math.round(v.first/v.total*100):0}%</td><td>${v.last?tfmt(v.last):''}</td><td class="${old?'syold':''}">${v.sy?tfmt(v.sy)+(old?' ⚠️':''):'—'}</td></tr>`});
+    h+=`<tr><td>${s}</td><td>${(v.days||{})[today]||0}</td><td>${wk.filter(k=>tdDoneOf(v,k)).length}</td><td>${v.total||0}</td><td>${v.total?Math.round(v.first/v.total*100):0}%</td><td>${v.last?tfmt(v.last):''}</td><td class="${old?'syold':''}">${v.sy?tfmt(v.sy)+(old?' ⚠️':''):'—'}</td></tr>`});
   $('#tab').innerHTML=h;$('#tabmsg').textContent=`更新時間 ${new Date().toLocaleTimeString()}`});
 
 /* 老師頁：學生自己設的密碼。要用那個座號的身分才讀得到，所以一個一個座號「綁定」後讀（用 pins.json 裡老師發的密碼證明） */
@@ -5344,7 +5426,7 @@ async function dashLoad(){const pins=LS.get('learn601_pins',null),M=$('#dmsg');i
 /* 依目前選的時間範圍統計 */
 function dashStats(){const since=dSince(),today=dkey(),wk=weekKeys(0),now=Date.now();
   const all=DASH.rows.map(r=>{const v=r.sum&&r.sum!=='err'?r.sum:null,days=(v&&v.days)||{};
-    const S={s:r.s,ok:!!v,err:r.sum==='err'||!r.log,today:days[today]||0,wkQ:wk.reduce((a,k)=>a+(days[k]||0),0),wkGoal:wk.filter(k=>(days[k]||0)>=GOAL).length,
+    const S={s:r.s,ok:!!v,err:r.sum==='err'||!r.log,today:days[today]||0,wkQ:wk.reduce((a,k)=>a+(days[k]||0),0),wkGoal:wk.filter(k=>v?tdDoneOf(v,k):false).length,
       last:v&&v.last||0,idle:v&&v.last?Math.floor((now-v.last)/864e5):null,n:0,ok1:0,rev:0,u:{},t:{}};
     (r.log||[]).filter(l=>l&&l.k==='p'&&(!since||l.d>=since)).forEach(l=>(l.q||[]).map(q=>Object.assign({},q,{u:fixU(q,l.unit)})).forEach(q=>{if(q.u==null||!UN[q.u])return;
       const o1=q.r==='ok'?1:0;S.n++;S.ok1+=o1;S.rev+=q.r==='no'?1:0;
@@ -5361,7 +5443,7 @@ function dashRender(){if(!DASH)return;const {stu,weak,bad}=dashStats(),O=$('#dou
   let h=bad.length?`<div class="dbad">⚠️ ${bad.join('、')} 號的資料沒有讀到（網路不穩），下面的統計先不算他們，按「🔄 重新整理」再讀一次</div>`:'';
   h+=`<div class="kpis">
     <div class="kpi ${todayN>=N*.8?'g':todayN>=N*.5?'y':'r'}"><span class="kl">今天有練習</span><span class="kv">${todayN}<small>/ ${N} 人</small></span><span class="ks">還沒練習 ${N-todayN} 人</span></div>
-    <div class="kpi"><span class="kl">本週完成每日目標（${GOAL} 題）</span><span class="kv">${goalAvg.toFixed(1)}<small>天／人</small></span><span class="ks">全班共 ${stu.reduce((a,x)=>a+x.wkGoal,0)} 人次</span></div>
+    <div class="kpi"><span class="kl">本週完成今日任務</span><span class="kv">${goalAvg.toFixed(1)}<small>天／人</small></span><span class="ks">全班共 ${stu.reduce((a,x)=>a+x.wkGoal,0)} 人次</span></div>
     <div class="kpi"><span class="kl">${dPerName()}全班答題</span><span class="kv">${sumQ}<small>題</small></span><span class="ks">平均每人 ${N?Math.round(sumQ/N):0} 題</span></div>
     <div class="kpi ${cls(rate)}"><span class="kl">${dPerName()}一次答對率</span><span class="kv">${rate==null?'—':rate+'<small>%</small>'}</span><span class="ks">看解答 ${pc(stu.reduce((a,x)=>a+x.rev,0),sumQ)??0}%</span></div></div>`;
   /* 需要關心 */
@@ -5446,7 +5528,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v261';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v262';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
