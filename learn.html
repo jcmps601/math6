@@ -1833,15 +1833,35 @@ if(window.XF){Object.assign(F,XF.FIG);UN.push({key:'amx',s:'math',term:'fin',hid
 if(window.AMZ){const by={};(AMZ.XZ||[]).forEach(it=>{if(it&&it.q&&it.opts.includes(it.a))(by[it.t]=by[it.t]||[]).push(it)});const g={};for(const t in by)g[t]=()=>bankQ(pick(by[t]),'zh');
   UN.push({key:'amz',s:'zh',term:'fin',hid:1,no:'早',ic:'🌅',name:'早自修・國語',nav:'早自修國語',c:AM_C,cb:AM_CB,g,types:Object.keys(by),tools:[]});
   UN.push({key:'amr',s:'zh',term:'fin',hid:1,no:'早',ic:'📖',name:'早自修・閱讀測驗',nav:'閱讀測驗',c:AM_C,cb:AM_CB,g:{'閱讀測驗':()=>{const R=AMZ.READ,p=pick(R);return amReadQ(p,pick(p.qs))}},types:['閱讀測驗'],tools:[]})}
-/* 早自修・每日成語（bank/am_cy.js）：全班同一天學同一個
-   ・從 start 那天起，週一～週四每天一個新成語（照課次順序）；週五不出新的，複習這週學過的；36 個學完從頭再輪
-   ・一天 2 題：①成語卡（注音＋例句）猜意思　②複習一個學過的（例句填空，或看意思選成語）
+/* 早自修・每日成語（bank/am_cy.js）：每位學生依自己的完成進度學習
+   ・週一～週五每完成一天學一個新成語；請假或中途離開不跳過；學完一輪正常循環
+   ・一天 2 題：①今日新成語卡猜意思　②複習自己已學過的一個成語
    ・錯的選項只用同一課或已經學過的成語 */
 const CY=window.AMCY&&AMCY.L&&AMCY.L.length?AMCY:null;
-function cyDay(d){if(!CY)return null;const t=new Date(d+'T00:00:00'),s0=new Date(CY.start+'T00:00:00');if(t<s0)return null;const w=t.getDay();if(w===0||w===6)return null;
+function cyLegacyDay(d){if(!CY)return null;const t=new Date(d+'T00:00:00'),s0=new Date(CY.start+'T00:00:00');if(t<s0)return null;const w=t.getDay();if(w===0||w===6)return null;
   let n=0;for(const x=new Date(s0);x<t;x.setDate(x.getDate()+1)){const y=x.getDay();if(y>=1&&y<=4)n++}
   const N=CY.L.length,wk=[];for(let k=1;k<=4&&n-k>=0;k++){const x=new Date(t);x.setDate(t.getDate()-k);const y=x.getDay();if(y>=1&&y<=4&&y<w)wk.push((n-k)%N)}   // 這週已經學過的
   return w===5?{rev:1,n,wk}:{i:n%N,n,wk}}
+/* 舊版按日曆選成語：用既有完整早自修日期找出已學過的第一輪成語，補齊請假漏掉的，不跳過。
+   amc/amr 都是絕對進度；ampg 只留最近一天的選題，避免同天重練跳篇。 */
+const AM_CY_SEED_BEFORE="2026-11-20";   // 11/18、11/19 全班都教過，舊資料不回補 amd
+const amIndex=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+function amLegacyCy(S,d){const L=new Set();if(!CY)return L;const end=S.amcs||d;
+  for(const x=new Date(CY.start+"T00:00:00");x<new Date(AM_CY_SEED_BEFORE+"T00:00:00");x.setDate(x.getDate()+1)){const a=cyLegacyDay(dkey(x));if(a&&!a.rev)L.add(a.i)}
+  for(const k in S.amd||{})if(k<end&&S.amd[k]){const x=cyLegacyDay(k);if(x&&!x.rev)L.add(x.i)}return L}
+function amNextCy(S,d){let n=amIndex(S.amc);if(!CY)return n;const L=amLegacyCy(S,d);while(n<CY.L.length&&L.has(n))n++;return n}
+function amPlanMerge(a,b){if(!a?.d)return b;if(!b?.d)return a;if(a.d!==b.d)return a.d>b.d?a:b;
+  const o={d:a.d};for(const k of ['c','r']){const L=[a[k],b[k]].filter(Number.isSafeInteger);if(L.length)o[k]=Math.max(...L)}return o}
+function amPlan(d=dkey(),S=sum){if(S.ampg?.d===d)return S.ampg;
+  const o={d,r:amIndex(S.amr)},w=new Date(d+'T00:00:00').getDay();
+  if(CY&&w>=1&&w<=5&&d>=CY.start)o.c=amNextCy(S,d);
+  // 上線當天若早已用舊版完成，重練不會推進（保留舊版當天顯示）。
+  if(S.amd?.[d]){const x=cyLegacyDay(d);if(x&&!x.rev)o.c=x.i;else delete o.c;
+    o.r=Math.max(0,o.r-1)}
+  return o}
+function cyDay(d){if(!CY)return null;const P=amPlan(d);if(!Number.isSafeInteger(P.c))return null;
+  return {i:P.c%CY.L.length,n:P.c,wk:[]}}
+function cyLearned(D,d=dkey()){const N=CY.L.length,L=amLegacyCy(sum,d),n=D?D.n:amNextCy(sum,d);for(let i=0;i<Math.min(n,N);i++)L.add(i);return [...L]}
 const cyRuby=c=>[...c.c].map((h,k)=>`<span class="cyz">[${h}|${c.z[k]}]</span>`).join('');   // 注音直式標在字的右邊（bankQ 的 zyH 會把 [字|注音] 換掉）
 const cyMark=(c,x)=>c.s.replace(c.c,x);
 function cyOthers(i,learned,k){const c=CY.L[i],L=CY.L.map((x,j)=>j).filter(j=>j!==i&&(CY.L[j].l===c.l||learned.includes(j)));return shuf(L).slice(0,k)}
@@ -1853,9 +1873,9 @@ function cyRevQ(i,learned,mode){const c=CY.L[i],o=cyOthers(i,learned,3).map(j=>C
   if(mode)q=bankQ({t:'成語複習',q:`哪一個成語的意思是「${c.e.replace(/。$/,'')}」？`,opts:[c.c,...o],a:c.c,hint:['想一想學過的成語卡','先刪掉意思不一樣的'],exp:`${c.c}：${c.e}`},'zh');
   else q=bankQ({t:'成語複習',q:'句子的空格裡，最適合填入哪一個成語？',big:cyMark(c,'（　　　　）'),bc:'p',opts:[c.c,...o],a:c.c,hint:['讀完整句，想想空格要表達什麼意思','把每個成語放進去讀讀看'],exp:`${c.c}：${c.e}<br>${c.s}`},'zh');
   q.u=ukIdx('amc');q.t='成語複習';q.cy=i;return q}
-function cyQs(){const D=cyDay(dkey());if(!D)return [];const N=CY.L.length,learned=[...Array(Math.min(D.n,N)).keys()];
-  if(D.rev){const P=D.wk.length?shuf(D.wk):shuf(learned);if(!P.length)return [];return [cyRevQ(P[0],learned,0),cyRevQ(P[1%P.length],learned,P.length>1?1:1)]}
-  const old=learned.filter(j=>j!==D.i),r=old.length?(D.wk.length&&Math.random()<.6?pick(D.wk):pick(old)):D.i;
+function cyReviewPick(i,learned,rand=Math.random){const L=[...new Set(learned)].filter(j=>j!==i).sort((a,b)=>b-a);if(!L.length)return i;
+  const recent=L.slice(0,4),older=L.slice(4),pool=older.length&&rand()>=.6?older:recent;return pool[Math.floor(rand()*pool.length)]}
+function cyQs(){const D=cyDay(dkey());if(!D)return [];const learned=cyLearned(D),r=cyReviewPick(D.i,learned);
   return [cyLearnQ(D.i,learned),cyRevQ(r,learned,Math.random()<.5?1:0)]}
 document.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('.cypw');if(!w)return;const im=w.querySelector('img');if(!im)return;
   const z=document.createElement('div');z.id='cyzoom';z.innerHTML=`<img src="${im.getAttribute('src')}" alt="">`;z.onclick=()=>z.remove();document.body.appendChild(z)});
@@ -2236,7 +2256,9 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
   }
   if(r.qf&&r.qf.d===dkey()){const D=qfDay();for(const k of r.qf.k||[])if(!D.k.includes(k))D.k.push(k)}   // 今天第一次就答錯的題目：兩台合起來
   if(r.qd&&r.qd.d===dkey()){if(!sum.qd||sum.qd.d!==r.qd.d)sum.qd={d:r.qd.d,k:(r.qd.k||[]).slice()};else sum.qd.k=[...new Set([...(sum.qd.k||[]),...(r.qd.k||[])])]}   // 今天做過的題目
-  sum.amr=mx(sum.amr,r.amr);   // 早自修讀到第幾篇
+  sum.amr=mx(sum.amr,r.amr);sum.amc=mx(sum.amc,r.amc);   // 絕對進度，跨裝置不得倒退
+  if(r.amcs)sum.amcs=sum.amcs&&sum.amcs<r.amcs?sum.amcs:r.amcs;
+  if(r.ampg)sum.ampg=amPlanMerge(sum.ampg,r.ampg);
   sum.fmx=mx(sum.fmx,r.fmx);if(r.fv&&typeof r.fv==='object'){sum.fv=sum.fv||{};for(const d in r.fv){const a=sum.fv[d]=sum.fv[d]||{},b=r.fv[d]||{};for(const j in b)a[j]=mx(a[j],b[j])}}   // 認真答對：每台各自記，合起來取大的
   if(r.rh&&typeof r.rh==='object'){sum.rh=sum.rh||{};for(const k in r.rh){if(!Array.isArray(r.rh[k]))continue;const M=new Map();[...(sum.rh[k]||[]),...r.rh[k]].forEach(x=>{if(x&&x.t)M.set(x.t,x)});sum.rh[k]=[...M.values()].sort((a,b)=>a.t-b.t).slice(-5)}}   // 每個單元最近 5 回（我的進步）：兩台合起來，同一回不重複
   if(r.dn&&typeof r.dn==='object'){sum.dn=sum.dn||{};for(const k in r.dn)sum.dn[k]=mx(sum.dn[k],r.dn[k])}
@@ -2721,7 +2743,7 @@ let sumRef=null,sumCb=null;
 function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p){FARM.listenStealChoice();return}unlistenSum();listenWb();FARM.listenStealChoice();
   sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat,a0=user;
   sumCb=sumRef.on('value',sn=>{const v=sn.val();if(!v||!user||!sum||user!==a0)return;   // 換了人（就算同座號）就不套用
-    const before=JSON.stringify(sum.days)+(sum.amr||0),beforeXM=JSON.stringify(sum.xm||null),beforeAM=amDone(),beforeTickets=tkN(),beforeAqua=JSON.stringify(sum.aq||null);
+    const before=JSON.stringify([sum.days,sum.amr||0,sum.amc||0,amPlan()]),beforeXM=JSON.stringify(sum.xm||null),beforeAM=amDone(),beforeTickets=tkN(),beforeAqua=JSON.stringify(sum.aq||null);
     const beforeSteal=!!sum.farm?.sm, beforeStage=!!sum.pet?.bts?.[sum.pet?.sp];
     mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);try{window.XMAS_BRIDGE?.checkAch()}catch(e){}sharpUnlock();hpCur(true);hpPushStat();hpRefresh();
     if(FARM.stealNeedsSync(v.farm)){saveSum(true);FARM.pub(true)}
@@ -2729,7 +2751,7 @@ function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRe
     if(JSON.stringify(sum.aq||null)!==beforeAqua)aqTry(()=>AQUA.onSync());const ticketsChanged=tkN()!==beforeTickets;
     if(ticketsChanged)paintRes();
     if(view==='pet'&&$('#home').classList.contains('on')){if(beforeStage!==!!sum.pet?.bts?.[sum.pet?.sp])render();else PET.refreshBreakthrough()}
-    if($('#home').classList.contains('on')&&((view==='home'&&(ticketsChanged||beforeXM!==JSON.stringify(sum.xm||null)||beforeAM!==amDone()||JSON.stringify(sum.days)+(sum.amr||0)!==before))||(view==='game'&&ticketsChanged)))render()},()=>{})}
+    if($('#home').classList.contains('on')&&((view==='home'&&(ticketsChanged||beforeXM!==JSON.stringify(sum.xm||null)||beforeAM!==amDone()||JSON.stringify([sum.days,sum.amr||0,sum.amc||0,amPlan()])!==before))||(view==='game'&&ticketsChanged)))render()},()=>{})}
 function unlistenSum(){FARM.stopStealChoice();if(sumRef&&sumCb)try{sumRef.off('value',sumCb)}catch(e){}sumRef=null;sumCb=null;if(wbRef&&wbCb)try{wbRef.off('value',wbCb)}catch(e){}wbRef=null;wbCb=null}
 /* 錯題本即時同步（2026-12-02）：別台平板訂正、加題，這台馬上跟著變（以前只有登入、切回畫面時才讀一次） */
 let wbRef=null,wbCb=null;
@@ -2743,7 +2765,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    ・一般：1 篇閱讀測驗（最多 5 題，做完一輪換下一篇）；剩下的國語、數學各一半（單數多的給數學），從學習頁目前範圍的單元出（amLive）
    ・學扶：成語以外國語、數學各一半（單數多的給國語）；國語＝字詞、句段、篇章的基礎題，數學＝勾選的題型
    ・做的題目跟一般練習一樣算進今日任務、遊戲券、金幣；今天做了幾題看 sum.uq（單元代號 am） */
-let AMP=null,AMK=null;
+let AMP=null,AMK=null,AM_PLAN=null;
 async function amLoad(){if(!user)return;const k='learn601_amp_'+user.seat,s0=user.seat;AMP=LS.get(k,null);
   try{await fbReady;if(!db)return;const v=(await timeout(db.ref(`${ROOT}/u/${user.seat}/${user.pin}/am`).get(),8000)).val();if(!user||user.seat!==s0)return;
     const ch=JSON.stringify(v||null)!==JSON.stringify(AMP);AMP=v||null;LS.set(k,AMP);if(ch&&view==='home'&&$('#home').classList.contains('on'))render()}catch(e){}}
@@ -2756,7 +2778,14 @@ const AM15='2026-11-19',amN=d=>(d||dkey())>=AM15?15:10;
 const amDone=(d=dkey(),S=sum)=>!!S?.amd?.[d];   // 唯一完成依據，與防刷題的 uq 題數分開
 function amRoundComplete(R){return !!(R&&!R.part&&Array.isArray(R.qs)&&R.qs.length&&Array.isArray(R.res)&&R.res.length===R.qs.length&&Array.from(R.res).every(x=>['ok','ok2','no'].includes(x)))}
 function amMarkComplete(R){if(pu!=='am'||!user||!sum||!amRoundComplete(R)||amDone())return false;
-  sum.amd ||= {};sum.amd[dkey()]=1;aqTry(()=>AQUA.onMorning(R));saveSum(true);hpPushStat();return true}
+  amAdvance(R);sum.amd ||= {};sum.amd[dkey()]=1;aqTry(()=>AQUA.onMorning(R));saveSum(true);hpPushStat();return true}
+function amAdvance(R){const d=dkey(),P=R.amp;
+  if(P){sum.ampg=amPlanMerge(sum.ampg,{...P,d});
+    if(CY&&Number.isSafeInteger(P.c)&&R.qs.some(q=>q.cy===P.c%CY.L.length)){sum.amcs ||= P.d;sum.amc=Math.max(amIndex(sum.amc),P.c+1)}
+    if(Number.isSafeInteger(R.amr))sum.amr=Math.max(amIndex(sum.amr),R.amr+1);return}
+  // v264 當天做到一半的本機紀錄：舊 amr 為 modulo 索引，轉回絕對進度；成語由舊完成日期遷移。
+  if(Number.isSafeInteger(R.amr)&&window.AMZ&&AMZ.READ.length){const n=amIndex(sum.amr),len=AMZ.READ.length;if(n%len===R.amr)sum.amr=n+1;}
+}
 /* 一般組的國語、數學：從學習頁「目前範圍」的單元出（數學＝期末範圍的單元；國語＝第 L_FROM.zh 課起），以後新增的單元自動加入 */
 const amLive=sj=>UN.map((u,i)=>i).filter(i=>{const u=UN[i];return u.s===sj&&u.g&&live(u)});
 /* 從幾個單元平均挑 n 題：單元輪流、單元裡的題型輪流，前後不連續同一種 */
@@ -2766,13 +2795,13 @@ function amPick(us,n){if(!us.length||n<=0)return [];const o=shuf(us.slice()),T=o
   return L.map(([u,t])=>genQ(u,t))}
 /* 今天每一部分幾題：成語 c、閱讀測驗 r、學扶國語 zx、一般國語 z、數學 m（扣掉成語、閱讀後，國語、數學各一半；單數多的給數學，因為閱讀測驗也是國語） */
 function amCounts(cN){const N=amN(),zX=amX('z')&&ukIdx('amz')>=0,mX=amX('m')&&ukIdx('amx')>=0;
-  const r=!zX&&window.AMZ&&AMZ.READ.length?Math.min(5,AMZ.READ[(sum.amr||0)%AMZ.READ.length].qs.length):0,rem=Math.max(0,N-cN-r);
+  const r=!zX&&window.AMZ&&AMZ.READ.length?Math.min(5,AMZ.READ[amPlan().r%AMZ.READ.length].qs.length):0,rem=Math.max(0,N-cN-r);
   let zx=0,z=0;if(zX)zx=Math.ceil(rem/2);else if(amLive('zh').length)z=Math.floor(rem/2);
   if(!mX&&!amLive('math').length){if(zX)zx=rem;else if(amLive('zh').length)z=rem}
   return {r,zx,z,m:rem-zx-z,zX,mX}}
-function amQs(){let zq=[];AMK=null;const cq=cyQs(),C=amCounts(cq.length);
+function amQs(){let zq=[];AMK=null;AM_PLAN=amPlan();sum.ampg=AM_PLAN;const cq=cyQs(),C=amCounts(cq.length);
   if(C.zX){const iz=ukIdx('amz');zq=listFor(amList('amz',AMP.zs),C.zx).map(t=>genQ(iz,t))}
-  else if(C.r){const R=AMZ.READ;AMK=(sum.amr||0)%R.length;const p=R[AMK];zq=p.qs.slice(0,C.r).map((x,j)=>amReadQ(p,x,j>0))}
+  else if(C.r){const R=AMZ.READ;AMK=AM_PLAN.r;const p=R[AMK%R.length];zq=p.qs.slice(0,C.r).map((x,j)=>amReadQ(p,x,j>0))}
   zq=zq.concat(amPick(amLive('zh'),C.z));
   let mq;const n=C.m;
   if(C.mX){const im=ukIdx('amx');mq=listFor(amList('amx',AMP.ms),n).map(t=>genQ(im,t))}
@@ -2782,7 +2811,7 @@ function amQs(){let zq=[];AMK=null;const cq=cyQs(),C=amCounts(cq.length);
   return [...cq,...zq,...mq]}
 function amCard(){const n=uqN('am'),AN=amN(),done=amDone(),c=el('div','cd');c.id='amc';
   const C=amCounts(CY&&cyDay(dkey())?cyQs().length:0);   // 卡片上的說明跟著今天真正的出題安排（學扶國語幾題、一般組有沒有國語題）
-  const zt=C.zX?`國語 ${C.zx} 題`:[C.r&&window.AMZ&&AMZ.READ.length?`閱讀測驗〈${AMZ.READ[(sum.amr||0)%AMZ.READ.length].t}〉`:'',C.z?'國語':''].filter(Boolean).join('＋')||'國語';
+  const zt=C.zX?`國語 ${C.zx} 題`:[C.r&&window.AMZ&&AMZ.READ.length?`閱讀測驗〈${AMZ.READ[amPlan().r%AMZ.READ.length].t}〉`:'',C.z?'國語':''].filter(Boolean).join('＋')||'國語';
   const cn=cyTodayName(),rn=done?0:rvTodayN();c.innerHTML=`<span class="ami">🌅</span><div class="amt"><div class="a">早自修${cn?`・今日成語「${cn}」`:''}</div><div class="b">${done?'今天的早自修完成了！':`${cn?'成語＋':''}${zt}${C.m?'＋數學':''}`}</div><div class="s">${done?`今天已完成 ${AN} 題`:`今天 ${Math.min(n,AN)} / ${AN} 題`}${rn?`<span class="rvn">今天有 ${rn} 題複習</span>`:''}</div></div>`;
   const g=el('button','go'+(done?' gray':''),done?'再練一次':n?'繼續 ▶':'開始 ▶');tap(g,()=>startPractice('am'));c.appendChild(g);return c}
 /* 首頁：接下來練什麼——目前科目裡還沒完成的第一個單元；都完成了就挑星星最少的；都 3 顆星就練綜合 */
@@ -2930,6 +2959,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v265',d:'12/15',it:[['','早自修的成語和閱讀測驗改成依個人進度學習！請假不會漏掉，完成後下一天才換新內容；每天還會複習一個學過的成語。','img/ui/pr-pen.webp']]},
   {v:'v264',d:'12/15',it:[['','釣到魚就先記入圖鑑和傳說紀錄！意外離開後，回到同一台裝置也能自動結算漁獲。','img/ui/fish-entry.webp']]},
   {v:'v263',d:'12/19',it:[['','12/20～1/3 聖誕活動！每天完成今日任務三格，可以開聖誕禮物盒。','img/ui/xmas-gift-icon.webp'],['','全班一起答題點亮聖誕樹，每點亮一層都有限定獎勵。','img/ui/xmas-gift-icon.webp'],['','完成聖誕任務卡最多可以拿 10 點榮譽卡點數！','img/ui/xmas-gift-icon.webp'],['','傳說中，三個釣點的深水裡各住著一條神話魚。遠遠拋竿，也許有一天會遇見牠……','img/ui/fish-entry.webp']]},
   {v:'v262',d:'12/14',it:[['','從 12/15 起，今日任務改成三格：數學 4 題、今日弱點 3 題、自選 3 題，全部完成才算今日任務喔！','img/ui/pr-pen.webp'],['','已經很熟的單元獎勵會變少，去挑戰還不熟的單元吧！數學題獎勵 ×1.5。','img/ui/rw-star.webp'],['','舊的期中單元還是可以複習，獎勵是一半。','img/ui/nav-wb.webp']]},
@@ -3601,7 +3631,7 @@ function rvPlan(n){const td=dkey(),R=rvAll(),seen=new Set(),L=[];
 /* 出一題複習：同單元、同題型，盡量和原題、這一輪的其他題都不一樣 */
 function rvQ(k,e,avoid){const u=ukIdx(e.u);let q=null;
   for(let i=0;i<20;i++){let c;
-    if(e.u==='amc'){const D=cyDay(dkey()),N=CY.L.length,learned=[...Array(D?Math.min(D.n,N):N).keys()];if(!learned.includes(e.c))learned.push(e.c);c=cyRevQ(e.c,learned,Math.random()<.5?1:0)}
+    if(e.u==='amc'){const D=cyDay(dkey()),learned=cyLearned(D);if(!learned.includes(e.c))learned.push(e.c);c=cyRevQ(e.c,learned,Math.random()<.5?1:0)}
     else if(e.u==='amr'){const P=AMZ.READ.find(p=>p.t===e.p);c=amReadQ(P,pick(P.qs))}
     else c=mkQ(u,e.t);
     q=c;const ck=qKey(c);if(ck!==k&&!avoid.has(ck))break}
@@ -4637,7 +4667,7 @@ const qfHas=q=>!!q&&pu!=='wb'&&qfDay().k.includes(qdKey(q));
 function qfAdd(q){if(pu==='wb')return;const D=qfDay(),k=qdKey(q);if(!D.k.includes(k)){D.k.push(k);if(D.k.length>400)D.k=D.k.slice(-400);saveSum(true)}}
 /* 早自修中途離開：記住今天這 10 題和做到哪裡，下次「繼續」從下一題開始，不會回到第一題 */
 const amRunK=()=>'learn601_amrun_'+(user?user.seat:0);
-function amRunSave(){if(pu!=='am'||!round)return;LS.set(amRunK(),{d:dkey(),qs:round.qs,res:round.res,det:round.det,amr:round.amr,lgd:round.lgd||[],aqBonuses:round.aqBonuses||{},aqRew:round.aqRew||{},aqRushed:!!(round.rushed||round.aqRushed)})}
+function amRunSave(){if(pu!=='am'||!round)return;LS.set(amRunK(),{d:dkey(),qs:round.qs,res:round.res,det:round.det,amr:round.amr,amp:round.amp,lgd:round.lgd||[],aqBonuses:round.aqBonuses||{},aqRew:round.aqRew||{},aqRushed:!!(round.rushed||round.aqRushed)})}
 function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;R.qs=R.qs.map(rdUpgrade);return R}
 /* 2026-11 改版前就存起來的閱讀題（今天做到一半的早自修、錯題本裡的）補上新功能：先讀文章、答錯畫黃線。用題目代號找回原本那一題，選項順序、作答紀錄都不動 */
 function rdUpgrade(q){try{if(!q||q.t!=='閱讀測驗'||q.rt||!window.AMZ)return q;const m=/^〈(.+?)〉/.exec(q.text||'');const P=m&&AMZ.READ.find(p=>p.t===m[1]);if(!P)return q;
@@ -4675,14 +4705,14 @@ function newRound(){let qs;
     us.forEach((u,j)=>{const ts=shuf([...new Set(UN[u].types)]);for(let c=0;c<cnt[j];c++)items.push([u,ts[c%ts.length]])});
     items=shuf(items);for(let i=1;i<items.length;i++)if(items[i][0]===items[i-1][0]){const j=items.findIndex((x,k)=>k>i&&x[0]!==items[i-1][0]);if(j>0)[items[i],items[j]]=[items[j],items[i]]}
     qs=items.map(([u,t])=>fresh(u,t))}
-  else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr,aqBonuses:R.aqBonuses||{},aqRew:R.aqRew||{},aqRushed:!!R.aqRushed};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
+  else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr,amp:R.amp,aqBonuses:R.aqBonuses||{},aqRew:R.aqRew||{},aqRushed:!!R.aqRushed};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
     qs=amQs()}
   else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLoad();if(HP_REPAIR&&!W.length){history.back();return}qs=W.slice(0,10).map(x=>{const q=rdUpgrade(JSON.parse(JSON.stringify(x.q))),j=fixU(q,'wb');if(j!=null)q.u=j;return q})}
   else qs=listFor(UN[pu].types,10).map(t=>fresh(pu,t));
   if(dupN>=3&&!capOf(pu))setTimeout(()=>toast('💡 這個單元今天的新題目快做完了，重複的題目沒有獎勵，換個單元試試吧！'),600);
   N=qs.length;
   qs.forEach(q=>{if(q.u!=null&&UN[q.u])q.uk=UN[q.u].key});
-  round={qs,res:Array(N).fill(null),det:qs.map(q=>Object.assign({u:q.u,uk:q.uk,t:q.t,w:[],h:0,s:0},q.rt?{rt:q.rt}:{})),t0:Date.now(),logged:false,lgd:[],amr:pu==='am'?AMK:null};cur=0;amRunSave();showQ()}
+  round={qs,res:Array(N).fill(null),det:qs.map(q=>Object.assign({u:q.u,uk:q.uk,t:q.t,w:[],h:0,s:0},q.rt?{rt:q.rt}:{})),t0:Date.now(),logged:false,lgd:[],amr:pu==='am'?AMK:null,amp:pu==='am'?AM_PLAN:null};cur=0;amRunSave();if(pu==='am')saveSum(true);showQ()}
 function paintP(){const done=round.res.filter(x=>x).length;document.querySelector('#pbar i').style.width=done/N*100+'%';document.getElementById('pcnt').textContent=`${done} / ${N}`;
   const t=document.getElementById('ptk');if(t)t.innerHTML=`${ico('rw-ticket','ii')}× ${tkN()}<small>這輪 ${sum.tc||0}/10・得 ${sum.tco||0} 分</small>`}
 const tkLeft=()=>TK_EVERY-(sum.tc||0);
@@ -4864,7 +4894,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   else if(!rew){round.capped=1;$('#fb').insertAdjacentHTML('beforeend',`<span class="bhit capn">最近 ${UQ_WIN} 題答對 ${uqHit(uk)} 題，要 ${UQ_NEED} 題才有獎勵</span>`)}
   else if(over&&!round.ovNote){round.ovNote=1;$('#fb').insertAdjacentHTML('beforeend',`<span class="bhit capn">超過 ${UNIT_CAP} 題了：保持最近 ${UQ_WIN} 題答對 ${UQ_NEED} 題，就一直有獎勵</span>`)}
   else if(uk&&uqN(uk)===UNIT_CAP)toast(`今天「${unitName(pu)}」練滿 ${UNIT_CAP} 題了！接下來要最近 ${UQ_WIN} 題答對 ${UQ_NEED} 題才有獎勵，也可以換個單元`);if(bh||pc||fw||tkp)$('#fb').insertAdjacentHTML('beforeend',`${tkp&&!rushed?`<span class="bhit tkp">🎟️ +${tkp} 分</span>`:''}${bh?`<span class="bhit">⚔️ +${bh}</span>`:''}${pc?`<span class="bhit coin">🪙 +${pc}</span>`:''}${fw?`<span class="bhit water">💧 +${fw}</span>`:''}`);
-  if(pu==='am'&&amRoundComplete(round)){if(round.amr!=null)sum.amr=Math.max(sum.amr||0,round.amr+1);amMarkComplete(round)}   // 全部作答完畢即完成，不必再按看結果
+  if(pu==='am'&&amRoundComplete(round))amMarkComplete(round);   // 全部作答完畢即完成，不必再按看結果
   saveSum(round.got>0||rushed);amRunSave();if(rushed)rushModal();wbUpdate(q,round.res[cur],rew);if(q.rv){const r=rvAnswer(q,round.res[cur],round.det[cur]);if(r!=null)(round.rvd=round.rvd||[]).push(r)}if(q.speak&&cfgGet().say!==false)setTimeout(()=>speak(q.speak),300);
   solv(q);fitBig();[...$('#steps').querySelectorAll('.h')].forEach(e=>e.remove());q.sol.forEach(s=>addStep(s,'sol'));
   if(!ok){const fb=$('#fb');fb.className='bad';fb.textContent=q.type==='grp'?'綠色的是正確答案，看一下再下一題':q.id&&q.type==='mc'?(q.kind==='listen'?'綠色的是正確答案，再按 🔊 聽一次':'綠色的是正確答案，看一下再下一題'):'正確答案在這裡，看懂算式再下一題';
@@ -4888,7 +4918,6 @@ function nextQ(){if(!solved)return;if(cur<N-1){cur++;showQ()}else endRound()}
 function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;statPush()}catch(e){}const r=round.res,first=r.filter(x=>x==='ok').length,all=r.filter(x=>x==='ok'||x==='ok2').length,bk=typeof pu==='string'?pu:UN[pu].key;
   if(pu!=='wb'&&first>(sum.best[bk]||0))sum.best[bk]=first;
   if(pu==='am')LS.del(amRunK());
-  if(pu==='am'&&round.amr!=null){sum.amr=Math.max(sum.amr||0,round.amr+1);saveSum(true)}   // 閱讀測驗下一次換下一篇
   const got=round.got||0;
   round.aqMast=typeof pu==='number'&&!!UN[pu]&&!isMix(UN[pu])&&unitMastered(sum,UN[pu].key);   // v263：已精熟的單元這回不算撈魚機會
   hpRecordRound(round,bk);aqTry(()=>AQUA.onRound(round,bk));amMarkComplete(round);
@@ -5573,7 +5602,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v264';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v265';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
