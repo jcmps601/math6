@@ -1964,9 +1964,9 @@ function dialog({title,desc,html,okText='確定',okClass='pri',showCancel=true,v
     if(onReady) onReady();
   });
 }
-function askInt({title,desc,value='',placeholder='',min=null,allowNeg=true,okText='確定',okClass='pri'}){
+function askInt({title,desc,value='',placeholder='',min=null,allowNeg=true,okText='確定',okClass='pri',withReason=false}){
   return dialog({title,desc,okText,okClass,
-    html:`<div class="field"><input type="text" inputmode="numeric" id="mNum" value="${esc(value)}" placeholder="${esc(placeholder)}"></div>`,
+    html:`<div class="field"><input type="text" inputmode="numeric" id="mNum" value="${esc(value)}" placeholder="${esc(placeholder)}"></div>`+(withReason?`<div class="field"><label for="mReason">加點名目（選填）</label><input type="text" id="mReason" maxlength="60" placeholder="例如：主動協助同學、作業表現優良"><small class="sub">學生會在榮譽卡的紀錄中看到這個名目。</small></div>`:''),
     validate(){
       const raw=$('#mNum').value.trim();
       if(raw==='') return '請輸入數字';
@@ -1975,7 +1975,7 @@ function askInt({title,desc,value='',placeholder='',min=null,allowNeg=true,okTex
       if(!Number.isFinite(n)) return '數字不正確';
       if(!allowNeg&&n<0) return '不可以是負數';
       if(min!==null&&n<min) return `不可以小於 ${min}`;
-      return {n};
+      return withReason?{n,reason:$('#mReason').value.trim().slice(0,60)}:{n};
     }});
 }
 function askText({title,desc,value='',placeholder='',okText='確定'}){
@@ -2241,7 +2241,7 @@ async function adjust(sign){
   const st=state.students[sel];
   const r=await askInt({title:sign>0?'手動加點':'手動扣點',
     desc:`${st.name}　目前 ${num(st.points)} 點`,placeholder:'請輸入點數',min:1,allowNeg:false,
-    okText:sign>0?'加點':'扣點',okClass:sign>0?'pos':'neg'});
+    okText:sign>0?'加點':'扣點',okClass:sign>0?'pos':'neg',withReason:sign>0});
   if(!r) return;
   if(sign<0){
     const d=curDate(), cap=deductCap(sel,r.n,d);
@@ -2257,7 +2257,7 @@ async function adjust(sign){
   }
   snapshot('手動加點');
   apply(sel,{id:uid(), date:curDate(), dateText:'', type:'adjust',
-    label:'➕ 手動加點', cost:0, delta:r.n, fund:0, school:r.n, done:true});
+    label:'➕ 手動加點'+(r.reason?'（'+r.reason+'）':''), cost:0, delta:r.n, fund:0, school:r.n, done:true});
   save(); renderAll(); toast(`${st.name} 加 ${r.n} 點`,{label:'復原',fn:undo});
 }
 async function editFund(){

@@ -2962,6 +2962,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v268',d:'12/15',it:[['','榮譽卡加點時，老師可以選填加點名目；有填寫的原因會顯示在你的點數與異動紀錄。','img/ui/hp-badge.webp']]},
   {v:'v267',d:'12/15',it:[['','釣魚收線時黃色判定區會慢慢縮小，抓緊時機挑戰大魚！現在也可以隨時看傳說保底還差幾條。','img/ui/fish-entry.webp'],['','水族箱的魚會自由游動，點魚或打開魚的家就能查看牠還差幾天長大。','img/ui/nav-aqua.webp']]},
   {v:'v266',d:'12/15',it:[['','釣魚還沒玩滿時間就離開，會把這場的魚全部賣出，保留今天帶回水族箱的額度。','img/ui/fish-market.webp'],['','四支釣竿換上全新外觀，星辰傳說竿更加華麗！','img/ui/fish-shop.webp']]},
   {v:'v265',d:'12/15',it:[['','早自修的成語和閱讀測驗改成依個人進度學習！請假不會漏掉，完成後下一天才換新內容；每天還會複習一個學過的成語。','img/ui/pr-pen.webp']]},
@@ -5608,7 +5609,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v267';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v268';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
