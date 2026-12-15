@@ -858,12 +858,16 @@
   const nameOf = p => NAMES[p.nm | 0] || '寵物';
   function save(p) { p.u = Date.now(); saveSum(true); pub(p); }
   /* 公開給同學看的樣子：有變才上傳 */
-  function pub(p, force) {   // force：不管上次記的，一定重新公開（每次打開平台第一次上傳進度後用，2026-11-27）
+  function publicPayload(p) {   // 唯讀產生當前外觀，供舊失敗紀錄重新上傳時使用
     if (!user || !p || p.st !== 'pet') return;
-    const v = { sp: p.sp, nm: p.nm | 0, lv: lvOf(p.xp || 0).lv, c: p.x | 0, x: p.x | 0, h: p.h || '', g: p.g || '', k: p.k || '', b: p.b || '', dx: dexN() }, key0 = 0;   // 名片（頭像框、名牌、稱號）也一起發布，同學才看得到
+    const v = { sp: p.sp, nm: p.nm | 0, lv: lvOf(p.xp || 0).lv, c: p.x | 0, x: p.x | 0, h: p.h || '', g: p.g || '', k: p.k || '', b: p.b || '', dx: Object.keys(p.dex||{}).filter(k=>SPECIES[k]).length };   // 名片（頭像框、名牌、稱號）也一起發布，同學才看得到
     try { const L = window.lkOf ? lkOf(user.seat) : {}; if (L.fr) v.fr = L.fr; if (L.np) v.np = L.np; if (L.tt) v.tt = L.tt; } catch (e) { }
     if (artStage(v.sp, v.lv, p.bts?.[v.sp]) === 3) v.bt = 1;
     { const A = ajOf(p, p.sp, artStage(v.sp, v.lv, v.bt)), o = {}; if (A) for (const k of ['h', 'g', 'k', 'b']) { const U = ajClean(A[k]); if (U) o[k] = U; } if (Object.keys(o).length) v.aj = o; }   // 自己調的配件位置也公開，同學看到的一樣
+    return v;
+  }
+  function pub(p, force) {
+    const v=publicPayload(p);if(!v)return;
     const key = JSON.stringify(v);
     if (!force && LS.get('learn601_petpub_' + user.seat, '') === key) return;
     LS.set('learn601_petpub_' + user.seat, key); enqueue(`${ROOT}/pet/${user.seat}`, Object.assign({ t: Date.now() }, v), true);
@@ -1943,5 +1947,5 @@
   const S = document.createElement('style'); S.textContent = css + `
   @media (max-height:520px) and (min-width:600px){.pstage{height:min(22rem,80vh)}.pstage .ppet{height:calc(100% - 4.2rem)}.pbub{top:.9rem;font-size:1rem;max-width:min(20rem,44%)}}`; document.head.appendChild(S);
 
-  window.PET = { checkNewAquaPet,newPetLearningSkill,wolfCorrection,RARE_SKILL,nextEggs,guardCoin,guardXP,guardJoy,refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinSpendOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedCrop, cropFood, nameOf, showEvo, checkAch, _set: (k, v) => { if (k === 'night') night.f = v; } };
+  window.PET = { checkNewAquaPet,newPetLearningSkill,wolfCorrection,RARE_SKILL,nextEggs,guardCoin,guardXP,guardJoy,refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinSpendOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedCrop, cropFood, nameOf, showEvo, checkAch, publicPayload, _set: (k, v) => { if (k === 'night') night.f = v; } };
 })();

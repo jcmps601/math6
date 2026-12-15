@@ -2136,6 +2136,13 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
     catch(e){const em=String(e&&(e.code||e.message)),kind=qKind(em);
       if(!kind)break;   // 離線、逾時、網路不穩：留在佇列，之後自動再傳
       if(kind==='perm'&&isLb&&!it.r){it.r=1;boundKey='';continue}
+      // farmact 只能新增、不能覆寫：若上次已送達但 ACK 遺失，重送會被拒。
+      // 只在雲端同一路徑與五個原始欄位完全相同時，視為已收到；其餘拒絕保持原失敗清單。
+      if(kind==='perm'&&it.p.startsWith(ROOT+'/farmact/')&&it.v&&String(it.v.f)===String(account.seat)){
+        try{const v=(await timeout(db.ref(it.p).get(),8000)).val();if(!same())break;
+          if(v&&['f','a','k','pt','t'].every(k=>it.v[k]!=null&&v[k]===it.v[k])){it._ok=1;drop();qfObsolete(it);continue}
+        }catch(e){if(!same())break}
+      }
       delete it.r;
       /* 同一路徑後面已經排了更新的資料（整份覆蓋的那種）：這筆舊的不用留，交給新的那筆 */
       {const nw=it.rp&&Q.find(x=>x!==it&&x.p===it.p);if(nw){it._by=nw;drop();continue}}
@@ -2167,16 +2174,16 @@ function paintSync(){const s=document.getElementById('sync');if(!s)return;
   s.title=s.textContent;if(!s._t){s._t=1;tap(s,()=>{if(s.classList.contains('bad'))qfOpen()})}
   const m=document.getElementById('qfm');if(m&&m._paint)m._paint()}
 /* 「沒有同步的紀錄」視窗：只顯示種類和筆數，不顯示內容 */
-const QF_LAB=w=>({sum:'學習進度',log:'練習紀錄',wb:'錯題',wbq:'錯題訂正',gift:'禮物',rep:'題目回報',lb:'排行榜成績',xq:'挑戰紀錄',boss:'挑戰紀錄',stat:'學習統計',pet:'寵物',petlike:'寵物',farm:'農場',farmact:'農場'})[w]||'其他紀錄';
+const QF_LAB=w=>({sum:'學習進度',log:'練習紀錄',wb:'錯題',wbq:'錯題訂正',gift:'禮物',rep:'題目回報',lb:'排行榜成績',xq:'挑戰紀錄',boss:'挑戰紀錄',stat:'學習統計',pet:'寵物公開外觀',petlike:'寵物互動',farm:'農場',farmact:'同學農場互助'})[w]||'其他紀錄';
 function qfW(x){if(x.rq)return 'rep';const p=String(x.p).replace(/^[^/]+\//,'');const m=/^u\/[^/]+\/[^/]+\/([^/]+)/.exec(p);return m?m[1]:p.split('/')[0]}
 function qfOpen(){if(document.getElementById('qfm'))return;const m=el('div','pmod','');m.id='qfm';let msg='';
   const paint=()=>{const L=qfMine(),{n}=qCounts(),net=!!(db&&online);const g={};L.forEach(x=>{const k=QF_LAB(qfW(x));g[k]=(g[k]||0)+1});
-    const perm=L.some(x=>x.k==='perm'),data=L.some(x=>x.k==='data');
+    const publicPet=x=>qfW(x)==='pet'&&x.p===ROOT+'/pet/'+user?.seat;const farmAct=x=>qfW(x)==='farmact';const petDenied=L.some(x=>(x.k||x.fk)==='perm'&&publicPet(x)),farmDenied=L.some(x=>(x.k||x.fk)==='perm'&&farmAct(x)),perm=L.some(x=>(x.k||x.fk)==='perm'&&!publicPet(x)&&!farmAct(x)),data=L.some(x=>(x.k||x.fk)==='data');
     const title=L.length?'有紀錄沒有同步':qStoreBad?'裝置空間不夠':n?'還在等待上傳':'紀錄都同步了';
     m.innerHTML=`<div class="pmc qfc" role="dialog" aria-modal="true" aria-labelledby="qft"><img src="img/ui/${L.length||qStoreBad?'ic-sync-fail':n?'ic-sync-pending':'ic-sync-done'}.webp" alt="" class="qfi"><div class="rmt" id="qft">${title}</div>
       ${L.length?`<div class="qfl">${Object.entries(g).map(([k,v])=>`<div><b>${k}</b><span>${v} 筆</span></div>`).join('')}</div>`:''}
       <div class="rms">${L.length||n?`這些紀錄還存在這台裝置裡，沒有不見。`:''}${n?`<br>${n} 筆還在等待上傳，連上網路會自動再傳。`:''}${qStoreBad?'<br>這台裝置的儲存空間滿了，新的紀錄可能存不下來。請先不要重新整理，告訴老師。':''}
-        ${perm?'<br>可能是密碼改過了：請先登出、重新登入，再按「重新上傳」。':''}${data?'<br>請先更新平台（關掉再打開），再按「重新上傳」。':''}${L.length?'<br>還是不行的話，請告訴老師。':''}</div>
+        ${petDenied?'<br>寵物公開外觀被雲端拒絕。這筆是同學看見的外觀資料，不是寵物養成紀錄。請告訴老師檢查雲端規則，再按「重新上傳」。':''}${farmDenied?'<br>同學農場互助被雲端拒絕，可能是那株作物已變更，或雲端規則限制。這筆先保留，請告訴老師；重新上傳不會再扣水。':''}${perm?'<br>可能是密碼改過了：請先登出、重新登入，再按「重新上傳」。':''}${data?'<br>請先更新平台（關掉再打開），再按「重新上傳」。':''}${L.length?'<br>還是不行的話，請告訴老師。':''}</div>
       ${msg?`<div class="qfmsg">${msg}</div>`:''}
       <div class="offb">${L.length?`<button class="go" id="qfgo" ${net?'':'disabled'}>${net?'重新上傳':'沒有網路，連上後再試'}</button>`:''}<button class="gray" id="qfx">關閉</button></div></div>`;
     tap(m.querySelector('#qfx'),()=>m.remove());const go=m.querySelector('#qfgo');
@@ -2194,7 +2201,10 @@ async function qfRetry(){if(!user)return null;const a=qCur(),L=qfGet(a),track=[]
     if(nw){   // 同一路徑已經有更新的資料在排隊：進度（sum）先把舊的內容併進來，再交給排隊的那一筆
       if(x.p===base()+'/sum'&&x.v&&typeof x.v==='object')try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){}
       track.push({_by:nw});continue}
-    const it={p:x.p,v:x.v,a:x.a,...(x.rp?{rp:1}:{}),...(x.p===base()+'/sum'?{fq:1}:{})};back.push(it);track.push(it)}
+    let value=x.v;
+    // 公開外觀是可重建的投影，不是養成存檔；補傳以當前寵物為準，失敗仍留在佇列。
+    if(x.rp&&x.p===ROOT+'/pet/'+user.seat&&!economyPaused&&sum?.pet?.st==='pet')try{const v=PET.publicPayload?.(PET.P());if(v)value={t:Date.now(),...v}}catch(e){}
+    const it={p:x.p,v:value,a:x.a,...(x.rp?{rp:1}:{}),...(x.p===base()+'/sum'?{fq:1}:{})};back.push(it);track.push(it)}
   if(!LS.set('learn601_rq',rq)){paintSync();return {all:L.length,ok:0,pend:0,fail:L.length}}
   Q=Q.concat(back);if(!qSave()){Q=Q.filter(x=>!back.includes(x));qSave();paintSync();return {all:L.length,ok:0,pend:0,fail:L.length}}
   LS.set(QF_K(a),[]);paintSync()}
@@ -2964,6 +2974,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v271',d:'12/15',it:[['','農場的澆水、捉蟲、拔草提示現在固定在各自的田格上，直接點圖示就能照顧那一格。','img/ui/nav-farm.webp']]},
   {v:'v270',d:'12/15',it:[['','寵物新增霜刃狼、琉璃螈與雷翼獅鷲！牠們有專屬技能、進化型態與雲梯跑跳動作。到寵物圖鑑看看解鎖條件吧。','img/ui/nav-pet.webp']]},
   {v:'v269',d:'12/15',it:[['','水族箱新增 8 款主題造型！到布置頁面預覽、購買並切換專屬水族箱。','img/ui/nav-aqua.webp'],['','釣竿購買前會先顯示確認畫面，避免不小心花掉金幣。','img/ui/fish-entry.webp']]},
   {v:'v268',d:'12/15',it:[['','榮譽卡加點時，老師可以選填加點名目；有填寫的原因會顯示在你的點數與異動紀錄。','img/ui/hp-badge.webp']]},
@@ -5614,7 +5625,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v270';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v271';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

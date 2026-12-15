@@ -184,15 +184,15 @@
         if (S.weed) g += imgT(IMG + 'ic-weed.webp', x - TW * .36, y - 14, 46, 46) + imgT(IMG + 'ic-weed.webp', x + TW * .14, y + 18, 38, 38);
         if (S.bug) g += `<g class="fbug">${imgT(IMG + 'ic-bug.webp', x + TW * .12, by - h * .55 - 20, 44, 44)}</g>`;
         if (S.ripe) g += `<g class="fspark">${imgT(IMG + 'ic-spark.webp', x + w * .25, by - h - 18, 44, 44)}</g>`;
-        const tag = S.ripe ? 'spark' : S.thirsty ? 'drop' : S.bug ? 'bug' : S.weed ? 'weed' : '';
-        if (tag && !o.mini) tops.push(`<g transform="translate(${x} ${by - Math.max(h, 40) - 46})" pointer-events="none"><g class="fbub"><path d="M-24 -24 H24 Q31 -24 31 -17 V13 Q31 20 24 20 H8 L0 30 L-8 20 H-24 Q-31 20 -31 13 V-17 Q-31 -24 -24 -24Z" fill="#fff" stroke="${S.ripe ? '#fcc419' : S.thirsty ? '#74c0fc' : '#ff8787'}" stroke-width="4"/>${imgT(IMG + 'ic-' + tag + '.webp', -19, -21, 38, 38)}</g></g>`);
+        const tag = S.bug ? 'bug' : S.weed ? 'weed' : S.ripe ? 'spark' : S.thirsty ? 'drop' : '';
+        if (tag && !o.mini) tops.push(`<g data-k="${k}" data-care="${tag}" class="fstatus" transform="translate(${x} ${y + 8})"><g class="fbub"><path d="M-24 -24 H24 Q31 -24 31 -17 V13 Q31 20 24 20 H8 L0 30 L-8 20 H-24 Q-31 20 -31 13 V-17 Q-31 -24 -24 -24Z" fill="#fff" stroke="${tag === 'spark' ? '#fcc419' : tag === 'drop' ? '#74c0fc' : '#ff8787'}" stroke-width="4"/>${imgT(IMG + 'ic-' + tag + '.webp', -19, -21, 38, 38)}</g></g>`);
       }
       out.push(`<g data-k="${k}" class="fplot">${g}</g>`);
     }
     if (!area) out.push(fdDraw(D, false));   // 田前面的裝飾
     if (o.slots !== undefined) out.push(FD_SLOT.map(([x, y], k) => { const on = k === o.slots;   // 號碼牌畫在地上那一點的前面，才不會蓋住裝飾
       return `<g data-fs="${k}" class="fdslot" transform="translate(${x} ${y + 40})"><circle r="${on ? 34 : 28}" fill="${on ? '#f08c00' : '#5c940d'}" stroke="#fff" stroke-width="6"/><text y="${on ? 12 : 10}" text-anchor="middle" font-size="${on ? 38 : 32}" font-weight="900" fill="#fff">${k + 1}</text></g>`; }).join(''));
-    out.push(tops.join(''));   // 頭上的小泡泡最後畫，才不會被後面的作物擋住
+    out.push(tops.join(''));   // 固定在各自田格內，最後畫在作物上方；泡泡直接點選同一格
     if (night() && !o.mini) out.push(`<rect width="${BGW}" height="${BGH}" fill="#1b1f4b" opacity=".38" pointer-events="none"/><g fill="#fff8d6" pointer-events="none">${[[140, 70], [420, 40], [760, 90], [1180, 60], [1450, 120], [60, 300], [1490, 420]].map(([a, b], i) => `<circle cx="${a}" cy="${b}" r="${i % 2 ? 3 : 4.5}"/>`).join('')}</g>`);
     if (!o.mini) out.push('<g id="ffx" pointer-events="none"></g>');
     const vb = (o.mini ? (scene ? [0, 80, 1536, 864] : VB_MINI) : o.zoom ? VB_ZOOM : o.slots !== undefined ? [170, 90, 1200, 740] : scene ? [0, 80, 1536, 864] : VB_FULL).join(' ');
