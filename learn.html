@@ -2962,6 +2962,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v267',d:'12/15',it:[['','釣魚收線時黃色判定區會慢慢縮小，抓緊時機挑戰大魚！現在也可以隨時看傳說保底還差幾條。','img/ui/fish-entry.webp'],['','水族箱的魚會自由游動，點魚或打開魚的家就能查看牠還差幾天長大。','img/ui/nav-aqua.webp']]},
   {v:'v266',d:'12/15',it:[['','釣魚還沒玩滿時間就離開，會把這場的魚全部賣出，保留今天帶回水族箱的額度。','img/ui/fish-market.webp'],['','四支釣竿換上全新外觀，星辰傳說竿更加華麗！','img/ui/fish-shop.webp']]},
   {v:'v265',d:'12/15',it:[['','早自修的成語和閱讀測驗改成依個人進度學習！請假不會漏掉，完成後下一天才換新內容；每天還會複習一個學過的成語。','img/ui/pr-pen.webp']]},
   {v:'v264',d:'12/15',it:[['','釣到魚就先記入圖鑑和傳說紀錄！意外離開後，回到同一台裝置也能自動結算漁獲。','img/ui/fish-entry.webp']]},
@@ -3055,7 +3056,7 @@ function newsCheck(){if(!user||!sum||LS.get(newsK(),null)===NEWS[0].v)return;if(
 
 /* Shared short guides, independent of the optional aquarium module. */
 const LP_GUIDES={
- aqua:{title:'水族箱',icon:'nav-aqua',intro:'練習撈魚、養魚、選守護魚',rows:[['aq-bubble','怎麼撈魚','每天認真練習，前 5 回內一定撈到 1 條魚（錯題本、太快作答的不算）。五科走透透及挑戰單元完成也送魚。'],['rarity-legendary','魚有多稀有','普通最常見，傳說最難得；連續 40 次一定出傳說魚。圖鑑還有 4 條隱藏魚等你發現！'],['aq-guard','守護魚','選一條魚當守護魚，練習時牠能幫你多拿水、肥料或寵物經驗。魚越大，技能越強！'],['aq-food','怎麼養大','完成早自修、訂正錯題拿飼料。每天餵一次，記得先清理混濁水質。']]},
+ aqua:{title:'水族箱',icon:'nav-aqua',intro:'練習撈魚、養魚、選守護魚',rows:[['aq-bubble','怎麼撈魚','每天認真練習，前 5 回內一定撈到 1 條魚（錯題本、太快作答的不算）。五科走透透及挑戰單元完成也送魚。'],['rarity-legendary','魚有多稀有','普通最常見，傳說最難得；連續 40 次一定出傳說魚。圖鑑還有 4 條隱藏魚等你發現！'],['aq-guard','守護魚','選一條魚當守護魚，練習時牠能幫你多拿水、肥料或寵物經驗。魚越大，技能越強！'],['aq-food','怎麼養大','完成早自修、訂正錯題拿飼料。魚放在魚缸內，每日成功餵食加 1 天，不必連續；累計 3 天是成魚、10 天是大魚。魚的家不成長，混濁先清理，餵食後才入缸的魚明天再長。']]},
  pet:{title:'寵物',icon:'nav-pet',intro:'練習、孵蛋、進化',rows:[['ic-learning-growth','怎麼長大','練習答對，寵物就會得到經驗。Lv.7、Lv.18 會進化。'],['ic-pet-dex','怎麼拿新的蛋','每一種寵物都有學習目標，達成就送蛋。看看「下一顆蛋」！'],['ic-pet-feed','蛋怎麼孵','拿到蛋以後繼續答對題目，蛋會慢慢孵出來。'],['rarity-legendary','傳說寵物','有特別的技能，帶在身邊才會發動。']]},
  farm:{title:'農場',icon:'nav-farm',intro:'種植、收成、換金幣',rows:[['ic-water-drop','水滴','有獎勵的題目答對 1 題得 1 滴水，作物要澆水才會長大。'],['ic-fertilizer-bag','肥料','一回 10 題以上，至少 8 題一次就答對，送 1 包肥料。'],['ic-harvest-basket','收成','作物成熟後收成，可以賣掉換金幣。'],['ic-classmates','拜訪同學','可以幫同學澆水、除草、捉蟲。']]},
  honor:{title:'本週榮譽任務',icon:'hp-badge',intro:'每週學習目標與榮譽卡點數',rows:[['wk-badge','基本穩定','五科走透透全部完成，早自修做滿 4 天。'],['hp-challenge','挑戰單元','系統挑 2 個需要加強的單元，各練 2 回、錯題訂正完，各得 1 點。'],['ic-learning-growth','進步','挑戰單元答對率比基準進步至少 10 個百分點，或達到 8 成（至少 2 回有效練習）。'],['ic-classmates','全班目標','全班 22 人以上完成兩個挑戰單元，全班各加 1 點。老師每週一結算加到榮譽卡。']]}
@@ -5607,7 +5608,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v266';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v267';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
