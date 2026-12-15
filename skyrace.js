@@ -53,7 +53,7 @@ const srSeat=()=>srIn()?P.seat():0;
 const srTest=()=>{try{return srIn()&&((P.isTest&&P.isTest())||P.seat()===99)}catch(e){return false}};
 const srHasTk=()=>srTest()||tickets()>0;
 const srSeatName=s=>{try{return P.seatName(s)}catch(e){return s+' 號'}};
-const srPetId=()=>{try{const m=P.myPet();return m?m.sp+'-'+m.st:''}catch(e){return ''}};
+const srPetId=()=>{try{const m=P.myPet();return m?m.sp+'-'+Math.min(2,m.st):''}catch(e){return ''}};
 const srPetOk=p=>typeof p==='string'&&/^[a-z]+-[0-2]$/.test(p)?p:'';
 const NO_TK='要有 1 張遊戲券才能玩（只有第一名不用，其他人各用 1 張）。去練習 10 題答對 8 題就能拿到！';
 

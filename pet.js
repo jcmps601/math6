@@ -3,7 +3,7 @@
    ・練習就是餵養：答對題目寵物會吃飽、開心（每天練習最多各加 30）；飽足和開心在白天每小時慢慢下降（晚上睡覺不降，週末也會降，最低 20）
    ・今日願望：① 練 10 題 ② 學習願望（訂正錯題、練沒開始或星星少的單元、這週沒碰的科目）③ 陪寵物；三個都完成得 1 顆愛心，一週集滿 5 顆送限定配件
    ・等級最高 Lv.30：Lv.7 第一次進化、Lv.18 最終進化。Lv.18 送普通蛋、Lv.30 送稀有蛋；達成學習成就送稀有／傳說蛋
-   ・20 種寵物（初始 8、稀有 8、傳說 4），全部住在「寵物屋」，一次帶一隻在身邊；圖鑑記錄拿過的寵物
+   ・23 種寵物（初始 8、稀有 10、傳說 5），全部住在「寵物屋」，一次帶一隻在身邊；圖鑑記錄拿過的寵物
    ・配件 4 個部位（帽子、眼鏡、脖子、背後）所有寵物共用；異色每隻各自買；房間可以換
    ・畫法：有圖（img/pet/種類-型態.webp，寫在 ART 裡）就用圖，還沒有圖的用 SVG 畫；配件疊在上面
    資料都在 sum.pet（跟著摘要同步）；公開給同學看的樣子在 learn/pet/座號 */
@@ -18,6 +18,10 @@
   /* 2026-11-24 智慧龜：每一科要哪一個 3 顆星。學習頁「只有 1 個期末單元」時不放綜合複習卡（題目一樣），
      這時那個單元 3 顆星就算；以前綜合複習已經 3 顆星的也算。回傳可以算數的 key（空的＝這一科還沒有題目） */
   const mixNeed = k => { const M = mixOf(k); if (!M) return []; let LV = []; try { LV = UN.filter(u => u.g && u.s === k && live(u)); } catch (e) { } return LV.length === 1 ? [M.key, LV[0].key] : [M.key]; };
+  const newPetDone=()=>{try{return doneDays()}catch(e){return 0}};
+  const newPetAqua=()=>{try{const v=window.AQUA?.model?.achievementProgress(sum?.aq);return (v?.dex||0)+(v?.secret||0)}catch(e){return 0}};
+  const newPetStars=()=>{try{return SUBJ.filter(S=>UN.some(u=>u.g&&u.s===S.k&&star3(u.key))).length}catch(e){return 0}};
+  const newPetGriff=()=>{const d=newPetDone(),s=newPetStars(),w=A().wb||0;return [Math.min(1,d/30)+Math.min(1,s/Math.max(1,SUBJ.length))+Math.min(1,w/60),3,'每日任務 '+Math.min(d,30)+'/30 天・三星科目 '+s+'/'+SUBJ.length+'・訂正 '+Math.min(w,60)+'/60 題']};
   const SPECIES = {
     chick: { n: '啾啾鳥', f: ['啾啾', '啾翼', '晴空鳥'], r: 0, pal: C3('#ffd84d', '#fff4bf', '#d39a00'), say: '啾啾！' },
     cat: { n: '喵喵貓', f: ['喵喵', '星喵', '月光喵'], r: 0, pal: C3('#ffb067', '#ffe8cf', '#dc6f17'), say: '喵～' },
@@ -43,6 +47,9 @@
       need: '答滿 300 題，而且一次就答對 80% 以上', pr: () => { const t = totN(), r = t ? Math.round(firstN() / t * 100) : 0; return [t >= 300 && r >= 80 ? 1 : 0, 1, `已經答 ${Math.min(t, 300)}/300 題・一次就答對 ${r}%`]; } },
     mushroom: { n: '菇菇', f: ['菇菇', '傘傘菇', '森林菇王'], r: 1, emo: '🍄', pal: C3('#fff1dc', '#fffaf2', '#e8735a'), say: '菇菇～',
       need: '農場收成 30 次', pr: () => [A().hv || 0, 30] },
+    wolf: {n:'霜刃狼',f:['霜霜狼','冰牙狼','霜刃狼王'],r:1,taskOnly:true,pal:C3('#8db8e5','#e9f5ff','#426f9a'),say:'冷靜想一想！',need:'錯題本累計練會 60 題',pr:()=>[A().wb||0,60]},
+    axolotl: {n:'琉璃螈',f:['小晶螈','星彩螈','琉璃螈王'],r:1,taskOnly:true,pal:C3('#75dacf','#e9fff5','#d76ca1'),say:'照顧魚兒吧！',need:'水族箱原始魚圖鑑收集 16 種',pr:()=>[newPetAqua(),16]},
+    griffin: {n:'雷翼獅鷲',f:['小雷羽','迅雷獅鷲','雷翼獅鷲王','天雷聖獅鷲'],r:2,pal:C3('#4f80b9','#edf4ff','#d2a44c'),say:'展翅挑戰弱點！',need:'累計完成每日任務 30 天、五科各一個三星單元、錯題本練會 60 題',pr:newPetGriff},
     whale: { n: '星空鯨', f: ['小星鯨', '夜光鯨', '銀河鯨王'], r: 2, emo: '🐳', pal: C3('#5866d8', '#e3e7ff', '#2a338f'), say: '噗～星星水花！',
       need: '一次就答對累計 1,500 題', pr: () => [firstN(), 1500] },
     lion: { n: '福氣獅', f: ['獅獅', '守門獅', '福氣獅王'], r: 2, emo: '🦁', pal: C3('#ffd166', '#fff4cf', '#d9480f'), say: '福氣來囉！',
@@ -58,7 +65,12 @@
      whale 第一次就答對的金幣 +20%（小數累積起來，滿 1 枚就加）；lion 每日任務的經驗、金幣加倍；
      unicorn 每天第一次收成多 1 包肥料（farm.js 的 harvest 呼叫）；turtle 每天第 21 題起答對的金幣不減半。
      發動時右下角跳出寵物＋特效（skillFx）。技能圖還沒畫好之前用寵物原本的圖＋程式畫的光點；圖到了把種類加進 SK_ART */
+  const RARE_SKILL=Object.freeze({
+    wolf:{n:'霜刃專注',d:'每天首次在錯題本成功訂正既有錯題，額外獲得 3 金幣',c:'#4889b9'},
+    axolotl:{n:'琉光餵養',d:'每天首次完成每日任務三格，額外獲得 3 份水族箱飼料',c:'#339d98'}
+  });
   const SKILL = {
+    griffin:{n:'雷光先鋒',d:'每天首次完成今日弱點 3 題，額外獲得 1 張遊戲券',d4:'每天首次完成今日弱點 3 題，額外獲得 2 張遊戲券',c:'#4179c8'},
     whale: { n: '星星水花', d: '第一次就答對的題目，金幣 +20%', c: '#5866d8' },
     lion: { n: '福氣滿滿', d: '完成每日任務的獎勵（經驗、金幣）加倍', c: '#e8590c' },
     unicorn: { n: '彩虹豐收', d: '每天第一次收成，多送 1 包肥料', c: '#9775fa' },
@@ -69,7 +81,7 @@
   Object.assign(SKILL.unicorn, { d4: '每天第一次收成，多送 2 包肥料' });
   Object.assign(SKILL.turtle, { d4: '每天第 21 題起，答對的金幣和經驗都不減半' });
   for (const [sp, name] of Object.entries({ whale: '星河天鯨', lion: '金福瑞獅', unicorn: '虹光聖天馬', turtle: '翠晶賢者龜' })) SPECIES[sp].f.push(name);
-  const skillText = (sp, bt) => bt ? SKILL[sp].d4 : SKILL[sp].d;
+  const skillText = (sp, bt) => bt&&SKILL[sp] ? SKILL[sp].d4 : (SKILL[sp]||RARE_SKILL[sp])?.d||'';
   const SK_ART = new Set(['whale', 'lion', 'unicorn', 'turtle']);   // 有技能圖的：img/pet/種類-skill.webp、img/pet/fx-種類.webp
   /* 技能圖先載好（2026-12-04：網路慢的平板，技能卡只有 2.6 秒，圖還沒下載完卡片就收起來了，看不到寵物） */
   const skPre = new Set();
@@ -77,7 +89,7 @@
   const skillOn = sp => { const p = P(); const on = !!(p && p.st === 'pet' && p.sp === sp && SKILL[sp]); if (on) skPreload(sp); return on; };
   const skillLv = sp => skillOn(sp) ? (P().bts?.[sp] ? 2 : 1) : 0;
   function skillFx(sp, msg) {
-    const p = P(), K = SKILL[sp]; if (!K || !p) return;
+    const p = P(), K = SKILL[sp]||RARE_SKILL[sp]; if (!K || !p) return;
     const old = document.getElementById('psk'); if (old) old.remove();
     const d = document.createElement('div'); d.id = 'psk'; d.className = 'psk'; d.style.setProperty('--c', K.c);
     const art = SK_ART.has(sp);
@@ -112,6 +124,13 @@
   HT.unicorn[3] = [91, 47, 52];
   PA.whale[3] = [55.5, 102, 33, 4, 13, 67, 83, 66, 146, 180, 11, 194];
   HT.whale[3] = [65, 82, 62];
+  // The actual pet display uses a 200×200 viewBox with bottom-aligned art.
+  PA.wolf=[[144,115,21,-4,9,129,91,48,137,185,38,162],[154,79,18,-3,9,142,55,52,100,185,25,176],[163,52,15,-3,8,151,35,46,74,185,11,187]];
+  HT.wolf=[[129,91,48],[142,55,52],[151,35,46]];
+  PA.axolotl=[[134,135,24,-5,10,132,115,46,151,185,36,164],[148,120,21,-4,9,145,101,47,139,185,19,179],[161,101,16,-4,8,156,83,42,120,185,9,189]];
+  HT.axolotl=[[132,115,46],[145,101,47],[156,83,42]];
+  PA.griffin=[[131,105,21,0,11,118,86,49,131,185,47,153],[140,91,15,1,9,131,76,43,112,185,44,158],[141,76,16,2,8,135,61,47,102,185,20,174],[125,63,14,2,8,115,49,49,88,185,14,189]];
+  HT.griffin=[[118,86,49],[131,76,43],[135,61,47],[115,49,49]];
   const GL = { round: '#83392a', heart: '#da4578', sun: '#2f2d30', star: '#d9a010' };
   /* 2026-11 第 9 批：帽子、眼鏡依頭型各有三款（圖：img/pet/acc-代號-款式.webp）
      帽子款式 a 正戴（頭頂圓）、b 耳間（頭頂兩側有耳朵或角，帽子窄一點）、c 斜戴（頭頂中間有角、羽毛、冰冠、天線、水柱，帽子往右斜戴）
@@ -226,7 +245,7 @@
      鏡片中心距＝兩眼距離（眼睛比鏡片大時再放大，讓眼睛整個在鏡片裡），跟著頭歪 */
   const GOG = { round: [150.4, 256.1, 360.3, 256.0, 55.5], wide: [146.1, 256.9, 364.7, 256.9, 37.5], beak: [133.9, 259.2, 375.4, 259.2, 43] };
   /* 每一隻、每個型態都看過試戴圖選的款式：大多數用寬臉款（鏡框比較細，不會蓋住整張臉），鳥類用鳥喙款，臉圓、眼睛大的用圓臉款 */
-  const GOGT = { chick: ['beak', 'beak', 'beak'], penguin: ['beak', 'beak', 'beak'], blob: ['round', 'round', 'round'], octopus: ['round', 'round', 'round'] };
+  const GOGT = { griffin:['beak','beak','beak','beak'], chick: ['beak', 'beak', 'beak'], penguin: ['beak', 'beak', 'beak'], blob: ['round', 'round', 'round'], octopus: ['round', 'round', 'round'] };
   const GOGA = {};   // 個別微調 '寵物-型態': [往右, 往下, 放大倍數]（200×200 座標）
   const gogType = (sp, st) => (GOGT[sp] && (GOGT[sp][st] || GOGT[sp][2])) || 'wide';
   function gogNew(g, sp, st) {
@@ -988,7 +1007,7 @@
       if (left.length) { p.eggs.push({ t: 0, ex: 0 }); got.push('🥚 養到最終進化，得到一顆普通蛋！'); } else { coinAdd(p, 100); got.push('🎁 養到最終進化，得到 🪙100！'); }
     }
     if (lv >= MAXLV && !p.e30) {
-      p.e30 = 1; const left = SP_KEYS.filter(k => SPECIES[k].r === 1 && !p.dex[k] && !p.got[k]);
+      p.e30 = 1; const left = SP_KEYS.filter(k => SPECIES[k].r === 1 && !SPECIES[k].taskOnly && !p.dex[k] && !p.got[k]);
       if (left.length) { const sp = left[Math.floor(Math.random() * left.length)]; p.got[sp] = 1; p.eggs.push({ t: 1, sp, ex: 0 }); got.push('🥚 滿級了！得到一顆稀有蛋！'); } else { coinAdd(p, 200); got.push('🎁 滿級了！得到 🪙200！'); }
     }
     SP_KEYS.forEach(sp => {
@@ -1001,6 +1020,15 @@
     return got.length;
   }
   /* 其他地方的事件：wb 錯題練會一題、hv 農場收成一次 */
+  function checkNewAquaPet(){if(sum?.pet?.st!=='pet')return;const p=P();if(p?.st==='pet'&&!p.dex?.axolotl&&!p.got?.axolotl&&newPetAqua()>=16)checkAch(p)}
+  // Called only on a rewarded local transition, never from sync/render/merge.
+  function newPetLearningSkill(ev){
+    const p=P();if(!ev||!p||p.st!=='pet'||typeof user==='undefined'||!user||ev.d!==dkey())return false;
+    if(p.sp==='axolotl'&&ev.done){if(window.AQUA?.petFoodGrant?.(ev.d)){skillFx('axolotl','水族箱飼料 +3！');return true}}
+    if(p.sp==='griffin'&&ev.weak){const n=p.bts?.griffin?2:1;tkL();if(tkGift('pet_griffin_'+ev.d,n)){if(round)round.got=(round.got||0)+n;skillFx('griffin','遊戲券 +'+n+'！');return true}}
+    return false
+  }
+  function wolfCorrection(){const p=P();if(!p||p.st!=='pet'||p.sp!=='wolf')return false;if(!coinOnce(p,'pet_wolf_'+dkey(),3))return false;if(round)round.pc=(round.pc||0)+3;skillFx('wolf','金幣 +3！');saveSum(true);return true}
   function note(k, n) { const p = P(); if (!p) return; p.ach[k] = (p.ach[k] || 0) + (n || 1); checkAch(p); if (k === 'wb') { const w = wishToday(p); if (!w.ok && w.k === 'wb') w.n = (w.n || 0) + (n || 1); wishTick(p); } p.u = Date.now(); }
   function endMsg() {
     const c = round && round.pc || 0; if (!c && !round?.crys?.length) return '';
@@ -1013,7 +1041,7 @@
   function nextEggs(p){if(!p||p.st!=='pet')return [];const out=[],lv=lvOf(p.xp||0).lv;
     for(const sp of SP_KEYS){const S=SPECIES[sp];if(!S.r||p.dex?.[sp]||p.got?.[sp]||p.eggs?.some(e=>e.sp===sp))continue;try{const v=S.pr();if(v[1]>0)out.push({id:sp,n:S.n,need:S.need,now:Math.min(v[0],v[1]),goal:v[1],text:v[2]||'',r:S.r,ratio:Math.min(1,v[0]/v[1])})}catch(e){}}
     if(!p.e18&&STARTERS.some(k=>!p.dex?.[k])&&!p.eggs?.some(e=>e.t===0))out.push({id:'lv18',n:'最終進化',need:'目前帶在身邊的寵物達 Lv.18',now:Math.min(lv,18),goal:18,r:0,ratio:Math.min(lv/18,1)});
-    if(!p.e30&&SP_KEYS.some(k=>SPECIES[k].r===1&&!p.dex?.[k]&&!p.got?.[k]))out.push({id:'lv30',n:'寵物滿級',need:'目前帶在身邊的寵物達 Lv.30',now:Math.min(lv,30),goal:30,r:1,ratio:Math.min(lv/30,1)});
+    if(!p.e30&&SP_KEYS.some(k=>SPECIES[k].r===1&&!SPECIES[k].taskOnly&&!p.dex?.[k]&&!p.got?.[k]))out.push({id:'lv30',n:'寵物滿級',need:'目前帶在身邊的寵物達 Lv.30',now:Math.min(lv,30),goal:30,r:1,ratio:Math.min(lv/30,1)});
     return out.sort((a,b)=>b.ratio-a.ratio||a.id.localeCompare(b.id)).slice(0,3)
   }
   function nextEggCard(p){const c=el('div','cd next-egg-card','<h3><img src="img/pet/egg-1.webp" alt=""> 下一顆蛋</h3>'),goals=nextEggs(p);if(!goals.length){c.appendChild(el('p','',p.st==='egg'?'先答對題目，孵化你的第一顆蛋！':dexN()>=SP_KEYS.length?'所有寵物都收集齊了！':'已達成的蛋在蛋籃裡，繼續孵化吧！'));return c}
@@ -1170,7 +1198,7 @@
       <div class="pdec">白天每小時：🍙 -3、💖 -2（晚上睡覺不會變少）</div>
       <div class="pday"><span>⚡ 今日全額經驗 <b>${Math.min(dn, BOOST_N)}</b> / ${BOOST_N}</span></div>`;
     R.appendChild(B);
-    if (SKILL[p.sp]) { skPreload(p.sp); const K = SKILL[p.sp], c = el('div', 'cd pskc'); c.style.setProperty('--c', K.c); c.innerHTML = `<div class="pskt">✨ 傳說技能「${K.n}」<small>帶在身邊才有效</small></div><div class="pskd">${skillText(p.sp, st === 3)}</div><button class="go pskb">看技能</button>`; tap(c.querySelector('.pskb'), () => skillFx(p.sp, skillText(p.sp, st === 3))); R.appendChild(c); }
+    if (SKILL[p.sp]||RARE_SKILL[p.sp]) { skPreload(p.sp); const K = SKILL[p.sp]||RARE_SKILL[p.sp], c = el('div', 'cd pskc'); c.style.setProperty('--c', K.c); c.innerHTML = `<div class="pskt">✨ ${SKILL[p.sp]?'傳說技能':'稀有技能'}「${K.n}」<small>帶在身邊才有效</small></div><div class="pskd">${skillText(p.sp, st === 3)}</div><button class="go pskb">看技能</button>`; tap(c.querySelector('.pskb'), () => skillFx(p.sp, skillText(p.sp, st === 3))); R.appendChild(c); }
     const A = el('div', 'pacts');
     [['pat', '🖐️', '摸摸頭'], ['play', '⚽', '一起玩'], ['food', '🍽️', '餵點心'], ['wear', '👒', '換造型'], ['name', '✏️', '改名字']].forEach(([k, i, n]) => {
       const b = el('button', 'pact', `<span>${i}</span>${n}`); b.dataset.k = k;
@@ -1543,7 +1571,7 @@
         const S = SPECIES[sp], r = list.find(x => x.sp === sp), has = !!p.dex[sp], lv = r ? lvOf(r.xp || 0).lv : 1, inEgg = p.eggs.some(e => e.sp === sp);
         let cnd = '';
         if (!has && t) { const v = S.pr(); cnd = inEgg ? '🥚 蛋已經在蛋籃裡了' : `${S.need}<i>${v[2] || `${Math.min(v[0], v[1])} / ${v[1]}`}</i>`; }
-        h += `<div class="pdx${has ? ' has' : ''} r${t}">${petArt({ sp, lv, bt: p.bts?.[sp], sil: !has, mood: 'happy' })}<b>${has ? S.n : '？？？'}</b>${has ? `<small>${S.f.join(' → ')}</small>` : cnd ? `<span>${cnd}</span>` : ''}${SKILL[sp] ? `<em class="pdxsk">✨ ${SKILL[sp].n}：${skillText(sp, p.bts?.[sp])}</em>` : ''}</div>`;
+        h += `<div class="pdx${has ? ' has' : ''} r${t}">${petArt({ sp, lv, bt: p.bts?.[sp], sil: !has, mood: 'happy' })}<b>${has ? S.n : '？？？'}</b>${has ? `<small>${S.f.join(' → ')}</small>` : cnd ? `<span>${cnd}</span>` : ''}${SKILL[sp]||RARE_SKILL[sp] ? `<em class="pdxsk">✨ ${(SKILL[sp]||RARE_SKILL[sp]).n}：${skillText(sp, p.bts?.[sp])}</em>` : ''}</div>`;
       });
       h += '</div>';
     });
@@ -1915,5 +1943,5 @@
   const S = document.createElement('style'); S.textContent = css + `
   @media (max-height:520px) and (min-width:600px){.pstage{height:min(22rem,80vh)}.pstage .ppet{height:calc(100% - 4.2rem)}.pbub{top:.9rem;font-size:1rem;max-width:min(20rem,44%)}}`; document.head.appendChild(S);
 
-  window.PET = { nextEggs,guardCoin,guardXP,guardJoy,refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinSpendOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedCrop, cropFood, nameOf, showEvo, checkAch, _set: (k, v) => { if (k === 'night') night.f = v; } };
+  window.PET = { checkNewAquaPet,newPetLearningSkill,wolfCorrection,RARE_SKILL,nextEggs,guardCoin,guardXP,guardJoy,refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinSpendOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedCrop, cropFood, nameOf, showEvo, checkAch, _set: (k, v) => { if (k === 'night') night.f = v; } };
 })();
