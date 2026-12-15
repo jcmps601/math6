@@ -2587,6 +2587,8 @@ function tkMerge(r,myLast){
   const leftGifts=sum.tkg||{},rightGifts=r.tkg||{};
   const A=sum.tl,B=r.tl;
   const gifts=Object.assign({},rightGifts,leftGifts);
+  // Griffins may be at different evolution stages on two offline devices. Same date is one gift; use max for this new skill only.
+  for(const k of Object.keys(gifts))if(/^pet_griffin_\d{4}-\d{2}-\d{2}$/.test(k))gifts[k]=Math.min(2,Math.max(tkgN(leftGifts[k]),tkgN(rightGifts[k])));
   if(Object.keys(gifts).length)sum.tkg=gifts;
   if(!A&&!B){
     const useRemote=r.tk!=null&&(myLast===0||(+r.last||0)>myLast);
@@ -2643,7 +2645,7 @@ function tdMark(){if(!sum?.td?.c)return;const D=new Set();for(const L of Object.
 function tdSlot(U,d){const T=tdCount(sum,d),w=tdWeak(d),isMath=!!U&&(U.s||'math')==='math'&&(U.term==='fin'||tdMathAllMast()),isWeak=!!U&&(w==='*'?(U.s||'math')!=='math':U.key===w);
   return isMath&&T.m<TD_CFG.m?0:isWeak&&T.k<TD_CFG.k?1:T.f<TD_CFG.f?2:-1}
 function tdAdd(q){const d=dkey();if(!tdNew(d)||!sum)return;const U=pu==='wb'||pu==='am'?null:qUnit(q),i=tdSlot(U,d);if(i<0)return;
-  const C=(sum.td=sum.td||{}).c=sum.td.c||{},D=C[DEV]=C[DEV]||{},a=D[d]=Array.isArray(D[d])?D[d]:[0,0,0];a[i]=(+a[i]||0)+1;tdMark()}
+  const before=tdCount(sum,d),done=todayDone(d);const C=(sum.td=sum.td||{}).c=sum.td.c||{},D=C[DEV]=C[DEV]||{},a=D[d]=Array.isArray(D[d])?D[d]:[0,0,0];a[i]=(+a[i]||0)+1;tdMark();return {d,done:!done&&todayDone(d),weak:before.k<TD_CFG.k&&tdCount(sum,d).k>=TD_CFG.k}}
 function tdMerge(r){if(!r)return;if(r.tdd&&typeof r.tdd==='object')for(const d in r.tdd)if(r.tdd[d]){sum.tdd=sum.tdd||{};sum.tdd[d]=1}
   if(!r.td||typeof r.td!=='object')return;sum.td=sum.td||{};const W=sum.td.w=sum.td.w||{};
   for(const [d,x] of Object.entries(r.td.w||{})){if(!Array.isArray(x)||!x[0])continue;const y=W[d];if(!Array.isArray(y)||!y[0]||(+x[1]||0)<(+y[1]||0)||(+x[1]||0)===(+y[1]||0)&&String(x[0])<String(y[0]))W[d]=[String(x[0]),+x[1]||0]}
@@ -2962,6 +2964,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v270',d:'12/15',it:[['','寵物新增霜刃狼、琉璃螈與雷翼獅鷲！牠們有專屬技能、進化型態與雲梯跑跳動作。到寵物圖鑑看看解鎖條件吧。','img/ui/nav-pet.webp']]},
   {v:'v269',d:'12/15',it:[['','水族箱新增 8 款主題造型！到布置頁面預覽、購買並切換專屬水族箱。','img/ui/nav-aqua.webp'],['','釣竿購買前會先顯示確認畫面，避免不小心花掉金幣。','img/ui/fish-entry.webp']]},
   {v:'v268',d:'12/15',it:[['','榮譽卡加點時，老師可以選填加點名目；有填寫的原因會顯示在你的點數與異動紀錄。','img/ui/hp-badge.webp']]},
   {v:'v267',d:'12/15',it:[['','釣魚收線時黃色判定區會慢慢縮小，抓緊時機挑戰大魚！現在也可以隨時看傳說保底還差幾條。','img/ui/fish-entry.webp'],['','水族箱的魚會自由游動，點魚或打開魚的家就能查看牠還差幾天長大。','img/ui/nav-aqua.webp']]},
@@ -3594,7 +3597,7 @@ function wbApply(cm){
    sum.wf = [[時間, 題目指紋], …]，留 35 天，跟著摘要同步；「我的進步」的「這週訂正幾題」就是數這個 */
 function wfLog(k){sum.wf=(sum.wf||[]).filter(x=>Array.isArray(x)&&x[0]>Date.now()-35*864e5);if(!sum.wf.some(x=>x[1]===k&&Date.now()-x[0]<6e4))sum.wf.push([Date.now(),k]);saveSum(true)}
 function wbUpdate(q,res,rew){if(!user)return;let W=wbLoad();const k=qKey(q),i=W.findIndex(x=>x.k===k);
-  if(res==='ok'){if(i<0){const old=hpArchivedWrong(k);if(old){if(pu==='wb')aqTry(()=>AQUA.onCorrection(k,old));const T=wbTomb();T[k]=Math.max(srvNow(),old+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W)}return}if(i>=0){const x=W.splice(i,1)[0];const T=wbTomb();T[k]=Math.max(srvNow(),(x.m||0)+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W);if(pu==='wb')aqTry(()=>AQUA.onCorrection(k,x.m||0));if(!x.q.nr){wfLog(k);try{PET.note('wb')}catch(e){}try{window.XMAS_BRIDGE?.wrongChanged()}catch(e){}if(eggRepair()&&round)round.eggRepair=true}if(!q.rv)rvAdd(x.q,x.k);toast('🎉 這題學會了！過幾天會再複習一次，記得更牢。')}return}
+  if(res==='ok'){if(i<0){const old=hpArchivedWrong(k);if(old){if(pu==='wb'){aqTry(()=>AQUA.onCorrection(k,old));if(rew&&!round?.rushed)try{PET.wolfCorrection?.()}catch(e){}}const T=wbTomb();T[k]=Math.max(srvNow(),old+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W)}return}if(i>=0){const x=W.splice(i,1)[0];const T=wbTomb();T[k]=Math.max(srvNow(),(x.m||0)+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W);if(pu==='wb')aqTry(()=>AQUA.onCorrection(k,x.m||0));if(!x.q.nr){wfLog(k);try{PET.note('wb');if(pu==='wb'&&rew&&!round?.rushed)PET.wolfCorrection?.()}catch(e){}try{window.XMAS_BRIDGE?.wrongChanged()}catch(e){}if(eggRepair()&&round)round.eggRepair=true}if(!q.rv)rvAdd(x.q,x.k);toast('🎉 這題學會了！過幾天會再複習一次，記得更牢。')}return}
   if(i>=0){const x=W.splice(i,1)[0];x.n++;if(rew&&pu!=='wb')delete x.q.nr;if(Array.isArray(q.wa))x.q.wa=q.wa.slice();x.d=dkey();x.m=Math.max(srvNow(),(x.m||0)+1);W.push(x)}
   else{const c=JSON.parse(JSON.stringify(q));delete c.rv;delete c.rvs;if(!rew&&pu!=='wb')c.nr=1;else delete c.nr;const T=wbTomb();W.push({k,q:c,n:1,d:dkey(),m:Math.max(srvNow(),(T[k]||0)+1)});if(T[k]){delete T[k];LS.set(wbxKey(),T)}}   // 複習題答錯：照原本的方式存進錯題本（rvk 留著，之後過關會接回同一筆複習）
   if(W.length>WB_MAX)W=W.slice(-WB_MAX);wbSave(W)}
@@ -4365,7 +4368,8 @@ function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Pro
 const SKY_TOOL={id:'sky',i:'☁️',k:'遊戲',n:'無盡雲階',f:'sky.html'};
 const SKY_MAX=20000;   // 5 分鐘不可能超過的高度（公尺），超過當作錯誤不記
 function skyGet(){const k=(sum&&sum.sky)||{},wk=bossWk();return {a:Math.floor(k.a||0),ws:k.w===wk?Math.floor(k.ws||0):0}}
-function skyPet(){try{const p=PET.P();return p&&p.st==='pet'&&p.sp?p.sp+'-'+PET.stageOf(PET.lvOf(p.xp||0).lv):''}catch(e){return ''}}
+function skyStage(p){const lv=PET.lvOf(p.xp||0).lv;return p.sp==='griffin'&&p.bts?.griffin&&lv>=PET.MAXLV?3:PET.stageOf(lv)}
+function skyPet(){try{const p=PET.P();return p&&p.st==='pet'&&p.sp?p.sp+'-'+Math.min(2,skyStage(p)):''}catch(e){return ''}}
 function skyPush(){if(!user||!sum||isTest(user.seat))return;const k=sum.sky;if(!k||!(k.a>0))return;
   enqueue(`${ROOT}/lb/skyclimb/${user.seat}`,{s:Math.floor(k.a),w:String(k.w||''),ws:Math.floor(k.ws||0),p:skyPet(),t:Date.now()},true)}
 /* 爬到 m 公尺：比歷史最高或本週最高還高才記（只會變高，不會被低分蓋掉） */
@@ -4378,7 +4382,7 @@ async function skyBoard(){if(!(await fbOnline()))return null;let v;try{v=(await 
   const wk=bossWk(),all=[],week=[],ok=p=>typeof p==='string'&&/^[a-z]+-[0-2]$/.test(p)?p:'';
   for(const [st,o] of Object.entries(v)){const seat=+st;if(!o||!seat||isTest(seat))continue;const s=Math.floor(+o.s||0),ws=o.w===wk?Math.floor(+o.ws||0):0;
     if(s>0&&s<=SKY_MAX)all.push({seat,s,p:ok(o.p)});if(ws>0&&ws<=SKY_MAX)week.push({seat,s:ws,p:ok(o.p)})}
-  if(user&&sum&&!isTest(user.seat)){const m=skyGet(),me=user.seat,pp=skyPet(),c=v[me]||{};
+  if(user&&sum&&!isTest(user.seat)){const m=skyGet(),me=user.seat,pp=(()=>{try{const p=PET.P();return p?.st==='pet'?p.sp+'-'+skyStage(p):''}catch(e){return skyPet()}})(),c=v[me]||{};
     const put=(L,s)=>{const i=L.findIndex(r=>r.seat===me);if(s>0){if(i>=0)L[i]={seat:me,s:Math.max(s,L[i].s),p:pp||L[i].p};else L.push({seat:me,s,p:pp})}};
     put(all,m.a);put(week,m.ws);if(m.a>(+c.s||0)||m.ws>(c.w===wk?(+c.ws||0):0))skyPush()}
   const rk=L=>{L.sort((a,b)=>b.s-a.s||a.seat-b.seat);L.forEach(r=>r.rank=1+L.filter(x=>x.s>r.s).length);return L};
@@ -4472,7 +4476,7 @@ window.__learn601={
     if(isTest(user.seat)){if(!dedicated)sum.se=Date.now()+PLAY_MS;saveSum(true);return {ok:true,ms:PLAY_MS}}
     if(!((sum.tk||0)>0))return {ok:false};tkUse(1);if(!dedicated)sum.se=Date.now()+PLAY_MS;saveSum(true);logPush({k:'g',game:g,diff:d});return {ok:true,fresh:true,ms:PLAY_MS}},
   /* 象棋:連線對戰輸的人用 1 張、同一台平板一局用 1 張(老師測試帳號不用) */
-  myPet:()=>{try{const p=PET.P();return p&&p.st==='pet'&&p.sp?{sp:p.sp,st:PET.stageOf(PET.lvOf(p.xp||0).lv)}:null}catch(e){return null}},
+  myPet:()=>{try{const p=PET.P();return p&&p.st==='pet'&&p.sp?{sp:p.sp,st:skyStage(p)}:null}catch(e){return null}},
   /* 雙人合作過關的排行：s＝過關數×100＋寶石數，存在 lb/coop/座號（只會變多） */
   /* 方塊對戰：段位、40 排競速 */
   bkTier:hs=>bkTier(hs), bkHS:()=>(sum&&sum.bks)||0,
@@ -4887,7 +4891,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   round.det[cur].s=Math.round((Date.now()-qStart)/1000);
   const uk=ukeyOf(pu),dup=qdHas(q),wbe=pu==='wb'&&wbLoad().find(x=>x.k===qKey(q)),wnr=!!(pu==='wb'&&(q.nr||wbe&&wbe.q.nr)),over=!!uk&&uqN(uk)>=UNIT_CAP;if(uk&&!dup&&!wnr)uqPush(uk,round.res[cur]==='ok');
   const rew=!dup&&!wnr&&(!over||uqHit(uk)>=UQ_NEED);/* 超過 20 題：最近 10 題答對 8 題以上才有獎勵 */if(uk&&!dup){const uq=uqDay();uq.u[uk]=(uq.u[uk]||0)+1}if(!dup)qdAdd(q);   // 防刷題：這個單元今天前 UNIT_CAP 題才有獎勵；同一題今天做過就不再加
-  const k=dkey();if(rew){const first=round.res[cur]==='ok';dvAdd(k);tdAdd(q);ctAdd(first);sharpRecord(first);sum.total++;if(first){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k)}}
+  const k=dkey();let petTD=null;if(rew){const first=round.res[cur]==='ok';dvAdd(k);petTD=tdAdd(q);ctAdd(first);sharpRecord(first);sum.total++;if(first){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k)}}
   aqTry(()=>{if(ok&&(rew||sum.first>=AQ_CFG.lanternTarget))AQUA.onCorrect(rew?round.res[cur]==='ok':true)});if(rew&&!isTest(user.seat)){try{eggAns(round.res[cur]==='ok')}catch(e){}if(sum.total===601)setTimeout(egg601,600)}   // 隱藏成就：連續答對、第 601 題
   const tkp=!ok||!rew?0:round.res[cur]==='ok'?1:q.type==='mc'?(q.opts.length>=3?0.5:0):q.type==='grp'?0.5:1;   // 這題的遊戲券分數
   let rushed=false;if(rew)sum.tc=(sum.tc||0)+1;sum.tco=(sum.tco||0)+tkp;sum.tct=Date.now();
@@ -4896,7 +4900,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   else if(sum.tc>=TK_EVERY){const n=sum.tco||0;sum.tc=0;sum.tco=0;sum.trs=0;round.last10=n;
     if(n>=TK_NEED){tkAdd(1);round.got=(round.got||0)+1;toast(`🎟️ 得 ${n} 分，拿到 1 張遊戲券！`);logPush({k:'t',ok:n})}
     else{round.miss=(round.miss||0)+1;toast(`這 10 題得 ${n} 分，要 ${TK_NEED} 分才有券`)}}
-  if(rew)aqTry(()=>AQUA.noteReward(round.res[cur],q));const bh=rew?bossHit(round.res[cur]):0,pc=rew?PET.gain(round.res[cur],pu==='am'||pu==='wb'?null:(q.subj||UN[q.u]?.s),balMult(q)):0,fw=rew?FARM.gain(round.res[cur]):0;if(rew)try{wkAdd(q,round.res[cur])}catch(e){}   // 每週任務：這一科答對 +1
+  if(rew)aqTry(()=>AQUA.noteReward(round.res[cur],q));const bh=rew?bossHit(round.res[cur]):0,pc=rew?PET.gain(round.res[cur],pu==='am'||pu==='wb'?null:(q.subj||UN[q.u]?.s),balMult(q)):0,fw=rew?FARM.gain(round.res[cur]):0;if(rew)try{wkAdd(q,round.res[cur])}catch(e){}if(rew&&!rushed&&!round.rushed&&petTD)try{PET.newPetLearningSkill?.(petTD)}catch(e){}   // 每週任務：這一科答對 +1
   if(wnr){$('#fb').insertAdjacentHTML('beforeend','<span class="bhit capn">這題是在沒有獎勵的時候答錯的，訂正只算練習</span>')}
   else if(dup){$('#fb').insertAdjacentHTML('beforeend','<span class="bhit capn">這題今天做過了，這次只算練習</span>')}
   else if(!rew){round.capped=1;$('#fb').insertAdjacentHTML('beforeend',`<span class="bhit capn">最近 ${UQ_WIN} 題答對 ${uqHit(uk)} 題，要 ${UQ_NEED} 題才有獎勵</span>`)}
@@ -5610,7 +5614,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v269';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v270';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
