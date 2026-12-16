@@ -482,9 +482,10 @@
   function guardianWater(L){const out={...L};let old=0;for(const k of Object.keys(out)){if(!/^aq:\d{4}-\d{2}-\d{2}:/.test(k))continue;old+=+out[k]||0;delete out[k]}if(old)out['aq:legacy']=Math.max(+out['aq:legacy']||0,old);return out}
   function guardianFert(L){const out={...L},d=new Date();d.setDate(d.getDate()-30);const cut=dkey(d);for(const k of Object.keys(out)){const m=k.match(/^aq:(?:fert|harvest):(\d{4}-\d{2}-\d{2})$/);if(m&&m[1]<cut)delete out[k]}return out}
   function guardianCompactFarm(f){if(f?.aqg){f.aqg={...f.aqg};if(f.aqg.w)f.aqg.w=guardianWater(f.aqg.w);if(f.aqg.f)f.aqg.f=guardianFert(f.aqg.f)}return f}
-  function xmasGrant(kind,day){
+  function xmasGrant(kind,day){return xmasGrantOn(F(),kind,day)}
+  function xmasGrantOn(f,kind,day){
     if(!['w','f'].includes(kind)||!/^202[67]-\d{2}-\d{2}$/.test(day)||day<'2026-12-20'||day>'2027-01-03')return false;
-    const f=F(),n=kind==='w'?5:1,key='xm:'+day;f.aqg||={};const L=f.aqg[kind]||={};
+    if(!f?.rl)return false;const cfg=window.XMAS_MODEL?.XMAS_CFG,n=kind==='w'?(cfg?.water||8):(cfg?.fert||3),key='xm:'+day;f.aqg||={};const L=f.aqg[kind]||={};
     if(+L[key]>=n)return false;L[key]=n;materialResource(f);f.u=Date.now();return true
   }
   function guardGrant(kind,key,n){const f=F();if(!f||!['w','f'].includes(kind)||!n)return 0;f.aqg ||= {};const L=f.aqg[kind] ||= {};if(kind==='w')key='aq:'+DEV;else{const i=gdIndex(key),p=i==null?null:f.rl.gp?.[guardKeyKind(i)];if(p&&i<=p[0])return 0}const old=kind==='f'?Math.max(+L[key]||0,+readGuard(f.rl?.ga)[key]||0):+L[key]||0,add=kind==='w'?n:Math.max(0,n-old);if(!add)return 0;L[key]=old+add;materialResource(f);f.u=Date.now();return add}
@@ -1437,5 +1438,5 @@
     M.u=Math.max(n0(L.u),n0(R.u));materialStore(M);materialResource(M);
     return mergeStealMode(M,local,remote)
   }
-  window.FARM = { guardGrant,xmasGrant,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { guardGrant,xmasGrant,xmasGrantOn,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();

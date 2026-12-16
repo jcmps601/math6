@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const M=()=>root.XMAS_MODEL,C=()=>M().XMAS_CFG;
-const names={'acc-xmashat':'聖誕帽','acc-antler':'麋鹿角','acc-snowpal':'雪人小夥伴','acc-giftpile':'禮物堆','fr-wreath':'聖誕花圈框','fr-snowflake':'雪花冰晶框','fm-xmastree':'農場聖誕樹','deco-xmaslights':'水族箱燈串','np-xmasstar':'聖誕星光名牌',coin:'30 金幣',water:'5 滴水',fert:'1 份肥料'};
+const names={'acc-xmashat':'聖誕帽','acc-antler':'麋鹿角','acc-snowpal':'雪人小夥伴','acc-giftpile':'禮物堆','fr-wreath':'聖誕花圈框','fr-snowflake':'雪花冰晶框','fm-xmastree':'農場聖誕樹','deco-xmaslights':'水族箱燈串','np-xmasstar':'聖誕星光名牌',get coin(){return C().coin+' 金幣'},get coin300(){return C().fallbackCoin+' 金幣'},get water(){return C().water+' 滴水'},get fert(){return C().fert+' 份肥料'},honor:'榮譽卡免費抽獎 1 次'};
 const titleIds=['t-xmas-helper','t-xmas-collector','t-xmas-star','t-egg-xmaseve','t-egg-newyear'];
 const ids=new Set([...titleIds,'fr-wreath','fr-snowflake','np-xmasstar']);
 const safe=(fn,otherwise=false)=>{try{return fn()}catch(e){return otherwise}};
@@ -23,13 +23,22 @@ function own(id,S=sum){
  if(id==='deco-xmaslights')return !!S?.aq?.dc?.own?.xmaslights;
  return !!S?.look?.own?.[id]
 }
-function grant(id){
- if(!usable()||own(id))return false;
- if(id.startsWith('acc-')){const p=PET.P();if(!p)return false;p.own||={};p.own[id.slice(4)]=1;p.u=Date.now()}
- else if(id==='fm-xmastree'){const d=sum.fdc||={own:{},s:[]};d.own||={};d.own[id]=1;d.u=Date.now()}
- else if(id==='deco-xmaslights'){const a=AQUA.me();if(!a)return false;a.dc.own.xmaslights=1;a.b ||= Date.now();a.u=Math.max(Date.now(),(a.u||0)+1);a.du=a.u}
- else {lkMe().own[id]=1}
+// Pure detached state mutations inside the existing sum transaction. No side effects.
+function grantOn(S,id,t){
+ if(own(id,S))return true;
+ if(id.startsWith('acc-')){if(!S.pet)return false;(S.pet.own||={})[id.slice(4)]=1;S.pet.u=t}
+ else if(id==='fm-xmastree'){const d=S.fdc||={own:{},s:[]};(d.own||={})[id]=1;d.u=t}
+ else if(id==='deco-xmaslights'){if(!window.AQUA?.model?.normalize)return false;const a=S.aq=AQUA.model.normalize(S.aq);a.dc.own.xmaslights=1;a.b||=t;a.u=Math.max(t,(a.u||0)+1);a.du=a.u}
+ else {((S.look||={}).own||={})[id]=1}
  return true
+}
+function coinOn(S,key,n,t){const p=S.pet;if(!p)return false;p.cl||={b:p.coin||0,e:{},s:{}};p.cl.e||={};p.cl.s||={};p.cl.e[key]=Math.max(+p.cl.e[key]||0,n);p.coin=PET.coinOf(p);p.u=t;return true}
+function prizeOn(S,id,key,t){
+ const a=S.xm;
+ if(id==='honor'){(a.hr||={})[key]=1;return true}
+ if(id==='coin'||id==='coin300')return coinOn(S,'xm:'+key.slice(3),id==='coin'?C().coin:C().fallbackCoin,t)
+ if(id==='water'||id==='fert'){if(!S.farm?.rl||!FARM.xmasGrantOn)return false;FARM.xmasGrantOn(S.farm,id==='water'?'w':'f',key.slice(3));return true}
+ return grantOn(S,id,t)
 }
 function days(S=sum){return M().eventDays(S)}
 function personal(S=sum,level=0,day=xmasDay()){return M().eventMission(S,hpUnits(),level,day<C().end?day:C().end,d=>S===sum?doneOf(d):tdDoneOf(S,d))}
@@ -50,33 +59,62 @@ function roundDone(R,k){return safe(()=>{if(!usable()||phase()!=='active'||R.xmR
  R.xmRecorded=true;const a=state(),map=a.rh||={};const r={t:eventTime(),f:R.res.filter(x=>x==='ok').length,n:R.res.length};map[k]=M().mergeRounds(map[k],[r]);return true})}
 function merge(S,r){return safe(()=>{if(S.xm||r.xm)S.xm=M().mergeEvent(S.xm,r.xm);return true})}
 function contribution(S=sum,day=xmasDay()){return M().contribution(days(S),day<C().end?day:C().end)}
-function statMine(){return safe(()=>{if(!user||!sum||isTest(user.seat)||phase()==='before')return {};const c=contribution();return c?{xm:{c,u:Date.now()}}:{}},{})}
-function statMerge(old,next){return safe(()=>{const v=M().statMerge(old?.xm,next?.xm);return v?{xm:v}:{}},old?.xm?{xm:old.xm}:{})}
+function statMine(){return safe(()=>{if(!user||!sum||isTest(user.seat)||phase()==='before')return {};const c=contribution(),xh=M().honorCount(sum.xm);return {...(c?{xm:{c,u:Date.now()}}:{}),xh}},{})}
+function statMerge(old,next){return safe(()=>{const v=M().statMerge(old?.xm,next?.xm);const xh=Math.min(C().honorCap,Math.max(+old?.xh||0,+next?.xh||0));return {...(v?{xm:v}:{}),...(old?.xh!=null||next?.xh!=null?{xh}:{})}},old?.xm?{xm:old.xm}:{})}
 let retryOwner=null,retryVal=0,retryTimer=0;
 function scheduleStat(v){if(!v?.xm?.c||!user)return;const owner=user,c=v.xm.c;if(retryOwner===owner&&retryVal===c)return;retryOwner=owner;retryVal=c;clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(user!==owner)return;statPush.k='';statPush()},61000)}
 let tree=null,treeOwner=null;
-function acceptTree(v){return safe(()=>{if(!v||!usable())return;tree=v;treeOwner=user;const a=state();if(phase()!=='before'&&v.level>(a.tl||0)){a.tl=v.level;saveSum(true)}checkAch();return v},null)}
+function acceptTree(v){return safe(()=>{if(!usable())return;tree=v;treeOwner=user;if(!v)return null;const a=state();if(phase()!=='before'&&v.level>(a.tl||0)){a.tl=v.level;saveSum(true)}checkAch();return v},null)}
 function getTree(){return treeOwner===user?tree:null}
 function checkAch(){return safe(()=>{if(!usable()||phase()==='before'||phase()==='closed'&&!sum.xm)return false;const a=state(),p=personal(),L=lkMe(),ach=L.ach||={};const ok=[p.done>=7,C().gifts.every(id=>own(id)),(a.tl||0)>=5&&p.credit>=100,xmasDay()>='2026-12-24'&&doneOf('2026-12-24'),xmasDay()>='2027-01-01'&&doneOf('2027-01-01')];const newIds=titleIds.filter((id,i)=>ok[i]&&!ach[id]);if(!newIds.length)return false;for(const id of newIds)ach[id]=Date.now();saveSum(true);try{STATC=null;statPush()}catch(e){}return true})}
-function gift(){
- if(!usable()||phase()!=='active')return {ok:false,error:'活動尚未開始或已結束'};
- const a=state(),d=xmasDay();if(!M().canOpen(d,doneOf(d),a.bx))return {ok:false,error:a.bx?.[d]?'今天已開過禮物':'今天先完成今日任務三格'};
- const result=M().giftRoll({seat:user.seat,d,bx:a.bx,owned:C().gifts.filter(k=>own(k))});
- if(!result)return {ok:false,error:'今天已開過禮物'};
- // deterministic small currency for same seat/date; fixed ledger receipt = per-day dedup.
- if(result==='coin'){const p=PET.P();if(!p)return {ok:false,error:'寵物資料未載入'};PET.coinOnce(p,'xm:'+d,30)}
- else if(result==='water'||result==='fert'){if(!FARM.xmasGrant)return {ok:false,error:'農場資料未載入'};FARM.xmasGrant(result==='water'?'w':'f',d)}
- else if(!grant(result)&&!own(result))return {ok:false,error:'獎品暫時無法領取'};
- (a.bx||={})[d]=result;saveSum(true);paintRes();checkAch();return {ok:true,id:result,name:names[result]}
+// Only the authoritative committed sum may select an outcome. Offline requests do not issue a reward;
+// reconnect and retry the same receipt (including if the previous request committed but response was lost).
+let busy=false;
+async function transact(kind,i){
+ if(busy)return {ok:false,error:'正在確認獎勵，請稍候'};
+ if(!usable())return {ok:false,error:'資料暫時載入失敗'};
+ const owner=user,d=xmasDay(),v=getTree(),t=Date.now(),key=kind==='box'?'bx:'+d:'tree'+(i+1);
+ if(kind==='box'&&(!M().canOpen(d,doneOf(d),sum.xm?.bx||{})))return {ok:false,error:sum.xm?.bx?.[d]?'今天已開過禮物':'活動期間先完成今日任務三格'};
+ if(kind==='tree'&&(!v||!M().eligible(d,personal().credit,v.level,i)))return {ok:false,error:'尚未達到解鎖或個人貢獻門檻'};
+ busy=true;
+ try{
+  if(!(await fbOnline(1200))||user!==owner)return {ok:false,error:kind==='box'?'請在今天連線後再開禮物（尚未發獎）':'請在領獎期限內連線後再領取'};
+  if(!PET.P()||!FARM.F()||user!==owner)return {ok:false,error:'請重新載入寵物與農場'};
+  const local=JSON.parse(JSON.stringify(sum)),path=base()+'/sum',isPreview=preview(),seat=owner.seat;
+  let answer=null;
+  const result=await timeout(db.ref(path).transaction(current=>{
+   answer=null;if(user!==owner||(+current?.kv||0)>KV())return;
+   const S=current&&typeof current==='object'?sumMergePure(local,current):JSON.parse(JSON.stringify(local));
+   S.xm=M().mergeEvent(S.xm);const a=S.xm;
+   if(kind==='box'){
+    if(a.bx[d]){answer={ok:false,error:'今天已開過禮物'};return S}
+    if(!M().canOpen(d,tdDoneOf(S,isPreview?actual():d),a.bx))return;
+    const id=M().giftRoll({seat,d,bx:a.bx,owned:C().gifts.filter(k=>own(k,S)),hr:a.hr});
+    if(!id||!prizeOn(S,id,key,t))return;
+    a.bx[d]=id;answer={ok:true,id,name:names[id]};
+   }else{
+    if(a.tr[i]){answer={ok:false,error:'此層獎勵已領取'};return S}
+    if(!M().eligible(d,contribution(S,d),v.level,i))return;
+    const id=C().rewards[i];
+    if(!grantOn(S,id,t)||!coinOn(S,'xm:tree:'+i,C().treeCoins[i],t))return;
+    let extra='coin';
+    if(i===4){
+     if(M().honorCount(a)<C().honorCap){a.hr.tree5=1;extra='honor'}
+     else {if(!coinOn(S,'xm:tree5:extra',C().fallbackCoin,t))return;extra='coin300'}
+    }
+    a.tr[i]=extra;answer={ok:true,id,name:names[id],coins:C().treeCoins[i],extra:i===4?extra:null};
+   }
+   S.kv=KV();S.sy=t;return S;
+  },undefined,false),12000);
+  if(user!==owner)return {ok:false,error:'帳號已切換'};
+  if(!result.committed)return {ok:false,error:'尚未完成領取，請重新整理後再試'};
+  mergeSum(result.snapshot.val());saveSum(true);paintRes();checkAch();statPush.k='';statPush();return answer||{ok:false,error:'請重新整理確認獎勵'};
+ }catch(e){return {ok:false,error:'雲端暫時無法確認，請重新連線再試；不會重複發獎'}}
+ finally{busy=false}
 }
-function claim(i){
- if(!usable())return {ok:false,error:'資料暫時載入失敗'};const p=personal(),v=getTree();i=+i;
- if(!v||!M().eligible(xmasDay(),p.credit,v.level,i))return {ok:false,error:'尚未達到解鎖或個人貢獻門檻'};
- const id=C().rewards[i];if(!own(id)&&!grant(id))return {ok:false,error:'獎品暫時無法領取'};
- // Fifth layer grants the associated title at the separate personal 100 threshold.
- if(i===4&&p.credit>=100)checkAch();saveSum(true);paintRes();return {ok:true,id,name:names[id]}
-}
-function data(){if(!usable()||!['active','claim'].includes(phase()))return null;const a=state(),d=xmasDay(),p=personal();return {day:d,phase:phase(),days:days(),progress:phase()==='active'?progressOf(d):null,done:phase()==='active'&&doneOf(d),mission:p,bx:a.bx||{},owned:[...C().gifts,...C().rewards].filter(id=>own(id)),pity:M().pityCount(a.bx,d),names}}
+const gift=()=>transact('box');
+const claim=i=>transact('tree',+i);
+function data(){if(!usable()||!['active','claim'].includes(phase()))return null;const a=state(),d=xmasDay(),p=personal();return {day:d,phase:phase(),days:days(),progress:phase()==='active'?progressOf(d):null,done:phase()==='active'&&doneOf(d),mission:p,bx:a.bx||{},owned:[...C().gifts,...C().rewards].filter(id=>own(id)),pity:M().pityCount(a.bx,d),honor:M().honorCount(a),tr:a.tr||{},names}}
 function visible(id){if(!ids.has(id))return true;if(!user||!sum)return false;return !!(sum.look?.ach?.[id]||own(id)||(M()&&phase()==='active'))}
 function isId(id){return ids.has(id)}
 function isTitle(id){return titleIds.includes(id)}
