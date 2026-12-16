@@ -158,9 +158,9 @@ function normalize(raw){
 }
 // Fishing: gear & sale demand are per-device monotone counters. Only the canonical sum transaction credits market coins.
 const FRODS=['bamboo','carbon','ocean','star'];
-const fishingCfg=()=>root.FISH251?.FISH_CFG||{keepMax:3,marketMax:300,pity:80,price:[2,5,12,30,50]};
+const fishingCfg=()=>root.FISH251?.FISH_CFG||{keepMax:3,marketMax:300,pity:200,price:[2,5,12,30,50]};
 // v260: only new, settled non-junk catches; absolute per-device counters, never per-fish receipts.
-const fishingPresent=a=>['gear','fb','fp','fstat','fm','fmq','fmd','fcn','fmiss','fcp'].some(k=>a?.[k]!=null);
+const fishingPresent=a=>['gear','fb','fp','fstat','fm','fmq','fmd','fcn','fmiss','fcp','fmp'].some(k=>a?.[k]!=null);
 function cleanFishingCounts(a){const m={};for(const [d,x] of Object.entries(obj(a))){if(!d||/[.#$\[\]/]/.test(d))continue;const n=num(x?.[0]),l=Math.min(n,num(x?.[1]));if(Number.isSafeInteger(n)&&Number.isSafeInteger(l)&&(n||l))m[d]=[n,l]}return m}
 function mergeFishingCounts(a,b){a=cleanFishingCounts(a);b=cleanFishingCounts(b);const m={};for(const d of [...new Set([...Object.keys(a),...Object.keys(b)])].sort()){m[d]=[max(a[d]?.[0],b[d]?.[0]),max(a[d]?.[1],b[d]?.[1])]}return m}
 function cleanMyth(x){return Object.fromEntries(Object.entries(obj(x)).filter(([id,t])=>FISH[id]?.cat==='wild'&&FISH[id].r===4&&Number.isSafeInteger(t)&&t>0))}
@@ -181,10 +181,18 @@ function checkpointFishing(a,dev,S,catches,miss,t=Date.now()){fishData(a);const 
  for(let i=0;i<Math.min(old.length,rows.length);i++)if(JSON.stringify(old[i])!==JSON.stringify(rows[i]))return {ok:false,error:'魚獲紀錄不一致，請重新確認'};
  if(same&&rows.length<=old.length&&miss<=prior.miss&&(!S.sellAll||prior.sellAll))return {ok:true,cp:prior,newCount:0,unchanged:true};const c=rows.length>=old.length?rows:old,base={i:S.id,t:S.started,spot:S.spot,rod:S.rod,w:S.week,known:same?prior.known:[...new Set(S.known||[])].filter(id=>FISH[id]?.cat==='wild').sort(),at:Math.max(S.started,same?prior.at:0,t),n:c.length,miss:Math.max(same?prior.miss:0,miss||0),...((S.sellAll||same&&prior.sellAll)?{sellAll:1}:{}),c};
  if(rows.length>old.length)recordFishingCatches(a,dev,catches.slice(old.length),S.week,S.rod,t);(a.fcp||={})[dev]=base;a.b ||= t;a.u=Math.max(t,num(a.u)+1);return {ok:true,cp:base,newCount:Math.max(0,rows.length-old.length)}}
+// v272: per-device grow-only non-myth catches and consumed watermark. A successful myth consumes all progress observed at that moment.
+// Legacy legendary progress migrates once; a late legacy snapshot must never restore progress after a myth.
+const LEGACY_FISH_PITY=80;
+function pityCounters(raw){return Object.fromEntries(Object.entries(obj(raw)).filter(([d,n])=>d&&!/[.#$\[\]/]/.test(d)&&Number.isSafeInteger(n)&&n>0).sort(([a],[b])=>a.localeCompare(b)))}
+function cleanMythPity(raw,old=0,stamp=0){const x=raw&&typeof raw==='object'?raw:null;return {b:Math.min(LEGACY_FISH_PITY,num(x?x.b:old)),bt:num(x?x.bt:stamp),e:pityCounters(x?.e),r:pityCounters(x?.r),z:x?.z?1:0}}
+function mergeMythPity(a,b){const A=cleanMythPity(a),B=cleanMythPity(b),bt=max(A.bt,B.bt);return {b:A.bt===B.bt?max(A.b,B.b):A.bt>B.bt?A.b:B.b,bt,e:maxMap(A.e,B.e),r:maxMap(A.r,B.r),z:A.z||B.z?1:0}}
+function mythPity(a){const x=cleanMythPity(a?.fmp,a?.fp,a?.fpt);return Math.min(fishingCfg().pity,Math.max(0,(x.z?0:x.b)+Object.entries(x.e).reduce((n,[d,v])=>n+Math.max(0,v-num(x.r[d])),0)))}
+function mythPityCatch(a,dev,rank){const x=a.fmp=cleanMythPity(a.fmp,a.fp,a.fpt);if(rank===4){x.r=maxMap(x.r,x.e);x.z=1}else x.e[dev]=num(x.e[dev])+1}
 function normalizeFishing(a){if(!fishingPresent(a))return a;
  const g=obj(a.gear),rod=Object.fromEntries(FRODS.filter(k=>k==='bamboo'||g.rod?.[k]).map(k=>[k,1]));a.gear={rod,use:{k:rod[g.use?.k]?g.use.k:'bamboo',u:num(g.use?.u)},bb:nested({},g.bb),bu:nested({},g.bu)};
  a.fb=Object.fromEntries(Object.entries(obj(a.fb)).filter(([k,n])=>FISH[k]?.cat==='wild'&&num(n)>0).map(([k,n])=>[k,num(n)]));
- a.fp=Math.min(fishingCfg().pity,num(a.fp));a.fpt=num(a.fpt);a.fm=nested({},a.fm);a.fmq=nested({},a.fmq);a.fmd=nested({},a.fmd);a.fstat=cleanFishingStat(a.fstat);if(a.fcn!=null)a.fcn=cleanFishingCounts(a.fcn);if(a.fmiss!=null)a.fmiss=cleanMiss(a.fmiss);if(a.fcp!=null)a.fcp=cleanFcp(a.fcp);return a
+ a.fp=Math.min(LEGACY_FISH_PITY,num(a.fp));a.fpt=num(a.fpt);a.fmp=cleanMythPity(a.fmp,a.fp,a.fpt);a.fm=nested({},a.fm);a.fmq=nested({},a.fmq);a.fmd=nested({},a.fmd);a.fstat=cleanFishingStat(a.fstat);if(a.fcn!=null)a.fcn=cleanFishingCounts(a.fcn);if(a.fmiss!=null)a.fmiss=cleanMiss(a.fmiss);if(a.fcp!=null)a.fcp=cleanFcp(a.fcp);return a
 }
 function fishData(a){if(!fishingPresent(a))a.gear={};return normalizeFishing(a)}
 const fishMeta=id=>root.FISH251?.FISH?.[id]||FISH[id];
@@ -194,7 +202,7 @@ function cleanFishingStat(x){const q=obj(x),f=q.fz,meta=fishMeta(f?.f),valid=met
 function mergeFishingStat(a,b){a=cleanFishingStat(a);b=cleanFishingStat(b);const fmy=mergeMyth(a.fmy,b.fmy),extra=Object.keys(fmy).length?{fmy}:{};if(a.fw!==b.fw)return {...(a.fw>b.fw?a:b),...extra};const pick=a.fs>b.fs||a.fs===b.fs&&a.fr>=b.fr?a:b;return {fw:a.fw,fs:pick.fs,fr:pick.fr,fz:bigFish(a.fz,b.fz),...extra}}
 function mergeFishing(a,b,m){if(!fishingPresent(a)&&!fishingPresent(b))return;fishData(a);fishData(b);const ga=a.gear,gb=b.gear,au=ga.use.u,bu=gb.use.u;
  m.gear={rod:{...ga.rod,...gb.rod},use:au>bu||au===bu&&ga.use.k>=gb.use.k?ga.use:gb.use,bb:nested(ga.bb,gb.bb),bu:nested(ga.bu,gb.bu)};
- m.fb=maxMap(a.fb,b.fb);m.fpt=max(a.fpt,b.fpt);m.fp=a.fpt===b.fpt?max(a.fp,b.fp):a.fpt>b.fpt?a.fp:b.fp;m.fm=nested(a.fm,b.fm);m.fmq=nested(a.fmq,b.fmq);m.fmd=nested(a.fmd,b.fmd);m.fstat=mergeFishingStat(a.fstat,b.fstat);if(a.fcn!=null||b.fcn!=null)m.fcn=mergeFishingCounts(a.fcn,b.fcn);if(a.fmiss!=null||b.fmiss!=null)m.fmiss=nested(cleanMiss(a.fmiss),cleanMiss(b.fmiss));if(a.fcp!=null||b.fcp!=null)m.fcp=mergeFcp(a.fcp,b.fcp)
+ m.fb=maxMap(a.fb,b.fb);m.fmp=mergeMythPity(a.fmp,b.fmp);m.fpt=max(a.fpt,b.fpt);m.fp=a.fpt===b.fpt?max(a.fp,b.fp):a.fpt>b.fpt?a.fp:b.fp;m.fm=nested(a.fm,b.fm);m.fmq=nested(a.fmq,b.fmq);m.fmd=nested(a.fmd,b.fmd);m.fstat=mergeFishingStat(a.fstat,b.fstat);if(a.fcn!=null||b.fcn!=null)m.fcn=mergeFishingCounts(a.fcn,b.fcn);if(a.fmiss!=null||b.fmiss!=null)m.fmiss=nested(cleanMiss(a.fmiss),cleanMiss(b.fmiss));if(a.fcp!=null||b.fcp!=null)m.fcp=mergeFcp(a.fcp,b.fcp)
 }
 function pruneFishing(a,t=Date.now()){if(!fishingPresent(a))return;const d=day(t),p=prevDay(d);for(const k of ['fm','fmq','fmd'])for(const x of Object.keys(a[k]||{}))if(x!==d&&x!==p)delete a[k][x]}
 function stock(a,k){if(k==='worm')return Infinity;return Math.max(0,Object.values(a.gear?.bb||{}).reduce((n,x)=>n+num(x[k]),0)-Object.values(a.gear?.bu||{}).reduce((n,x)=>n+num(x[k]),0))}
@@ -205,7 +213,7 @@ function marketSettle(summary,t=Date.now()){if(!summary?.aq?.fmq)return summary;
  for(const d of Object.keys(a.fmq).sort()){const q=a.fmq[d],done=a.fmd[d] ||= {},fm=a.fm[d] ||= {};for(const dev of Object.keys(q).sort()){const want=num(q[dev]),before=num(done[dev]);if(want<=before)continue;const award=Math.min(want-before,Math.max(0,fishingCfg().marketMax-total(fm)));done[dev]=want;if(award){fm[dev]=num(fm[dev])+award;const k='fm:'+dev;cl.e[k]=num(cl.e[k])+award}changed=true}}
  if(changed){p.coin=Math.max(0,Math.round(num(cl.b)+total(cl.e)-total(cl.s))+Math.floor(total(cl.ag)/1000));p.u=Math.max(num(p.u),t);a.u=Math.max(a.u,t);summary.aq=a}return summary
 }
-function recordFishingCatches(a,dev,catches,w,rod,t){let caught=0,legend=0,myth={};for(const x of catches){const f=FISH[x.f];if(f?.cat!=='wild')continue;caught++;if(f.r===3)legend++;a.fb[x.f]=max(a.fb[x.f],x.z);if(f.r===3){a.fp=0;a.fpt=Math.max(t,num(a.fpt)+1)}else a.fp=Math.min(fishingCfg().pity,num(a.fp)+1);if(f.r===4){const at=Number.isSafeInteger(x.caughtAt)&&x.caughtAt>0&&x.caughtAt<=t?x.caughtAt:t;myth[x.f]=Math.min(myth[x.f]||Infinity,at)}}
+function recordFishingCatches(a,dev,catches,w,rod,t){let caught=0,legend=0,myth={};for(const x of catches){const f=FISH[x.f];if(f?.cat!=='wild')continue;caught++;if(f.r===3)legend++;a.fb[x.f]=max(a.fb[x.f],x.z);mythPityCatch(a,dev,f.r);if(f.r===3){a.fp=0;a.fpt=Math.max(t,num(a.fpt)+1)}else a.fp=Math.min(LEGACY_FISH_PITY,num(a.fp)+1);if(f.r===4){const at=Number.isSafeInteger(x.caughtAt)&&x.caughtAt>0&&x.caughtAt<=t?x.caughtAt:t;myth[x.f]=Math.min(myth[x.f]||Infinity,at)}}
  if(caught){a.fcn=cleanFishingCounts(a.fcn);const n=a.fcn[dev]||[0,0];a.fcn[dev]=[n[0]+caught,n[1]+legend]}if(Object.keys(myth).length)a.fstat=mergeFishingStat(a.fstat,{fw:w,fs:0,fr:rod,fmy:myth})}
 function finishFishing(a,dev,catches,selected,w,rod,t=Date.now(),miss=null,recorded=false,now=t){fishData(a);if(!recorded)recordFishingCatches(a,dev,catches,w,rod,t);const d=day(t),left=remainingFish(a,d),keep=new Set([...new Set(selected.filter(i=>Number.isInteger(i)&&FISH[catches[i]?.f]?.cat==='wild'))].slice(0,left));let seq=0,score=0,sold=0,kept=0,tankChanged=false;const prefix='k:'+d+':'+dev+':';
  for(const k of Object.keys(a.e))if(k.startsWith(prefix))seq=Math.max(seq,num(k.slice(prefix.length)));
@@ -324,7 +332,7 @@ function finishWeekly(R,allow=false){if(!account())return;const a=me(false);if(!
 function challengeDone(w,slot){if(!account()||!['A','B'].includes(slot))return;changed(a=>{const x=add(a,user.seat,'c:'+w+':'+slot,Date.now());const both=a.e['c:'+w+':A']&&a.e['c:'+w+':B'];return (both&&hidden(a,user.seat,'brave-marlin',Date.now()))||x})}
 function challengeRound(w,id,k,H,R=null){if(!account()||![H.a,H.b].includes(k))return;changed(a=>{const key='cr:'+w+':'+id;if(rewardEntries(a)[key])return false;const g=R&&fullRound(R)&&Object.keys(R.aqRew||{}).length?guardOf(a):null;const bonus=g?.type==='challenge'?guardAmount(g):0;a.fo.e[key]=AQ_CFG.foodChallenge+bonus;if(bonus)skillToast(g,'飼料 +'+bonus)})}
 function merged(A0,B0,seat){const a=merge(A0,B0);const d=day();const p=prevDay(d);if(a.vd[p]||rand(seat+'|day|'+p)<.83)reconcileDay(a,seat,p,a.u||Date.now());reconcileDay(a,seat,d,a.u||Date.now());prune(a,Date.now());return a}
-const model={empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,missTotals,mergeMyth,pendingFishing,checkpointFishing,checkpointCatches,settleFishingCheckpoint,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing,achievementProgress,skinData,skinID,mergeSkin,selectSkinData,petFoodData};
+const model={empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,mythPity,mergeMythPity,missTotals,mergeMyth,pendingFishing,checkpointFishing,checkpointCatches,settleFishingCheckpoint,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing,achievementProgress,skinData,skinID,mergeSkin,selectSkinData,petFoodData};
 if(typeof module==='object'&&module.exports)module.exports={AQ_CFG,FISH,DECOS,SKINS,model};
 if(typeof document==='undefined')return;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
