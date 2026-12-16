@@ -1,7 +1,7 @@
 (function(root){
 "use strict";
 let cache=null,pending=null,currentSnow=null;
-function dateOf(seat,preview){if((seat===98||seat===99)&&typeof preview==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(preview))return preview;return root.XMAS_MODEL.taipeiDay()}
+function dateOf(seat,preview){const m=root.XMAS_MODEL,d=m.taipeiDay();if(seat!==98&&seat!==99)return d;if(preview==='actual')return d;if(typeof preview==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(preview))return preview;return d<m.XMAS_CFG.start?m.XMAS_CFG.start:d}
 function stopSnow(){if(currentSnow){cancelAnimationFrame(currentSnow.raf);currentSnow=null}}
 function snow(box,opt){
  stopSnow();if(!opt.snow||opt.reduced||opt.lite)return;
@@ -49,7 +49,8 @@ function mount(parent,opt){
   for(const [id,label] of [['gift','每日禮物盒'],['reward','聖誕樹獎勵'],['task','任務 '+data.mission.total+'/10']]){const b=button(label,()=>{tab=id;try{localStorage.setItem('learn601_xmas_tab_'+opt.seat,id)}catch(e){}renderPanels(tree)});b.classList.toggle('selected',id===tab);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===tab));b.dataset.xmTab=id;nav.append(b)}
   panels.append(nav);if(tab==='gift')giftPanel(panels,data,opt);else if(tab==='reward')rewardsPanel(panels,data,tree,opt);else tasks(panels,data)
  };renderPanels(null);
- if(opt.read)fetchTree(opt.read).then(tree=>{if(!section.isConnected)return;const label=section.querySelector('.xm-class');if(!tree){label.textContent='暫時無法讀取全班進度';return}opt.onTree?.(tree);label.textContent='全班 '+tree.total.toLocaleString()+' 題・已點亮 '+tree.level+' / 5 層';const img=section.querySelector('.xm-tree');if(img){img.src='img/ui/xmas-tree-'+tree.level+'.webp';section.querySelector('.xm-progress i').style.width=Math.min(100,tree.total/25000*100)+'%';try{const key='learn601_xmas_seen_'+opt.seat,seen=+localStorage.getItem(key)||0;if(tree.level>seen){localStorage.setItem(key,String(tree.level));if(!opt.reduced&&!opt.lite)img.classList.add('xm-glow')}}catch(e){}}renderPanels(tree)});
+ const showTree=tree=>{if(!section.isConnected)return;const label=section.querySelector('.xm-class');if(!tree){label.textContent='暫時無法讀取全班進度';return}opt.onTree?.(tree);label.textContent='全班 '+tree.total.toLocaleString()+' 題・已點亮 '+tree.level+' / 5 層';const img=section.querySelector('.xm-tree');if(img){img.src='img/ui/xmas-tree-'+tree.level+'.webp';section.querySelector('.xm-progress i').style.width=Math.min(100,tree.total/25000*100)+'%';try{const key='learn601_xmas_seen_'+opt.seat,seen=+localStorage.getItem(key)||0;if(tree.level>seen){localStorage.setItem(key,String(tree.level));if(!opt.reduced&&!opt.lite)img.classList.add('xm-glow')}}catch(e){}}renderPanels(tree)};
+ if(opt.previewTree&&[98,99].includes(+opt.seat))showTree(opt.previewTree);else if(opt.read)fetchTree(opt.read).then(showTree);
 }
 root.XMAS_VIEW={dateOf,mount,stopSnow,snowStats:()=>currentSnow?{frames:currentSnow.frames,particles:currentSnow.particles.length}:null};
 })(window);

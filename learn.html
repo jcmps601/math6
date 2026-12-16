@@ -2416,14 +2416,15 @@ function cfgOpen(){if(document.getElementById('cfgm'))return;const c=cfgGet(),bg
     ${sw('rm',cfgRM(),'減少動態','裝飾晃動、閃光、彩帶、慶祝動畫都停掉（遊戲規則、倒數、彈道不變）'+(c.rm==null?'<br>現在跟著平板的「減少動態效果」設定':''),'ic-reduce-motion')}
     <div class="cfr cflr"><img src="img/ui/ic-control-layout.webp" alt=""><span><b>操作按鈕配置</b><small>方塊對戰、雙人合作的觸控鍵；下一場遊戲開始時套用</small></span></div>
     <div class="cfo" role="radiogroup" aria-label="操作按鈕配置">${[[0,'右手','移動鍵在左、動作鍵在右'],[1,'左手','動作鍵在左、移動鍵在右']].map(([v,t,d])=>`<label><input type="radio" name="cflr" value="${v}"${(c.lr?1:0)===v?' checked':''}><span class="cfpv ${v?'sw':''}"><i>◀ ▶</i><i>↻ ⬇</i></span><b>${t}</b><small>${d}</small></label>`).join('')}</div>
-    ${window.XMAS_MODEL&&user&&isTest(user.seat)?`<label class="cfr"><img src="img/ui/xmas-gift-icon.webp" alt=""><span><b>聖誕測試日期</b><small>僅 98、99 測試帳號，清空即恢復實際日期</small></span><input id="xmTestDate" type="date" value="${xmasDay()}"></label><button class="go" id="xmTestReset">恢復實際日期</button>`:''}
+    ${window.XMAS_MODEL&&user&&isTest(user.seat)?`<label class="cfr"><img src="img/ui/xmas-gift-icon.webp" alt=""><span><b>聖誕測試日期</b><small>僅 98、99 測試帳號，可切換活動日期；提前預覽只影響測試帳號</small></span><input id="xmTestDate" type="date" value="${xmasDay()}"></label><button class="go" id="xmTestReset">恢復實際日期</button><button class="go" id="xmTestStart">測試活動第一天</button>`:''}
     <div class="cfb"><button class="go" id="cfok">好了</button></div></div>`;
   document.body.appendChild(m);
   m.querySelectorAll('input[type=checkbox]').forEach(x=>x.addEventListener('change',()=>{const k=x.dataset.k;
     if(k==='bgm'){try{localStorage.setItem('cg601_bgmOff',x.checked?'0':'1')}catch(e){}return}
     cfgSet(k,x.checked);if(k==='rm'||k==='snow'){try{if(view==='home')render()}catch(e){}}if(k==='snd'&&x.checked)sfx.ok();if(k==='say'&&!x.checked)stopAu()}));
-  m.querySelector('#xmTestDate')?.addEventListener('change',e=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,e.target.value||'');if(view==='home')render()}});
-  m.querySelector('#xmTestReset')?.addEventListener('click',()=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,'');m.querySelector('#xmTestDate').value=xmasDay();if(view==='home')render()}});
+  m.querySelector('#xmTestDate')?.addEventListener('change',e=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,e.target.value||'actual');if(view==='home')render()}});
+  m.querySelector('#xmTestReset')?.addEventListener('click',()=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,'actual');m.querySelector('#xmTestDate').value=xmasDay();if(view==='home')render()}});
+  m.querySelector('#xmTestStart')?.addEventListener('click',()=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,XMAS_MODEL.XMAS_CFG.start);m.querySelector('#xmTestDate').value=xmasDay();if(view==='home')render()}});
   m.querySelectorAll('input[name=cflr]').forEach(x=>x.addEventListener('change',()=>cfgSet('lr',+x.value)));
   tap(m.querySelector('#cfok'),()=>m.remove());tap(m,e=>{if(e.target===m)m.remove()});setTimeout(()=>{const f=m.querySelector('input');f&&f.focus()},50)}
 /* 彩帶 */
@@ -2709,8 +2710,11 @@ function xmasDay(){try{return XMAS_VIEW.dateOf(+user?.seat,LS.get('learn601_xmas
 function xmasOn(){return !!window.XMAS_MODEL&&XMAS_MODEL.inEvent(xmasDay())}
 function xmasHome(P){try{
  if(!window.XMAS_VIEW||!window.XMAS_MODEL||!user||!sum)return;
- const day=xmasDay(),owner=user,mode=XMAS_MODEL.phase(day);window.XMAS_BRIDGE?.checkAch();
- XMAS_VIEW.mount(P,{day,days:window.XMAS_MODEL.eventDays(sum),seat:user.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>window.XMAS_BRIDGE?.data(),onTree:v=>window.XMAS_BRIDGE?.acceptTree(v),gift:()=>window.XMAS_BRIDGE?.gift(),claim:i=>window.XMAS_BRIDGE?.claim(i),sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='home')render()},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val();return user===owner?v:null}});
+ const day=xmasDay(),owner=user,mode=XMAS_MODEL.phase(day),testPreview=isTest(user.seat)&&day!==XMAS_MODEL.taipeiDay(),treeKey='learn601_xmas_test_tree_'+user.seat;window.XMAS_BRIDGE?.checkAch();
+ let previewTree=null;
+ if(testPreview&&['active','claim'].includes(mode)){const level=LS.get(treeKey,-1),panel=el('section','xm-panel');panel.classList.add('xm-test-preview');const title=el('b','','聖誕活動測試預覽・'+day);const desc=el('p','','僅測試帳號可見。今日任務沿用實際三格進度；模擬聖誕樹不影響正式班級。');const picker=el('label','','模擬聖誕樹層級 '),select=el('select');select.setAttribute('aria-label','模擬聖誕樹層級');for(let i=-1;i<=5;i++){const op=el('option','',i===-1?'真實班級進度':'第 '+i+' 層');op.value=String(i);select.append(op)}select.value=String(level);select.onchange=()=>{if(user===owner&&isTest(user.seat)){LS.set(treeKey,+select.value);render()}};picker.append(select);panel.append(title,desc,picker);const settings=el('button','go','切換測試日期');tap(settings,cfgOpen);panel.append(settings);P.append(panel);if(Number.isInteger(level)&&level>=0&&level<=5)previewTree={level,total:level?XMAS_MODEL.XMAS_CFG.tree[level-1]:0,people:level===5?20:0}}
+
+ XMAS_VIEW.mount(P,{day,previewTree,days:window.XMAS_MODEL.eventDays(sum),seat:user.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>window.XMAS_BRIDGE?.data(),onTree:v=>window.XMAS_BRIDGE?.acceptTree(v),gift:()=>window.XMAS_BRIDGE?.gift(),claim:i=>window.XMAS_BRIDGE?.claim(i),sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='home')render()},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val();return user===owner?v:null}});
  if(mode==='active'){const m=P.querySelector('.hello .mascot');if(m){m.classList.add('xm-wearing');const h=el('img','xm-hat');h.src='img/ui/xmas-hat-helper.webp';h.alt='';m.append(h)}}
  }catch(e){}}
 function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
@@ -5629,7 +5633,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v273';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v274';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

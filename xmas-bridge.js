@@ -10,6 +10,12 @@ const state=()=>sum.xm||=(M().mergeEvent());
 const phase=()=>M().phase(xmasDay());
 const usable=()=>!!root.XMAS_MODEL&&!!user&&!!sum&&!economyPaused;
 const actual=()=>M().taipeiDay();
+// Preview dates never change the platform's real question dates. For test seats only,
+// the selected virtual day uses today's actual three-slot progress; opened boxes are proof of earlier preview completion.
+const preview=()=>!!user&&isTest(user.seat)&&xmasDay()!==actual();
+function doneOf(d){if(todayDone(d))return true;if(!preview())return false;if(sum.xm?.bx?.[d])return true;return d===xmasDay()&&todayDone()}
+function progressOf(d){return tdProgress(preview()&&d===xmasDay()?undefined:d)}
+
 function eventTime(){const d=xmasDay(),t=Date.now();return d===actual()?t:Date.parse(d+'T00:00:00+08:00')+(t%86400000)}
 function own(id,S=sum){
  if(id.startsWith('acc-'))return !!S?.pet?.own?.[id.slice(4)];
@@ -26,13 +32,13 @@ function grant(id){
  return true
 }
 function days(S=sum){return M().eventDays(S)}
-function personal(S=sum,level=0,day=xmasDay()){return M().eventMission(S,hpUnits(),level,day<C().end?day:C().end,d=>S===sum?todayDone(d):tdDoneOf(S,d))}
+function personal(S=sum,level=0,day=xmasDay()){return M().eventMission(S,hpUnits(),level,day<C().end?day:C().end,d=>S===sum?doneOf(d):tdDoneOf(S,d))}
 function observe(wbReady=false){
  if(!usable()||phase()!=='active')return false;
  const a=state(),d=xmasDay();let changed=false;
  if(wbReady&&tkCloudReady&&a.wb0==null){a.wb0=lkWb();a.we=a.wb0;changed=true}
  if(a.wb0!=null){const w=lkWb();if(w>(a.we||0)){a.we=w;changed=true}
-  if((wbReady||a._ready)&&!wbLoad().length&&todayDone(d)&&!a.wbz?.[d]){(a.wbz||={})[d]=1;changed=true}}
+  if((wbReady||a._ready)&&!wbLoad().length&&doneOf(d)&&!a.wbz?.[d]){(a.wbz||={})[d]=1;changed=true}}
  // _ready is intentionally not persisted: require a fresh WB load on this device.
  return changed
 }
@@ -51,10 +57,10 @@ function scheduleStat(v){if(!v?.xm?.c||!user)return;const owner=user,c=v.xm.c;if
 let tree=null,treeOwner=null;
 function acceptTree(v){return safe(()=>{if(!v||!usable())return;tree=v;treeOwner=user;const a=state();if(phase()!=='before'&&v.level>(a.tl||0)){a.tl=v.level;saveSum(true)}checkAch();return v},null)}
 function getTree(){return treeOwner===user?tree:null}
-function checkAch(){return safe(()=>{if(!usable()||phase()==='before'||phase()==='closed'&&!sum.xm)return false;const a=state(),p=personal(),L=lkMe(),ach=L.ach||={};const ok=[p.done>=7,C().gifts.every(id=>own(id)),(a.tl||0)>=5&&p.credit>=100,xmasDay()>='2026-12-24'&&todayDone('2026-12-24'),xmasDay()>='2027-01-01'&&todayDone('2027-01-01')];const newIds=titleIds.filter((id,i)=>ok[i]&&!ach[id]);if(!newIds.length)return false;for(const id of newIds)ach[id]=Date.now();saveSum(true);try{STATC=null;statPush()}catch(e){}return true})}
+function checkAch(){return safe(()=>{if(!usable()||phase()==='before'||phase()==='closed'&&!sum.xm)return false;const a=state(),p=personal(),L=lkMe(),ach=L.ach||={};const ok=[p.done>=7,C().gifts.every(id=>own(id)),(a.tl||0)>=5&&p.credit>=100,xmasDay()>='2026-12-24'&&doneOf('2026-12-24'),xmasDay()>='2027-01-01'&&doneOf('2027-01-01')];const newIds=titleIds.filter((id,i)=>ok[i]&&!ach[id]);if(!newIds.length)return false;for(const id of newIds)ach[id]=Date.now();saveSum(true);try{STATC=null;statPush()}catch(e){}return true})}
 function gift(){
  if(!usable()||phase()!=='active')return {ok:false,error:'活動尚未開始或已結束'};
- const a=state(),d=xmasDay();if(!M().canOpen(d,todayDone(d),a.bx))return {ok:false,error:a.bx?.[d]?'今天已開過禮物':'今天先完成今日任務三格'};
+ const a=state(),d=xmasDay();if(!M().canOpen(d,doneOf(d),a.bx))return {ok:false,error:a.bx?.[d]?'今天已開過禮物':'今天先完成今日任務三格'};
  const result=M().giftRoll({seat:user.seat,d,bx:a.bx,owned:C().gifts.filter(k=>own(k))});
  if(!result)return {ok:false,error:'今天已開過禮物'};
  // deterministic small currency for same seat/date; fixed ledger receipt = per-day dedup.
@@ -70,7 +76,7 @@ function claim(i){
  // Fifth layer grants the associated title at the separate personal 100 threshold.
  if(i===4&&p.credit>=100)checkAch();saveSum(true);paintRes();return {ok:true,id,name:names[id]}
 }
-function data(){if(!usable()||!['active','claim'].includes(phase()))return null;const a=state(),d=xmasDay(),p=personal();return {day:d,phase:phase(),days:days(),progress:phase()==='active'?tdProgress(d):null,done:phase()==='active'&&todayDone(d),mission:p,bx:a.bx||{},owned:[...C().gifts,...C().rewards].filter(id=>own(id)),pity:M().pityCount(a.bx,d),names}}
+function data(){if(!usable()||!['active','claim'].includes(phase()))return null;const a=state(),d=xmasDay(),p=personal();return {day:d,phase:phase(),days:days(),progress:phase()==='active'?progressOf(d):null,done:phase()==='active'&&doneOf(d),mission:p,bx:a.bx||{},owned:[...C().gifts,...C().rewards].filter(id=>own(id)),pity:M().pityCount(a.bx,d),names}}
 function visible(id){if(!ids.has(id))return true;if(!user||!sum)return false;return !!(sum.look?.ach?.[id]||own(id)||(M()&&phase()==='active'))}
 function isId(id){return ids.has(id)}
 function isTitle(id){return titleIds.includes(id)}
