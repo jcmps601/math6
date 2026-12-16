@@ -1324,7 +1324,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
  </div>
  <div class="cd" id="xmteacher" data-tab="reward" hidden>
   <div class="dhead"><b><img class="ico hi2" src="img/ui/xmas-mission.webp" alt=""> 聖誕任務結算</b><button id="xmload">讀取全班</button><span id="xmmsg" role="status"></span></div>
-  <p>12/20～1/3，最多 10 點，與每週榮譽任務分開計算。</p><button id="xmcopy" disabled>複製 CSV</button><div id="xmout"></div><textarea id="xmexport" readonly hidden rows="5"></textarea>
+  <p>12/20～1/3，最多 10 點，與每週榮譽任務分開計算。</p><button id="xmcopy" disabled>複製 CSV</button><button id="xmhonorcopy" disabled>複製聖誕免費抽清單</button><textarea id="xmhonorexport" readonly hidden rows="5"></textarea><div id="xmout"></div><textarea id="xmexport" readonly hidden rows="5"></textarea>
  </div>
  <div class="cd" id="bkc" data-tab="acct">
   <div class="dhead"><b>還原寵物、農場</b></div>
@@ -3362,12 +3362,13 @@ function hpArchivedWrong(k){
   return latest;
 }
 function hpCorrectionRows(u){
+  if(isMidU(hpUnit(u)))return [];
   const H=hpCur(),local=new Map(wbLoad().map(row=>[row.k,row])),rows=[];
   for(const [k,row] of hpPending(H,u)){
     if(local.has(k)){rows.push(local.get(k));continue}
     try{const q=JSON.parse(row.q);if(q&&q.uk===u)rows.push({k,q,n:1,d:dkey(new Date(row.m)),m:row.m})}catch(e){}
   }
-  return rows;
+  return rows.filter(x=>!wbIsMid(x));
 }
 function hpRepair(u){
   if(!hpCorrectionRows(u).length){toast('錯題已經訂正或還在同步中');hpRefresh();return}
@@ -3464,11 +3465,11 @@ function statPayload(current,next){
   const best=compareAchievement(a,b)<0?a:b;
   const oldWeek=String(current?.hw||''),newWeek=String(next.hw||'');
   const honor=oldWeek>newWeek||oldWeek===newWeek&&(+current?.t||0)>(+next.t||0)?{hw:oldWeek,hc:current?.hc===1?1:0}:{hw:newWeek,hc:next.hc===1?1:0};
-  const fish=fishStatMerge(current,next);const xm=window.XMAS_BRIDGE?.statMerge(current,next)||(current?.xm?{xm:current.xm}:{});return {...next,ach:best,...honor,...fish,...xm};
+  const fish=fishStatMerge(current,next);const xm=window.XMAS_BRIDGE?.statMerge(current,next)||{...(current?.xm?{xm:current.xm}:{}),...(current?.xh!=null||next?.xh!=null?{xh:Math.max(+current?.xh||0,+next?.xh||0)}:{})};return {...next,ach:best,...honor,...fish,...xm};
 }
 function statMine(){const H=hpCur(true),P=hpStats(sum,H,bossWk());return {hw:H?.w||bossWk(),hc:P.both?1:0,w:bossWk(),tw:weekQ(),tf:weekF(),n:sum.total||0,f:Math.min(sum.first||0,sum.total||0),st:streak(),cd:doneDays(),ach:achievementScore(),...fishStatMine(),...(window.XMAS_BRIDGE?.statMine()||{}),t:Date.now()}}
 /* 練完一輪、打開平台時更新（數字沒變就不送） */
-function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.w,v.tw,v.tf,v.n,v.f,v.st,v.cd,v.ach.n,v.ach.t,v.hw,v.hc,v.fw,v.fs,v.fr,JSON.stringify(v.fz||null),JSON.stringify(v.fmy||null),v.xm?.c||0].join('|');try{window.XMAS_BRIDGE?.scheduleStat(v)}catch(e){}if(statPush.k===user.seat+k)return;statPush.k=user.seat+k;
+function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.w,v.tw,v.tf,v.n,v.f,v.st,v.cd,v.ach.n,v.ach.t,v.hw,v.hc,v.fw,v.fs,v.fr,JSON.stringify(v.fz||null),JSON.stringify(v.fmy||null),v.xm?.c||0,v.xh||0].join('|');try{window.XMAS_BRIDGE?.scheduleStat(v)}catch(e){}if(statPush.k===user.seat+k)return;statPush.k=user.seat+k;
   enqueue(`${ROOT}/stat/${user.seat}`,v,true)}
 let STATC=null;
 async function statAll(){if(STATC&&Date.now()-STATC.at<30000)return STATC;if(!(await fbOnline()))return null;
@@ -4711,7 +4712,9 @@ function qfAdd(q){if(pu==='wb')return;const D=qfDay(),k=qdKey(q);if(!D.k.include
 /* 早自修中途離開：記住今天這 10 題和做到哪裡，下次「繼續」從下一題開始，不會回到第一題 */
 const amRunK=()=>'learn601_amrun_'+(user?user.seat:0);
 function amRunSave(){if(pu!=='am'||!round)return;LS.set(amRunK(),{d:dkey(),qs:round.qs,res:round.res,det:round.det,amr:round.amr,amp:round.amp,lgd:round.lgd||[],aqBonuses:round.aqBonuses||{},aqRew:round.aqRew||{},aqRushed:!!(round.rushed||round.aqRushed)})}
-function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;R.qs=R.qs.map(rdUpgrade);return R}
+function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;let replaced=false;R.qs=R.qs.map((q,i)=>{q=rdUpgrade(q);const j=fixU(q,'am'),u=j==null?null:UN[j];if(R.res[i]||!isMidU(u))return q;
+  // Retain already answered history; replace only unanswered, now-retired questions in a saved session.
+  const next=amPick(amLive(u.s||'math'),1)[0];if(!next)return q;next.uk=UN[next.u]?.key;replaced=true;return next});if(replaced)LS.set(amRunK(),R);return R}
 /* 2026-11 改版前就存起來的閱讀題（今天做到一半的早自修、錯題本裡的）補上新功能：先讀文章、答錯畫黃線。用題目代號找回原本那一題，選項順序、作答紀錄都不動 */
 function rdUpgrade(q){try{if(!q||q.t!=='閱讀測驗'||q.rt||!window.AMZ)return q;const m=/^〈(.+?)〉/.exec(q.text||'');const P=m&&AMZ.READ.find(p=>p.t===m[1]);if(!P)return q;
   for(let j=0;j<P.qs.length;j++){const c=amReadQ(P,P.qs[j],j>0);if(c.id===q.id){q.big=c.big;q.rt=c.rt;if(c.ev)q.ev=c.ev;if(c.rd)q.rd=c.rd;else delete q.rd;return q}}}catch(e){}return q}
@@ -4731,7 +4734,7 @@ function capModal(k,goAnyway){const m=el('div','pmod','');m.id='capm';const alt=
   tap(m.querySelector('.capgo'),()=>{m.remove();goAnyway()})}
 function setPU(k){pu=k;const U=unitOf(k);const PN=document.getElementById('prac');PN.style.setProperty('--c',U.c);PN.style.setProperty('--cb',U.cb);
   document.getElementById('pua').textContent=mixByKey(k)?'★ 綜合':k==='wb'?'📕 錯題':k==='am'?'🌅 早自修':uLab(U);document.getElementById('pub').textContent=U.name}
-function startPractice(k,force,repairUnit=null){if(typeof k==='number'&&isMidU(UN[k])){toast('期中複習已經收起來了，先練期末範圍吧！');return goView('learn')}if(economyPaused)toast('部分功能暫時無法載入，這回仍可練習並累積遊戲券；金幣與收藏獎勵暫停，請重新整理');if(!force&&capOf(k)){capModal(k,()=>startPractice(k,true));return}
+function startPractice(k,force,repairUnit=null){if(isMidU(typeof k==='number'?UN[k]:hpUnit(k))){toast('期中複習已經收起來了，先練期末範圍吧！');return goView('learn')}if(economyPaused)toast('部分功能暫時無法載入，這回仍可練習並累積遊戲券；金幣與收藏獎勵暫停，請重新整理');if(!force&&capOf(k)){capModal(k,()=>startPractice(k,true));return}
   HP_REPAIR=k==='wb'?repairUnit:null;hpCur(true);
   pu=k;const U=unitOf(k);const PN=document.getElementById('prac');PN.style.setProperty('--c',U.c);PN.style.setProperty('--cb',U.cb);
   document.getElementById('pua').textContent=mixByKey(k)?'★ 綜合':k==='wb'?'📕 錯題':k==='am'?'🌅 早自修':uLab(U);document.getElementById('pub').textContent=U.name;
@@ -5478,15 +5481,16 @@ function hpTeacherBind(){
 }
 
 hpTeacherBind();
-function xmasTeacherPaint(rows){const model=window.XMAS_MODEL;if(!model)return [];
+function xmasTeacherPaint(rows,stats={}){const model=window.XMAS_MODEL;if(!model)return [];
  const stat={};for(const [seat,S] of rows)if(model.normalSeat(seat)&&S&&S!=='err')stat[seat]={xm:{c:model.contribution(model.eventDays(S))}};
- const level=model.treeState(stat),out=rows.filter(([seat])=>model.normalSeat(seat)).map(([seat,S])=>({seat:+seat,err:S==='err',p:S&&S!=='err'?model.eventMission(S,hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf(S,d)):model.eventMission({},hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf({},d))})).sort((a,b)=>a.seat-b.seat);
+ const level=model.treeState(stat),out=rows.filter(([seat])=>model.normalSeat(seat)).map(([seat,S])=>({seat:+seat,err:S==='err',xh:S==='err'?null:Math.min(model.XMAS_CFG.honorCap,Math.max(model.honorCount(S?.xm),+stats?.[seat]?.xh||0)),p:S&&S!=='err'?model.eventMission(S,hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf(S,d)):model.eventMission({},hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf({},d))})).sort((a,b)=>a.seat-b.seat);
  $('#xmmsg').textContent='全班 '+level.total+' 題・第 '+level.level+' 層'+(out.some(x=>x.err)?'；有讀取失敗，請重新讀取':'');
- $('#xmout').innerHTML='<div style="overflow:auto"><table class="hptab"><thead><tr>'+['座號','小幫手','認真答題','錯題','期末','聖誕樹','合計'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+out.map(x=>'<tr><td>'+x.seat+'</td>'+ (x.err?'<td colspan="6">讀取失敗</td>':x.p.points.concat(x.p.total).map(n=>'<td>'+n+'</td>').join(''))+'</tr>').join('')+'</tbody></table></div>';
- $('#xmexport').value=['座號,點數,小幫手,認真答題,錯題,期末,聖誕樹',...out.filter(x=>!x.err).map(x=>[x.seat,x.p.total,...x.p.points].join(','))].join('\n');$('#xmcopy').disabled=out.some(x=>x.err)||!out.length;return out
+ $('#xmout').innerHTML='<div style="overflow:auto"><table class="hptab"><thead><tr>'+['座號','小幫手','認真答題','錯題','期末','聖誕樹','合計','聖誕免費抽：應得'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+out.map(x=>'<tr><td>'+x.seat+'</td>'+ (x.err?'<td colspan="7">讀取失敗</td>':x.p.points.concat(x.p.total,x.xh).map(n=>'<td>'+n+'</td>').join(''))+'</tr>').join('')+'</tbody></table></div>';
+ $('#xmexport').value=['座號,點數,小幫手,認真答題,錯題,期末,聖誕樹',...out.filter(x=>!x.err).map(x=>[x.seat,x.p.total,...x.p.points].join(','))].join('\n');$('#xmcopy').disabled=out.some(x=>x.err)||!out.length;$('#xmhonorexport').value=['座號,聖誕免費抽應得',...out.filter(x=>!x.err).map(x=>[x.seat,x.xh].join(','))].join('\n');$('#xmhonorcopy').disabled=out.some(x=>x.err)||out.length!==28;return out
 }
+tap($('#xmhonorcopy'),async()=>{const x=$('#xmhonorexport');try{await navigator.clipboard.writeText(x.value);toast('已複製聖誕免費抽清單')}catch(e){x.hidden=false;x.select()}});
 tap($('#xmteacherTab'),()=>{const card=$('#xmteacher');card.hidden=false;card.style.display='';card.scrollIntoView({block:'start'})});
-tap($('#xmload'),async()=>{const b=$('#xmload');b.disabled=true;$('#xmcopy').disabled=true;try{const rows=await fetchAll($('#xmmsg'));if(rows)xmasTeacherPaint(rows)}catch(e){$('#xmmsg').textContent='讀取失敗，請再試一次'}finally{b.disabled=false}});
+tap($('#xmload'),async()=>{const b=$('#xmload');b.disabled=true;$('#xmcopy').disabled=true;try{const rows=await fetchAll($('#xmmsg'));if(rows){let stats={};try{stats=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{}}catch(e){}xmasTeacherPaint(rows,stats)}}catch(e){$('#xmmsg').textContent='讀取失敗，請再試一次'}finally{b.disabled=false}});
 tap($('#xmcopy'),async()=>{const t=$('#xmexport');try{await navigator.clipboard.writeText(t.value);$('#xmmsg').textContent+='・已複製 CSV'}catch(e){t.hidden=false;t.focus();t.select()}});
 async function bkLoad(){if(economyPaused){$('#bkmsg').textContent='這個功能暫時載入失敗，請重新整理';return}const pins=LS.get('learn601_pins',null),M=$('#bkmsg'),O=$('#bkout'),s=$('#bkseat').value;O.innerHTML='';
   if(!pins||!pins[s]){M.textContent='請先到「帳號資料」分頁選擇 pins.json';return}M.textContent='讀取中…';await fbReady;if(!db){M.textContent='連不上 Firebase';return}
@@ -5645,7 +5649,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v277';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v278';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
