@@ -85,9 +85,17 @@ const SKINS=Object.freeze(Object.fromEntries([
 ].map(([id,n,r,p,desc,fx])=>[id,Object.freeze({id,n,r,p,desc,fx})])));
 const validSkin=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(SKINS,k);
 function skinData(raw){const own={};for(const k of Object.keys(SKINS))if(k!=='default'&&raw?.own?.[k])own[k]=1;const k=raw?.use?.k;return {own,use:k==='default'||validSkin(k)&&own[k]?{k,u:num(raw?.use?.u)}:{k:'default',u:0}}}
+// v273: one timestamped adjustment per owned decoration, including reset.
+const decoDefault=()=>[0,0,1,0,0];
+function decoClamp(v,lo,hi,def=0){v=Number(v??def);return Number.isFinite(v)?Math.round(Math.max(lo,Math.min(hi,v))*1000)/1000:def}
+function decoValues(v){return [decoClamp(v?.[0],-90,90),decoClamp(v?.[1],-90,90),decoClamp(v?.[2],.5,1.8,1),decoClamp(v?.[3],-45,45),v?.[4]===1?1:0]}
+function cleanDecoAdjust(raw,own){const out={};for(const k of Object.keys(DECOS)){const v=raw?.[k];if(own?.[k]&&v&&Number.isSafeInteger(v.u)&&v.u>0)out[k]={v:decoValues(v.v),u:v.u}}return out}
+function mergeDecoAdjust(a,b,own){a=cleanDecoAdjust(a,own);b=cleanDecoAdjust(b,own);const out={};for(const k of Object.keys(DECOS)){const x=a[k],y=b[k];if(x||y)out[k]=!x?y:!y?x:x.u>y.u?x:y.u>x.u?y:JSON.stringify(x.v)>=JSON.stringify(y.v)?x:y}return out}
+function setDecoAdjust(a,id,v,t){if(!DECOS[id]||!a.dc.own[id]||!a.dc.s.includes(id))return false;const aj=a.dc.aj ||= {};aj[id]={v:decoValues(v),u:Math.max(num(t),num(a.u)+1,num(aj[id]?.u)+1)};return true}
 function skinID(a){const k=a?.sk?.use?.k;return validSkin(k)&&(k==='default'||a.sk.own?.[k])?k:'default'}
 function mergeSkin(a,b){a=skinData(a);b=skinData(b);return {own:{...a.own,...b.own},use:a.use.u>b.use.u?a.use:b.use.u>a.use.u?b.use:a.use.k>=b.use.k?a.use:b.use}}
 function selectSkinData(a,k,t){const sk=skinData(a.sk);if(!validSkin(k)||k!=='default'&&!sk.own[k])return false;sk.use={k,u:Math.max(num(t),sk.use.u+1)};a.sk=sk;return true}
+const baseW=1280,baseH=720;
 const POS=[[.16,.69],[.38,.69],[.62,.69],[.85,.69],[.12,.93],[.37,.93],[.64,.93],[.88,.93]];
 const A='img/aqua/',I='img/ui/',dayMS=86400000;
 const copy=x=>JSON.parse(JSON.stringify(x||{})),num=x=>Math.max(0,Math.floor(+x||0)),obj=x=>x&&typeof x==='object'?x:{},arr=x=>Array.isArray(x)?x:Object.keys(obj(x)).filter(k=>/^\d+$/.test(k)).sort((a,b)=>a-b).map(k=>x[k]),
@@ -151,6 +159,7 @@ function normalize(raw){
  for(const k in b.e){const x=decodeCatch(k,b.e[k]);if(!x||!FISH[x.f])delete b.e[k];else b.e[k]={f:x.f,t:num(x.t),o:x.o?1:0,g:num(x.g),...(x.z!=null&&FISH[x.f].cat==='wild'?{z:num(x.z),zr:num(x.zr??x.z)}:{})}}
  b.tk=[...new Set(arr(a.tk))].filter(k=>b.e[k]?.o).slice(0,b.cap);
  b.dc={own:obj(a.dc?.own),s:Array.from({length:8},(_,i)=>{const id=a.dc?.s?.[i];return DECOS[id]&&a.dc?.own?.[id]&&fits(i,id)?id:''})};
+ const aj=cleanDecoAdjust(a.dc?.aj,b.dc.own);if(Object.keys(aj).length)b.dc.aj=aj;
  if(a.sk)b.sk=skinData(a.sk);else delete b.sk;
  // Growth ledger adds distinct fed days even when two offline devices each fed on separate days.
  normalizeFishing(b);b.wq=obj(a.wq);for(const w of Object.keys(b.wq))if(b.e['w:'+w]||!num(b.wq[w]))delete b.wq[w];b.gd={k:typeof a.gd?.k==='string'&&b.e[a.gd.k]?.o?a.gd.k:'',u:num(a.gd?.u)};growNormalize(b);attachCatchJSON(b);
@@ -233,7 +242,7 @@ function merge(a,b){
  m.fd=maxMap(a.fd,b.fd);m.fdx=unionDays(a.fdx,b.fdx);m.vr=nested(a.vr,b.vr);m.vd=maxMap(a.vd,b.vd);m.gd=copy(a.gd.u>b.gd.u?a.gd:b.gd.u>a.gd.u?b.gd:a.gd.k>=b.gd.k?a.gd:b.gd);mergeCorrections(a,b,m);m.ok2=maxMap(a.ok2,b.ok2);
  for(const w of keys(a.wq,b.wq))if(!m.e['w:'+w])m.wq[w]=Math.min(...[num(a.wq[w]),num(b.wq[w])].filter(Boolean));mergeGrowth(a,b,m);
  m.fo={b:max(a.fo.b,b.fo.b),e:maxMap(rewardEntries(a),rewardEntries(b)),s:maxMap(spendEntries(a),spendEntries(b))};
- mergeFishing(a,b,m);m.tk=choose('tk','tu');m.dc={own:maxMap(a.dc.own,b.dc.own),s:choose('dc','du').s};if(a.sk||b.sk)m.sk=mergeSkin(a.sk,b.sk);
+ mergeFishing(a,b,m);m.tk=choose('tk','tu');m.dc={own:maxMap(a.dc.own,b.dc.own),s:choose('dc','du').s};const aj=mergeDecoAdjust(a.dc.aj,b.dc.aj,m.dc.own);if(Object.keys(aj).length)m.dc.aj=aj;if(a.sk||b.sk)m.sk=mergeSkin(a.sk,b.sk);
  return normalize(m);
 }
 const total=o=>Object.values(obj(o)).reduce((s,v)=>s+num(v),0);
@@ -332,7 +341,7 @@ function finishWeekly(R,allow=false){if(!account())return;const a=me(false);if(!
 function challengeDone(w,slot){if(!account()||!['A','B'].includes(slot))return;changed(a=>{const x=add(a,user.seat,'c:'+w+':'+slot,Date.now());const both=a.e['c:'+w+':A']&&a.e['c:'+w+':B'];return (both&&hidden(a,user.seat,'brave-marlin',Date.now()))||x})}
 function challengeRound(w,id,k,H,R=null){if(!account()||![H.a,H.b].includes(k))return;changed(a=>{const key='cr:'+w+':'+id;if(rewardEntries(a)[key])return false;const g=R&&fullRound(R)&&Object.keys(R.aqRew||{}).length?guardOf(a):null;const bonus=g?.type==='challenge'?guardAmount(g):0;a.fo.e[key]=AQ_CFG.foodChallenge+bonus;if(bonus)skillToast(g,'飼料 +'+bonus)})}
 function merged(A0,B0,seat){const a=merge(A0,B0);const d=day();const p=prevDay(d);if(a.vd[p]||rand(seat+'|day|'+p)<.83)reconcileDay(a,seat,p,a.u||Date.now());reconcileDay(a,seat,d,a.u||Date.now());prune(a,Date.now());return a}
-const model={empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,mythPity,mergeMythPity,missTotals,mergeMyth,pendingFishing,checkpointFishing,checkpointCatches,settleFishingCheckpoint,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing,achievementProgress,skinData,skinID,mergeSkin,selectSkinData,petFoodData};
+const model={empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,mythPity,mergeMythPity,missTotals,mergeMyth,pendingFishing,checkpointFishing,checkpointCatches,settleFishingCheckpoint,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing,achievementProgress,skinData,skinID,mergeSkin,selectSkinData,petFoodData,decoValues,cleanDecoAdjust,mergeDecoAdjust,setDecoAdjust,decoGeometry};
 if(typeof module==='object'&&module.exports)module.exports={AQ_CFG,FISH,DECOS,SKINS,model};
 if(typeof document==='undefined')return;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -355,7 +364,6 @@ function closeModal(){if(overlay){overlay.remove();overlay=null}shown=null}
 function leave(){stop();closeModal();panel=null;previewDeco=null}
 function active(){return account()&&typeof view!=='undefined'&&view==='aqua'&&document.getElementById('home')?.classList.contains('on')&&!document.hidden&&panel?.isConnected}
 function canvasSize(c){const w=Math.max(1,c.clientWidth||320),lite=typeof liteOn==='function'&&liteOn(),ratio=Math.min(AQ_CFG.maxDPR,root.devicePixelRatio||1,lite?1:2),limit=lite?720:1280;c.width=Math.min(limit,Math.round(w*ratio));c.height=Math.round(c.width*9/16)}
-const baseW=1280,baseH=720;
 // Sample the 12-strip tail wave once into a short sprite sequence, then draw each fish in one operation.
 const spriteCache=new Map(),POSES=12,SPR=176,PAD=7;
 // Keep the 601 marking readable after the ordinary horizontal body mirror.
@@ -386,10 +394,18 @@ function swimStep(x,dt,slow,edge,lo,hi,t){
  x.x=Math.max(edge,Math.min(1-edge,x.x));
  const goal=Math.max(lo,Math.min(hi,x.goalY+Math.sin(t*.00065*x.glide+x.phase)*x.wobble));x.y+=(goal-x.y)*Math.min(1,d*.7);x.y=Math.max(lo,Math.min(hi,x.y));
 }
+function decoGeometry(a,i,offset=0){
+ const id=a.dc.s[i];if(!DECOS[id])return null;
+ const [x,y]=POS[i],s0=({S:122,M:190,L:260})[DECOS[id].size]*(i<4?.82:1),v=a.dc.aj?.[id]?.v||decoDefault();
+ const s=s0*v[2],ang=v[3]*Math.PI/180,modified=v[0]!==0||v[1]!==0||v[2]!==1||v[3]!==0||v[4]!==0;
+ let cx=x*baseW,cy=y*baseH-s0*(478/512-.5);
+ if(modified){const r=s*(Math.abs(Math.cos(ang))+Math.abs(Math.sin(ang)))/2;cx=Math.max(r,Math.min(baseW-r,cx+v[0]*baseW/100));cy=Math.max(r,Math.min(baseH-r,cy+v[1]*baseH/100))}
+ return {cx:cx+offset,cy,s,s0,ang,flip:v[4]?-1:1,modified}
+}
 function placeDec(c,a,i,offset){
- const id=previewDeco?.slot===i?previewDeco.id:a.dc.s[i];if(!id||!imageMap['deco-'+id])return;
- const [x,y]=POS[i],s=({S:122,M:190,L:260})[DECOS[id].size]*(i<4?.82:1);
- c.drawImage(imageMap['deco-'+id],x*baseW-s/2+offset,y*baseH-s*478/512,s,s)
+ const id=a.dc.s[i],im=imageMap['deco-'+id],g=decoGeometry(a,i,offset);if(!im||!g)return;
+ if(!g.modified){c.drawImage(im,g.cx-g.s/2,g.cy-g.s/2,g.s,g.s);return}
+ c.save();c.translate(g.cx,g.cy);c.rotate(g.ang);c.scale(g.flip,1);c.drawImage(im,-g.s/2,-g.s/2,g.s,g.s);c.restore()
 }
 function drawFish(c,a,x,t,offset,still){
  const f=a.e[x.k];if(!f)return;const im=orientedFish(f.f,x.dir);if(!im)return;const dim=fishSize(a,f,x,c.canvas.clientWidth),px=x.x*baseW+offset,py=x.y*baseH;
@@ -415,7 +431,7 @@ function drawScene(c,a,fish,t,par=0,still=false){
  const sorted=fish.slice().sort((a,b)=>a.z-b.z);
  for(const x of sorted)drawFish(c,a,x,t*slow,par*90,still);
  for(let i=4;i<8;i++)placeDec(c,a,i,par*64);
- if(a.dc.s.includes('bubbler')&&!still){const i=a.dc.s.indexOf('bubbler');c.save();c.strokeStyle='rgba(225,250,255,.55)';for(let j=0;j<6;j++){let y=(POS[i][1]*baseH-70)-((t*23+j*45)%270);c.beginPath();c.arc(POS[i][0]*baseW+Math.sin(t+j)*7,y,4+j%3,0,Math.PI*2);c.stroke()}c.restore()}
+ if(a.dc.s.includes('bubbler')&&!still){const i=a.dc.s.indexOf('bubbler'),g=decoGeometry(a,i,par*64),dy=(g.s0*(478/512-.5)-70)*g.s/g.s0,bx=g.cx-Math.sin(g.ang)*dy,by=g.cy+Math.cos(g.ang)*dy;c.save();c.strokeStyle='rgba(225,250,255,.55)';for(let j=0;j<6;j++){let y=by-((t*23+j*45)%270);c.beginPath();c.arc(bx+Math.sin(t+j)*7,y,4+j%3,0,Math.PI*2);c.stroke()}c.restore()}
  if(muddy(a)){c.fillStyle='rgba(105,120,75,.24)';c.fillRect(0,0,baseW,baseH)}
  if(night){c.fillStyle='rgba(10,25,70,.42)';c.fillRect(0,0,baseW,baseH)}
  c.drawImage(layer.front,0,0,baseW,baseH);
@@ -432,7 +448,7 @@ function animate(c,a,fish){
  }
  raf=requestAnimationFrame(tick)
 }
-function staticPicture(a,c){const id=JSON.stringify([account()?.seat,a.tk.map(k=>[a.e[k]?.f,a.e[k]?.g,count(a,a.e[k]?.f)]),a.dc.s,skinID(a),a.fd[day()],muddy(a),isNight(),a.gd?.k]);const m=previewCache.get(id);if(m){c.getContext('2d').drawImage(m,0,0,c.width,c.height);return}loadImages(a).then(()=>{if(!c.isConnected)return;const tmp=document.createElement('canvas');tmp.width=480;tmp.height=270;drawScene(tmp.getContext('2d'),a,swimmers(a),0,0,true);if(previewCache.size>8)previewCache.clear();if(skinID(a)==='default'||skinImages.has(skinID(a)))previewCache.set(id,tmp);c.getContext('2d').drawImage(tmp,0,0,c.width,c.height)}).catch(()=>{})}
+function staticPicture(a,c){const id=JSON.stringify([account()?.seat,a.tk.map(k=>[a.e[k]?.f,a.e[k]?.g,count(a,a.e[k]?.f)]),a.dc.s,a.dc.aj,skinID(a),a.fd[day()],muddy(a),isNight(),a.gd?.k]);const m=previewCache.get(id);if(m){c.getContext('2d').drawImage(m,0,0,c.width,c.height);return}loadImages(a).then(()=>{if(!c.isConnected)return;const tmp=document.createElement('canvas');tmp.width=480;tmp.height=270;drawScene(tmp.getContext('2d'),a,swimmers(a),0,0,true);if(previewCache.size>8)previewCache.clear();if(skinID(a)==='default'||skinImages.has(skinID(a)))previewCache.set(id,tmp);c.getContext('2d').drawImage(tmp,0,0,c.width,c.height)}).catch(()=>{})}
 function modal(title){closeModal();overlay=make('div','aq-modal');const box=make('section','aq-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');const head=make('header','aq-head','<h3>'+esc(title)+'</h3>');head.append(btn(icon('ic-close')+' 關閉',closeModal));box.append(head);overlay.append(box);document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal()});return box}
 function refresh(){if(active())viewTank(panel.parentElement);else if(typeof render==='function'&&account()&&document.getElementById('home')?.classList.contains('on'))render()}
 function openDex(tab='aqua'){if(tab==='wild')return openWildDex();const a=me(),box=modal('魚圖鑑 '+collected(a)+' / 24');box.append(dexTabs('aqua'),make('p','aq-sub',RAR.map((r,i)=>r+' '+BASE_ROW.filter(x=>x[2]===i&&count(a,x[0])).length+'/'+BASE_ROW.filter(x=>x[2]===i).length).join('　')));
@@ -450,13 +466,39 @@ function openHome(){const a=me(),box=modal('魚的家');let sort='rarity';const 
  if(!ks.length)list.append(make('p','aq-sub','先完成練習，撈到魚並打開泡泡吧！'))};
  select.onchange=()=>{sort=select.value;drawList()};box.append(select,list);drawList()}
 function pay(key,price){if(isTest(user.seat))return true;const p=PET.P();if(!p||!PET.coinSpendOnce(p,'aqua_'+key,price)){msg('金幣不足，或已購買');return false}return true}
-function openDecor(){if(isNight())return msg('晚上魚兒休息中');const box=modal('布置水族箱');box.append(skinTabs('decor'));const a=me();let slot=0,choice='',bar=make('div','aq-slots'),grid=make('div','aq-grid'),actions=make('div','aq-actions'),prev=document.createElement('canvas');prev.width=640;prev.height=360;prev.className='aq-preview';
+function openDecor(startSlot=0){if(isNight())return msg('晚上魚兒休息中');const box=modal('布置水族箱');box.append(skinTabs('decor'));const a=me();let slot=Number.isInteger(startSlot)&&startSlot>=0&&startSlot<8?startSlot:0,choice='',bar=make('div','aq-slots'),grid=make('div','aq-grid'),actions=make('div','aq-actions'),prev=document.createElement('canvas');prev.width=640;prev.height=360;prev.className='aq-preview';
  box.append(prev,bar,grid,actions);function preview(){loadImages().then(()=>{if(!prev.isConnected)return;const x=normalize(me());if(choice)x.dc.s=x.dc.s.map((id,i)=>i!==slot&&id===choice?'':id);x.dc.s[slot]=choice;const old=previewDeco;previewDeco=null;drawScene(prev.getContext('2d'),x,swimmers(x),0,0,true);previewDeco=old})}
  function draw(){bar.innerHTML='';grid.innerHTML='';actions.innerHTML='';const a=me();for(let i=0;i<8;i++)bar.append(btn((i<4?'後':'前')+(i%4+1)+'・'+({S:'小',M:'中',L:'大'})[AQ_CFG.slots[i]],()=>{slot=i;choice=a.dc.s[i]||'';draw()},slot===i?'sel':''));
  grid.append(btn('不放裝飾',()=>{choice='';draw()},choice===''?'sel':''));
  for(const d of Object.values(DECOS).filter(d=>fits(slot,d.id)&&(!d.limited||a.dc.own[d.id])))grid.append(btn('<img src="'+A+'deco-'+d.id+'.webp" alt=""><strong>'+d.name+'</strong><small>'+(a.dc.own[d.id]?'已擁有':icon('rw-coin')+' '+d.price)+'</small>',()=>{choice=d.id;draw()},'aq-deco '+(choice===d.id?'sel':'')));
- actions.append(btn('套用 '+(choice&&!a.dc.own[choice]?'・'+DECOS[choice].price+' 金幣':''),()=>{if(isNight())return msg('晚上魚兒休息中');const ok=changed(x=>{if(choice&&!fits(slot,choice))return false;if(choice&&!x.dc.own[choice]){if(DECOS[choice]?.limited)return false;if(!pay('deco_'+choice,DECOS[choice].price))return false;x.dc.own[choice]=1}if(choice)x.dc.s=x.dc.s.map((id,i)=>i!==slot&&id===choice?'':id);x.dc.s[slot]=choice},'decor');if(ok){draw();restartTank();msg('布置完成')}}));preview()}
- choice=a.dc.s[0]||'';draw()}
+ actions.append(btn('套用 '+(choice&&!a.dc.own[choice]?'・'+DECOS[choice].price+' 金幣':''),()=>{if(isNight())return msg('晚上魚兒休息中');const ok=changed(x=>{if(choice&&!fits(slot,choice))return false;if(choice&&!x.dc.own[choice]){if(DECOS[choice]?.limited)return false;if(!pay('deco_'+choice,DECOS[choice].price))return false;x.dc.own[choice]=1}if(choice)x.dc.s=x.dc.s.map((id,i)=>i!==slot&&id===choice?'':id);x.dc.s[slot]=choice},'decor');if(ok){draw();restartTank();msg('布置完成')}}));if(choice&&a.dc.s[slot]===choice&&a.dc.own[choice])actions.append(btn('調整位置',()=>openDecoAdjust(slot),'aq-deco-adjust-btn'));preview()}
+ choice=a.dc.s[slot]||'';draw()}
+function openDecoAdjust(slot){
+ if(isNight())return msg('晚上魚兒休息中');
+ const owner=account(),a=me(),id=a?.dc.s[slot];if(!id||!a.dc.own[id])return openDecor(slot);
+ const box=modal('調整裝飾：'+DECOS[id].name);box.classList.add('aq-adjust-dialog');
+ const preview=document.createElement('canvas');preview.width=960;preview.height=540;preview.className='aq-preview aq-adjust-preview';preview.tabIndex=0;preview.setAttribute('aria-label','水族箱預覽，拖曳或使用方向鍵移動裝飾');
+ const help=make('p','aq-adjust-help','拖曳水族箱裡的裝飾，就能移動位置。也可以調整大小、角度及左右翻轉。');
+ const controls=make('div','aq-adjust-controls'),size=make('input',''),rot=make('input',''),sv=make('output',''),rv=make('output','');
+ for(const [el,min,max] of [[size,50,180],[rot,-45,45]]){el.type='range';el.min=min;el.max=max;el.step=1}
+ function row(name,input,out){const l=make('label','aq-adjust-row');l.append(make('span','',name),input,out);return l}
+ const flip=btn('左右翻轉',()=>{v[4]=v[4]?0:1;update()}),reset=btn('恢復原本',()=>{v=decoDefault();update()});
+ const more=make('div','aq-adjust-buttons');more.append(flip,reset);controls.append(row('大小',size,sv),row('角度',rot,rv),more);
+ const status=make('p','aq-adjust-status','素材載入中…'),actions=make('div','aq-actions aq-adjust-actions');
+ const done=btn('完成',()=>{if(!ready||account()!==owner||isNight())return;if(!changed(x=>x.dc.s[slot]===id&&setDecoAdjust(x,id,v,Date.now()),'layout')){msg('裝飾已變更，請重新選擇');return openDecor(slot)}restartTank();openDecor(slot);msg('布置完成')},'sel');
+ done.disabled=true;actions.append(done,btn('取消',()=>openDecor(slot)));box.append(help,preview,controls,status,actions);
+ let v=decoValues(a.dc.aj?.[id]?.v),ready=false,drag=null,frame=0;
+ const draft=normalize(a),fish=swimmers(draft);
+ function paint(){frame=0;if(!ready||!preview.isConnected)return;(draft.dc.aj ||= {})[id]={v:v.slice(),u:1};const c=preview.getContext('2d');drawScene(c,draft,fish,0,0,true);
+  const g=decoGeometry(draft,slot);c.save();c.setTransform(preview.width/baseW,0,0,preview.height/baseH,0,0);c.translate(g.cx,g.cy);c.rotate(g.ang);c.strokeStyle='#fff';c.shadowColor='#113e58';c.shadowBlur=5;c.lineWidth=3;c.setLineDash([9,6]);c.strokeRect(-g.s/2,-g.s/2,g.s,g.s);c.restore()}
+ function update(){v=decoValues(v);size.value=Math.round(v[2]*100);rot.value=v[3];sv.value=size.value+'%';rv.value=rot.value+'°';flip.setAttribute('aria-pressed',String(!!v[4]));if(!frame&&ready)frame=requestAnimationFrame(paint)}
+ size.oninput=()=>{v[2]=+size.value/100;update()};rot.oninput=()=>{v[3]=+rot.value;update()};
+ preview.addEventListener('pointerdown',e=>{if(!ready||drag||e.button!==0)return;e.preventDefault();const r=preview.getBoundingClientRect();const g=decoGeometry(draft,slot),origin=decoGeometry({dc:{s:draft.dc.s}},slot),from=v.slice();from[0]=(g.cx-origin.cx)*100/baseW;from[1]=(g.cy-origin.cy)*100/baseH;drag={id:e.pointerId,x:e.clientX,y:e.clientY,w:r.width,h:r.height,v:from};try{preview.setPointerCapture(e.pointerId)}catch(_){}});
+ preview.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();v=drag.v.slice();v[0]+=(e.clientX-drag.x)/drag.w*100;v[1]+=(e.clientY-drag.y)/drag.h*100;update()});
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])preview.addEventListener(name,e=>{if(drag?.id===e.pointerId)drag=null});
+ preview.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d&&ready){e.preventDefault();v[0]+=d[0];v[1]+=d[1];update()}});
+ update();loadImages(draft).then(()=>{if(!preview.isConnected||account()!==owner)return;ready=true;done.disabled=false;status.textContent='完成後才會儲存，不會扣金幣。';update()}).catch(()=>{if(preview.isConnected)status.textContent='素材載入失敗，請關閉後重試。'});
+}
 function skinTabs(tab){const bar=make('div','aq-skin-tabs');bar.append(btn('裝飾物件',openDecor,tab==='decor'?'sel':''),btn('水族箱造型',openSkin,tab==='skin'?'sel':''));return bar}
 function skinCoins(){const p=PET.P();return p?PET.coinOf(p):0}
 function skinPaid(id){return !!PET.P()?.cl?.s?.['aqua_skin_'+id]}
