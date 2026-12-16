@@ -2,11 +2,11 @@
 "use strict";
 let cache=null,pending=null,currentSnow=null;
 function dateOf(seat,preview){const m=root.XMAS_MODEL,d=m.taipeiDay();if(seat!==98&&seat!==99)return d;if(preview==='actual')return d;if(typeof preview==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(preview))return preview;return d<m.XMAS_CFG.start?m.XMAS_CFG.start:d}
-function stopSnow(){if(currentSnow){cancelAnimationFrame(currentSnow.raf);currentSnow=null}}
+function stopSnow(){if(currentSnow){cancelAnimationFrame(currentSnow.raf);currentSnow.canvas?.remove();currentSnow=null}}
 function snow(box,opt){
  stopSnow();if(!opt.snow||opt.reduced||opt.lite)return;
  const canvas=document.createElement('canvas');canvas.className='xm-snow';canvas.setAttribute('aria-hidden','true');box.append(canvas);const ctx=canvas.getContext('2d');if(!ctx)return;
- const img=new Image();img.src='img/ui/xmas-snow.webp';const W={raf:0,last:0,frames:0,particles:Array.from({length:36},()=>({x:Math.random(),y:Math.random(),s:8+Math.random()*12,v:.006+Math.random()*.016}))};currentSnow=W;
+ const img=new Image();img.src='img/ui/xmas-snow.webp';const W={canvas,raf:0,last:0,frames:0,particles:Array.from({length:36},()=>({x:Math.random(),y:Math.random(),s:8+Math.random()*12,v:.006+Math.random()*.016}))};currentSnow=W;
  function tick(t){if(currentSnow!==W||!box.isConnected){if(currentSnow===W)stopSnow();return}W.raf=requestAnimationFrame(tick);if(document.hidden||t-W.last<1000/30)return;W.last=t;W.frames++;
   const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.clearRect(0,0,w,h);if(!img.complete||!img.naturalWidth)return;
   for(const p of W.particles){p.y=(p.y+p.v/8)%1;p.x=(p.x+.0007+1)%1;ctx.globalAlpha=.4;ctx.drawImage(img,p.x*w,p.y*h,p.s,p.s)}
@@ -36,21 +36,34 @@ function giftPanel(parent,data,opt){const section=node('section','xm-panel');sec
 function rewardsPanel(parent,data,tree,opt){const section=node('section','xm-panel');section.append(head('聖誕樹限定獎勵','xmas-gift-icon'),node('p','','個人活動貢獻至少 30 題才可領取。第 5 層另須 20 位同學各貢獻 100 題；聖誕之星稱號需個人貢獻 100 題。'));
  const bar=node('div','xm-rewards'),C=root.XMAS_MODEL.XMAS_CFG;for(const [i,id] of C.rewards.entries()){const card=node('div','xm-reward'),owned=data.owned.includes(id),eligible=tree&&!owned&&root.XMAS_MODEL.eligible(opt.day,data.mission.credit,tree.level,i);card.append(picture(art(id)),node('b','',data.names[id]),node('small','','第 '+(i+1)+' 層・'+C.tree[i].toLocaleString()+' 題'));const b=button(owned?'已領取':eligible?'領取':tree?(tree.level>i&&data.mission.credit<30?'還差 '+(30-data.mission.credit)+' 題':'尚未解鎖'):'讀取中',()=>{b.disabled=true;const r=opt.claim?.(i);if(r?.ok){const q=modal('領取成功');q.box.append(picture(art(r.id),r.name),node('p','xm-total',r.name+' 已永久收藏'),button('知道了',()=>{q.m.remove();opt.refresh?.()}))}else{section.append(node('p','',r?.error||'暫時無法領取'));b.disabled=false}},!eligible);card.append(b);bar.append(card)}
  section.append(bar);parent.append(section)}
+function resolveTree(opt,fn){if(opt.previewTree&&[98,99].includes(+opt.seat))fn(opt.previewTree);else if(opt.read)fetchTree(opt.read).then(fn)}
+function mountEntry(parent,opt){
+ const model=root.XMAS_MODEL,phase=model?.phase(opt.day);if(!model||!['active','claim'].includes(phase))return;
+ const section=node('section','xm-entry'),body=node('div','xm-entry-copy');body.append(node('h2','','601 聖誕樂園'),node('p','',phase==='claim'?'活動結束・限定獎勵領取至 1/10':'12/20～1/3 ・全班一起點亮聖誕樹'));
+ const info=node('p','xm-entry-progress','讀取全班進度中…'),today=opt.data;
+ body.append(info);
+ if(phase==='active'){const note=node('span','xm-entry-notice'+(today?.done&&!today?.bx?.[opt.day]?' ready':''));note.append(picture('img/ui/xmas-tab-gift.webp'),document.createTextNode(today?.bx?.[opt.day]?'今日禮物已領取':today?.done?'今日禮物可以領取！':'完成今日任務即可開禮物'));body.append(note)}
+ const open=button(phase==='claim'?'前往領取限定獎勵':'進入聖誕樂園',()=>opt.open?.());open.classList.add('xm-entry-open');body.append(open);section.append(body);parent.append(section);
+ resolveTree(opt,tree=>{if(!section.isConnected)return;if(!tree){info.textContent='暫時無法讀取全班進度';return}opt.onTree?.(tree);info.textContent='全班聖誕樹：已點亮 '+tree.level+' / 5 層'});
+}
 function mount(parent,opt){
  const model=root.XMAS_MODEL;if(!model||!parent)return;const phase=model.phase(opt.day);if(phase==='before'||phase==='closed')return;
- const credit=model.contribution(opt.days,opt.day),section=node('section',phase==='claim'?'xm-summary':'xm-hero');
+ const credit=model.contribution(opt.days,opt.day),section=node('section',phase==='claim'?'xm-summary':'xm-hero xm-plaza');
  if(phase==='claim')section.innerHTML='<b>聖誕活動已結束，謝謝大家！</b><p>全班聖誕樹獎勵領取期限：1/10</p><p class="xm-class">讀取全班進度中…</p>';
- else section.innerHTML='<div><h2>601 聖誕快樂</h2><p>12/20～1/3 ・全班一起點亮聖誕樹</p><p class="xm-credit"></p><p class="xm-class">讀取全班進度中…</p><div class="xm-progress"><i></i></div></div><img class="xm-tree" src="img/ui/xmas-tree-0.webp" alt="全班聖誕樹">';
- if(phase==='active')section.querySelector('.xm-credit').textContent='我的貢獻：'+credit+' 題';parent.append(section);if(phase==='active')snow(section,opt);
- const panels=node('div','xm-panels');parent.append(panels);let tab='gift';try{tab=localStorage.getItem('learn601_xmas_tab_'+opt.seat)||'gift'}catch(e){}if(!['gift','reward','task'].includes(tab))tab='gift';
- const renderPanels=tree=>{const data=opt.readData?.()||opt.data;if(!data)return;panels.replaceChildren();
+ else section.innerHTML='<div class="xm-plaza-scene"><div class="xm-plaza-label"><b>全班共同的聖誕樹</b><small>12/20～1/3</small></div><img class="xm-tree" src="img/ui/xmas-tree-0.webp" alt="全班聖誕樹"></div><div class="xm-plaza-stats"><p class="xm-class">讀取全班進度中…</p><p class="xm-credit"></p><div class="xm-progress"><i></i></div></div>';
+ if(phase==='active')section.querySelector('.xm-credit').textContent='我的貢獻：'+credit+' 題';parent.append(section);
+ const panels=node('div','xm-panels');parent.append(panels);let tab='tree';try{tab=localStorage.getItem('learn601_xmas_tab_'+opt.seat)||'tree'}catch(e){}if(!['tree','gift','reward','task'].includes(tab))tab='tree';
+ const renderPanels=tree=>{const data=opt.readData?.()||opt.data;if(!data){panels.replaceChildren(node('p','xm-panel','活動資料暫時無法載入，請重新整理。'));return}panels.replaceChildren();
   if(phase==='claim'){rewardsPanel(panels,data,tree,opt);return}
+  // The large plaza belongs to the tree tab; other tabs keep only the compact shared status.
+  const scene=section.querySelector('.xm-plaza-scene');scene.hidden=tab!=='tree';
+  stopSnow();if(tab==='tree')snow(scene,opt);
   const nav=node('div','xm-tabs');nav.setAttribute('role','tablist');
-  for(const [id,label] of [['gift','每日禮物盒'],['reward','聖誕樹獎勵'],['task','任務 '+data.mission.total+'/10']]){const b=button(label,()=>{tab=id;try{localStorage.setItem('learn601_xmas_tab_'+opt.seat,id)}catch(e){}renderPanels(tree)});b.classList.toggle('selected',id===tab);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===tab));b.dataset.xmTab=id;nav.append(b)}
-  panels.append(nav);if(tab==='gift')giftPanel(panels,data,opt);else if(tab==='reward')rewardsPanel(panels,data,tree,opt);else tasks(panels,data)
+  for(const [id,label] of [['tree','全班聖誕樹'],['gift','每日禮物盒'],['task','聖誕任務 '+data.mission.total+'/10'],['reward','限定獎勵']]){const b=button('',()=>{tab=id;try{localStorage.setItem('learn601_xmas_tab_'+opt.seat,id)}catch(e){}renderPanels(tree)});b.append(picture('img/ui/xmas-tab-'+id+'.webp'),node('span','',label));b.classList.toggle('selected',id===tab);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===tab));b.dataset.xmTab=id;nav.append(b)}
+  panels.append(nav);if(tab==='gift')giftPanel(panels,data,opt);else if(tab==='reward')rewardsPanel(panels,data,tree,opt);else if(tab==='task')tasks(panels,data);else{const p=node('section','xm-panel');p.append(head('全班共同目標','xmas-tab-tree'));if(tree){const goal=model.XMAS_CFG.tree[tree.level];p.append(node('p','',tree.level===5?'太棒了！全班已點亮全部五層。':tree.level===4&&tree.total>=goal?'最後一層還需要 20 位同學各貢獻至少 100 題。':'距離下一層還差 '+Math.max(0,goal-tree.total).toLocaleString()+' 題！'));p.append(node('small','','已有 '+tree.people+' 位同學各貢獻至少 100 題。'))}else p.append(node('p','','正在讀取全班進度…'));panels.append(p)}
  };renderPanels(null);
  const showTree=tree=>{if(!section.isConnected)return;const label=section.querySelector('.xm-class');if(!tree){label.textContent='暫時無法讀取全班進度';return}opt.onTree?.(tree);label.textContent='全班 '+tree.total.toLocaleString()+' 題・已點亮 '+tree.level+' / 5 層';const img=section.querySelector('.xm-tree');if(img){img.src='img/ui/xmas-tree-'+tree.level+'.webp';section.querySelector('.xm-progress i').style.width=Math.min(100,tree.total/25000*100)+'%';try{const key='learn601_xmas_seen_'+opt.seat,seen=+localStorage.getItem(key)||0;if(tree.level>seen){localStorage.setItem(key,String(tree.level));if(!opt.reduced&&!opt.lite)img.classList.add('xm-glow')}}catch(e){}}renderPanels(tree)};
- if(opt.previewTree&&[98,99].includes(+opt.seat))showTree(opt.previewTree);else if(opt.read)fetchTree(opt.read).then(showTree);
+ resolveTree(opt,showTree);
 }
-root.XMAS_VIEW={dateOf,mount,stopSnow,snowStats:()=>currentSnow?{frames:currentSnow.frames,particles:currentSnow.particles.length}:null};
+root.XMAS_VIEW={dateOf,mount,mountEntry,stopSnow,snowStats:()=>currentSnow?{frames:currentSnow.frames,particles:currentSnow.particles.length}:null};
 })(window);

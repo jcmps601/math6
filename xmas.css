@@ -23,3 +23,52 @@
 
 /* v274 only visible on the two preview accounts. */
 .xm-test-preview{border:2px dashed #ad792e;background:#fff8e3;margin:.7rem 0;padding:.7rem;color:#77501e}.xm-test-preview p{font-size:.85rem;margin:.3rem 0;line-height:1.4}.xm-test-preview label{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;font-weight:700}.xm-test-preview select{min-height:44px;max-width:100%;border:1px solid #ccc;border-radius:8px;padding:.3rem;background:#fff;color:#4d3920}.xm-test-preview button{min-height:44px;margin-top:.5rem}
+
+/* v276: seasonal visual-only theme and dedicated event view. No global student data changes. */
+body.xm-login-theme{background:#fff8ec url(img/ui/xmas-bg-login-wide.webp) center/cover fixed no-repeat}
+body.xm-home-theme{background:#fff8ec url(img/ui/xmas-bg-home-wide.webp) center/cover fixed no-repeat}
+body.xm-login-theme #login h1{color:#215941;background:none;-webkit-text-fill-color:#215941}
+body.xm-login-theme #login h1:after{content:'冬日限定・聖誕快樂';display:block;color:#a64032;-webkit-text-fill-color:#a64032;font-size:clamp(.85rem,1.5vw,1.2rem);text-align:center;letter-spacing:.05em;margin-top:.15rem}
+body.xm-login-theme .lmascot .bubble{border-color:#d5ad5e;background:#fffdf6;color:#9a481f}
+body.xm-login-theme .lmascot .mascot.big img{object-fit:contain}
+body.xm-home-theme #side{background:rgba(255,252,243,.92);border-color:#e4cfaa}
+body.xm-home-theme #bnav{background:#fffcf2f5;border-color:#e3cfa4}
+body.xm-home-theme #pane .cd{border-color:#dfd2b1}
+body.xm-home-theme #pane .hello .mascot img{object-fit:contain}
+body.xm-home-theme #side .nv.xm-nav{background:#b24737;color:#fff8e6;border:2px solid #d7ac61;border-radius:14px}
+body.xm-home-theme #side .nv.xm-nav.on{box-shadow:0 0 0 2px #b24737}
+.xm-entry{position:relative;isolation:isolate;overflow:hidden;border:2px solid #d6b165;border-radius:20px;min-height:154px;margin:.7rem 0 1rem;background:#0c3846 url(img/ui/xmas-bg-entry.webp) right center/cover no-repeat;color:#fff6d8;box-shadow:0 5px #d6b16566;padding:14px 18px}
+.xm-entry:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#072b3bdd 0%,#09293977 53%,transparent 79%);pointer-events:none}
+.xm-entry-copy{max-width:72%;min-width:0}.xm-entry h2{font-size:clamp(1.25rem,2.9vw,1.9rem);margin:0 0 .35rem;color:#fff5d1}.xm-entry p{font-size:clamp(.82rem,1.45vw,1rem);margin:.3rem 0;color:#fff}
+.xm-entry-notice{display:inline-flex;align-items:center;gap:.3rem;color:#865023;background:#fff4d1;border:1px solid #d9a95a;border-radius:20px;padding:.2rem .55rem;font-size:.83rem;font-weight:800}.xm-entry-notice img{width:22px;height:22px}
+.xm-entry-notice.ready{border-color:#f5c34d;color:#a33e28}.xm-entry-notice.ready:after{content:'';width:8px;height:8px;background:#d64c3a;border-radius:50%}
+.xm-entry .xm-entry-open{display:block;min-height:44px;margin-top:.55rem;padding:.5rem .9rem;border:1px solid #e8b56a;background:linear-gradient(#ffe2a0,#eab04f);color:#633c18;box-shadow:0 3px #b67d2f;font-size:1rem}
+.xm-page-head{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;margin:.3rem 0}.xm-page-head h1{display:flex;align-items:center;gap:.4rem;min-width:0;color:#245943;font-size:clamp(1.35rem,3vw,2rem);margin:0}.xm-page-head h1 img.ico{width:2.25rem;height:2.25rem}.xm-page-head .xm-back{min-height:44px;background:#fff5de;border:2px solid #cfa55c;color:#795222;box-shadow:0 3px #dec69e;padding:.4rem .8rem}
+.xm-hero.xm-plaza{display:block;background:#fff7e4;color:#305943;border:2px solid #d6b165;border-radius:20px;padding:0;min-height:0;overflow:hidden;box-shadow:0 4px #d6b16555}.xm-hero.xm-plaza:before{display:none}
+.xm-plaza-scene{isolation:isolate;position:relative;width:100%;height:clamp(225px,40vw,480px);background:#123b61 url(img/ui/xmas-bg-plaza.webp) center/cover;overflow:hidden}.xm-plaza-scene[hidden]{display:none!important}
+.xm-hero.xm-plaza .xm-plaza-scene img.xm-tree{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);height:81%;width:48%;max-height:none;object-fit:contain;filter:drop-shadow(0 6px 8px #112e4e55)}
+.xm-plaza-label{position:absolute;z-index:1;top:.65rem;left:.65rem;background:#102b4ed6;border:1px solid #d6b165;border-radius:12px;color:#fff7da;padding:.4rem .7rem;font-size:.9rem}.xm-plaza-label small{display:block;font-size:.72rem;color:#eadfca}
+.xm-plaza-stats{padding:.6rem .9rem;display:flex;align-items:center;justify-content:space-between;gap:.3rem .7rem;flex-wrap:wrap}.xm-hero.xm-plaza p{color:#375943;margin:0;font-weight:800;font-size:.9rem}.xm-plaza-stats .xm-progress{flex-basis:100%;background:#eddfbc;border-color:#dfc99a;margin:.2rem 0}
+.xm-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:.55rem 0}.xm-tabs button{min-width:0;min-height:56px;display:flex;gap:.25rem;align-items:center;justify-content:center;font-weight:900;line-height:1.2;border:1px solid #dcca9d;background:#fff8e9;color:#365d46}.xm-tabs button img{width:32px;height:32px;object-fit:contain;flex:none}.xm-tabs button.selected{background:#246248;color:white;border-color:#174637}
+.xm-panels .xm-panel .go:disabled,.xm-modal .go:disabled{opacity:1!important;background:#e4e6e0!important;border:1px solid #c2c6bd!important;box-shadow:none!important;color:#667267!important;cursor:default}
+.xm-panels .xm-panel .go:not(:disabled),.xm-modal .go:not(:disabled){background:linear-gradient(#d9614d,#ac3b32);border:1px solid #9f352c;color:#fff;box-shadow:0 3px #892d26}
+.xm-panels .xm-taskpanel h3{background:#eef4e4 url(img/ui/xmas-ui-garland.webp) right center/70px auto no-repeat;padding-right:75px}
+.xm-page-head:after{content:'';width:54px;height:44px;background:url(img/ui/xmas-ui-bells.webp) center/contain no-repeat;display:none;pointer-events:none}
+@media(min-width:901px){.xm-page-head:after{display:block;order:-1}.xm-page-head h1{margin-right:auto}}
+@media(max-width:700px){body.xm-login-theme{background-image:url(img/ui/xmas-bg-login-mobile.webp)}body.xm-home-theme{background-image:url(img/ui/xmas-bg-home-mobile.webp)}.xm-entry{padding:12px;min-height:150px;background-position:75% center}.xm-entry-copy{max-width:78%}.xm-entry .xm-entry-open{min-height:44px;font-size:.9rem}.xm-entry-notice{font-size:.74rem}.xm-entry-notice img{width:20px;height:20px}.xm-plaza-scene{width:100%;height:auto;aspect-ratio:1.35;max-height:340px}.xm-hero.xm-plaza .xm-plaza-scene img.xm-tree{height:79%;width:63%}.xm-plaza-label{font-size:.72rem;padding:.3rem .45rem}.xm-plaza-stats{padding:.55rem .6rem}.xm-hero.xm-plaza p{font-size:.8rem}.xm-tabs button{flex-direction:column;font-size:clamp(.75rem,3vw,.88rem);min-height:62px;gap:2px;padding:4px 2px}.xm-tabs button span{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:center}.xm-tabs button img{width:24px;height:24px}.xm-page-head .xm-back{font-size:.85rem;min-height:44px}}
+
+body.xm-home-theme #pane .hello .hi{color:#245943}
+body.xm-home-theme #pane .hello .bubble{background:#fffdf6;border-color:#d2b266;color:#8b4f27}
+body.xm-home-theme #pane .hello .mascot img{width:4rem;height:4rem}
+body.xm-home-theme #hmain{background:linear-gradient(135deg,#fffdf7,#eaf5e7);border:1px solid #cad9b9}
+body.xm-home-theme #hmain .hmt{color:#266449}
+body.xm-home-theme #hmain .hmgo{background:linear-gradient(#d5614f,#b33930);box-shadow:0 5px #8e322b;color:white}
+body.xm-home-theme #hmain .hmb:not(.off){border-color:#d0debd;color:#2e6b4b}
+body.xm-home-theme #hmain .hmb:not(.off) small{color:#476b48}
+body.xm-home-theme #today{background:linear-gradient(145deg,#fffdf8,#f4f7df);border:1px solid #e0d1ad}
+body.xm-home-theme #today .t1{color:#366b51}
+.xm-test-preview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;padding:.55rem .7rem;font-size:.84rem;margin:.45rem 0}
+.xm-test-preview>b,.xm-test-preview>p{grid-column:1/-1;margin:0}
+.xm-test-preview select{min-height:40px}.xm-test-preview button.go{font-size:.85rem;min-height:44px;padding:.35rem .7rem;margin:0;white-space:normal}
+@media(max-width:700px){body.xm-home-theme #pane .hello .mascot img{width:3.65rem;height:3.65rem}.xm-test-preview{gap:4px 5px}.xm-test-preview label{font-size:.75rem;gap:2px}.xm-test-preview label select{font-size:.76rem}.xm-test-preview button.go{font-size:.75rem;padding:.3rem .5rem}}
+@media(max-width:480px) and (max-height:780px){body.xm-login-theme #login{gap:.4rem}body.xm-login-theme #login .lmascot .mascot.big img{width:3.3rem;height:3.3rem}}

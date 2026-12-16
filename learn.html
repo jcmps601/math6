@@ -1990,7 +1990,7 @@ function aqMergeGuard(local,remote,pure){const merged=aqTry(()=>AQUA.merge(local
  return remote||local;
 }
 const toolById=id=>{for(const u of UN)for(const t of u.tools)if(t.id===id)return t;return null};
-function show$(id){if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(id!=='home')aqTry(()=>AQUA.leave());document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo&&window.scrollTo(0,0);if(id==='login')setTimeout(()=>{try{lkSeats()}catch(e){}},0)}
+function show$(id){if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(id!=='home')aqTry(()=>AQUA.leave());document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo&&window.scrollTo(0,0);try{xmasApplyTheme(id)}catch(e){}if(id==='login')setTimeout(()=>{try{lkSeats()}catch(e){}},0)}
 
 /* ===================== 雲端(Firebase)＋離線佇列 ===================== */
 let db=null,fauth=null,online=false,flushing=false,boundKey='';
@@ -2421,10 +2421,10 @@ function cfgOpen(){if(document.getElementById('cfgm'))return;const c=cfgGet(),bg
   document.body.appendChild(m);
   m.querySelectorAll('input[type=checkbox]').forEach(x=>x.addEventListener('change',()=>{const k=x.dataset.k;
     if(k==='bgm'){try{localStorage.setItem('cg601_bgmOff',x.checked?'0':'1')}catch(e){}return}
-    cfgSet(k,x.checked);if(k==='rm'||k==='snow'){try{if(view==='home')render()}catch(e){}}if(k==='snd'&&x.checked)sfx.ok();if(k==='say'&&!x.checked)stopAu()}));
-  m.querySelector('#xmTestDate')?.addEventListener('change',e=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,e.target.value||'actual');if(view==='home')render()}});
-  m.querySelector('#xmTestReset')?.addEventListener('click',()=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,'actual');m.querySelector('#xmTestDate').value=xmasDay();if(view==='home')render()}});
-  m.querySelector('#xmTestStart')?.addEventListener('click',()=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,XMAS_MODEL.XMAS_CFG.start);m.querySelector('#xmTestDate').value=xmasDay();if(view==='home')render()}});
+    cfgSet(k,x.checked);if(k==='rm'||k==='snow'){try{if(view==='home'||view==='xmas')render()}catch(e){}}if(k==='snd'&&x.checked)sfx.ok();if(k==='say'&&!x.checked)stopAu()}));
+  m.querySelector('#xmTestDate')?.addEventListener('change',e=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,e.target.value||'actual');if(view==='home'||view==='xmas'){paintNavs();render()}}});
+  m.querySelector('#xmTestReset')?.addEventListener('click',()=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,'actual');m.querySelector('#xmTestDate').value=xmasDay();if(view==='home'||view==='xmas'){paintNavs();render()}}});
+  m.querySelector('#xmTestStart')?.addEventListener('click',()=>{if(user&&isTest(user.seat)){LS.set('learn601_xmas_preview_'+user.seat,XMAS_MODEL.XMAS_CFG.start);m.querySelector('#xmTestDate').value=xmasDay();if(view==='home'||view==='xmas'){paintNavs();render()}}});
   m.querySelectorAll('input[name=cflr]').forEach(x=>x.addEventListener('change',()=>cfgSet('lr',+x.value)));
   tap(m.querySelector('#cfok'),()=>m.remove());tap(m,e=>{if(e.target===m)m.remove()});setTimeout(()=>{const f=m.querySelector('input');f&&f.focus()},50)}
 /* 彩帶 */
@@ -2473,18 +2473,18 @@ function acctSync(){const account=user;if(!account||acctSync.busy===account||acc
    ・窄版（手機、直拿平板）：上方只留頭像和資源（金幣、水、遊戲券），底部固定 5 個：首頁、學習、寵物、農場、更多
    ・單元、綜合複習都算在「學習」底下 */
 const LEARNNAV={key:'learn',img:'pr-pen',nav:'學習',c:'#1c7ed6',cb:'#e7f5ff'};
-const NAVMAIN=()=>[{key:'home',img:'nav-home',nav:'首頁',c:'#495057',cb:'#f1f3f5'},LEARNNAV,PETNAV,FARMNAV,...(aqAvailable()?[AQUNAV]:[]),GM];
-const navKey=v=>['home','pet','farm','aqua','game','wb'].includes(v)?v:'learn';
-function goView(k){view=k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
+const NAVMAIN=()=>[{key:'home',img:'nav-home',nav:'首頁',c:'#495057',cb:'#f1f3f5'},LEARNNAV,PETNAV,FARMNAV,...(aqAvailable()?[AQUNAV]:[]),GM,...(xmasAvailable()?[{key:'xmas',img:'xmas-tab-tree',nav:'聖誕樂園',c:'#b04334',cb:'#fce9dc'}]:[])];
+const navKey=v=>['home','pet','farm','aqua','game','wb','xmas'].includes(v)?v:'learn';
+function goView(k){view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
 function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';const cur=navKey(view),wbn=wbLoad().length;
-  const mk=(u,cls)=>{const b=el('button','nv'+(cls?' '+cls:'')+(cur===u.key?' on':''),`<b class="im">${ico(u.img==='unit-wb'?'nav-wb':u.img)}</b><span>${u.nav}</span>`);b.style.setProperty('--c',u.c);b.style.setProperty('--cb',u.cb||'#f1f3f5');tap(b,()=>goView(u.key));return b};
+  const mk=(u,cls)=>{const b=el('button','nv'+(cls?' '+cls:'')+(u.key==='xmas'?' xm-nav':'')+(cur===u.key?' on':''),`<b class="im">${ico(xmasNavImg(u.key,u.img==='unit-wb'?'nav-wb':u.img))}</b><span>${u.nav}</span>`);b.style.setProperty('--c',u.c);b.style.setProperty('--cb',u.cb||'#f1f3f5');tap(b,()=>goView(u.key));return b};
   NAVMAIN().forEach(u=>N2.appendChild(mk(u)));
   N2.appendChild(el('div','nvsec','其他'));const w=mk(WB,'sub');if(wbn)w.insertAdjacentHTML('beforeend',`<i class="nvn">${wbn}</i>`);N2.appendChild(w);
   N2.style.display='contents';
   /* 窄版底部 */
   const B=document.getElementById('bnav');if(B){B.innerHTML='';
-    NAVMAIN().slice(0,4).forEach(u=>{const b=el('button',cur===u.key?'on':'',`${ico(u.img)}<span>${u.nav}</span>`);b.style.setProperty('--c',u.c);tap(b,()=>goView(u.key));B.appendChild(b)});
-    const m=el('button',cur==='game'||cur==='wb'||cur==='aqua'?'on':'',`<i class="bmore">⋯</i><span>更多</span>`);m.style.setProperty('--c','#6d5a99');tap(m,openMore);B.appendChild(m)}
+    NAVMAIN().slice(0,4).forEach(u=>{const b=el('button',cur===u.key?'on':'',`${ico(xmasNavImg(u.key,u.img))}<span>${u.nav}</span>`);b.style.setProperty('--c',u.c);tap(b,()=>goView(u.key));B.appendChild(b)});
+    const m=el('button',cur==='game'||cur==='wb'||cur==='aqua'||cur==='xmas'?'on':'',`<i class="bmore">⋯</i><span>更多</span>`);m.style.setProperty('--c','#6d5a99');tap(m,openMore);B.appendChild(m)}
   paintRes()}
 /* 資源：金幣、水、遊戲券（窄版在上方、寬版在問候旁邊） */
 function resPills(){const p=economyPaused?sum?.pet:PET.P(),f=economyPaused?sum?.farm:FARM.F();return `<span class="rp" title="金幣">${ico('rw-coin','ii')}<b>${p?p.coin||0:0}</b></span><span class="rp" title="農場的水">${ico('ic-water-drop','ii')}<b>${f?f.water||0:0}</b></span><span class="rp" title="遊戲券">${ico('rw-ticket','ii')}<b>${tkN()}</b></span>`}
@@ -2552,7 +2552,8 @@ function offLogoutWarn(){flush();const m=el('div','pmod','');m.id='offlw';m.inne
   document.body.appendChild(m);tap(m.querySelector('button'),()=>m.remove())}
 function openMore(){closeMore();const wbn=wbLoad().length,full=!!(document.fullscreenElement||document.webkitFullscreenElement);
   const m=el('div','pmod','');m.id='more';m.innerHTML=`<div class="pmc moresheet"><div class="pmh">更多</div><div class="mgrid">
-    ${aqAvailable()?`<button data-k="aqua">${ico('nav-aqua')}<b>水族箱</b><small>收集魚兒・布置魚缸</small></button>`:''}<button data-k="game">${ico('nav-game')}<b>挑戰樂園</b><small>遊戲・排行榜・對戰</small></button>
+    ${xmasAvailable()?`<button data-k="xmas">${ico('xmas-tab-tree')}<b>聖誕樂園</b><small>聖誕專區・每日禮物</small></button>`:''}
+    ${aqAvailable()?`<button data-k="aqua">${ico(xmasNavImg('aqua','nav-aqua'))}<b>水族箱</b><small>收集魚兒・布置魚缸</small></button>`:''}<button data-k="game">${ico(xmasNavImg('game','nav-game'))}<b>挑戰樂園</b><small>遊戲・排行榜・對戰</small></button>
     <button data-k="wb">${ico('nav-wb')}<b>錯題再練</b><small>${wbn?`${wbn} 題待練`:'目前沒有錯題'}</small></button>
     <button data-k="snd">${ico(sndOn?'nav-snd':'ic-sound-off')}<b>聲音與設定</b><small>音效${sndOn?'開著':'關著'}・朗讀・減少動態</small></button>
     <button data-k="fs">${ico(full?'ic-fullscreen-exit':'nav-fs')}<b>全螢幕</b><small>${full?'離開全螢幕':'畫面變大'}</small></button>
@@ -2566,7 +2567,7 @@ function openMore(){closeMore();const wbn=wbLoad().length,full=!!(document.fulls
   document.body.appendChild(m);
   const fire=id=>{const b=document.getElementById(id);if(b)b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))};   // 跟左側原本的按鈕做一樣的事
   m.querySelectorAll('[data-k]').forEach(b=>tap(b,()=>{const k=b.dataset.k;
-    if(k==='game'||k==='wb'||k==='aqua')return goView(k);
+    if(k==='game'||k==='wb'||k==='aqua'||k==='xmas')return goView(k);
     if(k==='help'){closeMore();return rewardHelp()}
     if(k==='news'){closeMore();return newsShow(true)}
     if(k==='pw'){closeMore();return pwChange()}
@@ -2695,7 +2696,8 @@ function render(){try{if(!online||acctSync.ok===user)fishRecoverPending()}catch(
       for(let i=0;i<4;i++){const m=Math.max(h0-P.scrollHeight,d0-document.documentElement.scrollHeight);if(m<=0)break;hh+=m;pad.style.height=hh+'px'}
       setTimeout(()=>pad.remove(),2500)}
     P.scrollTop=st;if(ws)scrollTo(0,ws)}}
-function render0(){try{window.XMAS_VIEW?.stopSnow()}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
+function render0(){try{window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.querySelector('.scr.on')?.id||'home')}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
+  if(view==='xmas'){if(xmasAvailable())return xmasPage(P);view='home';paintNavs()}
   if(view==='pet')return PET.page(P);
   if(view==='farm')return FARM.view(P);
   if(view==='aqua'){if(economyPaused&&actualAqua()){P.appendChild(failedModuleCard('我的水族箱'));return}if(aqTry(()=>{AQUA.view(P);return true},false))return;P.appendChild(failedModuleCard('水族箱暫時無法載入'));return}
@@ -2708,17 +2710,25 @@ function render0(){try{window.XMAS_VIEW?.stopSnow()}catch(e){}aqTry(()=>AQUA.lea
   const u=UN.find(x=>x.key===view);if(!u){view='home';paintNavs();return render()}renderUnit(P,u,UN.indexOf(u))}
 function xmasDay(){try{return XMAS_VIEW.dateOf(+user?.seat,LS.get('learn601_xmas_preview_'+user?.seat,''))}catch(e){return dkey()}}
 function xmasOn(){return !!window.XMAS_MODEL&&XMAS_MODEL.inEvent(xmasDay())}
-function xmasHome(P){try{
+function xmasAvailable(){try{return !!(user&&sum&&window.XMAS_VIEW&&window.XMAS_MODEL&&window.XMAS_BRIDGE&&['active','claim'].includes(XMAS_MODEL.phase(xmasDay())))}catch(e){return false}}
+function xmasNavImg(k,fallback){return xmasOn()&&['home','learn','pet','farm','aqua','game'].includes(k)?'xmas-nav-'+k:fallback}
+function xmasApplyTheme(screen){const d=document.body;if(!d)return;let login=false,home=false;try{login=screen==='login'&&!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay())||new URLSearchParams(location.search).get('xmasPreview')==='1');home=screen==='home'&&!!user&&xmasOn()}catch(e){}d.classList.toggle('xm-login-theme',login);d.classList.toggle('xm-home-theme',home);
+ const m=document.querySelector('#login .lmascot img');if(m){const src='img/ui/'+(login?'xmas-mascot-login':'mascot-hi')+'.webp';if(m.getAttribute('src')!==src){m.onerror=()=>{m.onerror=null;m.src='img/ui/mascot-hi.webp'};m.src=src}}
+}
+function xmasMascot(done){const mood=PET.night()?'sleep':done?'yay':'hi';return (xmasOn()?'xmas-mascot-':'mascot-')+mood}
+function xmasPreviewTree(day){try{if(!user||!isTest(user.seat)||day===XMAS_MODEL.taipeiDay())return null;const n=LS.get('learn601_xmas_test_tree_'+user.seat,-1);return Number.isInteger(n)&&n>=0&&n<=5?{level:n,total:n?XMAS_MODEL.XMAS_CFG.tree[n-1]:0,people:n===5?20:0}:null}catch(e){return null}}
+function xmasOptions(){const day=xmasDay(),owner=user,previewTree=xmasPreviewTree(day);return {day,previewTree,days:XMAS_MODEL.eventDays(sum),seat:owner.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>user===owner?window.XMAS_BRIDGE?.data():null,onTree:v=>{if(user===owner)window.XMAS_BRIDGE?.acceptTree(v)},gift:()=>user===owner?window.XMAS_BRIDGE?.gift():null,claim:i=>user===owner?window.XMAS_BRIDGE?.claim(i):null,sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='xmas')render()},open:()=>{if(user===owner)goView('xmas')},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val();return user===owner?v:null}}}
+function xmasHome(P){try{if(!xmasAvailable())return;window.XMAS_BRIDGE?.checkAch();XMAS_VIEW.mountEntry(P,xmasOptions())}catch(e){}}
+function xmasPage(P){try{
  if(!window.XMAS_VIEW||!window.XMAS_MODEL||!user||!sum)return;
  const day=xmasDay(),owner=user,mode=XMAS_MODEL.phase(day),testPreview=isTest(user.seat)&&day!==XMAS_MODEL.taipeiDay(),treeKey='learn601_xmas_test_tree_'+user.seat;window.XMAS_BRIDGE?.checkAch();
- let previewTree=null;
- if(testPreview&&['active','claim'].includes(mode)){const level=LS.get(treeKey,-1),panel=el('section','xm-panel');panel.classList.add('xm-test-preview');const title=el('b','','聖誕活動測試預覽・'+day);const desc=el('p','','僅測試帳號可見。今日任務沿用實際三格進度；模擬聖誕樹不影響正式班級。');const picker=el('label','','模擬聖誕樹層級 '),select=el('select');select.setAttribute('aria-label','模擬聖誕樹層級');for(let i=-1;i<=5;i++){const op=el('option','',i===-1?'真實班級進度':'第 '+i+' 層');op.value=String(i);select.append(op)}select.value=String(level);select.onchange=()=>{if(user===owner&&isTest(user.seat)){LS.set(treeKey,+select.value);render()}};picker.append(select);panel.append(title,desc,picker);const settings=el('button','go','切換測試日期');tap(settings,cfgOpen);panel.append(settings);P.append(panel);if(Number.isInteger(level)&&level>=0&&level<=5)previewTree={level,total:level?XMAS_MODEL.XMAS_CFG.tree[level-1]:0,people:level===5?20:0}}
+ const header=el('div','xm-page-head');const title=el('h1','',ico('xmas-tab-tree')+' 601 聖誕樂園');const back=el('button','go xm-back','返回首頁');tap(back,()=>goView('home'));header.append(title,back);P.append(header);
+ if(testPreview&&['active','claim'].includes(mode)){const level=LS.get(treeKey,-1),panel=el('section','xm-panel');panel.classList.add('xm-test-preview');const title=el('b','','聖誕活動測試預覽・'+day);const desc=el('p','','僅測試帳號可見。今日任務沿用實際三格進度；模擬聖誕樹不影響正式班級。');const picker=el('label','','模擬聖誕樹層級 '),select=el('select');select.setAttribute('aria-label','模擬聖誕樹層級');for(let i=-1;i<=5;i++){const op=el('option','',i===-1?'真實班級進度':'第 '+i+' 層');op.value=String(i);select.append(op)}select.value=String(level);select.onchange=()=>{if(user===owner&&isTest(user.seat)){LS.set(treeKey,+select.value);render()}};picker.append(select);panel.append(title,desc,picker);const settings=el('button','go','切換測試日期');tap(settings,cfgOpen);panel.append(settings);P.append(panel);}
 
- XMAS_VIEW.mount(P,{day,previewTree,days:window.XMAS_MODEL.eventDays(sum),seat:user.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>window.XMAS_BRIDGE?.data(),onTree:v=>window.XMAS_BRIDGE?.acceptTree(v),gift:()=>window.XMAS_BRIDGE?.gift(),claim:i=>window.XMAS_BRIDGE?.claim(i),sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='home')render()},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val();return user===owner?v:null}});
- if(mode==='active'){const m=P.querySelector('.hello .mascot');if(m){m.classList.add('xm-wearing');const h=el('img','xm-hat');h.src='img/ui/xmas-hat-helper.webp';h.alt='';m.append(h)}}
- }catch(e){}}
+ XMAS_VIEW.mount(P,xmasOptions());
+ }catch(e){P.appendChild(failedModuleCard('聖誕活動暫時無法載入'))}}
 function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
-  if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(PET.night()?'mascot-sleep':done?'mascot-yay':'mascot-hi')}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${pick(done?CHEER_DONE:CHEER)}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
+  if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(xmasMascot(done))}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${pick(done?CHEER_DONE:CHEER)}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
   {const b=P.querySelector('#rwbtn');if(b)tap(b,rewardHelp)}
   if(moduleFailures.has('honor-v58-home.js'))P.appendChild(failedModuleCard('我的榮譽卡'));
   if(window.HONOR_V58_HOME){
@@ -5634,7 +5644,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v275';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v276';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
