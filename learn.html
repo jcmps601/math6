@@ -1926,6 +1926,10 @@ const isMix=u=>MIXES.includes(u);
 const hasFin=s=>UN.some(u=>u.s===s&&u.g&&u.term==='fin');
 const live=u=>!u.hid&&(isMix(u)||u.term==='fin'||!hasFin(u.s));
 const midOf=s=>UN.filter(u=>u.g&&!u.hid&&u.s===s&&!live(u));
+/* 2026-12-16 期中複習移除：期中單元不能再進去練；錯題本裡期中單元的題目先不出（資料保留，不刪除） */
+const isMidU=u=>!!u&&!!u.g&&!u.hid&&!isMix(u)&&!live(u);
+const wbIsMid=x=>{try{const j=fixU(x.q,'wb');return j!=null&&isMidU(UN[j])}catch(e){return false}};
+const wbLive=()=>wbLoad().filter(x=>!wbIsMid(x));
 MIXES.forEach(M=>{const base=M.name;Object.defineProperty(M,'name',{get(){if(!hasFin(M.s))return base;const F=UN.filter(u=>u.g&&!u.hid&&u.s===M.s&&u.term==='fin');
   return M.s==='math'?`${F[0].no}～${F[F.length-1].no} 單元綜合複習`:`${subjOf(M.s).n}期末綜合複習`}})});
 const GM={key:'game',no:'🎮',ic:'🎮',img:'nav-game',nav:'遊戲',c:'#e8590c',cb:'#fff4e6'};
@@ -2476,7 +2480,7 @@ const LEARNNAV={key:'learn',img:'pr-pen',nav:'學習',c:'#1c7ed6',cb:'#e7f5ff'};
 const NAVMAIN=()=>[{key:'home',img:'nav-home',nav:'首頁',c:'#495057',cb:'#f1f3f5'},LEARNNAV,PETNAV,FARMNAV,...(aqAvailable()?[AQUNAV]:[]),GM,...(xmasAvailable()?[{key:'xmas',img:'xmas-tab-tree',nav:'聖誕樂園',c:'#b04334',cb:'#fce9dc'}]:[])];
 const navKey=v=>['home','pet','farm','aqua','game','wb','xmas'].includes(v)?v:'learn';
 function goView(k){view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
-function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';const cur=navKey(view),wbn=wbLoad().length;
+function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';const cur=navKey(view),wbn=wbLive().length;
   const mk=(u,cls)=>{const b=el('button','nv'+(cls?' '+cls:'')+(u.key==='xmas'?' xm-nav':'')+(cur===u.key?' on':''),`<b class="im">${ico(xmasNavImg(u.key,u.img==='unit-wb'?'nav-wb':u.img))}</b><span>${u.nav}</span>`);b.style.setProperty('--c',u.c);b.style.setProperty('--cb',u.cb||'#f1f3f5');tap(b,()=>goView(u.key));return b};
   NAVMAIN().forEach(u=>N2.appendChild(mk(u)));
   N2.appendChild(el('div','nvsec','其他'));const w=mk(WB,'sub');if(wbn)w.insertAdjacentHTML('beforeend',`<i class="nvn">${wbn}</i>`);N2.appendChild(w);
@@ -2550,7 +2554,7 @@ function offPrep(){const m=el('div','pmod','');m.id='offm';
 function offLogoutWarn(){flush();const m=el('div','pmod','');m.id='offlw';m.innerHTML=`<div class="pmc"><img src="img/ui/mascot-think.webp" alt=""><div class="rmt">先不要登出喔！</div>
   <div class="rms">還有 ${qCounts().n} 筆進度還沒上傳到雲端${qCounts().f?`，另外 ${qCounts().f} 筆沒有同步`:''}。<br>連上網路、等右上角變成「進度已同步」再登出，<br>不然這些進度會傳不上去。</div><button class="go">知道了</button></div>`;
   document.body.appendChild(m);tap(m.querySelector('button'),()=>m.remove())}
-function openMore(){closeMore();const wbn=wbLoad().length,full=!!(document.fullscreenElement||document.webkitFullscreenElement);
+function openMore(){closeMore();const wbn=wbLive().length,full=!!(document.fullscreenElement||document.webkitFullscreenElement);
   const m=el('div','pmod','');m.id='more';m.innerHTML=`<div class="pmc moresheet"><div class="pmh">更多</div><div class="mgrid">
     ${xmasAvailable()?`<button data-k="xmas">${ico('xmas-tab-tree')}<b>聖誕樂園</b><small>聖誕專區・每日禮物</small></button>`:''}
     ${aqAvailable()?`<button data-k="aqua">${ico(xmasNavImg('aqua','nav-aqua'))}<b>水族箱</b><small>收集魚兒・布置魚缸</small></button>`:''}<button data-k="game">${ico(xmasNavImg('game','nav-game'))}<b>挑戰樂園</b><small>遊戲・排行榜・對戰</small></button>
@@ -2707,7 +2711,7 @@ function render0(){try{window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.quer
   const M=mixByKey(view);if(M)return renderUnit(P,M,null);
   if(view==='wb')return renderWB(P);
   if(view==='game')return renderGame(P);
-  const u=UN.find(x=>x.key===view);if(!u){view='home';paintNavs();return render()}renderUnit(P,u,UN.indexOf(u))}
+  const u=UN.find(x=>x.key===view);if(!u){view='home';paintNavs();return render()}if(isMidU(u)){view='learn';paintNavs();return render()}renderUnit(P,u,UN.indexOf(u))}
 function xmasDay(){try{return XMAS_VIEW.dateOf(+user?.seat,LS.get('learn601_xmas_preview_'+user?.seat,''))}catch(e){return dkey()}}
 function xmasOn(){return !!window.XMAS_MODEL&&XMAS_MODEL.inEvent(xmasDay())}
 function xmasAvailable(){try{return !!(user&&sum&&window.XMAS_VIEW&&window.XMAS_MODEL&&window.XMAS_BRIDGE&&['active','claim'].includes(XMAS_MODEL.phase(xmasDay())))}catch(e){return false}}
@@ -2742,7 +2746,7 @@ function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   }
   {const ms=P.querySelector('.hello .mascot');if(ms&&!isTest(user.seat))ms.addEventListener('pointerdown',eggTap)}   // 隱藏成就：連點 6 下
   /* 2026-12-06 首屏主卡：平日早自修還沒做完 → 最大的按鈕是「開始早自修」；其他時候是「繼續練習」。錯題再練和待練題數放同一張卡 */
-  const SM=mixOf(subj),pr=()=>startPractice((SM||MIX).key),wd=!!(new Date().getDay()%6),amn=wd?uqN('am'):0,amOn=wd&&!amDone(),WN=wbLoad().length;
+  const SM=mixOf(subj),pr=()=>startPractice((SM||MIX).key),wd=!!(new Date().getDay()%6),amn=wd?uqN('am'):0,amOn=wd&&!amDone(),WN=wbLive().length;
   {const m=el('div','cd');m.id='hmain';const cn=amOn?cyTodayName():'';
     m.innerHTML=amOn?`<div class="hmh"><span class="ami">🌅</span><div><div class="hmt">早自修${cn?`・今日成語「${cn}」`:''}</div><div class="hms">今天 ${amn} / ${amN()} 題</div></div></div>`
       :`<div class="hmh">${ico('pr-pen','ii')}<div><div class="hmt">今日任務</div><div class="hms">${Math.min(n,999)} / ${GOAL} 題${done?'・完成了！':''}</div></div></div>`;
@@ -2800,8 +2804,7 @@ async function amLoad(){if(!user)return;const k='learn601_amp_'+user.seat,s0=use
     const ch=JSON.stringify(v||null)!==JSON.stringify(AMP);AMP=v||null;LS.set(k,AMP);if(ch&&view==='home'&&$('#home').classList.contains('on'))render()}catch(e){}}
 const amX=(k)=>!!AMP&&AMP[k]==='x';
 const amList=(key,sel)=>{const U=UN[ukIdx(key)];if(!U)return [];const L=(sel||[]).filter(t=>U.types.includes(t));return L.length?L:U.types.slice()};
-const AM_GEN=[['u1','gcd'],['u1','lcm'],['u1','pf'],['u2','same'],['u2','diff'],['u2','diff'],['u3','intdec'],['u3','decdec'],['u3','round'],['u5','最簡單整數比'],['u5','求□'],['u5','比值'],
-  ['amx','ddv'],['amx','par'],['amx','sec'],['amx','mix4'],['amx','adf'],['amx','fxf']];   // 一般組的數學：六上計算＋學扶評量裡全班多數沒過的（除法商為小數、平行四邊形、扇形）
+/* 2026-12-16 老師決定移除期中範圍：原本的 AM_GEN（單元 1～3 與學扶題型的複習清單）已刪除，複習範圍改由 rvScope 依期末單元判斷，請勿恢復 */
 /* 早自修每天的題數：2026-11-19 起 15 題（之前 10 題，老師頁看舊的日子照舊算） */
 const AM15='2026-11-19',amN=d=>(d||dkey())>=AM15?15:10;
 const amDone=(d=dkey(),S=sum)=>!!S?.amd?.[d];   // 唯一完成依據，與防刷題的 uq 題數分開
@@ -2848,7 +2851,7 @@ function nextUnit(){const L=UN.filter(u=>u.g&&u.s===subj&&live(u)),SM=mixOf(subj
   const L0=L.filter(u=>uqN(u.key)<UNIT_CAP);if(L0.length&&L0.length<L.length){const a=L0.find(u=>!((sum.dn&&sum.dn[u.key])||sum.best[u.key]!=null))||L0.slice().sort((a,b)=>starN(sum.best[a.key]||0)-starN(sum.best[b.key]||0))[0];return a}
   const nd=L.find(u=>!((sum.dn&&sum.dn[u.key])||sum.best[u.key]!=null));if(nd)return nd;
   const low=L.slice().sort((a,b)=>starN(sum.best[a.key]||0)-starN(sum.best[b.key]||0))[0];return starN(sum.best[low.key]||0)<3?low:(SM||low)}
-function nextCard(){const c=el('div','cd');c.id='nextc';const u=nextUnit(),SJ=subjOf(subj),W=wbLoad().length;
+function nextCard(){const c=el('div','cd');c.id='nextc';const u=nextUnit(),SJ=subjOf(subj),W=wbLive().length;
   c.innerHTML=`<div class="nxh"><span>${ico(SJ.img,'nxs')}接下來練什麼</span></div>`;
   const sw=el('button','hmore','全部單元 ▶');tap(sw,()=>goView('learn'));c.querySelector('.nxh').appendChild(sw);
   const row=el('div','nxr');
@@ -2872,17 +2875,12 @@ function playCard(){const c=el('div','cd');c.id='playt';
 /* 單元卡片（首頁、學習頁共用）：目前科目的單元＋綜合＋錯題 */
 function unitCards(){const SM=mixOf(subj),SJ=subjOf(subj),G=el('div');G.id='ucards';
   if(!SM){const c=el('div','cd');c.id='prep';c.innerHTML=`<b>📝</b>${SJ.n}的題目準備中，先去練別的科目吧！`;G.appendChild(c)}
-  const card=u=>{const b=el('button','uc',`<span class="ui">${u.img?ico(u.img):(u.ic||'')}</span><div class="a">${isMix(u)?'★ 綜合':u===WB?'📕 錯題':uTag(u)}</div><div class="b">${u.name}</div><div class="s">${u===WB?`<span style="color:#c92a2a">${wbLoad().length} 題待練</span>`:u.g||isMix(u)?unitState(u.key):'📺 教具'}</div>${hpChallengeTag(u)}${balTag(u)}`);
+  const card=u=>{const b=el('button','uc',`<span class="ui">${u.img?ico(u.img):(u.ic||'')}</span><div class="a">${isMix(u)?'★ 綜合':u===WB?'📕 錯題':uTag(u)}</div><div class="b">${u.name}</div><div class="s">${u===WB?`<span style="color:#c92a2a">${wbLive().length} 題待練</span>`:u.g||isMix(u)?unitState(u.key):'📺 教具'}</div>${hpChallengeTag(u)}${balTag(u)}`);
     if(b.querySelector('.hp-unit-tag'))b.classList.add('hp-target');b.style.setProperty('--c',u.c);tap(b,()=>goView(u.key));return b};
   const LV=UN.filter(u=>u.g&&u.s===subj&&live(u));   // 只有 1 個單元時不放綜合複習卡（內容一樣）
-  [...LV,...(SM&&LV.length>=2?[SM]:[]),...(wbLoad().length?[WB]:[])].forEach(u=>G.appendChild(card(u)));
-  /* 期中複習：收起來，按一下展開 */
-  const MID=midOf(subj);if(!MID.length)return G;
-  const W=el('div');W.appendChild(G);const open=!!LS.get('learn601_midopen',0);
-  const hd=el('div','sec hsec midh',`<span>${ico('nav-wb','hi2')}期中複習<small>（${MID.length} 個單元，星星和紀錄都還在・獎勵 5 折）</small></span>`),tg=el('button','hmore',open?'收起來 ▲':'展開 ▼');hd.appendChild(tg);W.appendChild(hd);
-  const M=el('div');M.id='ucmid';M.hidden=!open;MID.forEach(u=>M.appendChild(card(u)));W.appendChild(M);
-  tap(tg,()=>{M.hidden=!M.hidden;LS.set('learn601_midopen',M.hidden?0:1);tg.textContent=M.hidden?'展開 ▼':'收起來 ▲'});
-  return W}
+  [...LV,...(SM&&LV.length>=2?[SM]:[]),...(wbLive().length?[WB]:[])].forEach(u=>G.appendChild(card(u)));
+  /* 2026-12-16 期中複習已從平台移除（老師決定）：學習頁只列期末範圍；舊紀錄、星星都還留在資料裡 */
+  return G}
 /* 單元狀態：有完成過一回合（或以前有最佳成績）＝已完成；不然＝還沒開始。星星照最佳成績，沒拿到的是空心星 */
 const starN=b=>b>=9?3:b>=7?2:b>=5?1:0;
 const starRow=b=>{const n=starN(b);return `<span class="srow">${[0,1,2].map(i=>ico(i<n?'rw-star':'rw-star0','st')).join('')}</span>`};
@@ -2970,7 +2968,7 @@ tap($('#repload'),repLoad);['#repfs','#repfj','#repfc'].forEach(k=>$(k).addEvent
    ・有 3 回以上：寫「最近 3 回合：一次答對 6、7、8 題」；不到 3 回就說再練幾次才看得到變化；少了不說「退步」
    ・這週訂正：只數錯題本真的答對拿掉的紀錄（sum.wf），刪除、換範圍不算 */
 function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let key=null,t=0,U=null;
-  for(const k in R){const a=R[k],x=Array.isArray(a)&&a[a.length-1],u=UN.find(u=>u.key===k)||mixByKey(k);if(x&&u&&x.t>t){t=x.t;key=k;U=u}}   // 最近練過、而且現在還有的單元
+  for(const k in R){const a=R[k],x=Array.isArray(a)&&a[a.length-1],u=UN.find(u=>u.key===k)||mixByKey(k);if(x&&u&&!isMidU(u)&&x.t>t){t=x.t;key=k;U=u}}   // 最近練過、而且現在還有的單元（期中單元不算）
   let h=`<div class="pgt">${ico('ic-learning-growth','pgi')}我的進步</div>`;
   const wk=(()=>{const d=new Date(),m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)).getTime();return (sum.wf||[]).filter(x=>Array.isArray(x)&&x[0]>=m).length})();
   const fix=wk?`<div class="pgf">${ico('unit-wb','pgfi')}這週在錯題本訂正了 <b>${wk}</b> 題</div>`:'';
@@ -2988,6 +2986,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v277',d:'12/16',it:[['','期中複習單元收起來了，早自修和錯題再練也只會出期末範圍的題目，大家專心準備期末考！','img/ui/pr-pen.webp']]},
   {v:'v275',d:'12/16',it:[['','期末新題庫上線！國語第 10 課〈過故人莊〉、英語 Unit 4、自然 4-1～4-3、社會 4-1～4-3 都可以練習了。','img/ui/pr-pen.webp'],['','英語期末分成 U3 和 U4 兩組，名稱前面有標示，找單元更清楚。','img/ui/subj-en.webp']]},
   {v:'v273',d:'12/16',it:[['','水族箱裝飾可以自己調整了！選擇已經放進魚缸的裝飾，按調整位置，就能拖曳、調大小、轉角度和左右翻轉。','img/ui/aq-guard.webp']]},
   {v:'v272',d:'12/16',it:[['','釣到魚時，先確認漁獲存檔才會讓你收下。如果暫時存不進去，請按重試存檔，避免魚的圖鑑漏記。','img/ui/fish-entry.webp'],['','釣魚保底改成神話魚：累積 200 條非神話魚，下一次遠拋深水一定遇到神話魚！原本的傳說保底進度會接續累積。','img/ui/fish-entry.webp']]},
@@ -3100,7 +3099,7 @@ function lpHelpAttach(target,k){if(!target||!LP_GUIDES[k])return;const b=el('but
  const owner=user;let tries=0;const auto=()=>{if(user!==owner||!owner||!b.isConnected||LS.get(lpHelpKey(k),0)||!$('#home')?.classList.contains('on'))return;if(document.querySelector('.pmod,.aq-modal,#giftm')){if(++tries<20)setTimeout(auto,750);return}lpGuide(k)};setTimeout(auto,250)
 }
 function rewardHelp(){document.getElementById('rwhelp')?.remove();const m=el('div','pmod','');m.id='rwhelp';m.innerHTML='<div class="pmc lp-help lp-directory"><div class="pmh">學習獎勵・功能總目錄</div><div class="lp-help-grid"></div><button class="go rwok">我知道了</button></div>';document.body.appendChild(m);const close=()=>{m.remove();LS.set('learn601_rwseen',1)},grid=m.querySelector('.lp-help-grid');
- const basics=[['rw-coin','金幣','練習答對取得；買點心、造型及水族箱裝飾。數學題 ×1.5；已經很熟的單元（最近 3 回都答對 9 成）只有 3 成，舊的期中單元一半。今日任務：數學 4 題＋今日弱點 3 題＋自選 3 題。'],['ic-water-drop','水滴','練習有獎勵的答對題目取得；用於照顧農場。'],['rw-ticket','遊戲券','10 題累計 8 分換 1 張；一次答對 1 分，選擇題第二次答對 0.5 分。完成今日願望另有愛心。']];
+ const basics=[['rw-coin','金幣','練習答對取得；買點心、造型及水族箱裝飾。數學題 ×1.5；已經很熟的單元（最近 3 回都答對 9 成）只有 3 成。今日任務：數學 4 題＋今日弱點 3 題＋自選 3 題。'],['ic-water-drop','水滴','練習有獎勵的答對題目取得；用於照顧農場。'],['rw-ticket','遊戲券','10 題累計 8 分換 1 張；一次答對 1 分，選擇題第二次答對 0.5 分。完成今日願望另有愛心。']];
  for(const [i,n,t] of basics){const b=el('button','lp-help-tile',ico(i)+'<b>'+n+'</b><small>'+t+'</small>');b.type='button';tap(b,()=>{grid.querySelectorAll('.lp-basic-detail').forEach(x=>x.remove());const detail=el('p','lp-basic-detail','<b>'+n+'</b><br>'+t+(i==='rw-ticket'?' 一週集滿 5 顆願望愛心送限定配件。':''));grid.append(detail)});grid.append(b)}
  for(const [k,g] of Object.entries(LP_GUIDES)){const b=el('button','lp-help-tile',ico(g.icon)+'<b>'+g.title+'</b><small>'+g.intro+'</small>');b.type='button';b.dataset.guide=k;tap(b,()=>{close();lpGuide(k)});grid.append(b)}tap(m.querySelector('.rwok'),close);tap(m,e=>{if(e.target===m)close()})
 }
@@ -3116,8 +3115,8 @@ function statCard(){const rate=sum.total?Math.round(sum.first/sum.total*100):0;
    加油科：老師在老師頁指定（learn/u/座號/密碼/wf = {w:星期一, s:科目}）就用老師的；沒有就用系統挑的（上週答對最少的科目，一樣少的看星星平均最低的）。
    sum.wk = {w:星期一, c:{科目:答對題數}, f:加油科, ft:1＝老師指定的, r:{3:1, a:1, f:1} 領過的獎勵}；sum.wkp = 上週的 c */
 const WK_NEED=10,WK_R3=30,WK_RALL=100,WK_RF=20;let WF=null;
-const wkSubs=()=>SUBJ.filter(S=>UN.some(u=>u.g&&!u.hid&&u.s===S.k)).map(S=>S.k);
-function wkPick(){const L=wkSubs();if(!L.length)return 'math';const p=sum.wkp||{},avg=k=>{const U=UN.filter(u=>u.g&&!u.hid&&u.s===k);return U.length?U.reduce((a,u)=>a+((sum.best||{})[u.key]||0),0)/U.length:0};
+const wkSubs=()=>SUBJ.filter(S=>UN.some(u=>u.g&&live(u)&&u.s===S.k)).map(S=>S.k);
+function wkPick(){const L=wkSubs();if(!L.length)return 'math';const p=sum.wkp||{},avg=k=>{const U=UN.filter(u=>u.g&&live(u)&&u.s===k);return U.length?U.reduce((a,u)=>a+((sum.best||{})[u.key]||0),0)/U.length:0};
   return L.slice().sort((a,b)=>(p[a]||0)-(p[b]||0)||avg(a)-avg(b))[0]}
 /* 各科答對題數：每台裝置各記一格（W.g[裝置]），合起來＝起始 W.b＋各台加總。
    兩台斷線各做各的，合併時同一格取大的、不同格加起來：兩邊的題都算到，同一份資料重送幾次也一樣。
@@ -3170,7 +3169,7 @@ async function wfLoad(){if(!user)return;const s0=user.seat;try{await fbReady;if(
 /* 建議下一科：還沒完成、今天還能拿獎勵的科目裡挑
    1. 再完成一科就拿「完成 3 科」→ 差最少的那科；2. 加油科還沒完成 → 加油科；3. 差最少的那科。一樣多看頁面上的順序 */
 function wkSug(W,L){const need=k=>WK_NEED-Math.min(wkTot(W,k),WK_NEED),left=L.filter(k=>need(k)>0);if(!left.length)return {all:1};
-  const can=left.filter(k=>UN.some(u=>u.g&&!u.hid&&u.s===k&&uqN(u.key)<UNIT_CAP));if(!can.length)return {rest:1};
+  const can=left.filter(k=>UN.some(u=>u.g&&live(u)&&u.s===k&&uqN(u.key)<UNIT_CAP));if(!can.length)return {rest:1};
   const best=()=>can.slice().sort((a,b)=>need(a)-need(b)||L.indexOf(a)-L.indexOf(b))[0],g3=Math.min(3,L.length),nm=k=>subjOf(k).n;
   if(!W.r[3]&&L.length-left.length===g3-1){const k=best();return {k,t:`${nm(k)}還差 <b>${need(k)}</b> 題，完成就達到 ${g3} 科`}}
   if(W.f&&can.includes(W.f)&&!W.r.f)return {k:W.f,t:`本週加油科是${nm(W.f)}，還差 <b>${need(W.f)}</b> 題`};
@@ -3630,7 +3629,7 @@ function wbUpdate(q,res,rew){if(!user)return;let W=wbLoad();const k=qKey(q),i=W.
   else{const c=JSON.parse(JSON.stringify(q));delete c.rv;delete c.rvs;if(!rew&&pu!=='wb')c.nr=1;else delete c.nr;const T=wbTomb();W.push({k,q:c,n:1,d:dkey(),m:Math.max(srvNow(),(T[k]||0)+1)});if(T[k]){delete T[k];LS.set(wbxKey(),T)}}   // 複習題答錯：照原本的方式存進錯題本（rvk 留著，之後過關會接回同一筆複習）
   if(W.length>WB_MAX)W=W.slice(-WB_MAX);wbSave(W)}
 function renderWB(P){const h=el('div','h1',`<span class="tag">📕</span>錯題再練`);h.style.setProperty('--c',WB.c);P.appendChild(h);
-  const W=wbLoad();const c=el('div','cd');c.id='practice';c.style.setProperty('--c',WB.c);
+  const W=wbLive();const c=el('div','cd');c.id='practice';c.style.setProperty('--c',WB.c);
   c.innerHTML=W.length?`<div class="bi">${ico('nav-wb','wbi')}</div><div><div class="t">錯題本有 <b class="wbn">${W.length}</b> 題待練</div><div class="s">一次就答對，就會從錯題本拿掉</div></div>`:`<div class="bi">${ico('mascot-yay','wbm')}</div><div><div class="t">錯題本是空的，太棒了！</div><div class="s">答錯的題目會自動存到這裡，之後可以再練一次</div></div>`;
   if(W.length){const g=el('button','go',`再練 ${Math.min(10,W.length)} 題 ▶`);tap(g,()=>startPractice('wb'));c.appendChild(g)}
   else{c.classList.add('wbempty');const g=el('button','go','去練習 ▶');tap(g,()=>startPractice((mixOf(subj)||MIX).key));c.appendChild(g)}P.appendChild(c);
@@ -3661,7 +3660,9 @@ function rvScope(e){const U=UN[ukIdx(e.u)];if(!U)return false;
   if(!U.g||!U.g[e.t])return false;
   if(e.u==='amz')return amX('z')&&amList('amz',AMP.zs).includes(e.t);
   if(amX('m'))return e.u==='amx'&&amList('amx',AMP.ms).includes(e.t);
-  return AM_GEN.some(([k,t])=>k===e.u&&t===e.t)}
+  /* 2026-12-16 期中範圍移除：一般組的數學複習只留期末範圍（目前範圍的數學單元＋學扶題型裡的扇形） */
+  const UU=UN[ukIdx(e.u)];if(UU&&UU.s==='math'&&!UU.hid&&live(UU))return true;
+  return e.u==='amx'&&e.t==='sec'}
 /* 今天到期、範圍內的複習（最早到期的先排；同單元同題型一天只排一題） */
 function rvPlan(n){const td=dkey(),R=rvAll(),seen=new Set(),L=[];
   Object.keys(R).map(k=>[k,R[k]]).filter(([,e])=>e&&!e.z&&e.d&&e.d<=td&&rvScope(e)).sort((a,b)=>a[1].d<b[1].d?-1:a[1].d>b[1].d?1:(a[1].m||0)-(b[1].m||0))
@@ -4730,7 +4731,7 @@ function capModal(k,goAnyway){const m=el('div','pmod','');m.id='capm';const alt=
   tap(m.querySelector('.capgo'),()=>{m.remove();goAnyway()})}
 function setPU(k){pu=k;const U=unitOf(k);const PN=document.getElementById('prac');PN.style.setProperty('--c',U.c);PN.style.setProperty('--cb',U.cb);
   document.getElementById('pua').textContent=mixByKey(k)?'★ 綜合':k==='wb'?'📕 錯題':k==='am'?'🌅 早自修':uLab(U);document.getElementById('pub').textContent=U.name}
-function startPractice(k,force,repairUnit=null){if(economyPaused)toast('部分功能暫時無法載入，這回仍可練習並累積遊戲券；金幣與收藏獎勵暫停，請重新整理');if(!force&&capOf(k)){capModal(k,()=>startPractice(k,true));return}
+function startPractice(k,force,repairUnit=null){if(typeof k==='number'&&isMidU(UN[k])){toast('期中複習已經收起來了，先練期末範圍吧！');return goView('learn')}if(economyPaused)toast('部分功能暫時無法載入，這回仍可練習並累積遊戲券；金幣與收藏獎勵暫停，請重新整理');if(!force&&capOf(k)){capModal(k,()=>startPractice(k,true));return}
   HP_REPAIR=k==='wb'?repairUnit:null;hpCur(true);
   pu=k;const U=unitOf(k);const PN=document.getElementById('prac');PN.style.setProperty('--c',U.c);PN.style.setProperty('--cb',U.cb);
   document.getElementById('pua').textContent=mixByKey(k)?'★ 綜合':k==='wb'?'📕 錯題':k==='am'?'🌅 早自修':uLab(U);document.getElementById('pub').textContent=U.name;
@@ -4749,7 +4750,7 @@ function newRound(){let qs;
     qs=items.map(([u,t])=>fresh(u,t))}
   else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr,amp:R.amp,aqBonuses:R.aqBonuses||{},aqRew:R.aqRew||{},aqRushed:!!R.aqRushed};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
     qs=amQs()}
-  else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLoad();if(HP_REPAIR&&!W.length){history.back();return}qs=W.slice(0,10).map(x=>{const q=rdUpgrade(JSON.parse(JSON.stringify(x.q))),j=fixU(q,'wb');if(j!=null)q.u=j;return q})}
+  else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLive();if(HP_REPAIR&&!W.length){history.back();return}qs=W.slice(0,10).map(x=>{const q=rdUpgrade(JSON.parse(JSON.stringify(x.q))),j=fixU(q,'wb');if(j!=null)q.u=j;return q})}
   else qs=listFor(UN[pu].types,10).map(t=>fresh(pu,t));
   if(dupN>=3&&!capOf(pu))setTimeout(()=>toast('💡 這個單元今天的新題目快做完了，重複的題目沒有獎勵，換個單元試試吧！'),600);
   N=qs.length;
@@ -4979,7 +4980,7 @@ function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;sta
   $('#endnote').innerHTML='';const det=bossMsg+petMsg+farmMsg,D=$('#enddet');$('#enddetb').innerHTML=det;D.open=false;if(det)D.dataset.on=1;else delete D.dataset.on;
   const Bx=$('#endb');Bx.innerHTML='';const mb=(t,fn,c)=>{const b=el('button',c||'',t);tap(b,()=>{$('#end').classList.remove('on');fn()});Bx.appendChild(b)};
   /* 下一步：主按鈕放第一個（一般回合「再練一回」；錯題回合還有題目「繼續訂正」、沒有了「回首頁」），回首頁、去玩遊戲是次要 */
-  const wbN=pu==='wb'?(HP_REPAIR?hpCorrectionRows(HP_REPAIR).length:wbLoad().length):0,goHome=()=>history.back();
+  const wbN=pu==='wb'?(HP_REPAIR?hpCorrectionRows(HP_REPAIR).length:wbLive().length):0,goHome=()=>history.back();
   if(pu==='wb'){if(wbN)mb(`繼續訂正（剩 ${wbN} 題）▶`,()=>newRound(),'go');else{mb('🏠 回首頁',goHome,'go');$('#endnote').innerHTML+='<div class="tkget">'+(HP_REPAIR?'這個挑戰單元的錯題已訂正完畢！':'📕 錯題全部訂正完了！')+'</div>'}}
   else mb('再練一回 ▶',()=>capOf(pu)?capModal(pu,()=>newRound()):newRound(),'go');
   if(!(pu==='wb'&&!wbN))mb('🏠 回首頁',goHome,'gray');if((sum.tk||0)>0||isTest(user.seat))mb('🎮 去玩遊戲',()=>{view='game';history.back()},'gray');
@@ -5644,7 +5645,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v276';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v277';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
