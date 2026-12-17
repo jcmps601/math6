@@ -47,7 +47,7 @@ function observe(wbReady=false){
  const a=state(),d=xmasDay();let changed=false;
  if(wbReady&&tkCloudReady&&a.wb0==null){a.wb0=lkWb();a.we=a.wb0;changed=true}
  if(a.wb0!=null){const w=lkWb();if(w>(a.we||0)){a.we=w;changed=true}
-  if((wbReady||a._ready)&&!wbLoad().length&&doneOf(d)&&!a.wbz?.[d]){(a.wbz||={})[d]=1;changed=true}}
+  if((wbReady||a._ready)&&!wbLive().length&&doneOf(d)&&!a.wbz?.[d]){(a.wbz||={})[d]=1;changed=true}}
  // _ready is intentionally not persisted: require a fresh WB load on this device.
  return changed
 }

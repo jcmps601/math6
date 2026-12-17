@@ -2230,7 +2230,7 @@ let user=LS.get('learn601_user',null);              // {seat,pin}
 let sum=null,tkCloudReady=false,tkCachedAt=0;
 const base=()=>`${ROOT}/u/${user.seat}/${user.pin}`;
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
-function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}}
+function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}tdMark()}
 function saveSum(remote){if(!user||!sum)return;sum.last=Date.now();dvPrune();rvPrune();tdPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
 // Firebase numeric-key lists may arrive as arrays with holes or numeric-key objects.
@@ -2732,14 +2732,23 @@ function qUnit(q){const U=q&&Number.isInteger(q.u)?UN[q.u]:null;if(U&&!isMix(U))
 function balInfo(U,S=sum){if(!U)return {m:1,mast:false,mid:false,math:false};const mast=unitMastered(S,U.key),mid=U.term==='mid'&&hasFin(U.s),math=(U.s||'math')==='math';let m=mast?BAL_CFG.mast:mid?BAL_CFG.mid:1;if(math)m*=BAL_CFG.math;return {m,mast,mid,math}}
 function balMult(q){if(pu==='wb'||pu==='am')return 1;return balInfo(qUnit(q)).m}
 function tdNew(d){return d>=TD_CFG.start}
-function tdCount(S,d){const t=[0,0,0];for(const D of Object.values(S?.td?.c||{})){const a=D&&D[d];if(Array.isArray(a))for(let i=0;i<3;i++)t[i]+=Math.max(0,+a[i]||0)}return {m:t[0],k:t[1],f:t[2]}}
+function tdCount(S,d){
+  const totals=[0,0,0];
+  for(const D of Object.values(S?.td?.c||{})){
+    const counts=D?.[d];
+    if(Array.isArray(counts))for(let i=0;i<3;i++)totals[i]+=Math.max(0,+counts[i]||0);
+  }
+  const [math,weak,free]=totals,m=Math.min(math,TD_CFG.m),k=Math.min(weak,TD_CFG.k);
+  // 各平板分開記帳；合併後超過必做門檻的題目算進自選，只改有效計數。
+  return {m,k,f:free+(math-m)+(weak-k)};
+}
 function tdDoneOf(S,d){if(!tdNew(d))return ((S?.days||{})[d]||0)>=GOAL;if(S?.tdd?.[d])return true;const T=tdCount(S,d);return T.m>=TD_CFG.m&&T.k>=TD_CFG.k&&T.f>=TD_CFG.f}
 function todayDone(d=dkey()){return !!sum&&tdDoneOf(sum,d)}
 function tdWeakPick(S){let R=[];try{R=hpRanking(S)}catch(e){}const r=R.find(x=>{const U=hpUnit(x.k);return U&&(U.s||'math')!=='math'&&!unitMastered(S,x.k)});return r?r.k:'*'}
 function tdWeak(d=dkey()){sum.td=sum.td||{};const W=sum.td.w=sum.td.w||{};if(Array.isArray(W[d])&&W[d][0])return W[d][0];const k=tdWeakPick(sum);W[d]=[k,Date.now()];return k}
 function tdMathFin(){return UN.filter(u=>u.s==='math'&&u.term==='fin'&&u.g&&!u.hid)}
 function tdMathAllMast(){const F=tdMathFin();return !F.length||F.every(u=>unitMastered(sum,u.key))}
-function tdMark(){if(!sum?.td?.c)return;const D=new Set();for(const L of Object.values(sum.td.c))for(const d in L||{})D.add(d);for(const d of D)if(tdNew(d)&&!sum.tdd?.[d]){const T=tdCount(sum,d);if(T.m>=TD_CFG.m&&T.k>=TD_CFG.k&&T.f>=TD_CFG.f){sum.tdd=sum.tdd||{};sum.tdd[d]=1}}}
+function tdMark(){if(!sum?.td?.c)return;const D=new Set();for(const L of Object.values(sum.td.c))for(const d in L||{})D.add(d);for(const d of D)if(tdNew(d)&&!sum.tdd?.[d]&&tdDoneOf(sum,d)){(sum.tdd||={})[d]=1}}
 function tdSlot(U,d){const T=tdCount(sum,d),w=tdWeak(d),isMath=!!U&&(U.s||'math')==='math'&&(U.term==='fin'||tdMathAllMast()),isWeak=!!U&&(w==='*'?(U.s||'math')!=='math':U.key===w);
   return isMath&&T.m<TD_CFG.m?0:isWeak&&T.k<TD_CFG.k?1:T.f<TD_CFG.f?2:-1}
 function tdAdd(q){const d=dkey();if(!tdNew(d)||!sum)return;const U=pu==='wb'||pu==='am'?null:qUnit(q),i=tdSlot(U,d);if(i<0)return;
@@ -3074,6 +3083,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v285',d:'12/17',it:[['','修正用兩台平板做今日任務時，題數會少算的問題','img/ui/ui-task-complete.webp']]},
   {v:'v280',d:'12/17',it:[['','釣到神話魚一定會帶回水族箱，而且不算在每天 3 條的帶回額度裡！','img/ui/nav-aqua.webp']]},
   {v:'v277',d:'12/16',it:[['','期中複習單元收起來了，早自修和錯題再練也只會出期末範圍的題目，大家專心準備期末考！','img/ui/pr-pen.webp']]},
   {v:'v275',d:'12/16',it:[['','期末新題庫上線！國語第 10 課〈過故人莊〉、英語 Unit 4、自然 4-1～4-3、社會 4-1～4-3 都可以練習了。','img/ui/pr-pen.webp'],['','英語期末分成 U3 和 U4 兩組，名稱前面有標示，找單元更清楚。','img/ui/subj-en.webp']]},
@@ -5762,7 +5772,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v284';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v285';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
