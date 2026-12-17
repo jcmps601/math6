@@ -215,7 +215,9 @@ function mergeFishing(a,b,m){if(!fishingPresent(a)&&!fishingPresent(b))return;fi
 }
 function pruneFishing(a,t=Date.now()){if(!fishingPresent(a))return;const d=day(t),p=prevDay(d);for(const k of ['fm','fmq','fmd'])for(const x of Object.keys(a[k]||{}))if(x!==d&&x!==p)delete a[k][x]}
 function stock(a,k){if(k==='worm')return Infinity;return Math.max(0,Object.values(a.gear?.bb||{}).reduce((n,x)=>n+num(x[k]),0)-Object.values(a.gear?.bu||{}).reduce((n,x)=>n+num(x[k]),0))}
-function remainingFish(a,d=day()){return Math.max(0,fishingCfg().keepMax-Object.keys(a.e||{}).filter(k=>k.startsWith('k:'+d+':')).length)}
+/* 2026-12-17 老師決定：神話魚不算在每日帶回額度內（一定帶回、不出售），額度只算普通～傳說 */
+const isMythFish=f=>FISH[f]?.cat==='wild'&&FISH[f].r===4;
+function remainingFish(a,d=day()){return Math.max(0,fishingCfg().keepMax-Object.keys(a.e||{}).filter(k=>k.startsWith('k:'+d+':')&&!isMythFish(a.e[k]?.f)).length)}
 function marketTotal(a,d=day()){return total(a?.fm?.[d])}
 function marketRequest(a,d,dev,n){fishData(a);if(n){const m=a.fmq[d] ||= {};m[dev]=num(m[dev])+num(n)}}
 function marketSettle(summary,t=Date.now()){if(!summary?.aq?.fmq)return summary;const a=normalize(summary.aq);if(!fishingPresent(a))return summary;pruneFishing(a,t);let changed=false;const p=summary.pet;if(!p?.cl)return summary;const cl=p.cl;cl.e ||= {};cl.s ||= {};
@@ -224,7 +226,7 @@ function marketSettle(summary,t=Date.now()){if(!summary?.aq?.fmq)return summary;
 }
 function recordFishingCatches(a,dev,catches,w,rod,t){let caught=0,legend=0,myth={};for(const x of catches){const f=FISH[x.f];if(f?.cat!=='wild')continue;caught++;if(f.r===3)legend++;a.fb[x.f]=max(a.fb[x.f],x.z);mythPityCatch(a,dev,f.r);if(f.r===3){a.fp=0;a.fpt=Math.max(t,num(a.fpt)+1)}else a.fp=Math.min(LEGACY_FISH_PITY,num(a.fp)+1);if(f.r===4){const at=Number.isSafeInteger(x.caughtAt)&&x.caughtAt>0&&x.caughtAt<=t?x.caughtAt:t;myth[x.f]=Math.min(myth[x.f]||Infinity,at)}}
  if(caught){a.fcn=cleanFishingCounts(a.fcn);const n=a.fcn[dev]||[0,0];a.fcn[dev]=[n[0]+caught,n[1]+legend]}if(Object.keys(myth).length)a.fstat=mergeFishingStat(a.fstat,{fw:w,fs:0,fr:rod,fmy:myth})}
-function finishFishing(a,dev,catches,selected,w,rod,t=Date.now(),miss=null,recorded=false,now=t){fishData(a);if(!recorded)recordFishingCatches(a,dev,catches,w,rod,t);const d=day(t),left=remainingFish(a,d),keep=new Set([...new Set(selected.filter(i=>Number.isInteger(i)&&FISH[catches[i]?.f]?.cat==='wild'))].slice(0,left));let seq=0,score=0,sold=0,kept=0,tankChanged=false;const prefix='k:'+d+':'+dev+':';
+function finishFishing(a,dev,catches,selected,w,rod,t=Date.now(),miss=null,recorded=false,now=t){fishData(a);if(!recorded)recordFishingCatches(a,dev,catches,w,rod,t);const d=day(t),left=remainingFish(a,d),keep=new Set([...catches.map((x,i)=>isMythFish(x?.f)?i:-1).filter(i=>i>=0),...[...new Set(selected.filter(i=>Number.isInteger(i)&&FISH[catches[i]?.f]?.cat==='wild'&&!isMythFish(catches[i]?.f)))].slice(0,left)]);let seq=0,score=0,sold=0,kept=0,tankChanged=false;const prefix='k:'+d+':'+dev+':';
  for(const k of Object.keys(a.e))if(k.startsWith(prefix))seq=Math.max(seq,num(k.slice(prefix.length)));
  let big=null;if(miss&&Object.prototype.hasOwnProperty.call(SPOT_NAMES,miss.spot)&&Number.isSafeInteger(miss.n)&&miss.n>0){const m=(a.fmiss||={})[dev]||={};m[miss.spot]=num(m[miss.spot])+miss.n}
  catches.forEach((x,i)=>{score+=num(x.score);const f=FISH[x.f];if(f?.cat!=='wild')return;const rec={f:x.f,z:x.z,zr:x.zr,r:rod};if(f.r<4)big=bigFish(big,rec);if(keep.has(i)){const k=prefix+(++seq);a.e[k]={f:x.f,t,o:1,g:0,z:x.z,zr:x.zr};kept++;if(a.tk.length<a.cap){a.tk.push(k);tankChanged=true}}else sold+=Math.round(fishingCfg().price[f.r]*(.8+.4*lengthRatio(rec)))});
