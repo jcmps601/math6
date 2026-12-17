@@ -57,9 +57,15 @@ function button(text,action,disabled=false){const b=node('button','go',text);b.t
 const head=(text,img)=>{const h=node('h3');h.append(picture('img/ui/'+img+'.webp'),document.createTextNode(text));return h};
 function modal(title){document.querySelector('.xm-modal')?.remove();const m=node('div','xm-modal'),box=node('article');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.append(node('h2','',title));m.append(box);document.body.append(m);return {m,box}}
 function giftOdds(){const {m,box}=modal('禮物盒機率');const C=root.XMAS_MODEL.XMAS_CFG;for(const text of ['一般 50%：其中金幣 '+C.coin+'（60%）、水 '+C.water+'（20%）、肥料 '+C.fert+'（20%）。','限定物品 30%：從尚未擁有的四件抽一件；全收集後改成 '+C.fallbackCoin+' 金幣。','榮譽卡 20%：免費抽獎 1 次，老師會補發；整個活動含第 5 層最多 '+C.honorCap+' 次，額滿改成 '+C.fallbackCoin+' 金幣。','連續 2 盒沒有限定且仍有未收集物品，第 3 盒必定是限定。'])box.append(node('p','',text));box.append(button('知道了',()=>m.remove()))}
-function giftReveal(result,opt){const {m,box}=modal('聖誕禮物盒');const image=picture('img/ui/xmas-box-closed.webp');box.append(image);box.classList.add('xm-opening');let shown=false,timer;
- const show=()=>{if(shown)return;shown=true;clearTimeout(timer);box.classList.remove('xm-opening');m.onclick=null;image.src=art(result.id);image.alt=result.name;box.querySelector('h2').textContent='打開禮物了！';box.append(node('p','xm-total','獲得 '+result.name+(result.id==='honor'?'！老師會幫你發到榮譽卡。':'')));box.append(button('收下禮物',()=>{m.remove();opt.refresh?.()}));try{opt.sound?.()}catch(e){}};
- m.onclick=show;timer=setTimeout(()=>{image.src='img/ui/xmas-box-open.webp';timer=setTimeout(show,opt.reduced?0:650)},opt.reduced?0:850)
+function giftReveal(result,opt){const {m,box}=modal('聖誕禮物盒');const image=picture('img/ui/xmas-box-closed.webp');const stage=node('div','xm-unbox'),rare=root.XMAS_MODEL.XMAS_CFG.gifts.includes(result.id);
+ const lid=picture('img/ui/xmas-box-lid.webp'),base=picture('img/ui/xmas-box-open-body.webp');
+ stage.classList.toggle('rare',rare);stage.append(image,base,lid);box.append(stage);let shown=false,timer;
+ const skip=()=>show(false);base.onerror=lid.onerror=skip;
+ for(let i=0;i<(rare?32:16);i++){const flake=node('i'),a=i*2.4;
+ flake.style.cssText='--x:'+Math.round(Math.sin(a)*(rare?118:92))+'px;--y:'+Math.round(Math.cos(a)*75-15)+'px;background:'+['#d62a46','#ffcf41','#22b98e','#ff9529'][i%4];stage.append(flake)}
+ const show=(flip)=>{if(shown)return;shown=true;clearTimeout(timer);stage.replaceWith(image);if(flip)image.classList.add('xm-card-turn');m.onclick=null;image.src=art(result.id);image.alt=result.name;box.querySelector('h2').textContent='打開禮物了！';box.append(node('p','xm-total','獲得 '+result.name+(result.id==='honor'?'！老師會幫你發到榮譽卡。':'')));box.append(button('收下禮物',()=>{m.remove();opt.refresh?.()}));try{opt.sound?.()}catch(e){}};
+ if(opt.reduced||opt.lite){skip();return}
+ m.onclick=skip;timer=setTimeout(()=>show(true),1370);
 }
 function tasks(parent,data){const p=data.mission,section=node('section','xm-panel');section.classList.add('xm-taskpanel');section.append(head('聖誕任務卡','xmas-mission'),node('p','xm-total','目前 '+p.total+' / 10 點'),node('p','','活動結束後由老師登錄到榮譽卡'));
  const rows=[['聖誕小幫手','完成今日任務，7 天得 1 點、12 天再 1 點',p.done,12,2],['認真答題','5 天各認真答對至少 20 題',p.focus,5,1],['錯題大掃除','練會 15 題，或完成今日任務且錯題本清空',p.cleaned?1:0,1,1],['期末衝刺','4 個期末單元，至少兩科；各練兩回，最後一回 80% 以上',p.fin.count,4,4],['點亮聖誕樹','第 3 層且自己貢獻 60 題；第 5 層且自己貢獻 100 題',p.points[4],2,2]];

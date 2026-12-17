@@ -7,3 +7,14 @@
 .tk-victory:is([data-style=xmassleigh],[data-style=xmasfireworks]){aspect-ratio:auto;min-height:9.25rem;padding-top:6.8rem;padding-bottom:.35rem}
 .tk-victory:is([data-style=xmassleigh],[data-style=xmasfireworks])::before{inset:0 0 auto;height:6.6rem;background-size:contain}
 .tk-victory:is([data-style=xmassleigh],[data-style=xmasfireworks])>span{max-width:92%;padding:.24rem .65rem;border-radius:.6rem;border:1px solid #e5c478;background:#254c3b;color:#fff}
+
+.sw-festive{background:linear-gradient(#08547b 44%,#fbfdff 45%);box-shadow:inset 0 0 0 2px #edb953}
+.xg-rockets{position:absolute;inset:0 0 auto;height:6.55rem;overflow:hidden;pointer-events:none}
+.xg-rockets i,.xg-rockets b,.xg-rockets i:before{position:absolute;width:5px;height:10px;border-radius:50%;box-shadow:0 0 5px currentColor;background:currentColor}
+.xg-rockets i{background:none;box-shadow:none;--spread:1.5}
+.xg-rockets i:last-child{--spread:1.65}
+.xg-rockets i:before{content:'';animation:xg-rise .36s var(--delay) both}
+.xg-rockets b{animation:xg-bloom .81s calc(var(--delay) + .35s) both}
+@keyframes xg-rise{from{transform:translateY(105px)}to{opacity:0}}
+@keyframes xg-bloom{0%{opacity:0;transform:rotate(var(--angle))}12%{opacity:1}100%{transform:rotate(var(--angle)) translateY(calc(var(--r) * var(--spread)));opacity:0}}
+@media(prefers-reduced-motion:reduce){.xg-rockets{display:none}}

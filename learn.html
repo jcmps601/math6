@@ -3599,7 +3599,7 @@ function statRank(B,rows){
 const statFmt=(B,x)=>B.k==='acc'?`${x.v}%<small>${x.n} 題</small>`:`${x.v} ${B.u}`;
 /* 學習頁：五個榜 */
 function xgRank(rank){
- const usual=['🥇','🥈','🥉'][rank-1]||rank;
+ const usual=rank>=1&&rank<=3?ico(['ic-medal-gold','rw-silver','rw-bronze'][rank-1]):rank;
  if(!window.XMAS_GAMES?.active()||rank>3)return usual;
  const medal=['gold','silver','bronze'][rank-1],fallback=['ic-medal-gold','rw-silver','rw-bronze'][rank-1];
  return `<img class="xg-medal" src="img/ui/xmas-rank-${medal}.webp" alt="第 ${rank} 名" onerror="this.onerror=null;this.src='img/ui/${fallback}.webp'">`;
@@ -4408,7 +4408,7 @@ function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!
       if(!(await lkTry(id))||user!==account||!box.isConnected)return;
       const p=PET.P();if(!p||(!isTest(account.seat)&&lkHas(id)))return;
       if(PET.coinOf(p)<I.p&&!isTest(account.seat))return;   // 2026-11-26 先看換上的樣子，按「買下」才買
-      if(!PET.coinSpendOnce(p,'lk_'+id,I.p))return;const L=lkMe();L.own[id]=1;try{toast(`🎉 買到「${I.n}」了！`)}catch(e){}set(I.slot||I.k,id);paintNavs&&paintNavs()}))}
+      if(!PET.coinSpendOnce(p,'lk_'+id,I.p))return;const L=lkMe();L.own[id]=1;try{toast(`買到「${I.n}」了！`)}catch(e){}set(I.slot||I.k,id);paintNavs&&paintNavs()}))}
   box.addEventListener('pointerdown',e=>{if(e.target===box)close()});paint()}
 /* 名片預覽：我的頭像、名牌、稱號換上這件的樣子（名片、排行榜一列），看完再決定買不買 */
 function lkTry(id){const I=LK[id],s=user.seat,L=lkOf(s),fr=I.k==='fr'?id:L.fr,np=I.k==='np'?id:L.np,tt=L.tt,c=(()=>{try{return PET.coinOf(PET.P())}catch(e){return 0}})(),T=isTest(s),lack=!T&&c<I.p?I.p-c:0;
@@ -4510,6 +4510,10 @@ function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Pro
     obsidiandragon:[187, 64, 13, 19, 0.71]
   };
   async function previewTail(stage,skin,item,ammo,moving){
+    const fallback=()=>{
+      const image=new Image();image.src=skinPreview(skin);stage.replaceChildren(image);
+    };
+    if(!Array.isArray(previewPorts[skin]))return fallback();
     const cv=el('canvas','gt-preview-tail');
     cv.width=800;cv.height=400;
     stage.replaceChildren(cv);
@@ -4523,9 +4527,7 @@ function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Pro
       try{await image.decode();return image}catch{return null}
     }));
     if(!cv.isConnected)return;
-    if(!body||!bar||!trail||!shot){
-      const fallback=new Image();fallback.src=skinPreview(skin);stage.replaceChildren(fallback);return;
-    }
+    if(!body||!bar||!trail||!shot)return fallback();
     const c=cv.getContext('2d'),[px,py,bx=28,by=37.5,k=.62]=previewPorts[skin];
     const angle=.53,scale=.91,x=16,y=366-body.naturalHeight*scale;
     const jointX=x+px*scale,jointY=y+py*scale;
@@ -4585,7 +4587,7 @@ function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Pro
       if(!p||!PET.coinSpendOnce(p,id==='fx-lastfirework'?'lk_'+id:'tank_'+id,item.p))return;
       const T=sum.tks||={};(T.own||={})[id]=1;
       if(TK_OLD[id]){T.rf||={};T.rf[id]||=2}
-      select(kind,id);saveSum(true);dismiss();try{sfx.ok()}catch(e){}toast(`🎉 買到「${item.n}」了！`);paintNavs&&paintNavs();paint();
+      select(kind,id);saveSum(true);dismiss();try{sfx.ok()}catch(e){}toast(`買到「${item.n}」了！`);paintNavs&&paintNavs();paint();
     });
   }
   box.addEventListener('pointerdown',e=>{if(e.target===box)close()});paint();
@@ -4723,7 +4725,7 @@ window.__learn601={
   skyDoorEgg:frame=>lkGameEgg(frame,['sky.html'],'skydoor'),
   tankLastEgg:frame=>lkGameEgg(frame,['chess.html','party.html'],'tanklast'),
   gameLook:slot=>LK_FX_SLOTS.includes(slot)?lkGameLook(slot):'',
-  gameReducedMotion:eggRM,
+  gameReducedMotion:eggRM,gamePowerSave:()=>liteOn(),
   /* 你畫我猜：被檢舉作廢的題目記在自己的紀錄（老師後台「你畫我猜檢舉紀錄」看得到） */
   /* 一起打王：開放了沒、打贏的金幣（普通 30、困難 60；每天前 3 場，測試帳號不發） */
   bossOpen:()=>BOSS_OPEN,
@@ -4962,7 +4964,7 @@ function paintP(){const done=round.res.filter(x=>x).length;document.querySelecto
   const t=document.getElementById('ptk');if(t)t.innerHTML=`${ico('rw-ticket','ii')}× ${tkN()}<small>這輪 ${sum.tc||0}/10・得 ${sum.tco||0} 分</small>`}
 const tkLeft=()=>TK_EVERY-(sum.tc||0);
 const tkInfo=()=>`這輪做了 ${sum.tc||0}/10 題，得 ${sum.tco||0} 分`;
-function toast(t){if(/🎟️ 答對/.test(t)){sfx.ticket();confetti(40)}const e=document.getElementById('toast');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}   // 減少動態時沒有淡出動畫，時間到收起來
+function toast(t){if(/🎟️ 答對/.test(t)){sfx.ticket();confetti(40)}const e=document.getElementById('toast');e.textContent=t;if(t.startsWith('買到「'))e.insertAdjacentHTML('afterbegin',ico('ic-party-popper'));e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}   // 減少動態時沒有淡出動畫，時間到收起來
 function paintDots(){const D=document.getElementById('dots');D.innerHTML='';round.res.forEach((r,i)=>{const e=el('i',r||'');if(i===cur)e.classList.add('cur');D.appendChild(e)})}
 function logRound(partial){if(!round)return;const L=round.lgd=round.lgd||[],ix=round.res.map((x,i)=>x&&!L[i]?i:-1).filter(i=>i>=0);if(!ix.length)return;ix.forEach(i=>L[i]=1);round.logged=true;
   const R=ix.map(i=>round.res[i]),first=R.filter(x=>x==='ok').length,all=R.filter(x=>x==='ok'||x==='ok2').length;
@@ -5852,7 +5854,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v286';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v287';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

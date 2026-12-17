@@ -70,7 +70,7 @@ button{font-family:inherit;cursor:pointer}
 #offMsg:empty{display:none}#offMsg b{font-size:1.5rem;color:#c0392b}
 @media (orientation:portrait),(max-width:760px){
  #cvWrap{flex-direction:column;justify-content:flex-end;gap:.6rem}
- #cvWrap::before{content:'📱 把平板轉成橫的，畫面會更大';font-size:1.1rem;font-weight:900;color:#7a8ca0;margin-bottom:auto;padding-top:1rem}
+ #cvWrap::before{content:'把平板轉成橫的，畫面會更大';font-size:1.1rem;font-weight:900;color:#7a8ca0;margin-bottom:auto;padding-top:1rem}
  #bar{flex-wrap:wrap}#pdCtl{flex:1 1 100%;flex-wrap:wrap}
  .pdw{grid-template-columns:repeat(4,1fr);flex:1 1 100%}.pdw button{min-width:0;justify-content:center}.pdw button b{font-size:.8rem}
  .pdk{flex:1 1 40%}#pdFire{flex:1 1 100%;height:3.2rem}
@@ -88,7 +88,7 @@ button{font-family:inherit;cursor:pointer}
 .ov.on{display:flex}
 .ov .box{background:#fffaf0;border-radius:28px;padding:1.3rem 1.8rem;text-align:center;display:flex;flex-direction:column;gap:.7rem;animation:pop .3s;max-width:min(36rem,100%);max-height:100%;overflow:auto}
 @keyframes pop{from{transform:scale(.5)}to{transform:scale(1)}}
-#ovT{font-size:clamp(1.8rem,6vw,2.6rem);font-weight:900}.ov .s{font-size:1.15rem;font-weight:800;color:#9a7a52}
+#ovT{font-size:clamp(1.8rem,6vw,2.6rem);font-weight:900}@media(max-width:480px){#ovT:has(img[src$="boss-crown.webp"]){font-size:clamp(1.2rem,5.6vw,1.55rem)}}.ov .s{font-size:1.15rem;font-weight:800;color:#9a7a52}
 #ovN{color:#e8590c!important}#ovN:empty{display:none}
 #ovList{display:flex;flex-direction:column;gap:.35rem}
 .rk{display:flex;align-items:center;gap:.6rem;background:#fff;border-radius:14px;padding:.35rem .7rem;font-weight:900;font-size:1.15rem;text-align:left}
@@ -363,8 +363,8 @@ function paintLeave(){$('#bLeave').textContent=G.mode==='net'&&myIdx()>=0&&G.st&
 /* 結果畫面 */
 function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOverBoss(r);const me=myIdx(),res=me>=0?TK.result(st.winner,me):null,nm=names(),col=PALETTE(r.mode);
   const t=$('#ovT');
-  if(G.mode==='solo'||me<0){const W=(r.win||[]).map(i=>nm[i]).join('、');t.textContent=r.draw?'🤝 平手！':r.mode==='team'?((r.win||[])[0]%2?'🔵 藍隊勝利！':'🔴 紅隊勝利！'):`🏆 ${W} 贏了！`;t.style.color=r.draw?'#7a5a32':'#c2410c'}
-  else{t.textContent=res===1?'🎉 你贏了！':res===2?'🤝 平手！':'再接再厲！';t.style.color=res===1?'#c2410c':'#7a5a32'}
+  if(G.mode==='solo'||me<0){const W=(r.win||[]).map(i=>nm[i]).join('、');t.textContent=r.draw?'平手！':r.mode==='team'?((r.win||[])[0]%2?'藍隊勝利！':'紅隊勝利！'):`${W} 贏了！`;t.style.color=r.draw?'#7a5a32':'#c2410c'}
+  else{t.textContent=res===1?'你贏了！':res===2?'平手！':'再接再厲！';t.style.color=res===1?'#c2410c':'#7a5a32'}
   TKV.winDecoration(t,P,r,me,G.mode==='net'&&res===1,st.reason,pmHost.skins(),nm,gameKey());
   $('#ovS').textContent=(r.mode==='team'&&!r.draw?((r.win||[])[0]%2?'藍隊':'紅隊')+'勝・':'')+(st.reason||'');
   const L=$('#ovList');
@@ -502,7 +502,7 @@ function paintLobby(){const pl=G.players,st=G.st||{},host=isHost(),mode=st.mode=
   const rb=$('#bReady');rb.textContent=mr?'取消準備':'✋ 我準備好了';rb.disabled=!mr&&(!hasTicket()||st.phase==='play');
   $('#lwait').innerHTML=lobbyLine(st,host,mr,why,SLOTS.filter(k=>pl[k]).length,plName(pl[hs]));
   $('#bInv2').hidden=!(inPlat()&&P.invite)||n>=4;
-  const siteList=mode==='boss'?TK.BOSS_SITES:TK.sitesFor(G.ver),site=st.site&&siteList.includes(st.site)?st.site:'random';
+  const siteList=mode==='boss'?TK.BOSS_SITES:[...TK.sitesFor(G.ver),...(winterBoss()?['festive']:[])],site=st.site&&siteList.includes(st.site)?st.site:'random';
   $('#sites').innerHTML=['random',...siteList].map(k=>`<button data-s="${k}" class="${k===site?'on':''}" ${host?'':'disabled'}><i class="sw sw-${k}"></i>${k==='random'?'隨機':TK.SITES[k].n}</button>`).join('');
   $('#siteTip').textContent=site==='random'?'　每一局隨機換場地':'　'+TK.SITES[site].tip;
   $('#sites').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!isHost())return;LS.set('pm_site',b.dataset.s);Net.update(`rooms/${G.pin}/state`,{site:b.dataset.s,t:Date.now()}).catch(()=>{})});
@@ -537,7 +537,7 @@ $('#bStart').onclick=async()=>{if(!isHost())return;let pl;try{pl=await Net.get(`
   try{const st=await Net.get(`rooms/${G.pin}/state`);if(st)G.st=st}catch(e){}
   G.players=pl;if(startBlock())return paintLobby();const ks=SLOTS.filter(isRdy);
   let mode=G.st&&G.st.mode==='team'&&ks.length===4?'team':G.st&&G.st.mode==='boss'&&BOSS_ON()?'boss':'ffa';
-  const site=G.st&&TK.SITES[G.st.site]?G.st.site:undefined,ng=TK.newGame(ks.length,mode,{site,roomVer:G.ver,mv:G.ver===2?'v2':'',boss:G.st?.boss==="yeti"&&!winterBoss()?"rock":G.st?.boss});
+  const site=G.st?.site==='festive'&&(!winterBoss()||mode==='boss')?'snow':G.st&&TK.SITES[G.st.site]?G.st.site:undefined,ng=TK.newGame(ks.length,mode,{site,roomVer:G.ver,mv:G.ver===2?'v2':'',boss:G.st?.boss==="yeti"&&!winterBoss()?"rock":G.st?.boss});
   const upd={phase:'play',order:ks.join(','),names:ks.map(k=>plName(pl[k]).replace(/[|,]/g,'')).join('|'),seats:ks.map(k=>+pl[k].seat||0).join(','),skins:ks.map(k=>pl[k].skin||'forest').join('|'),mode:ng.mode,map:ng.map,seed:ng.seed,moves:'',out:null,g:((G.st&&G.st.g)||0)+1,winner:null,reason:null,t:Date.now()};
   if(G.starting)return;G.starting=1;$('#bStart').disabled=true;const g0=(G.st&&G.st.g)||0;
   /* 只有房間還沒開打、局數還是剛剛看到的那一局才開：連點、兩台同時按都只會開一局 */

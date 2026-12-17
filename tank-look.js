@@ -29,6 +29,15 @@
     const label=document.createElement('span');
     label.textContent=name+'　勝利';
     card.append(label);
+    if(id==='xmasfireworks'&&animate){
+      const sky=document.createElement('div');sky.className='xg-rockets';
+      ['#ff4653','#26dc91','#ffc337','#fff','#ffce46'].forEach((color,i)=>{
+        const b=document.createElement('i');
+        b.style.cssText='left:'+([18,78,34,65,50][i])+'%;top:'+([44,49,32,38,42][i])+'%;--r:'+([26,31,23,28,40][i])+'px;color:'+color+';--delay:'+i*.29+'s';
+        for(let j=0;j<18;j++){const p=document.createElement('b');p.style.setProperty('--angle',20*j+'deg');b.append(p)}
+        sky.append(b);
+      });card.append(sky);
+    }
     if(id==='fx-lastfirework'){
       const types=['left','right'];
       for(const side of types){

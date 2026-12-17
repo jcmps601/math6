@@ -36,6 +36,8 @@
     ruins: { n: '雙堡遺跡', grav: 1, wind: 1, cr: 1, tip: '兩道石牆會擋住低角度砲彈，可以高拋越過或先炸開缺口' }
   };
   const SITE_KEYS = Object.keys(SITES);
+  // Keep random maps unchanged. The snow map carries a visual flag after the six v3 fields.
+  SITES.festive={...SITES.snow,n:'聖誕雪原'};
   const sitesFor = (ver = VER) => ver >= RUINS_VER ? SITE_KEYS : SITE_KEYS.filter(k => k !== 'ruins');
   const RUINS_GROUND = 520, RUINS_WALL_X = [520, 1080], RUINS_WALL_HALF = 54;
   const ruinWalls = () => RUINS_WALL_X.map(x => ({ x0: x - RUINS_WALL_HALF, b: Array(RUINS_WALL_HALF * 2 + 1).fill(RUINS_GROUND) }));
@@ -180,7 +182,7 @@
   function newGame(n, mode, opt = {}, rnd = Math.random) {
     if (mode === 'boss') return newBoss(n, opt, rnd);
     n = clamp(n | 0, 2, 4); mode = mode === 'team' && n === 4 ? 'team' : 'ffa';
-    const sites = sitesFor(opt.roomVer), site = sites.includes(opt.site) ? opt.site : sites[Math.floor(rnd() * sites.length)];
+    const sites = sitesFor(opt.roomVer), site = opt.site==='festive' ? 'snow' : sites.includes(opt.site) ? opt.site : sites[Math.floor(rnd() * sites.length)];
     const per = opt.per || (n === 2 ? 15 : 8), first = opt.first != null ? ((opt.first | 0) % n + n) % n : Math.floor(rnd() * n);
     const { pos, h } = genTerrain(n, site, rnd);
     const idx = [...pos.keys()].sort((a, b) => pos[a] - pos[b]);
@@ -189,7 +191,8 @@
     /* 2 對 2：同一隊站同一邊（紅隊＝玩家 0、2，藍隊＝玩家 1、3）；哪一隊在左邊隨機 */
     if (mode === 'team') { const s = xs.slice().sort((a, b) => a - b), L = rnd() < .5; xs = L ? [s[0], s[2], s[1], s[3]] : [s[2], s[0], s[3], s[1]]; }
     const map = [opt.mv === 'v2' ? 'v2' : 'v3', site, first, per, xs.join(','), h.map(v => v.toString(36).padStart(2, '0')).join('')].join('|');
-    return { map, seed: Math.floor(rnd() * 1e9), mode, n, site };
+    const festive=opt.site==='festive'&&(opt.roomVer??VER)>=11&&opt.mv!=='v2';
+    return { map:festive?map+'|xm':map, seed: Math.floor(rnd() * 1e9), mode, n, site };
   }
   /* 一起打王：n 個玩家站左邊、魔王站最右邊（腳下弄平一大塊） */
   function newBoss(n, opt, rnd) {
@@ -224,7 +227,7 @@
       g[x] = (a >= VOID) !== (b >= VOID) ? (fr < .5 ? a : b) : a + (b - a) * fr;   // 島的邊是直的
     }
     const X = String(xs || '').split(',').map(Number).filter(isFinite);
-    return { W, H, FLOOR: H - 44, g, xs: X.length >= 2 ? X : [200, W - 200], site, first, per, legacy, mv, boss, bm: f[0] === 'b4' || f[0] === 'b5', sk: f[0] === 'b5' };
+    return { W, H, FLOOR: H - 44, g, xs: X.length >= 2 ? X : [200, W - 200], site, first, per, legacy, mv, boss, festive:mv==='v3'&&site==='snow'&&f[6]==='xm', bm: f[0] === 'b4' || f[0] === 'b5', sk: f[0] === 'b5' };
   }
   const gAt = (g, x) => g[clamp(Math.round(x), 0, g.length - 1)];
   const center = (g, x) => [x, gAt(g, x) - 16];
@@ -317,7 +320,7 @@
   function replay(map, seed, moves, out, mode) {
     const M = decode(map), n = M.xs.length, sp = SITES[M.site], bi = M.boss ? n - 1 : -1;
     const S = {
-      W: M.W, H: M.H, FLOOR: M.FLOOR, site: M.site, sp, legacy: M.legacy, mv: M.mv, g: M.g, n, mode: M.boss ? 'boss' : mode === 'team' && n === 4 ? 'team' : 'ffa',
+      W: M.W, H: M.H, FLOOR: M.FLOOR, site: M.site, festive:M.festive, sp, legacy: M.legacy, mv: M.mv, g: M.g, n, mode: M.boss ? 'boss' : mode === 'team' && n === 4 ? 'team' : 'ffa',
       T: M.xs.map(x => ({ x, hp: HP, max: HP, used: { t: 0, b: 0, c: 0, d: 0, w: 0, p: 0, s: 0, h: 0 }, bonus: {}, out: false, ko: -1, st: { shots: 0, hits: 0, far: 0, best: 0, dmg: 0, heal: 0 } })),
       turn: M.first != null ? M.first % n : (seed >>> 0) % n, k: 0, a: 0, seed: seed | 0, last: null, over: false, maxT: n * M.per, per: M.per, crates: [], cid: 0, ev: []
     };

@@ -272,7 +272,7 @@
     c.save(); c.globalAlpha = fade; c.fillStyle = 'rgba(30,20,10,.45)'; c.fillRect(0, 0, W, H);
     const cw = Math.min(300, (W - 120) / n - 24), ch = 230, gap = 24, x0 = W / 2 - (n * cw + (n - 1) * gap) / 2, y0 = H / 2 - ch / 2 + 20;
     c.textAlign = 'center'; c.font = `900 56px ${FONT}`; c.lineWidth = 10; c.strokeStyle = '#fff';
-    const title = done ? `🎉 ${nm(lot.first)} 先開始！` : '🎲 抽籤決定誰先開始…';
+    const title = done ? `${nm(lot.first)} 先開始！` : '抽籤決定誰先開始…';
     c.strokeText(title, W / 2, y0 - 40); c.fillStyle = done ? COL(lot.first).main : '#7a4a12'; c.fillText(title, W / 2, y0 - 40);
     for (let i = 0; i < n; i++) {
       const on = i === cur, x = x0 + i * (cw + gap), pop = on ? (done ? 1.12 + Math.sin(lot.t / 4) * .03 : 1.06) : 1;
@@ -444,7 +444,7 @@
     terrainCache.v = -1;
   }
   function drawBG(c) {
-    const winter=shown.boss==='yeti',snow=winter?img('xmas-tank-bg-snowfield'):null;
+    const winter=(shown.festive||shown.boss==='yeti'),snow=winter?img('xmas-tank-bg-snowfield'):null;
     const bi = ok(snow)?snow:bgImg(shown.site), useImg = ok(bi), bk = useImg ? (bi===snow?'xmas':'img') : 'vec';
     if (!deco.bg || deco.bg.width !== cv.width || deco.bgKey !== bk) {
       const lk = L(), o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const b = o.getContext('2d'); b.setTransform(K, 0, 0, K, 0, 0);
@@ -479,7 +479,7 @@
   let terrainCache = { v: -1, k: 0, cv: null };
   function drawTerrain(c, now) {
     const lk = L(), VD = TK.VOID - 1;
-    const ready=shown.boss==='yeti'?['tree','drift','gifts'].map(k=>Number(ok(img('xmas-tank-terrain-'+k)))).join(''):'';
+    const ready=(shown.festive||shown.boss==='yeti')?['tree','drift','gifts'].map(k=>Number(ok(img('xmas-tank-terrain-'+k)))).join(''):'';
     if (terrainCache.v !== V.gv || terrainCache.k !== cv.width||terrainCache.ready!==ready) {
       const o = terrainCache.cv || document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const b = o.getContext('2d'); b.setTransform(K, 0, 0, K, 0, 0); b.clearRect(0, 0, W, H);
       const g = V.g, path = new Path2D();
@@ -488,7 +488,7 @@
       for (let x = 0; x < W; x += 2) { const y = g[x]; if (y >= VD) { if (on) { path.lineTo(x, H); path.closePath(); on = false; } continue; } if (!on) { path.moveTo(x, H); on = true; } path.lineTo(x, y); }
       if (on) { path.lineTo(W, g[W - 1] >= VD ? H : g[W - 1]); path.lineTo(W, H); path.closePath(); }
       const g0=deco.g0;
-      if(shown.boss==='yeti'){
+      if((shown.festive||shown.boss==='yeti')){
         const ice=b.createLinearGradient(0,Math.min(...g),0,H);
         ice.addColorStop(0,'#f7fdff');ice.addColorStop(.55,'#c0e5fc');ice.addColorStop(1,'#82bce6');
         b.save();b.fillStyle=ice;b.fill(path);b.clip(path);
@@ -528,11 +528,11 @@
         b.save();b.translate(x,g[x]+1);b.rotate(slope);
         b.drawImage(art,-w/2,-h*foot,w,h);b.restore();
       }
-      for (const t of deco.trees) { const x = Math.round(t.x); if (Math.abs(g[x] - t.y0) > 3) continue; if(shown.boss==="yeti"){
+      for (const t of deco.trees) { const x = Math.round(t.x); if (Math.abs(g[x] - t.y0) > 3) continue; if((shown.festive||shown.boss==="yeti")){
         const key=["tree","drift"][Math.floor(x/71)%2],art=img("xmas-tank-terrain-"+key),w=key==="tree"?80:65;
         if(ok(art)){snowProp(art,x,w,key==="tree"?.96:.94);continue}
       }drawDeco(b, t, g[x]); }
-      if(shown.boss==="yeti"&&Math.abs(g[960]-g0[960])<5){
+      if((shown.festive||shown.boss==="yeti")&&Math.abs(g[960]-g0[960])<5){
         const gift=img("xmas-tank-terrain-gifts"),w=72;
         if(ok(gift))snowProp(gift,960,w,.96)
       }
@@ -964,7 +964,7 @@
     }
     c.textBaseline = 'alphabetic';
     /* 場地名稱 */
-    c.font = `900 15px ${FONT}`; c.fillStyle = 'rgba(255,255,255,.9)'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.25)'; const sn = TK.SITES[shown.site].n; c.strokeText(sn, cx, cy + CH + 66); c.fillText(sn, cx, cy + CH + 66);
+    c.font = `900 15px ${FONT}`; c.fillStyle = 'rgba(255,255,255,.9)'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.25)'; const sn = TK.SITES[shown.festive?'festive':shown.site].n; c.strokeText(sn, cx, cy + CH + 66); c.fillText(sn, cx, cy + CH + 66);
     /* 倒數：在風的下面 */
     if (!shown.over && !anim && !lot) {
       const left = Math.max(0, (turnMs() - (performance.now() - turnAt)) / 1000), tx = cx, ty = cy + CH + 30;

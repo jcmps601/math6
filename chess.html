@@ -137,7 +137,7 @@ button{font-family:inherit;cursor:pointer}
 /* 直拿、窄：控制區分兩排；遊戲畫面貼著控制區，上面空的地方提醒轉橫的 */
 @media (orientation:portrait),(max-width:860px) and (min-height:561px){
  #game.pd #boardWrap{flex-direction:column;justify-content:flex-end;align-items:center;gap:.6rem}
- #game.pd #boardWrap::before{content:'📱 把平板轉成橫的，畫面會更大';font-size:1.1rem;font-weight:900;color:#7a8ca0;margin-bottom:auto;padding-top:1rem}
+ #game.pd #boardWrap::before{content:'把平板轉成橫的，畫面會更大';font-size:1.1rem;font-weight:900;color:#7a8ca0;margin-bottom:auto;padding-top:1rem}
  #game.pd #side{flex-wrap:wrap}#game.pd #pdCtl{flex:1 1 100%;flex-wrap:wrap;order:-1}
  .pdw{flex-direction:row;flex:1 1 100%}.pdw button{flex:1;min-width:0;justify-content:center}.pdw button b{font-size:.85rem}
  .pdk{flex:1 1 40%}#pdFire{flex:1 1 100%;height:3.2rem}
@@ -425,7 +425,8 @@ async function pdPlay(tok){if(!canMove())return;const old={...G.st};
 const canMove=()=>{const st=G.st;if(!st||st.phase!=='play'||!G.R||G.R.over)return false;return G.mode==='solo'||(G.type==='pd'?PSIDE[G.R.turn]:G.R.turn)===G.me};
 const replayNow=st=>G.type==='pd'?TK.replay(st.map,st.seed,st.moves||''):G.type==='aq'?AQ.replay(st.deck,st.moves||''):XQ.replay(st.moves||'');
 /* 場地：開房間的人選（或隨機）；同一個房間的下一局換人先手（第 1 局紅隊先、第 2 局藍隊先…） */
-const pdSiteChoice=()=>{const v=G.site||LS.get('pd_site','random');return TK.SITES[v]?v:'random'};
+const pdWinter=()=>window.XMAS_GAMES?.active()&&(!G.mode||G.ver>=11);
+const pdSiteChoice=()=>{const v=G.site||LS.get('pd_site','random');return v==='festive'&&!pdWinter()?'snow':TK.SITES[v]?v:'random'};
 /* 誰先打：每一局抽籤（以前固定建房間的人先打）。開局時兩邊的平板都會播抽籤動畫 */
 const pdFresh=g=>{const v=pdSiteChoice(),f=Math.random()<.5?0:1,ng=TK.newGame(2,'ffa',{site:TK.SITES[v]?v:undefined,first:f,roomVer:G.ver,mv:G.ver===2?'v2':''});return {map:ng.map,seed:ng.seed,turn:PSIDE[f]}};
 /* 新的一局:暗棋要洗牌、大砲對轟要新地圖 */
@@ -434,7 +435,7 @@ const fresh=g=>G.type==='aq'?{deck:AQ.deal()}:G.type==='pd'?pdFresh(g):{};
 const mySkin=()=>{const v=inPlat()&&P.tankSkin?P.tankSkin():LS.get('tank_skin','forest');return TKV.SKINS.includes(v)?v:'forest'};
 const pdLook=(ver=G.ver)=>TKV.packLook(mySkin(),P?.tankEffects?.(),ver);
 function paintPdOpt(){const box=$('#pdSites');if(!box)return;const cur=pdSiteChoice();
-  box.innerHTML=['random',...TK.SITE_KEYS].map(k=>`<button data-s="${k}" class="${k===cur?'on':''}"><i class="sw sw-${k}"></i>${k==='random'?'隨機':TK.SITES[k].n}</button>`).join('');
+  box.innerHTML=['random',...TK.SITE_KEYS,...(pdWinter()?['festive']:[])].map(k=>`<button data-s="${k}" class="${k===cur?'on':''}"><i class="sw sw-${k}"></i>${k==='random'?'隨機':TK.SITES[k].n}</button>`).join('');
   $('#pdSiteTip').textContent=cur==='random'?'每一局隨機換場地':TK.SITES[cur].tip;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(G.mode)return;LS.set('pd_site',b.dataset.s);G.site='';paintPdOpt()});
   const gb=$('#bGarage');gb.hidden=!(inPlat()&&P.garage);$('#mySkin').textContent=TKV.SKIN_N[mySkin()]}
@@ -469,7 +470,7 @@ function onState(){
     if(G.type==='pd'&&TKV.busy()){$('#over').classList.remove('on');return}   // 等砲彈、爆炸播完再跳結束畫面
     /* 暗棋:玩家是 r(先下)/b(後下),顏色要看翻到什麼 */
     const cw=G.type==='aq'&&!draw?(R.col&&R.col[w])||w:w,side=x=>G.type==='pd'?sideName(x):x==='r'?'紅方':'黑方';
-    $('#ovT').textContent=draw?'🤝 和局':G.mode==='net'?(mine?'🎉 你贏了！':'再接再厲！'):(G.type==='pd'?(cw==='r'?'🔴 紅隊勝！':'🔵 藍隊勝！'):cw==='r'?'🔴 紅方勝！':'⚫ 黑方勝！');
+    $('#ovT').textContent=draw?'和局':G.mode==='net'?(mine?'你贏了！':'再接再厲！'):(G.type==='pd'?(cw==='r'?'紅隊勝！':'藍隊勝！'):cw==='r'?'紅方勝！':'黑方勝！');
     $('#ovT').style.color=draw?'#7a5a32':cw==='r'?'#c0392b':G.type==='pd'?'#2563eb':'#222';
     TKV.winDecoration($('#ovT'),P,R,pIdx(G.me),G.type==='pd'&&mine,st.reason,G.type==='pd'?pdHost.skins():[],G.type==='pd'?pdHost.names():[],gameKey());
     $('#ovSt').innerHTML=G.type==='pd'?TKV.statsHTML(R,pdHost.names()):'';
