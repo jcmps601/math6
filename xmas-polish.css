@@ -1,0 +1,57 @@
+/* Keep all seasonal ornament layers inside their existing surfaces. */
+.xmp-frame{display:none}
+.xmp-season [data-xmp-framed]{position:relative;isolation:isolate;min-inline-size:0}
+.xmp-season [data-xmp-framed]>.xmp-frame{display:block;position:absolute;inset:0;z-index:0;
+  pointer-events:none;border-radius:inherit;overflow:hidden;
+  background:var(--xmp-paper,none) 0 0/320px auto repeat}
+.xmp-season .xmp-frame::before{content:"";position:absolute;inset:0 0 auto;height:14px;
+  background:var(--xmp-bow,none) center 1px/25px 12px no-repeat,
+    var(--xmp-snowcap,none) left top/310px 8px repeat-x,
+    var(--xmp-garland,none) left 2px/324px 13px repeat-x}
+.xmp-season .xmp-frame::after{content:"";position:absolute;right:1px;bottom:1px;width:23px;height:23px;
+  background:var(--xmp-corner,none) center/contain no-repeat;opacity:.68}
+.xmp-season [data-xmp-framed]>.pmh,.xmp-season [data-xmp-framed]>.aq-head,
+.xmp-season [data-xmp-framed]>h2,.xmp-season [data-xmp-framed]>button{position:relative}
+.xmp-season #more .moresheet{display:flex;flex-direction:column;max-height:calc(100dvh - 40px);overflow:hidden;padding-block-end:12px;animation:none}
+.xmp-season #more .mgrid{min-height:0;flex:1 1 auto;overflow:auto;align-content:start;grid-auto-rows:max-content;overscroll-behavior:contain}
+.xmp-season #more .pmh,.xmp-season #more .msync,.xmp-season #more .pmx{flex:none}
+.xmp-season #more .pmx{align-self:center;min-block-size:44px;margin-block-start:4px}
+.xmp-plaque{display:contents}
+.xmp-season .xmp-plaque{display:inline-block;position:relative;vertical-align:middle;width:7.2rem;height:7.2rem;background:var(--xmp-plaque,none) center/contain no-repeat}
+.xmp-season .xmp-plaque>img{position:absolute;inset:0;width:65%;height:65%;margin:auto;object-fit:contain}
+.xmp-egg-room{display:none}
+.xm-season #pstage.egg>.xm-pet-bg{display:block}
+.xmp-season #pbub,.xmp-season .pstage.egg .pbub,.xmp-season .fpb{
+ background-image:var(--xmp-holly,none);background-repeat:no-repeat;background-size:1rem;background-position:right .18rem top .18rem}
+.xmp-season #end .xmp-end-owl{display:block;width:4rem;height:4rem;object-fit:contain;margin:0 auto}
+.xmp-end-owl{display:none}
+.xmp-season [data-screen="settle"]>.top>h2,.xmp-season #result .rtop{
+ background-image:var(--xmp-fish-result,none);background-size:100% 100%;background-repeat:no-repeat;
+ background-position:center;min-height:2.4rem;display:grid;align-items:center;padding:.45rem 14%}
+.xmp-season #result .rtop{background-image:var(--xmp-game-result,none)}
+.xmp-season [data-screen="settle"]>.top>h2,.xmp-season #result .rtop{color:inherit}
+.xmp-season.xmp-result-art [data-screen="settle"]>.top>h2,.xmp-season.xmp-result-art #result .rtop{color:#fff;text-shadow:0 1px 2px #142d36}
+.xmp-season #vload .xmp-load{display:block;width:4rem;height:2rem;background:var(--xmp-sleigh-1,none) center/contain no-repeat}
+.xmp-season.xmp-motion #vload .xmp-load{animation:xmp-sleigh .62s steps(1) infinite}
+@keyframes xmp-sleigh{25%{background-image:var(--xmp-sleigh-2,var(--xmp-sleigh-1,none))}50%{background-image:var(--xmp-sleigh-3,var(--xmp-sleigh-1,none))}75%{background-image:var(--xmp-sleigh-4,var(--xmp-sleigh-1,none))}}
+@media(prefers-reduced-motion:reduce){.xmp-season.xmp-motion #vload .xmp-load{animation:none}}
+
+:root{--xmp-ready:1}
+.xmp-season.xmp-sun-ready .xmp-sun-old{visibility:hidden}
+.xmp-season.xmp-sun-ready .xmp-sun{display:inline-block;position:relative}
+.xmp-season.xmp-sun-ready .xmp-sun::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--xmp-sun) center/contain no-repeat}
+#vload .xmp-load{display:none}
+.xmp-season:not(.xmp-sleigh-ready) #vload .xmp-load{display:none}
+.xmp-season.xmp-sleigh-ready #vload .vls:has(+.xmp-load){display:none}
+.xmp-season [data-screen="settle"]>.top>h2{width:min(100%,32rem);margin-inline:auto}
+.xmp-season.xmp-result-art [data-screen="settle"]>.top>h2{
+  grid-template-columns:minmax(0,1fr);
+  place-items:center;
+  text-align:center;
+  box-sizing:border-box;
+  /* Reserve the decorated ends of the ribbon for artwork. */
+  padding-inline:20%;
+}
+.xmp-season .xmp-egg-room{position:absolute;inset:0;background-position:50% 80%;background-size:cover;pointer-events:none}
+.xmp-season .xmp-egg-room::before{content:"";position:absolute;inset:0}
+.xmp-season .pstage.night .xmp-egg-room::before{background:#1b1f4b;opacity:.25}

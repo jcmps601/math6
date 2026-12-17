@@ -55,6 +55,10 @@ function pet(){
  const bg=on&&base&&image(id),decor=on&&image(prop),sig=[on,base,id,!!bg,!!decor].join('|');
  if(room.dataset.xmSignature===sig)return;room.dataset.xmSignature=sig;room.querySelectorAll('.xm-pet-bg,.xm-pet-prop').forEach(x=>x.remove());
  if(!on)return;if(bg&&room.tagName.toLowerCase()==='div'){const b=D.createElement('div');b.className='xm-pet-bg';b.style.backgroundImage=cssURL(id);b.setAttribute('aria-hidden','true');room.prepend(b)}
+ if(bg&&room.tagName.toLowerCase()==='svg'&&host.classList.contains('egg')){
+  const winter=artNode(id,0,0,400,260,'xm-pet-bg');
+  if(winter){winter.setAttribute('preserveAspectRatio','xMidYMid slice');room.append(winter)}
+ }
  // The room's existing furniture and actual pet stay above these noninteractive decorations.
  if(decor&&room.tagName.toLowerCase()==='div'){const e=D.createElement('img');e.className='xm-pet-prop '+(base?'xm-snowman':'xm-stocking');e.src=imagePath(prop);e.alt='';e.setAttribute('aria-hidden','true');const night=room.querySelector('.pnight');room.insertBefore(e,night||null)}
  else if(decor&&room.tagName.toLowerCase()==='svg'){const e=artNode(prop,base?12:342,base?202:82,base?48:42,base?48:42,'xm-pet-prop');if(e)room.append(e)}
@@ -106,6 +110,7 @@ function effect(e,kind,i){
  if(kind==='confetti'){const x=parseFloat(e.style.left)*(e.style.left.endsWith('vw')?innerWidth/100:1);e.style.left=Math.max(17,Math.min(innerWidth-37,x))+'px'}
  else{const x=parseFloat(e.style.left),dx=parseFloat(e.style.getPropertyValue('--dx'));if(Number.isFinite(x)&&Number.isFinite(dx))e.style.setProperty('--dx',Math.min(innerWidth-x-13,Math.max(13-x,dx))+'px')}
  if(!state.motion)return false;
+ if(root.XMAS_POLISH?.particle(e,kind,i))return true;
  const id=kind==='burst'?i%2?'xmas-fx-sparkle':'xmas-snow':i%3===0?'xmas-gift-icon':i%3===1?'xmas-snow':'xmas-fx-sparkle';
  if(!image(id))return false;
  e.classList.add('xm-festive-particle');e.style.backgroundImage=cssURL(id);e.style.setProperty('--xm-particle',id);return true

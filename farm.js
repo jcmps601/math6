@@ -955,7 +955,7 @@
   const helpLeft = (f, st) => { const today = dkey(); if (!f.ph || f.ph.d !== today) f.ph = { d: today, n: 0 }; return Math.max(0, HELP_N[st] - f.ph.n); };
   /* 寵物去 k 這塊田幫忙（點牠、或 Lv.12 起自己去） */
   function doHelp(k, st, auto) {
-    const f = F(), p = PET.P(); WK.busy(1); WK.say(auto ? '我來幫忙！' : '交給我！', 1500); const [x, y] = plotC(k);
+    const f = F(), p = PET.P(); WK.busy(1); WK.say(auto ? (window.XMAS_POLISH?.text('helper','我來幫忙！') || '我來幫忙！') : '交給我！', 1500); const [x, y] = plotC(k);
     WK.go(x, y + 26, () => {
       const P2 = f.p[k], S = stat(P2); let t = '';
       if (!S.empty && !night() && helpLeft(f, st) > 0) { if (S.bug) { P2.b = 2; t = '🐛 捉到蟲了'; } else if (S.weed) { P2.g = 2; t = '🌿 拔掉雜草了'; } else if (st >= 2 && S.thirsty) { P2.w = (P2.w || 0) + 1; P2.wt = Date.now(); t = '💧 澆好水了'; } }

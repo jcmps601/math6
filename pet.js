@@ -1073,6 +1073,8 @@
   }
   function moodLine(p, short) {
     if (night()) return short ? '😴 睡覺中' : '😴 Zzz…（晚上要睡覺囉，明天見）';
+    const seasonal = !short && window.XMAS_POLISH?.petLine();
+    if (seasonal) return seasonal;
     const f = fullNow(p), j = joyNow(p);
     if (f < 25) return short ? '好想一起練習…' : '好久沒一起練習了…肚子餓餓的，陪我練習好不好？';
     if (j < 25) return short ? '好想一起玩…' : '好久沒一起玩了…陪我練習好不好？';
@@ -1637,7 +1639,7 @@
 
   /* ───────── 第一顆蛋、孵化 ───────── */
   function eggPage(Pn, p) {
-    const pr = Math.min(1, (p.ex || 0) / EGG_NEED[0]), S = el('div', 'cd pstage egg' + (night() ? ' night' : '')); S.id = 'pstage';
+    const pr = Math.min(1, (p.ex || 0) / EGG_NEED[0]), S = el('div', 'cd pstage egg' + (night() ? ' night' : '')); S.id = 'pstage'; S.dataset.xmRoom = 'home';
     const left = Math.max(0, Math.ceil((EGG_NEED[0] - (p.ex || 0)) / 10));
     S.innerHTML = `${roomSVG()}<div class="pcoin">🪙 <b>${p.coin || 0}</b></div><div class="pbub">${pr >= 1 ? '喀啦喀啦…裡面有東西在動！點一下蛋！' : '這是一顆神奇的蛋，答對題目就能讓牠長大孵化！'}</div>
       <div class="ppet" id="ppet">${eggSVG(pr, 'big' + (pr >= 1 ? ' wob' : ''))}</div><div id="pfx"></div>`;
