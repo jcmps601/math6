@@ -1185,7 +1185,7 @@
     if (p.st === 'egg') {Pn.appendChild(nextEggCard(p));return eggPage(Pn, p)}
     if (checkAch(p)) save(p);Pn.appendChild(nextEggCard(p));   // 打開寵物頁也檢查一次：條件是練習結束後才達成的（例如最後一回拿到 3 顆星），不用再答一題才拿得到蛋
     const L = lvOf(p.xp || 0), st = artStage(p.sp, L.lv, p.bts?.[p.sp]), S = SPECIES[p.sp];
-    const Sg = el('div', 'cd pstage' + (night() ? ' night' : '') + (SKILL[p.sp] ? ' leg' : '')); Sg.id = 'pstage';
+    const Sg = el('div', 'cd pstage' + (night() ? ' night' : '') + (SKILL[p.sp] ? ' leg' : '')); Sg.id = 'pstage'; Sg.dataset.xmRoom = p.room || 'home';
     Sg.innerHTML = `${roomArt(p.room)}${furLayer(p, p.room || 'home')}<div class="ptag"><b>${nameOf(p)}</b><small>${S.f[st]}（${S.n}）${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pcoin">🪙 <b id="pcoin">${p.coin || 0}</b></div>
       <div class="pbub" id="pbub">${moodLine(p)}</div><div class="ppet" id="ppet">${petArt(look(p, { mood: moodOf(p), cls: 'big' }))}</div><div id="pfx"></div><div id="plikes"></div>`;
     /* 寬版：左邊場景（約 60%）、右邊照顧資訊（約 40%）；窄版上下排 */

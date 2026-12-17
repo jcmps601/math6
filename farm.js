@@ -565,6 +565,7 @@
     if (lvOf(F().xp).lv < zones[activeZone].level) { activeZone = 0; curK = -1; paintZoom(); }
     const old = document.getElementById('ffx'), kids = old ? [...old.childNodes] : [];   // 還在飛的小特效留下來（不然一重畫就不見）
     box.innerHTML = farmSVG(F(), { zoom: zoomOn(), d: fdS(), zone: activeZone });
+    try{window.XMAS_THEME?.farm(box.querySelector('svg'))}catch(_){}
     const nf = document.getElementById('ffx'); if (nf) kids.forEach(k => nf.appendChild(k));
     paintSum(); paintBarState();
     if (WK) WK.redraw();
@@ -1084,7 +1085,7 @@
     for (const a of Object.values(inbox)) { if (!a || !plotOpen(a.k, lvOf(Fm.xp).lv)) continue; const P = Fm.p[a.k]; if (!P || P.t !== a.pt) continue; if (a.a === 'w') P.w = (P.w || 0) + 1; if (a.a === 'g') P.g = 2; if (a.a === 'b') P.b = 2; if (a.a === 's') P.s = (P.s || 0) + 1; if (a.f === user.seat) mine.add(a.k + a.a); }
     const m = modal(`<div class="pmh fvtitle">🌾 ${window.lkName ? lkName(s, seatName(s), pv, true) : seatName(s)}的農場　<small>Lv.${lvOf(Fm.xp).lv}</small></div>${zoneButtons(lvOf(Fm.xp).lv, 0)}<div class="fbox vis" id="fvbox"><div id="fvsvg"></div></div><div class="finfo" id="fvinfo">👆 點有 💧🌿🐛 的田幫忙${F().sm && Fm.sm ? '，點 ✨ 的田可以偷摘 1 個 🥷' : ''}</div><div class="fres c"><span>💧 <b id="fvw">${F().water || 0}</b></span><span>🪙 <b id="fvc">${coins()}</b></span></div><button class="pmx">回去</button>`);
     let visitZone = 0;
-    const paintV = () => { m.querySelector('#fvsvg').innerHTML = farmSVG(Fm, { zone: visitZone }); m.querySelector('#fvw').textContent = F().water || 0; m.querySelector('#fvc').textContent = coins(); };
+    const paintV = () => { m.querySelector('#fvsvg').innerHTML = farmSVG(Fm, { zone: visitZone });try{window.XMAS_THEME?.farm(m.querySelector('#fvsvg svg'))}catch(_){} m.querySelector('#fvw').textContent = F().water || 0; m.querySelector('#fvc').textContent = coins(); };
     paintV();
     const VW = pv && PET.SPECIES[pv.sp] ? walker(m.querySelector('#fvbox'), () => Object.assign({}, pv, { mood: 'happy' }), { zoom: () => false, zone: () => visitZone, F: () => Fm }) : null;
     const msg = t => m.querySelector('#fvinfo').innerHTML = t;

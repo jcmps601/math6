@@ -85,7 +85,7 @@ body.xm-home-theme #bnav{background:#fffcf2}
 .xm-anim .xm-star-fx:not([hidden]){animation:xm-star-pulse 2.5s ease-in-out infinite}
 .xm-ribbon-fx{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent 30%,#fff2c500 40%,#fff2c5a0 50%,#fff2c500 60%,transparent 70%);background-size:280% 100%;background-position:100% 0;mask-image:var(--tree-mask);mask-size:100% 100%;mask-repeat:no-repeat;mix-blend-mode:screen;opacity:0}
 .xm-anim .xm-ribbon-fx:not([hidden]){animation:xm-ribbon-sweep 4s linear infinite}
-.xm-level-up{position:absolute;z-index:4;top:18%;left:50%;transform:translateX(-50%);padding:.4rem .8rem;border:2px solid #e1bb62;border-radius:16px;background:#163656e8;color:#fff6cf;font-weight:900;font-size:clamp(1rem,2.6vw,1.5rem);white-space:nowrap;pointer-events:none}
+.xm-level-up{position:absolute;z-index:4;bottom:5%;left:50%;transform:translateX(-50%);padding:.4rem .8rem;border:2px solid #e1bb62;border-radius:16px;background:#163656e8;color:#fff6cf;font-weight:900;font-size:clamp(1rem,2.6vw,1.5rem);white-space:nowrap;pointer-events:none}
 @keyframes xm-star-pulse{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:1;transform:scale(1.08)}}
 @keyframes xm-gift-jump{0%,65%,100%{transform:translateY(0)}78%{transform:translateY(-2%)}90%{transform:translateY(0)}}
 @keyframes xm-ribbon-sweep{0%,25%{opacity:0;background-position:100% 0}35%{opacity:.85}65%{opacity:.8;background-position:0 0}75%,100%{opacity:0;background-position:0 0}}

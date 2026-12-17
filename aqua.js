@@ -424,6 +424,7 @@ const patternCache=new WeakMap();
 function drawScene(c,a,fish,t,par=0,still=false){
  c.save();c.setTransform(c.canvas.width/baseW,0,0,c.canvas.height/baseH,0,0);
  const skin=skinImages.has(skinID(a));if(skin)par=0;const layer=layerCache(c,a);if(Math.abs(par)<.025)c.drawImage(layer.back,0,0,baseW,baseH);else{c.drawImage(imageMap['tank-back'],-30+par*25,0,baseW+60,baseH);c.drawImage(imageMap['tank-floor'],0,0,baseW,baseH)}
+ try{root.XMAS_THEME?.aqua(c,baseW,baseH)}catch(_){}
  // Caustics only over the lower sand, use an exact repeating tile at low opacity.
  c.save();c.beginPath();c.rect(0,baseH*.66,baseW,baseH*.34);c.clip();c.globalAlpha=.075;
  const tile=400,xoff=still?0:(t*5)%tile,yoff=still?0:(t*2)%tile;let pattern=patternCache.get(c);if(!pattern){pattern=c.createPattern(imageMap.caustic,'repeat');patternCache.set(c,pattern)}if(pattern){c.translate(xoff,yoff);c.scale(tile/512,tile/512);c.fillStyle=pattern;c.fillRect(-512,-512,baseW*512/tile+1024,baseH*512/tile+1024)}c.restore();

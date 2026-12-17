@@ -1,0 +1,25 @@
+:root{--xm-theme-ready:1}
+/* v279 seasonal presentation. Selectors are scoped to the active seasonal screen. */
+.xm-season-snow{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.xm-pet-bg{position:absolute;inset:0;background-size:cover;background-position:center bottom;pointer-events:none}
+.xm-pet-prop{position:absolute;height:auto;pointer-events:none}
+.xm-pet-prop.xm-snowman{bottom:5%;left:5%;width:17%;max-width:105px}
+.xm-pet-prop.xm-stocking{right:5%;top:32%;width:12%;max-width:74px}
+svg .xm-pet-prop{position:static}
+.xm-farm-art,.xm-farm-snow{pointer-events:none}
+.xm-flake-layer{animation:xm-farm-drift 7s linear infinite;transform-box:view-box;transform-origin:center}.xm-flake-1{animation-duration:9s;animation-delay:-3s}.xm-flake-2{animation-duration:11s;animation-delay:-7s}
+@keyframes xm-farm-drift{0%{transform:translate(-7px,-25px);opacity:0}18%,82%{opacity:1}100%{transform:translate(11px,55px);opacity:0}}
+.xm-window-snow .xm-flake-layer{animation-name:xm-window-drift}
+@keyframes xm-window-drift{0%{transform:translate(-3px,-4px);opacity:0}18%,82%{opacity:1}100%{transform:translate(5px,9px);opacity:0}}
+body.xm-season #prac #top{position:relative}
+body.xm-season.xm-practice #prac #top:after{content:'';position:absolute;left:0;right:0;bottom:-5px;height:7px;background:url(img/ui/xmas-ui-garland.webp) center/auto 100% repeat-x;pointer-events:none;opacity:.7}
+.cf.xm-festive-particle,.bs.xm-festive-particle{background-color:transparent!important;background-size:contain;background-repeat:no-repeat;background-position:center;border-radius:0!important;width:20px;height:20px}
+.bs.xm-festive-particle{width:17px;height:17px}
+body.xm-park-season #home.xm-park-art{background-image:var(--xm-park-bg);background-position:center center;background-size:cover;background-repeat:no-repeat}
+body.xm-park-season #home.xm-park-art .logo{position:relative;isolation:isolate;text-shadow:0 2px 4px #0c194b;background:rgba(13,25,70,.84);border:1px solid #d4b56a;border-radius:16px;padding:.15em .5em;color:#fff}
+body.xm-park-season #home.xm-park-art .logo b{background:#a73e36;color:#fff}
+body.xm-park-season #home.xm-park-art .gcard{position:relative;outline:2px solid #dcba70;outline-offset:-2px}
+body.xm-park-season #home.xm-park-art .gcard:before{content:'';position:absolute;left:0;top:0;width:30px;height:30px;background:var(--xm-wreath) center/contain no-repeat;pointer-events:none}
+body.xm-park-season #home.xm-park-art .gcard:after{content:'';position:absolute;right:4px;bottom:4px;width:21px;height:21px;background:var(--xm-candy) center/contain no-repeat;pointer-events:none}
+html.rm .xm-season-snow,body.lite .xm-season-snow{display:none!important}
+html.rm .xm-farm-snow,body.lite .xm-farm-snow{animation:none!important;display:none!important}
