@@ -707,6 +707,7 @@
     try { const bonus = PET.skillLv('unicorn'); if (bonus && f.uh !== dkey()) { f.uh = dkey(); resChange(f,'f',bonus); setTimeout(() => PET.skillFx('unicorn', `今天第一次收成：多送 ${bonus} 包肥料！`), 300); } } catch (e) { }   // 彩虹馬（傳說技能）
     try{AQUA.harvestGuard()}catch(e){}
     if (firefly) eggDiscover('firefly');
+    try{window.XMAS_EGG?.harvest()}catch(_){}
     if (!quiet) { cheer(k); fx(k, `${S.C.n} ×${S.yieldN}`, 'har', P.c); snd(880); setTimeout(() => snd(1100), 120); save(); paint(); paintStore(); info(k); }
     return S.yieldN;
   }
