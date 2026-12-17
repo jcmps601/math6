@@ -224,7 +224,7 @@
   function netOf(q){const o={};let rev=0;for(const [k,r] of Object.entries(q||{})){const a=n0(r?.[0]),b=n0(r?.[1]);rev+=a+b;if(a!==b)o[k]=a-b}return {o,rev}}
   // Legacy z rows retained in/out counters for every crop. Replace with
   // sparse signed net plus a monotonic revision; their effect is already in b.
-  function liftDevice(L,keys){if(L.v===2)return;const rows=[];for(const row of L.z||[]){if(!Array.isArray(row)||!row[0])continue;const [id,day,...a]=row,q={};for(let i=0;i+2<a.length;i+=3){const k=keys[a[i]];if(k)q[k]=[n0(a[i+1]),n0(a[i+2])]}const {o,rev}=netOf(q),code=packNet(o,keys);rows.push(code?[id,day,rev,code]:[id,day,rev])}if(rows.length)L.z=rows;else delete L.z;L.v=2}
+  function liftDevice(L,keys){if(L.z&&(!Array.isArray(L.z)||L.z.some(r=>r==null)))L.z=Object.values(L.z).filter(r=>Array.isArray(r)&&r[0]);if(L.v===2)return;const rows=[];for(const row of L.z||[]){if(!Array.isArray(row)||!row[0])continue;const [id,day,...a]=row,q={};for(let i=0;i+2<a.length;i+=3){const k=keys[a[i]];if(k)q[k]=[n0(a[i+1]),n0(a[i+2])]}const {o,rev}=netOf(q),code=packNet(o,keys);rows.push(code?[id,day,rev,code]:[id,day,rev])}if(rows.length)L.z=rows;else delete L.z;L.v=2}
   const frontierCmp=(a,b)=>(n0(a?.[0])-n0(b?.[0]))||lex(String(a?.[1]||''),String(b?.[1]||''));
   const rowCmp=(a,b)=>n0(a[1])-n0(b[1])||lex(String(a[0]),String(b[0]));
   const retiredCmp=(a,b)=>n0(a[2])-n0(b[2])||n0(a[1])-n0(b[1])||lex(String(a[3]||''),String(b[3]||''));
@@ -334,9 +334,9 @@
   function readGuard(z){const o={};if(!z)return o;const a=atob(z),p={i:0};let i=0;while(p.i<a.length){i+=getVar(a,p);o[gdKey(i)]=getVar(a,p)}return o}
   // Only the internal old daily archive is bounded. Live aqg.f remains the
   // existing 30-day max receipt map; aqg.w and its device identities unchanged.
-  function mergeGuardPrefix(a,b){const p={};for(const k of ['f','h']){const x=a?.[k],y=b?.[k],r=!x?y:!y?x:n0(x[0])>n0(y[0])?x:n0(y[0])>n0(x[0])?y:n0(x[1])>=n0(y[1])?x:y;if(r)p[k]=r.slice(0,2)}return p}
+  function mergeGuardPrefix(a,b){const p={};for(const k of ['f','h']){const x=a?.[k],y=b?.[k],r=!x?y:!y?x:n0(x[0])>n0(y[0])?x:n0(y[0])>n0(x[0])?y:n0(x[1])>=n0(y[1])?x:y;if(r)p[k]=Array.isArray(r)?r.slice(0,2):[n0(r?.[0]),n0(r?.[1])]}return p}
   const guardKeyKind=i=>i%2?'h':'f';
-  const prefixGuardTotal=f=>Object.values(f.rl?.gp||{}).reduce((a,r)=>a+n0(r[1]),0);
+  const prefixGuardTotal=f=>Object.values(f.rl?.gp||{}).reduce((a,r)=>a+n0(r?.[1]),0);
   const guardAllF=f=>maxMap(readGuard(f.rl?.ga),f.aqg?.f);
   function guardSplit(f,all,prefix=f.rl.gp||{}){
     const p=mergeGuardPrefix(prefix,null),current=guardianFert(all),live={};
@@ -349,16 +349,18 @@
   }
   function materialResource(f){const R=f.rl;f.water=Math.max(0,(+R.b.w||0)+pnSum(R,'w')+totalMap(f.aqg?.w));f.fert=Math.max(0,(+R.b.f||0)+pnSum(R,'f')+totalMap(guardAllF(f))+prefixGuardTotal(f))}
   const rankBase=(f,b)=>[n0(f.u),n0(f.xp)];
+  const rankTuple=r=>Array.isArray(r)?r.slice(0,2):[n0(r?.[0]),n0(r?.[1])];
   const lex=(a,b)=>a===b?0:a>b?1:-1;
   function rankCmp(a,b,x,y){return (a?.[0]||0)-(b?.[0]||0)||(a?.[1]||0)-(b?.[1]||0)||lex(stableF(x),stableF(y))}
   function initLedger(f){
+    normEggRow(f);if(f.log&&(!Array.isArray(f.log)||f.log.some(x=>x==null)))f.log=Object.values(f.log).filter(x=>x&&typeof x==='object');
     if(!Array.isArray(f.p)||f.p.length!==MAXP)f.p=Array.from({length:MAXP},(_,k)=>f.p?.[k]||0);if(!Array.isArray(f.hk)||f.hk.length!==MAXP)f.hk=Array.from({length:MAXP},(_,k)=>n0(f.hk?.[k]));
     const legacy=!f.sl;
     if(legacy){const b=stockBase(f.store);f.sl={b,e:{},h:{},m:rankBase(f,b),v:2}}
     liftDevice(f.sl,CK);migrateHarvest(f.sl);
     if(!f.rl){const w=guardianWater(f.aqg?.w||{}),g={...f.aqg?.f};if(f.aqg)f.aqg={...f.aqg,w};const b={w:(+f.water||0)-totalMap(w),f:(+f.fert||0)-totalMap(g)};f.rl={b,e:{},m:rankBase(f,b),v:2};if(f.aqg)guardSplit(f,g)}
     if(!f.xl)f.xl={b:n0(f.xp),e:{}};else if(legacy)f.xl={...f.xl,b:Math.max(n0(f.xl.b),n0(f.xp)-totalMap(f.xl.e)),e:f.xl.e||{}};
-    liftDevice(f.rl,['w','f']);f.sl.e||={};f.sl.h||={};f.rl.e||={};f.sl.m=(f.sl.m||rankBase(f,originStock(f.sl))).slice(0,2);f.rl.m=(f.rl.m||rankBase(f,originResource(f.rl))).slice(0,2);if(!f.sl.ha)f.sl.ha=haOf(f.sl);for(let k=0;k<MAXP;k++)f.hk[k]=Math.max(f.hk[k],n0(f.sl.ha[k]));
+    liftDevice(f.rl,['w','f']);f.sl.e||={};f.sl.h||={};f.rl.e||={};f.sl.m=rankTuple(f.sl.m||rankBase(f,originStock(f.sl)));f.rl.m=rankTuple(f.rl.m||rankBase(f,originResource(f.rl)));if(!f.sl.ha)f.sl.ha=haOf(f.sl);for(let k=0;k<MAXP;k++)f.hk[k]=Math.max(f.hk[k],n0(f.sl.ha[k]));
     return f;
   }
   function stockChange(f,id,n){if(!f||!CROPS[id]||!Number.isFinite(n)||!n)return false;initLedger(f);if(n<0&&(f.store[id]||0)<-n)return false;pnAdd(f.sl,id,n);materialStore(f);return true}
@@ -673,10 +675,13 @@
     }));
     tap(m.querySelector('.pmx'), () => m.remove());
   }
+  // Firebase may serialize numeric-key maps as sparse arrays with null holes.
+  function normRows(x){return Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([k,r])=>/^(0|[1-9]\d*)$/.test(k)&&+k<MAXP&&Array.isArray(r)&&typeof r[0]==='string'&&Number.isFinite(r[1])).map(([k,r])=>[k,[r[0],r[1]]]))}
+  function normEggRow(f){if(Object.hasOwn(f,'eggRow')){const rows=normRows(f.eggRow);if(Object.keys(rows).length)f.eggRow=rows;else delete f.eggRow}return f}
   function harvestFirefly(f, k) {
     if (sum?.egg?.firefly || k >= MAIN_PLOTS) return false;
     const row = Math.floor(k / COLS) * COLS, lv = lvOf(f.xp).lv;
-    const pending = f.eggRow;
+    normEggRow(f);const pending = f.eggRow;
     const same = (i, pair) => f.p[i]?.c === pair[0] && f.p[i]?.t === pair[1];
     if (pending && Object.entries(pending).some(([i,p]) => !same(i,p))) delete f.eggRow;
     if (!f.eggRow) {
@@ -684,7 +689,7 @@
       for (let i = row; i < row + COLS && crops.size < 3; i++) {
         if (plotOpen(i,lv) && stat(f.p[i]).ripe && !crops.has(f.p[i].c)) crops.set(f.p[i].c,i);
       }
-      if (crops.size === 3) {f.eggRow=Object.fromEntries([...crops.values()].map(i=>[i,[f.p[i].c,f.p[i].t]]));f.eggRowId=Math.max(Date.now(),(f.eggRowId||0)+1)}
+      if (crops.size === 3) {f.eggRow=normRows(Object.fromEntries([...crops.values()].map(i=>[i,[f.p[i].c,f.p[i].t]])));f.eggRowId=Math.max(Date.now(),(f.eggRowId||0)+1)}
     }
     if (!f.eggRow?.[k]) return false;
     delete f.eggRow[k];
@@ -1432,7 +1437,7 @@
     if(L.ph||R.ph){const a=L.ph||{},b=R.ph||{};M.ph=(a.d||'')>(b.d||'')?a:(b.d||'')>(a.d||'')?b:{d:a.d||b.d||'',n:Math.max(n0(a.n),n0(b.n))}}
     if(L.hd||R.hd){M.hd=[L.hd||'',R.hd||''].sort().at(-1);for(const k of ['hc','tk'])M[k]=Math.max(L.hd===M.hd?n0(L[k]):0,R.hd===M.hd?n0(R[k]):0)}
     if(L.uh||R.uh)M.uh=[L.uh||'',R.uh||''].sort().at(-1);
-    if(L.eggRow||R.eggRow||L.eggRowId||R.eggRowId){const a=n0(L.eggRowId),b=n0(R.eggRowId);M.eggRowId=Math.max(a,b);const rows=a>b?L.eggRow:b>a?R.eggRow:Object.fromEntries([...new Set([...Object.keys(L.eggRow||{}),...Object.keys(R.eggRow||{})])].sort().map(k=>{const x=L.eggRow?.[k],y=R.eggRow?.[k];return [k,!x?y:!y?x:stableF(x)>=stableF(y)?x:y]}));M.eggRow=Object.fromEntries(Object.entries(rows||{}).filter(([k,r])=>M.p[k]?.c===r[0]&&M.p[k]?.t===r[1]));if(!Object.keys(M.eggRow).length)delete M.eggRow}
+    if(L.eggRow||R.eggRow||L.eggRowId||R.eggRowId){const a=n0(L.eggRowId),b=n0(R.eggRowId);M.eggRowId=Math.max(a,b);const l=normRows(L.eggRow),r=normRows(R.eggRow),rows=a>b?l:b>a?r:Object.fromEntries([...new Set([...Object.keys(l),...Object.keys(r)])].sort().map(k=>{const x=l[k],y=r[k];return [k,!x?y:!y?x:stableF(x)>=stableF(y)?x:y]}));M.eggRow=Object.fromEntries(Object.entries(normRows(rows)).filter(([k,r])=>M.p[k]?.c===r[0]&&M.p[k]?.t===r[1]));if(!Object.keys(M.eggRow).length)delete M.eggRow}
     M.b=Math.min(n0(L.b)||Infinity,n0(R.b)||Infinity);if(!Number.isFinite(M.b))M.b=0;
     const logs=new Map();for(const x of [...(L.log||[]),...(R.log||[])])logs.set(stableF(x),x);M.log=[...logs.values()].sort((a,b)=>n0(b.t)-n0(a.t)||lex(stableF(a),stableF(b))).slice(0,20);
     M.u=Math.max(n0(L.u),n0(R.u));materialStore(M);materialResource(M);

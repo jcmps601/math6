@@ -2049,8 +2049,8 @@ function qIdbRestore(){try{if(!window.indexedDB)return}catch(e){return}
 qIdbRestore();
 /* 從備份救回的進度（ib）：被新的一份取代之前，先把它的內容併進目前的進度，才不會被本機那份比較舊的蓋掉 */
 /* 2026-12-04 從「同步失敗」清單補傳的進度（fq）也一樣：先併進目前的進度，不能被本機比較舊、甚至被清空的那份取代 */
-function qAbsorb(x){if(!x||!(x.ib||x.fq)||!user||!sum||x.p!==base()+'/sum'||!x.v||typeof x.v!=='object')return;try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){}delete x.ib;delete x.fq}
-function enqueue(p,v,replace){if(replace){Q.forEach(x=>{if(x.p===p)qAbsorb(x)});Q=Q.filter(x=>x.p!==p)}const it={p,v};const a=qCur();if(a)it.a=a;if(replace)it.rp=1;Q.push(it);qSave();paintSync();flush()}
+function qAbsorb(x){if(!x||!(x.ib||x.fq)||!user||!sum||x.p!==base()+'/sum'||!x.v||typeof x.v!=='object')return true;try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){return false}delete x.ib;delete x.fq;return true}
+function enqueue(p,v,replace){if(replace){const failed=new Set();Q.forEach(x=>{if(x.p===p&&!qAbsorb(x))failed.add(x)});Q=Q.filter(x=>x.p!==p||failed.has(x))}const it={p,v};const a=qCur();if(a)it.a=a;if(replace)it.rp=1;Q.push(it);qSave();paintSync();flush()}
 const QF_K=a=>'learn601_qf_'+a;
 const qfGet=a=>a?LS.get(QF_K(a),[]):[];
 const qfMine=()=>qfGet(qCur()).concat(Q.filter(x=>x.fk&&qMine(x)));   // 存不進失敗清單、還留在佇列裡的也算
@@ -2092,15 +2092,16 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
     /* 用「這一筆」來移除(上傳途中同一路徑若有更新的資料排進來,不會被誤刪) */
     const drop=()=>{const i=Q.indexOf(it);if(i>=0)Q.splice(i,1);qSave()};
     /* 進度（sum）上傳前先讀雲端合併：別台平板做的（例如週末在家）不會被這台舊的紀錄蓋掉 */
-    if(user&&sum&&it.p===base()+'/sum'){let newer=false;
+    if(user&&sum&&it.p===base()+'/sum'){let newer=false,merging=false;
       /* 失敗清單裡還有這條路徑的舊進度：先併進來，這次上傳就包含它（上傳成功後 qfObsolete 才會把它移掉） */
-      for(const x of qfGet(qCur()))if(x.p===it.p&&x.v&&typeof x.v==='object')try{mergeSum(x.v)}catch(e){}
+      let blockedMerge=false;for(const x of qfGet(qCur()))if(x.p===it.p&&x.v&&typeof x.v==='object')try{mergeSum(x.v)}catch(e){blockedMerge=true;break}
+      if(blockedMerge){qErr(it,'merge');qStuck.add(it);continue}
       try{const cv=(await timeout(db.ref(it.p).get(),10000)).val();
       if(!same())break;
       if(cv?.farm||sum.farm||it.v?.farm){farmChoice=await FARM.syncStealChoice();if(!same())break}
       /* 2026-11-27 舊版平台不能蓋掉新版存的進度：雲端是比較新的版本存的，這台先不上傳（進度留在平板上），請學生更新後再送 */
-      qAbsorb(it);   // 從備份救回來的進度：先併進這台的進度（本機那份可能是空間滿之前的舊資料）
-      if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){mergeSum(cv);LS.set('learn601_sum_'+user.seat,sum)}FARM.alignStealChoice(sum.farm,farmChoice);it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){break}
+      if(!qAbsorb(it)){qErr(it,'merge');qStuck.add(it);continue}   // 從備份救回來的進度：先併進這台的進度（本機那份可能是空間滿之前的舊資料）
+      if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){merging=true;mergeSum(cv);merging=false;LS.set('learn601_sum_'+user.seat,sum)}FARM.alignStealChoice(sum.farm,farmChoice);it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){if(merging&&same()){qErr(it,'merge');qStuck.add(it);continue}break}
       if(newer){qVerHold=true;verMust();break}}   // sy：這台平板最後一次把進度傳上雲端的時間（老師頁看誰很久沒同步）
     try{
       const ref=db.ref(it.p);
@@ -2116,12 +2117,13 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
       if(user&&it.p===base()+'/sum'){
         /* 2026-12-04 交易當下雲端最新的整份進度，跟這次要送的合併（以前只合併寵物：兩台同時存檔，另一台剛送上去的練習會被蓋掉）。
            合併只用傳進來的兩份資料（sumMergePure），Firebase 重跑幾次結果都一樣；不在這裡發獎、不寫其他資料 */
-        const result=await timeout(ref.transaction(current=>{
+        let mergeFailed=false;const result=await timeout(ref.transaction(current=>{
           if((+current?.kv||0)>KV())return;
           const payload=JSON.parse(JSON.stringify(it.v));
           if(!current||typeof current!=='object')return aqTry(()=>AQUA.model.marketSettle(payload),payload);
-          const m=sumMergePure(payload,current);FARM.alignStealChoice(m.farm,farmChoice);m.sy=payload.sy;m.kv=KV();return aqTry(()=>AQUA.model.marketSettle(m),m);
+          let m;try{m=sumMergePure(payload,current);FARM.alignStealChoice(m.farm,farmChoice)}catch(e){mergeFailed=true;return}m.sy=payload.sy;m.kv=KV();return aqTry(()=>AQUA.model.marketSettle(m),m);
         },undefined,false),12000);
+        if(mergeFailed){if(!same())break;qErr(it,'merge');qStuck.add(it);continue}
         if(!result.committed){if(user===account){qVerHold=true;verMust()}break}
         it._ok=1;drop();qfObsolete(it);
         if(same()){const latest=result.snapshot.val();mergeSum(latest);LS.set('learn601_sum_'+user.seat,sum);bkDaily(latest);try{wkConfirm(latest)}catch(e){}pubSync()}
@@ -2229,13 +2231,15 @@ const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:
 function loadSum(){const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}}
 function saveSum(remote){if(!user||!sum)return;sum.last=Date.now();dvPrune();rvPrune();tdPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
+// Firebase numeric-key lists may arrive as arrays with holes or numeric-key objects.
+function syncList(v){return Object.keys(v&&typeof v==='object'?v:{}).filter(k=>/^(0|[1-9]\d*)$/.test(k)).sort((a,b)=>+a-+b).map(k=>v[k]).filter(x=>x!=null)}
 function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
   for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);tdMerge(r);
   for(const k in r.tv||{})sum.tv[k]=mx(sum.tv[k],r.tv[k]);sum.total=mx(sum.total,r.total);sum.first=mx(sum.first,r.first);
   /* 2026-11 做題數改成「每台各記各的再加起來」：同一個人用兩台平板（或 iPad 的主畫面＋Safari）輪流做題，兩邊的題數都算（以前取大的，會少算一邊） */
   if(r.cb&&typeof r.cb==='object'){const c=sum.cb||{};sum.cb={n:mx(c.n,r.cb.n),f:mx(c.f,r.cb.f)}}
   if(r.ct&&typeof r.ct==='object'){sum.ct=sum.ct||{};for(const d in r.ct){const a=sum.ct[d]=sum.ct[d]||{},b=r.ct[d]||{};a.n=mx(a.n,b.n);a.f=mx(a.f,b.f)}}ctFix();
-  if(Array.isArray(r.sharp))sum.sharp=sharpMerge(sum.sharp,r.sharp);
+  if(r.sharp&&typeof r.sharp==='object')sum.sharp=sharpMerge(syncList(sum.sharp),syncList(r.sharp));
   const myLast=sum.fresh?0:(sum.last||0);delete sum.fresh;   // 還沒讀過雲端的新平板：雲端的一律比較新
   /* 遊戲券這一輪的進度（tc 題數、tco 分數、trs 太快作答）：看「最後一次答題」的時間 tct，不是整份進度的存檔時間——
      2026-12-04 以前別台只是存了寵物、農場（存檔時間比較新），這台做到 7/10 的進度就被清回 0 */
@@ -2248,7 +2252,7 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
   if(!economyPaused&&r.pet){const m=PET.mergePet(sum.pet,r.pet);if(sum.pet&&m!==sum.pet&&typeof sum.pet==='object'){for(const k of Object.keys(sum.pet))delete sum.pet[k];Object.assign(sum.pet,m)}else sum.pet=m}   // 2026-11-26 合併後還是同一個物件（畫面上正在用的寵物資料不會變成舊的，換寵物、改裝扮才不會被蓋回去）   // 寵物:比較新的那份為準,金幣帳本兩邊合起來(不會被另一台蓋掉)
   /* 農場：同一個農場（b 一樣）看誰比較新；不是同一個（新平板先開了一份空的）就留經驗比較多的，免得高等農場被空的蓋掉 */
   /* 名片：買過的兩邊合起來；穿戴看哪一邊最後換的 */
-  if(!economyPaused&&r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...(a.vg||[]),...(b.vg||[])])]};for(const slot of LK_FX_SLOTS){const stamp=slot+'u',au=a[stamp]||0,bu=b[stamp]||0;sum.look[slot]=(bu>au?b:a)[slot]||'';sum.look[stamp]=Math.max(au,bu)}if(a.ach||b.ach)sum.look.ach=achMerge(a.ach,b.ach)}
+  if(!economyPaused&&r.look){const a=sum.look||{own:{}},b=r.look;const nw=(b.u||0)>(a.u||0)?b:a;sum.look={own:Object.assign({},a.own||{},b.own||{}),fr:nw.fr||'',np:nw.np||'',tt:nw.tt||'',u:Math.max(a.u||0,b.u||0),vw:Math.max(a.vw||0,b.vw||0),vg:[...new Set([...syncList(a.vg),...syncList(b.vg)])]};for(const slot of LK_FX_SLOTS){const stamp=slot+'u',au=a[stamp]||0,bu=b[stamp]||0;sum.look[slot]=(bu>au?b:a)[slot]||'';sum.look[stamp]=Math.max(au,bu)}if(a.ach||b.ach)sum.look.ach=achMerge(a.ach,b.ach)}
   if(r.amd)sum.amd=Object.assign({},sum.amd||{},r.amd);   // 早自修完成的日子
   if(!economyPaused&&r.fdc){const a=sum.fdc||{},b=r.fdc,nw=(b.u||0)>(a.u||0)?b:a;sum.fdc={own:Object.assign({},a.own||{},b.own||{}),s:Array.from({length:6},(_,k)=>(nw.s&&nw.s[k])||''),u:Math.max(a.u||0,b.u||0)}}   // 農場裝飾：買過的兩邊合起來，擺法以最後擺的那台為準
   if(!economyPaused&&r.farm){const m=FARM.mergeFarm(sum.farm,r.farm);if(sum.farm&&m!==sum.farm&&typeof sum.farm==='object'){for(const k of Object.keys(sum.farm))delete sum.farm[k];Object.assign(sum.farm,m)}else sum.farm=m;if(!pure)FARM.alignStealChoice(sum.farm)}   // 2026-12-03 合併後還是同一個物件（跟寵物一樣）：以前每次同步都換新物件，開著的倉庫還拿著舊的，賣菜時金幣加了、倉庫卻沒扣，學生再按一次就拿兩次錢
@@ -2268,15 +2272,15 @@ function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!
       if(latest)sum.tks.look[k]=latest;
     }
   }
-  if(r.qf&&r.qf.d===dkey()){const D=qfDay();for(const k of r.qf.k||[])if(!D.k.includes(k))D.k.push(k)}   // 今天第一次就答錯的題目：兩台合起來
-  if(r.qd&&r.qd.d===dkey()){if(!sum.qd||sum.qd.d!==r.qd.d)sum.qd={d:r.qd.d,k:(r.qd.k||[]).slice()};else sum.qd.k=[...new Set([...(sum.qd.k||[]),...(r.qd.k||[])])]}   // 今天做過的題目
+  if(r.qf&&r.qf.d===dkey()){const D=qfDay();D.k=syncList(D.k);for(const k of syncList(r.qf.k))if(!D.k.includes(k))D.k.push(k)}   // 今天第一次就答錯的題目：兩台合起來
+  if(r.qd&&r.qd.d===dkey()){if(!sum.qd||sum.qd.d!==r.qd.d)sum.qd={d:r.qd.d,k:syncList(r.qd.k)};else sum.qd.k=[...new Set([...syncList(sum.qd.k),...syncList(r.qd.k)])]}   // 今天做過的題目
   sum.amr=mx(sum.amr,r.amr);sum.amc=mx(sum.amc,r.amc);   // 絕對進度，跨裝置不得倒退
   if(r.amcs)sum.amcs=sum.amcs&&sum.amcs<r.amcs?sum.amcs:r.amcs;
   if(r.ampg)sum.ampg=amPlanMerge(sum.ampg,r.ampg);
   sum.fmx=mx(sum.fmx,r.fmx);if(r.fv&&typeof r.fv==='object'){sum.fv=sum.fv||{};for(const d in r.fv){const a=sum.fv[d]=sum.fv[d]||{},b=r.fv[d]||{};for(const j in b)a[j]=mx(a[j],b[j])}}   // 認真答對：每台各自記，合起來取大的
-  if(r.rh&&typeof r.rh==='object'){sum.rh=sum.rh||{};for(const k in r.rh){if(!Array.isArray(r.rh[k]))continue;const M=new Map();[...(sum.rh[k]||[]),...r.rh[k]].forEach(x=>{if(x&&x.t)M.set(x.t,x)});sum.rh[k]=[...M.values()].sort((a,b)=>a.t-b.t).slice(-5)}}   // 每個單元最近 5 回（我的進步）：兩台合起來，同一回不重複
+  if(r.rh&&typeof r.rh==='object'){sum.rh=sum.rh||{};for(const k in r.rh){if(!r.rh[k]||typeof r.rh[k]!=='object')continue;const M=new Map();[...syncList(sum.rh[k]),...syncList(r.rh[k])].forEach(x=>{if(x&&x.t)M.set(x.t,x)});sum.rh[k]=[...M.values()].sort((a,b)=>a.t-b.t).slice(-5)}}   // 每個單元最近 5 回（我的進步）：兩台合起來，同一回不重複
   if(r.dn&&typeof r.dn==='object'){sum.dn=sum.dn||{};for(const k in r.dn)sum.dn[k]=mx(sum.dn[k],r.dn[k])}
-  if(Array.isArray(r.wf)){const M=new Map();[...(sum.wf||[]),...r.wf].forEach(x=>{if(Array.isArray(x))M.set(x[0]+'|'+x[1],x)});sum.wf=[...M.values()].filter(x=>x[0]>Date.now()-35*864e5).sort((a,b)=>a[0]-b[0])}   // 錯題本訂正紀錄：兩台合起來、同一筆不重複
+  if(r.wf&&typeof r.wf==='object'){const M=new Map();[...syncList(sum.wf),...syncList(r.wf)].forEach(x=>{if(Array.isArray(x))M.set(x[0]+'|'+x[1],x)});sum.wf=[...M.values()].filter(x=>x[0]>Date.now()-35*864e5).sort((a,b)=>a[0]-b[0])}   // 錯題本訂正紀錄：兩台合起來、同一筆不重複
   if((r.wk&&r.wk.w)||r.wkl){const A0=sum.wk,B0=r.wk&&r.wk.w?wkCopy(r.wk):null,cand=[sum.wkl,wkCopy(r.wkl)];   // 每週任務：同一週合併（各裝置的格子取大的、領過的獎勵合在一起）
     if(B0){if(!A0||!A0.w||A0.w<B0.w){if(A0&&A0.w)cand.push(A0);sum.wk=B0}else if(A0.w===B0.w)wkMerge(A0,B0);else cand.push(B0)}
     const pw=sum.wk&&sum.wk.w?wkPrev(sum.wk.w):'';let PL=null;cand.forEach(x=>{if(!x||x.w!==pw)return;if(!PL)PL=x;else if(PL!==x)wkMerge(PL,x)});   // 上一週：晚到的另一台資料也合進去
@@ -2645,7 +2649,7 @@ function dvPrune(){if(!sum.dv)return;const old=dkey(new Date(Date.now()-21*864e5
    錯題本、早自修、每日任務獎勵不受影響。聖誕活動仍看 sum.days（做滿 10 題），不受今日任務單影響。 */
 const TD_CFG=Object.freeze({start:'2026-12-15',m:4,k:3,f:3,keep:21});
 const BAL_CFG=Object.freeze({rounds:3,minN:5,pct:.9,mast:.3,mid:.5,math:1.5});
-function unitMastered(S,key){if(!key)return false;const R=(S?.rh?.[key]||[]).filter(r=>r&&+r.n>=BAL_CFG.minN);if(R.length<BAL_CFG.rounds)return false;return R.slice(-BAL_CFG.rounds).every(r=>Math.min(+r.f||0,+r.n)/(+r.n)>=BAL_CFG.pct)}
+function unitMastered(S,key){if(!key)return false;const R=syncList(S?.rh?.[key]).filter(r=>r&&+r.n>=BAL_CFG.minN);if(R.length<BAL_CFG.rounds)return false;return R.slice(-BAL_CFG.rounds).every(r=>Math.min(+r.f||0,+r.n)/(+r.n)>=BAL_CFG.pct)}
 function qUnit(q){const U=q&&Number.isInteger(q.u)?UN[q.u]:null;if(U&&!isMix(U))return U;return typeof pu==='number'&&UN[pu]&&!isMix(UN[pu])?UN[pu]:null}
 function balInfo(U,S=sum){if(!U)return {m:1,mast:false,mid:false,math:false};const mast=unitMastered(S,U.key),mid=U.term==='mid'&&hasFin(U.s),math=(U.s||'math')==='math';let m=mast?BAL_CFG.mast:mid?BAL_CFG.mid:1;if(math)m*=BAL_CFG.math;return {m,mast,mid,math}}
 function balMult(q){if(pu==='wb'||pu==='am')return 1;return balInfo(qUnit(q)).m}
@@ -2661,11 +2665,11 @@ function tdMark(){if(!sum?.td?.c)return;const D=new Set();for(const L of Object.
 function tdSlot(U,d){const T=tdCount(sum,d),w=tdWeak(d),isMath=!!U&&(U.s||'math')==='math'&&(U.term==='fin'||tdMathAllMast()),isWeak=!!U&&(w==='*'?(U.s||'math')!=='math':U.key===w);
   return isMath&&T.m<TD_CFG.m?0:isWeak&&T.k<TD_CFG.k?1:T.f<TD_CFG.f?2:-1}
 function tdAdd(q){const d=dkey();if(!tdNew(d)||!sum)return;const U=pu==='wb'||pu==='am'?null:qUnit(q),i=tdSlot(U,d);if(i<0)return;
-  const before=tdCount(sum,d),done=todayDone(d);const C=(sum.td=sum.td||{}).c=sum.td.c||{},D=C[DEV]=C[DEV]||{},a=D[d]=Array.isArray(D[d])?D[d]:[0,0,0];a[i]=(+a[i]||0)+1;tdMark();return {d,done:!done&&todayDone(d),weak:before.k<TD_CFG.k&&tdCount(sum,d).k>=TD_CFG.k}}
+  const before=tdCount(sum,d),done=todayDone(d);const C=(sum.td=sum.td||{}).c=sum.td.c||{},D=C[DEV]=C[DEV]||{},a=D[d]=Array.from({length:3},(_,j)=>+D[d]?.[j]||0);a[i]=(+a[i]||0)+1;tdMark();return {d,done:!done&&todayDone(d),weak:before.k<TD_CFG.k&&tdCount(sum,d).k>=TD_CFG.k}}
 function tdMerge(r){if(!r)return;if(r.tdd&&typeof r.tdd==='object')for(const d in r.tdd)if(r.tdd[d]){sum.tdd=sum.tdd||{};sum.tdd[d]=1}
   if(!r.td||typeof r.td!=='object')return;sum.td=sum.td||{};const W=sum.td.w=sum.td.w||{};
-  for(const [d,x] of Object.entries(r.td.w||{})){if(!Array.isArray(x)||!x[0])continue;const y=W[d];if(!Array.isArray(y)||!y[0]||(+x[1]||0)<(+y[1]||0)||(+x[1]||0)===(+y[1]||0)&&String(x[0])<String(y[0]))W[d]=[String(x[0]),+x[1]||0]}
-  const C=sum.td.c=sum.td.c||{};for(const [dev,D] of Object.entries(r.td.c||{})){if(!D||typeof D!=='object')continue;const L=C[dev]=C[dev]||{};for(const [d,a] of Object.entries(D)){if(!Array.isArray(a))continue;const b=L[d]=Array.isArray(L[d])?L[d]:[0,0,0];for(let i=0;i<3;i++)b[i]=Math.max(+b[i]||0,+a[i]||0)}}tdMark()}
+  for(const [d,x] of Object.entries(r.td.w||{})){if(!x||typeof x!=='object'||!x[0])continue;const y=W[d];if(!y||typeof y!=='object'||!y[0]||(+x[1]||0)<(+y[1]||0)||(+x[1]||0)===(+y[1]||0)&&String(x[0])<String(y[0]))W[d]=[String(x[0]),+x[1]||0]}
+  const C=sum.td.c=sum.td.c||{};for(const [dev,D] of Object.entries(r.td.c||{})){if(!D||typeof D!=='object')continue;const L=C[dev]=C[dev]||{};for(const [d,a] of Object.entries(D)){if(!a||typeof a!=='object')continue;const b=L[d]=Array.from({length:3},(_,i)=>+L[d]?.[i]||0);for(let i=0;i<3;i++)b[i]=Math.max(+b[i]||0,+a[i]||0)}}tdMark()}
 function tdPrune(){if(!sum?.td)return;const old=dkey(new Date(Date.now()-TD_CFG.keep*864e5));for(const d in sum.td.w||{})if(d<old)delete sum.td.w[d];for(const dev in sum.td.c||{}){const D=sum.td.c[dev]||{};for(const d in D)if(d<old)delete D[d];if(!Object.keys(D).length)delete sum.td.c[dev]}}
 function tdProgress(d=dkey()){if(!tdNew(d)){const n=(sum.days||{})[d]||0;return {old:true,n:Math.min(n,GOAL),done:n>=GOAL}}const T=tdCount(sum,d);return {old:false,n:Math.min(T.m,TD_CFG.m)+Math.min(T.k,TD_CFG.k)+Math.min(T.f,TD_CFG.f),done:todayDone(d),m:T.m,k:T.k,f:T.f,w:tdWeak(d)}}
 function tdSlotsEl(TP){const box=el('div','tdslots'),w=TP.w,WU=w&&w!=='*'?hpUnit(w):null,acc=WU?unitAcc(sum,WU.key):null,MF=tdMathFin();
@@ -2674,7 +2678,7 @@ function tdSlotsEl(TP){const box=el('div','tdslots'),w=TP.w,WU=w&&w!=='*'?hpUnit
   slot('m','數學','期末單元',TP.m,TD_CFG.m,mathGo);
   slot('k','今日弱點',WU?`${subjOf(WU.s).n}・${WU.nav||WU.name}${acc!=null?`（答對率 ${acc}%）`:''}`:'任一國英自社單元',TP.k,TD_CFG.k,()=>{if(WU){subj=WU.s;goView(WU.key)}else goView('learn')});
   slot('f','自選','任何單元都可以',TP.f,TD_CFG.f,()=>goView('learn'));return box}
-function unitAcc(S,key){const R=(S?.rh?.[key]||[]).filter(r=>r&&+r.n>0).slice(-5),n=R.reduce((a,r)=>a+(+r.n),0);return n?Math.round(100*R.reduce((a,r)=>a+Math.min(+r.f||0,+r.n),0)/n):null}
+function unitAcc(S,key){const R=syncList(S?.rh?.[key]).filter(r=>r&&+r.n>0).slice(-5),n=R.reduce((a,r)=>a+(+r.n),0);return n?Math.round(100*R.reduce((a,r)=>a+Math.min(+r.f||0,+r.n),0)/n):null}
 function balTag(u){if(!u||isMix(u)||u===WB||u===AMU||!u.g)return '';const b=balInfo(u);return b.mast?'<span class="baltag mast">已精熟・獎勵變少</span>':b.mid?'<span class="baltag mid">複習用・獎勵 5 折</span>':b.math?'<span class="baltag math">獎勵 ×1.5</span>':''}
 function balSuggest(){const w=tdWeakPick(sum),U=w&&w!=='*'?hpUnit(w):null;return U?{U,acc:unitAcc(sum,U.key)}:null}
 /* 累計完成天數：做滿 10 題的天數，只會往上加 */
@@ -3133,13 +3137,13 @@ function wkMerge(a,b){if(!b)return a;a.c=a.c||{};a.r=a.r||{};const mx=(x,y)=>Mat
   if(!hadG&&!b.g&&!Object.keys(a.g).length){delete a.g;delete a.b}   // 兩份都是舊資料：維持舊的樣子（各科取大的）
   a.r=Object.assign({},b.r||{},a.r);
   if(b.ft&&!a.ft){a.f=b.f;a.ft=1}else if(!a.ft&&!b.ft&&b.f&&(b.t||0)<(a.t||Infinity)){a.f=b.f;a.t=b.t}   // 系統挑的加油科：用比較早開這一週的那台（新平板先開了一份，不會換掉原本的加油科）
-  if(Array.isArray(b.L)&&(!Array.isArray(a.L)||b.L.length>a.L.length))a.L=b.L.slice();return a}
+  const al=syncList(a.L),bl=syncList(b.L);if(bl.length>al.length)a.L=bl;else if(a.L!=null)a.L=al;return a}
 const wkCopy=x=>x?JSON.parse(JSON.stringify(x)):null;
 const wkPrev=w=>{const d=new Date(w+'T12:00:00');d.setDate(d.getDate()-7);return dkey(d)};
-const wkDoneOf=W=>{const L=Array.isArray(W.L)&&W.L.length?W.L:wkSubs();return {d:L.filter(k=>wkTot(W,k)>=WK_NEED).length,n:L.length}};
+const wkDoneOf=W=>{const list=syncList(W.L),L=list.length?list:wkSubs();return {d:L.filter(k=>wkTot(W,k)>=WK_NEED).length,n:L.length}};
 function wkCur(){const w=bossWk();let W=sum.wk;
   if(!W||W.w!==w){   // 換週：上一週整份留在 wkl（顯示「上週完成幾科」、合併晚到的資料），各科數字留在 wkp（系統挑加油科用）
-    if(W&&W.w===bossWk(1)){if(!Array.isArray(W.L)||!W.L.length)W.L=wkSubs();sum.wkl=W;sum.wkp=Object.fromEntries(Object.keys(W.c||{}).map(k=>[k,wkTot(W,k)]))}else if(W&&W.w){sum.wkp={};sum.wkl=null}
+    if(W&&W.w===bossWk(1)){W.L=syncList(W.L);if(!W.L.length)W.L=wkSubs();sum.wkl=W;sum.wkp=Object.fromEntries(Object.keys(W.c||{}).map(k=>[k,wkTot(W,k)]))}else if(W&&W.w){sum.wkp={};sum.wkl=null}
     W=sum.wk={w,c:{},g:{},b:{},f:wkPick(),r:{},t:Date.now()}}
   W.c=W.c||{};W.r=W.r||{};const L=wkSubs();if(L.length)W.L=L;   // W.L：這週算進「全部」的科目
   if(WF&&WF.w===w&&SUBJ.some(S=>S.k===WF.s)&&!W.r.f&&(W.f!==WF.s||!W.ft)){W.f=WF.s;W.ft=1}return W}
@@ -3205,13 +3209,13 @@ const hpPct=v=>Math.round(hpNum(v)*10)/10;
 const hpInWeek=(d,w)=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=w&&d<=dAdd(w,6);
 function hpRanking(S){
   return hpUnits().map((u,i)=>{
-    const R=(S.rh?.[u.key]||[]).filter(r=>r&&Number.isFinite(+r.n)&&r.n>0).slice(-5);
+    const R=syncList(S.rh?.[u.key]).filter(r=>r&&Number.isFinite(+r.n)&&r.n>0).slice(-5);
     const n=R.reduce((a,r)=>a+hpNum(r.n),0),f=R.reduce((a,r)=>a+Math.min(hpNum(r.f),hpNum(r.n)),0);
     return {k:u.key,p:n?100*f/n:0,n:Math.max(R.length,hpNum(S.dn?.[u.key])),i};
   }).sort((a,b)=>a.p-b.p||a.n-b.n||a.i-b.i);
 }
 function hpPick(H){
-  const R=H.rank||[], teacher=H.h?.u&&R.find(r=>r.k===H.h.u);
+  const R=H.rank=syncList(H.rank).filter(r=>r&&typeof r==='object'&&r.k), teacher=H.h?.u&&R.find(r=>r.k===H.h.u);
   const a=R.find(r=>!teacher||r.k!==teacher.k);
   const b=teacher||(a&&(R.find(r=>r.k!==a.k&&hpUnit(r.k)?.s!==hpUnit(a.k)?.s)||R.find(r=>r.k!==a.k)));
   H.a=a?.k||'';H.b=b?.k||'';H.ba=a?.p||0;H.bb=b?.p||0;H.by=teacher?'t':'s';
@@ -3228,22 +3232,22 @@ function hpDirective(a,b){
 const hpDev=(H)=>{const d=wkDev();return H.g[d]||(H.g[d]={r:{},x:{},c:{},rush:{},rs:0})};
 function hpFixMap(H){
   const out={};
-  for(const D of Object.values(H?.g||{}))for(const [k,v] of Object.entries(D.c||{}))out[k]=Math.max(out[k]||0,hpNum(v));
+  for(const D of Object.values(H?.g||{}))for(const [k,v] of Object.entries(D?.c||{}))out[k]=Math.max(out[k]||0,hpNum(v));
   return out;
 }
 function hpPruneResolved(H){
   const fixed=hpFixMap(H);
-  for(const D of Object.values(H.g||{}))for(const rows of Object.values(D.x||{}))for(const [k,row] of Object.entries(rows||{})){
+  for(const D of Object.values(H.g||{}))for(const rows of Object.values(D?.x||{}))for(const [k,row] of Object.entries(rows||{})){
     if(row?.q&&fixed[k]>=row.m)delete row.q;
   }
 }
 function hpMergeWeek(a,b){
-  if(!a)return hpCopy(b);
-  if(!b)return hpCopy(a);
+  if(!a){const H=hpCopy(b);if(H)H.rank=syncList(H.rank).filter(r=>r&&r.k);return H}
+  if(!b){const H=hpCopy(a);if(H)H.rank=syncList(H.rank).filter(r=>r&&r.k);return H}
   const A=(+a.t||Infinity)<(+b.t||Infinity)||(+a.t||Infinity)===(+b.t||Infinity)&&JSON.stringify(a.rank||[])<=JSON.stringify(b.rank||[])?a:b;
   const H=hpCopy(A);H.g={};H.done={...a.done,...b.done};
   const h=hpDirective(a.h,b.h);if(h)H.h=hpCopy(h);else delete H.h;
-  for(const src of [a,b])for(const [d,S] of Object.entries(src.g||{})){
+  for(const src of [a,b])for(const [d,S] of Object.entries(src.g||{})){if(!S||typeof S!=='object')continue;
     const D=H.g[d]||(H.g[d]={r:{},x:{},c:{},rush:{},rs:0});
     for(const [u,rows] of Object.entries(S.r||{})){
       D.r[u] ||= {};
@@ -3268,7 +3272,7 @@ function hpMergeWeek(a,b){
 }
 function hpMergeInto(S,r){
   const weeks=new Map();
-  for(const H of [S.hw,S.hwl,r?.hw,r?.hwl])if(H?.w&&H.t&&Array.isArray(H.rank))weeks.set(H.w,hpMergeWeek(weeks.get(H.w),H));
+  for(const H of [S.hw,S.hwl,r?.hw,r?.hwl])if(H?.w&&H.t&&H.rank&&typeof H.rank==='object')weeks.set(H.w,hpMergeWeek(weeks.get(H.w),H));
   if(!weeks.size)return;
   const w=[...weeks.keys()].sort().at(-1);
   S.hw=weeks.get(w);const prev=weeks.get(wkPrev(w));
@@ -4971,7 +4975,7 @@ function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;sta
   const U=unitOf(pu);$('#endt').textContent=`這次練習完成了！`;const low=first<Math.ceil(N/2);
   /* 我的進步：同一個單元、同樣題數的完整回合才記（錯題本不算） */
   try{window.XMAS_BRIDGE?.roundDone(round,bk);window.XMAS_BRIDGE?.checkAch()}catch(e){}
-  if(pu!=='wb'){sum.rh=sum.rh||{};const a=(sum.rh[bk]=sum.rh[bk]||[]);a.push({t:Date.now(),f:first,n:N});sum.rh[bk]=a.slice(-5);sum.dn=sum.dn||{};sum.dn[bk]=(sum.dn[bk]||0)+1;saveSum(true)}$('#ends').textContent=stars(first)||'💪';
+  if(pu!=='wb'){sum.rh=sum.rh||{};const a=(sum.rh[bk]=syncList(sum.rh[bk]));a.push({t:Date.now(),f:first,n:N});sum.rh[bk]=a.slice(-5);sum.dn=sum.dn||{};sum.dn[bk]=(sum.dn[bk]||0)+1;saveSum(true)}$('#ends').textContent=stars(first)||'💪';
   $('#endm').src=`img/ui/${first>=N&&N>=5?'st-perfect':first>=8?'st-done':first>=5?'mascot-good':'mascot-think'}.webp`;$('#endn').innerHTML=`<small>一次答對</small>${first} / ${N}`;
   $('#endsub').innerHTML=`全部答對 ${all} 題`+(low?`<span class="enc">這次找到需要再練的地方${pu==='wb'?'，慢慢訂正就會越來越熟':'，答錯的題目放進錯題本了'}</span>`:'');
   if(round.aqMast){const G=balSuggest();$('#endsub').insertAdjacentHTML('beforeend',`<span class="enc balend">這個單元你已經很熟了，獎勵變少囉！${G?`<button type="button" class="balgo">去挑戰：${G.U.nav||G.U.name}${G.acc!=null?`（答對率 ${G.acc}%）`:''}</button>`:'去練還不熟的單元吧！'}</span>`);const bg=$('#endsub').querySelector('.balgo');if(bg&&G)tap(bg,()=>{$('#end').classList.remove('on');subj=G.U.s;view=G.U.key;history.back()})}
@@ -5562,6 +5566,9 @@ function dashStats(){const since=dSince(),today=dkey(),wk=weekKeys(0),now=Date.n
 function dashRender(){if(!DASH)return;const {stu,weak,bad}=dashStats(),O=$('#dout'),N=stu.length,chip=(s,t)=>`<span class="chip" data-s="${s}">${s}${t?`<small>${t}</small>`:''}</span>`;
   const sumQ=stu.reduce((a,x)=>a+x.n,0),sum1=stu.reduce((a,x)=>a+x.ok1,0),todayN=stu.filter(x=>x.today>0).length,goalAvg=N?stu.reduce((a,x)=>a+x.wkGoal,0)/N:0,rate=pc(sum1,sumQ);
   let h=bad.length?`<div class="dbad">⚠️ ${bad.join('、')} 號的資料沒有讀到（網路不穩），下面的統計先不算他們，按「🔄 重新整理」再讀一次</div>`:'';
+  // Reuse the dashboard's existing log read; show only the fixed error kind, never raw data or paths.
+  const mergeAlerts=[];for(const r of DASH.rows){const q=(r.log||[]).filter(l=>l?.k==='qerr'&&l.w==='sum'&&l.e==='merge'&&(!dSince()||l.d>=dSince())&&Number.isFinite(+l.ts)).sort((a,b)=>b.ts-a.ts)[0];if(q)mergeAlerts.push({s:r.s,t:+q.ts,after:+r.sum?.sy>+q.ts})}
+  if(mergeAlerts.length){const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())};h+=`<div class="dbad" id="mergeSyncReport"><b>進度同步診斷：曾發生合併錯誤（merge）</b><br>${mergeAlerts.map(x=>Number(x.s)+' 號 ・ '+stamp(x.t)+' ・ '+(x.after?'錯誤後已有成功同步紀錄':'尚未確認後續同步，請重新整理')).join('<br>')}</div>`}
   h+=`<div class="kpis">
     <div class="kpi ${todayN>=N*.8?'g':todayN>=N*.5?'y':'r'}"><span class="kl">今天有練習</span><span class="kv">${todayN}<small>/ ${N} 人</small></span><span class="ks">還沒練習 ${N-todayN} 人</span></div>
     <div class="kpi"><span class="kl">本週完成今日任務</span><span class="kv">${goalAvg.toFixed(1)}<small>天／人</small></span><span class="ks">全班共 ${stu.reduce((a,x)=>a+x.wkGoal,0)} 人次</span></div>
@@ -5649,7 +5656,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v278';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v279';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

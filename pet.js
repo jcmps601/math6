@@ -720,6 +720,7 @@
       if (!other[key]) continue;
       const data = p[key] = { ...p[key] };
       for (const [id, val] of Object.entries(other[key])) {
+        if(val==null)continue;
         if (!data[id] || (key === 'crs' && val.t < data[id].t) || ((key === 'bts' || key === 'crg') && val < data[id])) data[id] = val;
       }
     }
@@ -728,6 +729,7 @@
     if (a && b && a.d === b.d) {
       const n = Object.fromEntries(Object.entries(a.n || {}).map(([d, row]) => [d, { ...row }]));
       for (const [device, row] of Object.entries(b.n || {})) {
+        if(!row||typeof row!=='object')continue;
         const dest = n[device] ||= {};
         for (const subj of CRYSTAL_KEYS) if (row[subj] > (dest[subj] || 0)) dest[subj] = row[subj];
       }
@@ -769,6 +771,7 @@
     guardianJoyPrune(p);return p
   }
   const LOOK = ['h', 'g', 'k', 'b', 'x', 'room', 'nm', 'ajm'];   // 外觀：換的時候記 p.lu（最後換造型的時間）
+  const eggList=x=>Object.values(x&&typeof x==='object'?x:{}).filter(e=>e&&typeof e==='object');
   function mergePet(a, b) {
     if (!a) return guardianCompact(b); if (!b) return guardianCompact(a);
     guardianJoyPrune(a);guardianJoyPrune(b);
@@ -793,7 +796,7 @@
     const ach = Object.assign({}, other.ach || {}, pick.ach || {}); for (const k in other.ach || {}) if (typeof other.ach[k] === 'number' && typeof ach[k] === 'number') ach[k] = Math.max(ach[k], other.ach[k]); pick.ach = ach;
     /* 另一台孵出來的寵物、拿到的蛋不能被蓋掉（不然圖鑑有、寵物屋卻沒有；或任務達成了蛋卻不見） */
     const box = Object.assign({}, pick.box || {}); for (const k in other.box || {}) if (!box[k] && k !== pick.sp) box[k] = other.box[k]; if (other.sp && other.st === 'pet' && other.sp !== pick.sp && !box[other.sp] && pick.st === 'pet') { const o = {}; PF.forEach(k => { if (other[k] !== undefined) o[k] = other[k]; }); box[other.sp] = o; } pick.box = box;
-    const eg = (pick.eggs || []).slice(); (other.eggs || []).forEach(e => { if (e && e.sp && !eg.some(x => x.sp === e.sp) && !(pick.dex || {})[e.sp] && pick.sp !== e.sp && !box[e.sp]) eg.push(e); }); pick.eggs = eg;
+    const eg = eggList(pick.eggs); eggList(other.eggs).forEach(e => { if (e && e.sp && !eg.some(x => x.sp === e.sp) && !(pick.dex || {})[e.sp] && pick.sp !== e.sp && !box[e.sp]) eg.push(e); }); pick.eggs = eg;
     if ((other.lu || 0) > (pick.lu || 0) && other.sp === pick.sp && other.st === pick.st) { LOOK.forEach(k => { pick[k] = other[k]; }); pick.lu = other.lu; }
     /* 2026-11-26 帶哪一隻在身邊：看哪一台最後「換寵物」（su）。以前看整份資料誰比較新，另一台還帶著舊寵物、只是有在練習，就會把剛換的寵物換回去 */
     if ((other.su || 0) > (pick.su || 0) && other.st === 'pet' && pick.st === 'pet' && other.sp && other.sp !== pick.sp && pick.box && pick.box[other.sp]) {
@@ -822,7 +825,7 @@
       off(p); Object.values(p.box || {}).forEach(off);
       if (n) { coinAdd(p, n); p.refund2 = n; } p.u = Date.now();
     }
-    p.box = p.box || {}; p.eggs = p.eggs || []; p.dex = p.dex || {}; p.got = p.got || {}; p.ach = p.ach || {}; p.own = p.own || {}; p.rooms = p.rooms || {};
+    p.box = p.box || {}; if(!Array.isArray(p.eggs)||p.eggs.some(e=>e==null))p.eggs=eggList(p.eggs); p.dex = p.dex || {}; p.got = p.got || {}; p.ach = p.ach || {}; p.own = p.own || {}; p.rooms = p.rooms || {};
     return p;
   }
   /* 舊版的寵物換到新版：等級不會掉（照新版同一個等級換算經驗），以前買的顏色退錢 */
