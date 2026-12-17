@@ -63,9 +63,13 @@ const ROW=[
 ["w-legend-sea","星海旗魚王",3,"遊戲虛構魚種：帆鰭上的星光像夜空一樣閃爍。","","sea",1.15,90,200],
 ["w-mythic-stream","蒼雷龍鱘",4,"遊戲虛構魚種：雷雨之後，翡翠鱗甲能映出金色雷光。","","stream",1.22,70,160],
 ["w-mythic-pond","焰凰金鯉",4,"遊戲虛構魚種：火紅長鰭彷彿湖面升起的朝陽。","","pond",1.22,80,180],
-["w-mythic-sea","星淵晶甲魚",4,"遊戲虛構魚種：深海晶鱗上浮現星座般的藍紫光紋。","","sea",1.32,150,320]
+["w-mythic-sea","星淵晶甲魚",4,"遊戲虛構魚種：深海晶鱗上浮現星座般的藍紫光紋。","","sea",1.32,150,320],
+["w-xmas-snowtrout","雪花鱒",1,"遊戲虛構魚種：雪白鱗片在溪水裡閃著淡藍微光。","","stream",0.74,24,53],
+["w-xmas-hollykoi","聖誕紅鯉",1,"遊戲虛構魚種：紅白相間的鱗片像一張聖誕賀卡。","","pond",0.8,24,65],
+["w-xmas-antlershrimp","麋鹿角蝦",1,"遊戲虛構魚種：頭上的長鬚像小麋鹿的鹿角。","","sea",0.58,9,22]
 ];
-const BASE_ROW=ROW.filter(x=>!x[5]),WILD_ROW=ROW.filter(x=>x[5]);
+const BASE_ROW=ROW.filter(x=>!x[5]),WILD_ROW=ROW.filter(x=>x[5]&&!seasonFish(x[0])),SEASON_ROW=ROW.filter(x=>seasonFish(x[0]));
+function seasonFish(id){return String(id).startsWith("w-xmas-")}
 const FISH=Object.fromEntries(ROW.map(([id,name,r,fact,hint,spot,size,min,max])=>[id,{id,name,r,fact,hint,size:size||AQ_CFG.size[id],cat:spot?'wild':'aqua',spot,min,max}]));
 const SPOT_NAMES={stream:'山間溪流',pond:'埤塘湖泊',sea:'漁港堤防'};
 const RAR=['普通','稀有','史詩','傳說','隱藏'],fishRarity=f=>f.cat==='wild'&&f.r===4?'神話':RAR[f.r],RICON=['basic','advanced','epic','legendary','secret'];
@@ -348,7 +352,7 @@ if(typeof module==='object'&&module.exports)module.exports={AQ_CFG,FISH,DECOS,SK
 if(typeof document==='undefined')return;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=(name)=>'<img class="aq-icon" src="'+I+name+'.webp" alt="">';
-const fishPath=id=>FISH[id]?.cat==='wild'?'img/fish/wild-'+id+'.webp':A+'fish-'+id+'.webp';
+const fishPath=id=>seasonFish(id)?'img/fish/xmas-fish-'+id.slice(7)+'.webp':FISH[id]?.cat==='wild'?'img/fish/wild-'+id+'.webp':A+'fish-'+id+'.webp';
 const img=(id,cls='')=>'<img class="'+cls+'" src="'+fishPath(id)+'" alt="">';
 const btn=(label,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.className='aq-btn '+cls;b.innerHTML=label;b.onclick=fn;return b};
 const make=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e};
@@ -459,9 +463,25 @@ function openDex(tab='aqua'){if(tab==='wild')return openWildDex();const a=me(),b
  b.innerHTML='<div class="aq-dexpic">'+(secret?icon('rarity-secret'):'<img class="'+(n?'':'aq-sil')+'" style="--aq-fish-scale:'+FISH[id].size+';--aq-fish-width:'+(45+(FISH[id].size-.35)*48)+'%" src="'+A+'fish-'+id+'.webp" alt="">')+'</div><strong>'+esc(n?name:'？？？')+'</strong><small>'+icon('rarity-'+RICON[r])+(n?RAR[r]+'・'+n+' 條':secret?esc(hint):RAR[r])+'</small>'+(n?'<small>'+ (n>=3?'★2':'★1')+'　閃亮 '+Math.min(n,6)+'/6</small>':'');grid.append(b)});box.append(grid)}
 function dexTabs(k){const t=make('div','aq-actions aq-dex-tabs');t.append(btn('水族箱圖鑑',()=>openDex(),k==='aqua'?'sel':''),btn('釣魚圖鑑',()=>openDex('wild'),k==='wild'?'sel':''));return t}
 function wildGuardDetail(rank){const g=root.FISH251?.guardInfo?.(rank);return g?'<p class="aq-guard-info">'+icon('aq-guard')+' 守護技能：'+esc(g.name)+'・'+esc(g.text)+'（帶回並設為守護魚後生效）</p>':''}
+function appendSeasonDex(box,a){
+ const owned=SEASON_ROW.filter(([id])=>num(a.fb[id])>0).length;
+ if(!owned&&!window.XMAS_GAMES?.active())return;
+ box.append(make('h3','aq-sub','聖誕收藏 '+owned+' / 3'));
+ const grid=make('div','aq-grid');
+ for(const [id,name,r,fact,hint,spot] of SEASON_ROW){
+  const n=num(a.fb[id]),card=btn('',()=>{
+   if(!n)return;
+   const detail=modal(name);
+   detail.append(make('div','aq-detail',img(id)+'<p>'+SPOT_NAMES[spot]+'・聖誕限定</p><p>我的最大紀錄 '+n+' 公分</p><p>'+esc(fact)+'</p>'+wildGuardDetail(r)),btn('返回釣魚圖鑑',openWildDex));
+  },'aq-dex');
+  card.innerHTML="<div class=\"aq-dexpic\"><img style=\"--aq-fish-width:82%\" src=\""+fishPath(id).replace('.webp',n?'.webp':'-shadow.webp')+"\" alt=\"\"></div><strong>"+esc(n?name:'未釣到的限定魚')+'</strong><small>'+SPOT_NAMES[spot]+(n?'・最大 '+n+' 公分':'')+'</small>';
+  grid.append(card)
+ }
+ box.append(grid)
+}
 function openWildDex(){const a=fishData(me()),box=modal('釣魚圖鑑 '+wildCollected(a)+' / 21');box.append(dexTabs('wild'),make('p','aq-sub',Object.entries(SPOT_NAMES).map(([s,n])=>n+' '+WILD_ROW.filter(x=>x[2]<4&&x[5]===s&&a.fb[x[0]]).length+'/7').join('　')));
  const grid=make('div','aq-grid');for(const [id,name,r,fact,hint,spot,size] of WILD_ROW.filter(x=>x[2]<4)){const n=num(a.fb[id]),b=btn('',()=>{if(!n)return;const detail=modal(name);detail.append(make('div','aq-detail',img(id)+'<p>'+SPOT_NAMES[spot]+'・'+RAR[r]+'</p><p>我的最大紀錄 '+n+' 公分</p><p>'+esc(fact)+'</p>'+wildGuardDetail(r)+'<p>釣到的魚可帶回水族箱或賣給魚市場；真實世界裡，外來種不可放流到野外。</p>'),btn('返回釣魚圖鑑',()=>openWildDex()))},'aq-dex');
- b.innerHTML='<div class="aq-dexpic"><img class="'+(n?'':'aq-sil')+'" style="--aq-fish-width:'+(45+(size-.35)*48)+'%" src="'+fishPath(id)+'" alt=""></div><strong>'+esc(n?name:'？？？')+'</strong><small>'+icon('rarity-'+RICON[r])+RAR[r]+'・'+SPOT_NAMES[spot]+'</small>'+(n?'<small>最大 '+n+' 公分</small>':'');grid.append(b)}box.append(grid);box.append(make('h3','aq-sub','神話收藏 '+mythCollected(a)+' / 3'));const secrets=make('div','aq-grid');for(const [id,name,r,fact,hint,spot,size] of WILD_ROW.filter(x=>x[2]===4)){const n=num(a.fb[id]);const b=btn('',()=>{if(!n)return;const detail=modal(name);detail.append(make('div','aq-detail',img(id)+'<p>'+SPOT_NAMES[spot]+'・神話</p><p>我的最大紀錄 '+n+' 公分</p><p>'+esc(fact)+'</p>'+wildGuardDetail(r)),btn('返回釣魚圖鑑',()=>openWildDex()))},'aq-dex');b.dataset.mythic='1';b.innerHTML='<div class="aq-dexpic">'+(n?'<img style="--aq-fish-width:90%" src="'+fishPath(id)+'" alt="">':icon('rarity-secret'))+'</div><strong>'+esc(n?name:'未知的魚')+'</strong><small>'+ (n?'神話・最大 '+n+' 公分':'尚未發現')+'</small>';if(n)b.style.borderColor='#a486d8';secrets.append(b)}box.append(secrets)}
+ b.innerHTML='<div class="aq-dexpic"><img class="'+(n?'':'aq-sil')+'" style="--aq-fish-width:'+(45+(size-.35)*48)+'%" src="'+fishPath(id)+'" alt=""></div><strong>'+esc(n?name:'？？？')+'</strong><small>'+icon('rarity-'+RICON[r])+RAR[r]+'・'+SPOT_NAMES[spot]+'</small>'+(n?'<small>最大 '+n+' 公分</small>':'');grid.append(b)}box.append(grid);box.append(make('h3','aq-sub','神話收藏 '+mythCollected(a)+' / 3'));const secrets=make('div','aq-grid');for(const [id,name,r,fact,hint,spot,size] of WILD_ROW.filter(x=>x[2]===4)){const n=num(a.fb[id]);const b=btn('',()=>{if(!n)return;const detail=modal(name);detail.append(make('div','aq-detail',img(id)+'<p>'+SPOT_NAMES[spot]+'・神話</p><p>我的最大紀錄 '+n+' 公分</p><p>'+esc(fact)+'</p>'+wildGuardDetail(r)),btn('返回釣魚圖鑑',()=>openWildDex()))},'aq-dex');b.dataset.mythic='1';b.innerHTML='<div class="aq-dexpic">'+(n?'<img style="--aq-fish-width:90%" src="'+fishPath(id)+'" alt="">':icon('rarity-secret'))+'</div><strong>'+esc(n?name:'未知的魚')+'</strong><small>'+ (n?'神話・最大 '+n+' 公分':'尚未發現')+'</small>';if(n)b.style.borderColor='#a486d8';secrets.append(b)}box.append(secrets);appendSeasonDex(box,a)}
 
 function openHome(){const a=me(),box=modal('魚的家');let sort='rarity';const select=make('select','aq-select','<option value="rarity">依稀有度</option><option value="type">依種類</option>'),list=make('div','aq-list');const drawList=()=>{const current=me();list.innerHTML='';const ks=Object.keys(current.e).filter(k=>current.e[k].o).sort((x,y)=>sort==='rarity'?FISH[current.e[y].f].r-FISH[current.e[x].f].r||current.e[x].f.localeCompare(current.e[y].f):current.e[x].f.localeCompare(current.e[y].f));
  list.append(make('p','aq-sub','魚缸 '+current.tk.length+'/'+current.cap+' 條；魚的家 '+(ks.length-current.tk.length)+' 條。只有魚缸內的魚會在每日餵食時長大。'));

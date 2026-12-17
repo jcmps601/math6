@@ -21,7 +21,7 @@
      地圖「b4」（2026-11-21 起）：右邊一整塊平台（x ≥ 1020，炸不壞），魔王每一回合先走到新的位置再攻擊（普通走 60～150、困難走 120～260、地獄走 150～300），
      玩家不能一直用同一個角度、力道；舊的「b3」房間照當時規則（魔王站著不動）。 */
 (function (root) {
-  const VER = 10, RUINS_VER = 9;                              // 房間版本：不一樣的平板不能一起玩（算出來會不一樣）。3＝拿掉鑽地彈、築牆彈；4＝加了一起打王；5＝魔王會移動；6＝地獄魔王（隕石）；7＝魔王的頭也打得到、頭是弱點；8＝魔王的新技能（b5 地圖）、可以 1 個人打
+  const VER = 11, RUINS_VER = 9;                              // 房間版本：不一樣的平板不能一起玩（算出來會不一樣）。3＝拿掉鑽地彈、築牆彈；4＝加了一起打王；5＝魔王會移動；6＝地獄魔王（隕石）；7＝魔王的頭也打得到、頭是弱點；8＝魔王的新技能（b5 地圖）、可以 1 個人打
   const HP = 100, FUEL = 180, SUB = 3, STEP = 4, VOID = 900;
   const GRAV = 0.18, WK = 0.0035, VK = 0.17;
   /* 場地：重力倍數、風倍數、坑的倍數、岩漿高度、浮島空隙、雪地會滑 */
@@ -86,6 +86,7 @@
      err＝瞄準時故意偏多少度（越小越準）；M＝鎖定（只有地獄魔王有）：打一發＋畫紅圈，下一回合隕石砸紅圈
      b5 地圖（2026-11-23）改用 hp5、seq5、so（1 個人打的時候魔王血乘多少：困難、地獄所有攻擊都打你一個，打 8 折）（每一回合固定放什麼招，'-'＝放上一回合預告的大招）；地獄魔王血剩 30% 會預告一次末日隕石 */
   const BOSS = {
+    yeti: { n: '雪怪聖誕王', hp: 205, w: 234, h: 192, err: 5, shot: 'R', shot3: 'Q', seq: ['A', 'Y', 'G'], rounds: 10, coin: 60, mv: [90, 190], hp5: 220, so: .8, seq5: ['A', 'Y', 'v', '-', 'A', 'Y', 'G', 'v', '-', 'A'], parts: [[0,-72,100,72],[-77,-86,43,53],[-8,-151,58,45]] },
     rock: { n: '岩甲巨獸', hp: 135, w: 250, h: 170, err: 7, shot: 'R', shot3: 'Q', seq: ['A', 'A', 'Y', 'A', 'G'], rounds: 10, coin: 30, mv: [60, 150], hp5: 200, so: 1, seq5: ['A', 'W', 'e', '-', 'A', 'Y', 'G', 'A', 'e', '-'], parts: [[0, -82, 115, 78], [-108, -95, 55, 52]] },
     thunder: { n: '雷霆機甲龍', hp: 195, w: 220, h: 190, err: 4, shot: 'Z', shot3: 'X', seq: ['A', 'Y', 'A', 'G', 'A', 'Y'], rounds: 10, coin: 60, mv: [120, 260], hp5: 210, so: .8, seq5: ['A', 'L', 'v', '-', 'A', 'G', 'L', 'v', '-', 'Y'], parts: [[0, -91, 101, 87], [-75, -87, 50, 60], [-95, -172, 60, 45]] },
     hell: { n: '暗焰魔龍王', hp: 235, w: 230, h: 210, err: 2, shot: 'P', shot3: 'K', seq: ['A', 'Y', 'M', 'A', 'G', 'A', 'M'], rounds: 10, coin: 100, mv: [150, 300], hp5: 250, so: .8, seq5: ['B', 'A', 'M', '-', 'G', 'B', 'M', '-', 'A', 'B'], lock: 'thunder', parts: [[0, -101, 106, 97], [-55, -108, 60, 90], [-140, -143, 35, 55], [-85, -218, 50, 50]] }
@@ -192,7 +193,7 @@
   }
   /* 一起打王：n 個玩家站左邊、魔王站最右邊（腳下弄平一大塊） */
   function newBoss(n, opt, rnd) {
-    n = clamp(n | 0, 1, 4); const kind = BOSS[opt.boss] ? opt.boss : 'rock', site = BOSS_SITES.includes(opt.site) ? opt.site : BOSS_SITES[Math.floor(rnd() * BOSS_SITES.length)];
+    n = clamp(n | 0, 1, 4); const kind = BOSS[opt.boss] && (opt.boss!=='yeti'||(opt.roomVer??VER)>=11) ? opt.boss : 'rock', site = kind==='yeti'?'snow':BOSS_SITES.includes(opt.site) ? opt.site : BOSS_SITES[Math.floor(rnd() * BOSS_SITES.length)];
     const { pos, h } = genTerrain(n + 1, site, rnd), bx = BOSS_X1;
     /* 玩家站在左邊（130～860 平均排開），每個人腳下弄平 */
     let xs = [...Array(n).keys()].map(i => Math.round(n === 1 ? 300 + rnd() * 200 : 130 + i * (PL_MAX - 130) / (n - 1) + (rnd() - .5) * 40));
@@ -201,6 +202,10 @@
     /* 右邊一整塊平台給魔王走 */
     const lvl = h[Math.round(bx / STEP)];
     for (let i = 0; i < h.length; i++) { const x = i * STEP; if (x >= BOSS_P0) h[i] = lvl; else if (x > BOSS_P0 - 80) { const k = (x - (BOSS_P0 - 80)) / 80; h[i] = Math.round(h[i] * (1 - k) + lvl * k); } }
+    if(kind==='yeti')for(let i=0;i<h.length;i++){
+      const d=Math.abs(i*STEP-960);
+      if(d<36)h[i]-=Math.round(34*(1-d/36));
+    }
     const per = opt.per || BOSS[kind].rounds;
     const map = ['b5', site, 0, per, [...xs, bx].join(','), h.map(v => v.toString(36).padStart(2, '0')).join(''), kind].join('|');
     return { map, seed: Math.floor(rnd() * 1e9), mode: 'boss', n, site };

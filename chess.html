@@ -233,7 +233,7 @@ button{font-family:inherit;cursor:pointer}
 <div id="over"><div class="box"><div class="t" id="ovT"></div><div class="s" id="ovS"></div><div id="ovSt"></div><div class="s" id="ovN"></div><div class="row"><button class="btn" id="bAgain">🏠 回房間</button><button class="btn g" id="bOut">離開</button></div></div></div>
 
 <div id="pick"><div class="box"><div class="t"><img class="ti big" src="img/ui/vs-inv.webp" alt="" draggable="false">邀請誰一起下<span id="pickG">軍棋</span>？</div><div id="pickT" class="types"><button data-t="xq"><img class="ti" src="img/ui/vs-xq.webp" alt="" draggable="false">軍棋</button><button data-t="aq"><img class="ti" src="img/ui/vs-aq.webp" alt="" draggable="false">暗棋</button><button data-t="pd"><img class="ti" src="img/ui/vs-pd.webp" alt="" draggable="false">大砲對轟</button></div><div class="s">綠色的同學現在在平台上，按一下就會邀請他</div><div id="pickList"></div><button class="btn g" id="pickX">取消</button></div></div>
-<script src="ico.js"></script><script src="xq.js"></script><script src="aq.js"></script><link rel="stylesheet" href="tank-look.css"><script src="tank.js"></script><script src="tank-look.js"></script><script src="tankv.js"></script>
+<script src="ico.js"></script><script src="xq.js"></script><script src="aq.js"></script><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-games.css"><link rel="stylesheet" href="tank-look.css"><script src="tank.js"></script><script src="tank-look.js"></script><script src="tankv.js"></script>
 <script>
 /* ═════════════ 601 象棋對戰 ═════════════
    兩台平板連線對下：建立房間的人拿紅方先下，另一人輸入 4 位數房號加入。
@@ -566,7 +566,8 @@ $('#bGo').onclick=async()=>{if(!isHost())return;$('#bGo').disabled=true;
 /* 給平台用：現在是不是正在連線對戰中、要離開時先算輸 */
 window.__xqBusy=()=>G.mode==='net'&&!!G.st&&G.st.phase==='play'&&!!(G.players.r&&G.players.b);
 window.__xqQuit=()=>leave();
-function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='game')fit();if(id!=='game')TKV.stop()}
+const winterMusic=window.XMAS_GAMES?.music(()=>G.type==='pd'&&$('#game').classList.contains('on'));
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='game'){fit();winterMusic?.start()}else{TKV.stop();winterMusic?.stop()}}
 function fit(){/* SVG 用 aspect-ratio 自己縮放,這裡只在換方向時重畫 */render()}
 addEventListener('resize',()=>{if($('#game').classList.contains('on'))fit()});
 

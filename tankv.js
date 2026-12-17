@@ -23,6 +23,11 @@
   /* 進階、史詩、傳說九款：車身圖都裁成 256 寬。p 砲塔接口、bot 履帶底（車身圖高度）、piv 砲管旋轉中心、w/h 砲管圖大小、k 砲管縮放（對車身） */
   const V4 = {"rhino":{"p":[175.8,42.3],"bot":164,"piv":[23.4,22.3],"w":200,"h":45,"k":0.6192},"falcon":{"p":[168.5,37.2],"bot":123,"piv":[15.4,16.4],"w":200,"h":32,"k":0.6352},"tortoise":{"p":[188.2,57.6],"bot":167,"piv":[20.0,19.6],"w":200,"h":39,"k":0.7986},"stormwolf":{"p":[193.6,52.1],"bot":159,"piv":[21.3,20.9],"w":200,"h":42,"k":0.6148},"auroracorn":{"p":[190.1,74.2],"bot":199,"piv":[20.6,20.6],"w":200,"h":41,"k":0.7587},"abyssshark":{"p":[196.9,61.6],"bot":177,"piv":[21.5,22.2],"w":200,"h":44,"k":0.6422},"solardragon":{"p":[180.1,67.6],"bot":177,"piv":[15.6,20.8],"w":200,"h":39,"k":0.7828},"phoenix":{"p":[185.0,58.5],"bot":187,"piv":[17.4,19.9],"w":200,"h":39,"k":0.739},"astraltemple":{"p":[173.4,92.2],"bot":203,"piv":[17.9,19.9],"w":200,"h":38,"k":0.818},"copperstag":{"p":[174,78],"bot":217,"piv":[27,31],"w":200,"h":61,"k":0.48},"cobaltbeetle":{"p":[169,72],"bot":215,"piv":[27,29],"w":200,"h":57,"k":0.48},"sandscorpion":{"p":[168,54],"bot":199,"piv":[23,28],"w":200,"h":55,"k":0.5},"frostsaber":{"p":[178,60],"bot":187,"piv":[28,31],"w":200,"h":62,"k":0.46},"jademantis":{"p":[174,81],"bot":203,"piv":[28,28],"w":200,"h":55,"k":0.44},"amethystspider":{"p":[170,63],"bot":187,"piv":[25,28],"w":200,"h":55,"k":0.5},"chronogryphon":{"p":[174,90],"bot":215,"piv":[25,27],"w":200,"h":54,"k":0.52},"astralwhale":{"p":[175,80],"bot":204,"piv":[25,26],"w":200,"h":52,"k":0.5},"thundermammoth":{"p":[163,66],"bot":192,"piv":[24,27],"w":200,"h":54,"k":0.54},"obsidiandragon":{"p":[187,64],"bot":173,"piv":[13,19],"w":200,"h":39,"k":0.71}};
   /* 2026-11-23 新增九款：圖檔版本 v5（霜刃劍虎 v6 側臉修正版），接點也寫在 V4 */
+  const winterBodies=Object.fromEntries(Object.entries(root.XMAS_GAMES?.items||{}).filter(([,v])=>v.slot==="body"));
+  for(const [i,[id,item]] of Object.entries(Object.entries(winterBodies))){
+    SKINS.push(id);SKIN_N[id]=item.n;
+    V4[id]={p:+i===0?[177,63]:[168,98],bot:182,piv:[28,37.5],w:200,h:71,k:.62};
+  }
   const ART_V = {obsidiandragon: 'v1', copperstag: 'v5', cobaltbeetle: 'v5', sandscorpion: 'v5', frostsaber: 'v6', jademantis: 'v5', amethystspider: 'v5', chronogryphon: 'v5', astralwhale: 'v5', thundermammoth: 'v5'};
   const loadoutSkin = value => {
     const sk = String(value || '').split('~')[0];
@@ -30,10 +35,10 @@
   };
   const ENHANCED_ROOM=TK.RUINS_VER, LOOK_ROOM=10;
   function packLook(skin,effects,ver=TK.VER) {
-    const sk=loadoutSkin(skin)||'forest';
+    const selected=loadoutSkin(skin)||'forest',sk=ver<11&&winterBodies[selected]?'forest':selected;
     if(ver<ENHANCED_ROOM)return sk==='obsidiandragon'?'forest':sk;
     const tail=effects?.tail||(effects?.spark?'spark':''),victory=effects?.victory||(effects?.ice?'ice':'');
-    const valid=(id,slot,old)=>TankLooks.items[id]?.slot===slot&&(ver>=LOOK_ROOM||id===old)?TankLooks.items[id].code:'';
+    const valid=(id,slot,old)=>TankLooks.items[id]?.slot===slot&&(ver>=LOOK_ROOM||id===old)&&(ver>=11||!TankLooks.items[id].season)?TankLooks.items[id].code:'';
     const flags=valid(tail,'tail','spark')+valid(victory,'victory','ice');
     return flags?sk+'~'+flags:sk;
   }
@@ -42,16 +47,16 @@
     const parts=String(value).split('~');
     return parts.length===2?TankLooks.decode(parts[1],slot):'';
   }
-  const ART = sk => ART_V[sk] || (V4[sk] ? 'v4' : 'v2'), bodyName = sk => `tank-${sk}-body-${ART(sk)}`, barName = sk => `tank-${sk}-barrel-${ART(sk)}`;
+  const ART = sk => ART_V[sk] || (V4[sk] ? 'v4' : 'v2'), bodyName = sk => winterBodies[sk]?winterBodies[sk].art+"-body":`tank-${sk}-body-${ART(sk)}`, barName = sk => winterBodies[sk]?winterBodies[sk].art+"-barrel":`tank-${sk}-barrel-${ART(sk)}`;
   /* 每款砲管圖量出來的砲口尖端 x（砲管圖座標） */
-  const MUZ_X = {"forest":197,"desert":197,"glacier":197,"ember":197,"volt":197,"nebula":197,"rhino":200,"falcon":200,"tortoise":200,"stormwolf":200,"auroracorn":200,"abyssshark":200,"solardragon":200,"phoenix":200,"astraltemple":200,"copperstag":198,"cobaltbeetle":198,"sandscorpion":198,"frostsaber":198,"jademantis":198,"amethystspider":198,"chronogryphon":198,"astralwhale":198,"thundermammoth":198,"obsidiandragon":199};
+  const MUZ_X = {"forest":197,"desert":197,"glacier":197,"ember":197,"volt":197,"nebula":197,"rhino":200,"falcon":200,"tortoise":200,"stormwolf":200,"auroracorn":200,"abyssshark":200,"solardragon":200,"phoenix":200,"astraltemple":200,"copperstag":198,"cobaltbeetle":198,"sandscorpion":198,"frostsaber":198,"jademantis":198,"amethystspider":198,"chronogryphon":198,"astralwhale":198,"thundermammoth":198,"obsidiandragon":199,"xmasparade":197,"xmassnowman":197};
   const BODY_W = 256, BODY_BOTTOM = 182, BAR_PIV = [28, 37.5], BAR_W = 200, BAR_H = 72;
   const TANK_WW = 66, BAR_K = .62;
   const FUEL_MIN = 6;   // 剩下的油少於這些（平地按一下「移動」走 3 小步的量，約 3%）就算沒油：顯示 0%、不能再開，免得顯示 1～3% 卻幾乎開不動   // 車身在場地上 66 寬；砲管縮到跟砲塔接口一樣粗
   const IMGC = {};
   const img = n => { let i = IMGC[n]; if (!i) { i = IMGC[n] = new Image(); i.src = 'img/game/' + n + '.webp'; } return i; };
   const ok = i => i && i.complete && i.naturalWidth > 0;
-  const prevName = sk => `tank-${sk}-preview-${ART(sk)}`;   // 整台（含砲管）的展示圖：抽籤卡、上方名牌用
+  const prevName = sk => winterBodies[sk]?winterBodies[sk].art+"-preview":`tank-${sk}-preview-${ART(sk)}`;   // 整台（含砲管）的展示圖：抽籤卡、上方名牌用
   SKINS.forEach(s => { img(bodyName(s)); img(barName(s)); img(prevName(s)); });
   /* 展示圖四周有透明邊：量一次實際畫到的範圍，畫的時候只取那一塊，小圖才不會縮得太小 */
   const TRIM = {};
@@ -65,7 +70,7 @@
     const [sx, sy, sw, sh] = trimOf(i), k = Math.min(w / sw, h / sh), dw = sw * k, dh = sh * k;
     c.drawImage(i, sx, sy, sw, sh, align < 0 ? x : x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); }
   /* 進階、史詩、傳說九款：基本彈換成跟坦克同造型的砲彈（圖檔彈頭朝右，飛的時候跟著方向轉）。其他武器、初階坦克照舊 */
-  const SHELL_SK = SKINS.slice(6), shellName = sk => `tank-${sk}-shell-v1`, SHELL_L = 40;   // 場上長 40（基本彈圓球直徑 14、坦克 66 寬；縮小的手機畫面也看得出造型）
+  const SHELL_SK = SKINS.slice(6).filter(sk=>!winterBodies[sk]), shellName = sk => `tank-${sk}-shell-v1`, SHELL_L = 40;   // 場上長 40（基本彈圓球直徑 14、坦克 66 寬；縮小的手機畫面也看得出造型）
   SHELL_SK.forEach(s => img(shellName(s)));
   /* 傳說三款的主題特效：砲口（發射一次）、拖尾（跟著每顆砲彈）、命中（每次爆炸一次）。圖是靜態的，用大小、透明度做動畫。
      ax、ay：錨點在圖上的位置（0～1，量過的）；砲口＝左邊發光起點，拖尾＝右邊亮尖（接彈尾），命中＝爆發中心。
@@ -164,7 +169,7 @@
   const BOSSC = { main: '#7c3aed', dark: '#5b21b6', name: '魔王' };
   const COL = i => isBoss(i) ? BOSSC : (TEAMC[shown && shown.mode === 'team' ? 'team' : 'ffa'])[i] || TEAMC.ffa[0];
   const nm = i => isBoss(i) ? TK.BOSS[shown.boss].n : (host.names()[i] || COL(i).name + '色坦克');
-  const BOSS_D = 340, BOSS_DK = { hell: 370 }, BOSS_ANC = { rock: .812, thunder: .83, hell: .886 };
+  const BOSS_D = 340, BOSS_DK = { hell: 370 }, BOSS_ANC = { yeti:.8125, rock: .812, thunder: .83, hell: .886 };
   const BOSS_VIS = { rock: [.047, .186, .953, .812], thunder: [.047, .17, .953, .832], hell: [.047, .111, .953, .887] };   // 魔王圖有畫東西的範圍（圖寬、圖高的比例），護盾要包住這一塊   // 魔王圖畫在場上的大小、腳底在圖的哪裡（美術給的錨點）
   Object.keys(TK.BOSS).forEach(k => { img('boss-' + k); img('boss-' + k + '-rage'); img('boss-' + k + '-shot'); }); img('boss-shield'); img('ammo-heal'); img('boss-hell-meteor');
   ['boss-rock-boulder', 'boss-rock-wall', 'boss-rock-crack', 'boss-thunder-bolt', 'boss-thunder-cloud', 'boss-hell-flame-ball', 'boss-hell-scorch', 'boss-hell-ground-fire-1', 'boss-hell-ground-fire-2', 'boss-hell-ground-fire-3', 'boss-hell-ground-fire-4'].forEach(n => img(n));   // 2026-11-23 魔王技能特效圖（GPT 畫的，已去背）；還沒載好的時候用程式畫的備援
@@ -380,6 +385,7 @@
     for (const c of [...(A && A.F ? A.F.crates : [])]) if (TK.crateNear(shown, V.g, c, e.x, e.y)) { A.F.crates = A.F.crates.filter(z => z !== c); V.crates = V.crates.filter(z => z.id !== c.id); }
     if (W0.wall) { TK.mound(shown, V.g, e.x, e.y, W0.ww, W0.wh); V.gv++; snd.wall(); shake = Math.max(shake, W0.wh ? 20 : 8); dust(e.x, e.y, W0.wh ? 60 : 26); texts.push({ x: e.x, y: e.y - (W0.wh ? 160 : 90), t: W0.wh ? '岩牆擋住了！' : '築牆！', c: '#8b5a2b', life: 90, s: W0.wh ? 36 : 30 }); return; }
     if (W0.quake) { dust(e.x, e.y, 34); for (let k = 0; k < 6; k++) parts.push({ x: e.x + (Math.random() - .5) * 60, y: e.y - 4, vx: (Math.random() - .5) * 2, vy: -1 - Math.random() * 3, g: .2, life: 40, max: 40, r: 6 + Math.random() * 6, c: 'dirt' }); }
+    else if (W0.storm&&shown.boss==='yeti'){parts.push({x:e.x,y:e.y,life:25,max:25,c:'xmasIce'});snd.zap()}
     else if (W0.storm) { boltI(e.x, Math.max(60, groundY(e.x) - 230) + 40, e.x, e.y + 6, 26); parts.push({ x: e.x, y: e.y, r: 90, life: 14, max: 14, c: 'flash' }); snd.zap(); }
     if (W0.tele) {
       const t = V.T[A ? A.side : 0]; snd.tele();
@@ -438,7 +444,8 @@
     terrainCache.v = -1;
   }
   function drawBG(c) {
-    const bi = bgImg(shown.site), useImg = ok(bi), bk = useImg ? 'img' : 'vec';
+    const winter=shown.boss==='yeti',snow=winter?img('xmas-tank-bg-snowfield'):null;
+    const bi = ok(snow)?snow:bgImg(shown.site), useImg = ok(bi), bk = useImg ? (bi===snow?'xmas':'img') : 'vec';
     if (!deco.bg || deco.bg.width !== cv.width || deco.bgKey !== bk) {
       const lk = L(), o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const b = o.getContext('2d'); b.setTransform(K, 0, 0, K, 0, 0);
       deco.bgKey = bk;
@@ -462,7 +469,7 @@
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(deco.bg, 0, 0); c.restore();
   }
   function drawClouds(c, dt) {
-    if (deco.bgKey === 'img') return;   // 背景圖已經有雲
+    if (deco.bgKey === 'img'||deco.bgKey==='xmas') return;   // 背景圖已經有雲
     for (const k of clouds) {
       k.x += (k.v * .25 + V.wind * .09) * dt; if (k.x > W + 120) k.x = -120; if (k.x < -120) k.x = W + 120;
       c.save(); c.translate(k.x, k.y); c.scale(k.s, k.s); c.fillStyle = shown.site === 'volcano' ? 'rgba(120,90,80,.55)' : 'rgba(255,255,255,.88)';
@@ -472,7 +479,8 @@
   let terrainCache = { v: -1, k: 0, cv: null };
   function drawTerrain(c, now) {
     const lk = L(), VD = TK.VOID - 1;
-    if (terrainCache.v !== V.gv || terrainCache.k !== cv.width) {
+    const ready=shown.boss==='yeti'?['snow','tree','drift','gifts'].map(k=>Number(ok(img('xmas-tank-terrain-'+k)))).join(''):'';
+    if (terrainCache.v !== V.gv || terrainCache.k !== cv.width||terrainCache.ready!==ready) {
       const o = terrainCache.cv || document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const b = o.getContext('2d'); b.setTransform(K, 0, 0, K, 0, 0); b.clearRect(0, 0, W, H);
       const g = V.g, path = new Path2D();
       /* 地面：浮島的空隙不畫（一段一段畫） */
@@ -489,8 +497,19 @@
       const seg = (col, w, dy) => { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); let o2 = false; for (let x = 0; x < W; x += 2) { const top = g[x] < VD && Math.abs(g[x] - g0[x]) < 1.5; if (top) { o2 ? b.lineTo(x, g[x] + dy) : b.moveTo(x, g[x] + dy); o2 = true; } else o2 = false; } b.stroke(); };
       seg(lk.top[0], shown.site === 'snow' ? 16 : 12, 4); seg(lk.top[1], shown.site === 'snow' ? 10 : 7, 0);
       b.strokeStyle = lk.edge; b.lineWidth = 3; b.beginPath(); on = false; for (let x = 0; x < W; x += 2) { const hole = g[x] < VD && Math.abs(g[x] - g0[x]) >= 1.5; if (hole) { on ? b.lineTo(x, g[x]) : b.moveTo(x, g[x]); on = true; } else on = false; } b.stroke();
-      for (const t of deco.trees) { const x = Math.round(t.x); if (Math.abs(g[x] - t.y0) > 3) continue; drawDeco(b, t, g[x]); }
-      terrainCache = { v: V.gv, k: cv.width, cv: o };
+      if(shown.boss==="yeti"){
+        const snow=img("xmas-tank-terrain-snow");
+        if(ok(snow)){b.save();b.clip(path);b.globalAlpha=.65;for(let x=0;x<W;x+=160)b.drawImage(snow,x,g[Math.min(W-1,x+80)]-9,160,60);b.restore()}
+      }
+      for (const t of deco.trees) { const x = Math.round(t.x); if (Math.abs(g[x] - t.y0) > 3) continue; if(shown.boss==="yeti"){
+        const key=["tree","drift"][Math.floor(x/71)%2],art=img("xmas-tank-terrain-"+key),w=key==="tree"?80:65;
+        if(ok(art)){const hh=w*art.naturalHeight/art.naturalWidth;b.drawImage(art,x-w/2,g[x]-hh*.98,w,hh);continue}
+      }drawDeco(b, t, g[x]); }
+      if(shown.boss==="yeti"&&Math.abs(g[960]-g0[960])<5){
+        const gift=img("xmas-tank-terrain-gifts"),w=72,hh=54;
+        if(ok(gift))b.drawImage(gift,960-w/2,g[960]+34-hh*.98,w,hh)
+      }
+      terrainCache = { v: V.gv, k: cv.width, cv: o, ready };
     }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(terrainCache.cv, 0, 0); c.restore();
     /* 岩漿池（火山）：地面比岩漿高度低的地方 */
@@ -541,7 +560,7 @@
   /* ───────── 坦克 ───────── */
   /* 魔王：大大的圖（腳底對齊地面）、狂暴時身後發紅光、開護盾時一層藍色泡泡 */
   function drawBoss(c, i, now) {
-    const t = V.T[i], k = shown.boss, rage0 = t.hp > 0 && t.hp <= (t.max || 1) / 2, imR = img('boss-' + k + '-rage'), im = rage0 && ok(imR) ? imR : img('boss-' + k), by = shown.bossY, D = BOSS_DK[k] || BOSS_D, b0 = TK.bossBody(shown), rage = t.hp > 0 && t.hp <= (t.max || 1) / 2;
+    const t = V.T[i], k = shown.boss, rage0 = t.hp > 0 && t.hp <= (t.max || 1) / 2, imR = img(k==='yeti'?'xmas-boss-yeti-rage':'boss-' + k + '-rage'), hit=k==='yeti'&&t.flash>0?img('xmas-boss-yeti-hit'):null, im = ok(hit)?hit:rage0 && ok(imR) ? imR : img(k==='yeti'?'xmas-boss-yeti-idle':'boss-' + k), by = shown.bossY, D = BOSS_DK[k] || BOSS_D, b0 = TK.bossBody(shown), rage = t.hp > 0 && t.hp <= (t.max || 1) / 2;
     const ox = (t.x || shown.bossX) - shown.bossX, b = { ...b0, cx: b0.cx + ox }, walking = Math.abs(ox) > 1 || (anim && anim.side === i && anim.ph === 'drive');   // 魔王走路時（b4），整隻跟著畫面上的位置移動
     c.save();
     if (t.dead) { t.dy = Math.min(60, (t.dy || 0) + .6); c.globalAlpha = Math.max(.25, 1 - t.dy / 70); c.translate(0, t.dy); }
@@ -648,10 +667,11 @@
       for (const x of pd.xs) {
         const y = groundY(x); c.fillStyle = yl ? `rgba(250,204,21,${.16 + .16 * p})` : `rgba(220,38,38,${.16 + .14 * p})`; c.strokeStyle = yl ? `rgba(202,138,4,${.6 + .4 * p})` : `rgba(159,18,57,${.6 + .4 * p})`;
         c.lineWidth = 4; c.setLineDash([12, 8]); c.beginPath(); c.ellipse(x, y - 4, R, 22, 0, 0, 7); c.fill(); c.stroke(); c.setLineDash([]);
-        if (yl && ok(img('boss-thunder-cloud'))) { const ci = img('boss-thunder-cloud'), cy = Math.max(60, y - 230), cw = 230, chh = cw * ci.naturalHeight / ci.naturalWidth; c.drawImage(ci, x - cw / 2 + Math.sin(now / 700 + x) * 4, cy - chh / 2, cw, chh); if (Math.random() < .03) boltI(x + (Math.random() - .5) * 80, cy + 20, x + (Math.random() - .5) * 60, cy + 110, 6); }   // 烏雲（圖）
+        if(yl&&shown.boss==='yeti'){const ice=img('xmas-boss-icicle');if(ok(ice)){c.save();c.globalAlpha=.5;c.drawImage(ice,x-20,y-148,40,100);c.restore()}}
+        else if (yl && ok(img('boss-thunder-cloud'))) { const ci = img('boss-thunder-cloud'), cy = Math.max(60, y - 230), cw = 230, chh = cw * ci.naturalHeight / ci.naturalWidth; c.drawImage(ci, x - cw / 2 + Math.sin(now / 700 + x) * 4, cy - chh / 2, cw, chh); if (Math.random() < .03) boltI(x + (Math.random() - .5) * 80, cy + 20, x + (Math.random() - .5) * 60, cy + 110, 6); }   // 烏雲（圖）
         else if (yl) { const cy = Math.max(60, y - 230); c.save(); c.globalAlpha = .85; for (const [ox2, oy2, rr] of [[-50, 8, 34], [-18, -10, 42], [22, -4, 38], [54, 10, 30], [0, 16, 36]]) { const gr = c.createRadialGradient(x + ox2, cy + oy2 - 10, 4, x + ox2, cy + oy2, rr); gr.addColorStop(0, '#9ca3af'); gr.addColorStop(1, '#374151'); c.fillStyle = gr; c.beginPath(); c.arc(x + ox2, cy + oy2, rr, 0, 7); c.fill(); } c.restore(); if (Math.random() < .03) bolt(x + (Math.random() - .5) * 60, cy + 30, x + (Math.random() - .5) * 60, cy + 90, 5); }   // 烏雲
-        if (yl && Math.random() < .08) bolt(x + (Math.random() - .5) * R, y - 190, x + (Math.random() - .5) * R, y - 30, 6);   // 黃色區偶爾閃一下小電光
-        const inMe = myT && Math.abs(myT.x - x) < R, tx = inMe ? (yl ? '快開出黃色區！' : '快開出紅圈！') : yl ? '落雷區' : '隕石落點';
+        if (yl && shown.boss!=='yeti'&&Math.random() < .08) bolt(x + (Math.random() - .5) * R, y - 190, x + (Math.random() - .5) * R, y - 30, 6);   // 黃色區偶爾閃一下小電光
+        const inMe = myT && Math.abs(myT.x - x) < R, tx = inMe ? (yl ? '快開出黃色區！' : '快開出紅圈！') : yl ? (shown.boss==='yeti'?'冰柱落點':'落雷區') : '隕石落點';
         c.globalAlpha = .55 + .45 * p; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x, y - 150); c.stroke(); c.globalAlpha = 1;
         const lx = Math.max(90, Math.min(W - 90, x)), ly = y - 160 + (inMe ? 4 * Math.sin(now / 120) : 0);
         c.font = `900 ${inMe ? 28 : 24}px ${FONT}`; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeText(tx, lx, ly); c.fillStyle = inMe ? '#dc2626' : yl ? '#a16207' : '#9f1239'; c.fillText(tx, lx, ly);
@@ -810,6 +830,10 @@
       if (bg) { const gl = c.createRadialGradient(X, Y, 0, X, Y, 26); gl.addColorStop(0, 'rgba(255,200,80,.9)'); gl.addColorStop(1, 'rgba(255,120,0,0)'); c.fillStyle = gl; c.beginPath(); c.arc(X, Y, 26, 0, 7); c.fill(); }
       const bossW = anim && isBoss(anim.side);
       if (bossW && w === 'O') { const mi = img('boss-hell-meteor'); if (ok(mi)) { const L = 110; c.save(); c.translate(X, Y); c.rotate(Math.atan2(s.vy || 0, s.vx || 0) - Math.PI * .75); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 6; c.drawImage(mi, -L * .3, -L * .7, L, L); c.restore(); continue; } }
+      if(bossW&&shown.boss==='yeti'&&['V','Y','R','Q'].includes(w)){
+        const art=img(w==='V'?'xmas-boss-icicle':'xmas-boss-snowball-rain');
+        if(ok(art)){const h=w==='V'?98:56,ww=h*art.naturalWidth/art.naturalHeight;c.drawImage(art,X-ww/2,Y-h*.9,ww,h);continue}
+      }
       if (bossW && w === 'V') { if (s.t % 2 === 0) bolt(X + (Math.random() - .5) * 20, Y - 120, X, Y, 4); continue; }   // 落雷：一道一道往下的電光
       if (bossW && w === 'B' && ok(img('boss-hell-flame-ball'))) { const fb = img('boss-hell-flame-ball'), L = 66, h = L * fb.naturalHeight / fb.naturalWidth; c.save(); c.translate(X, Y); c.rotate(Math.atan2(s.vy || 0, s.vx || 1)); c.drawImage(fb, -L * .82, -h / 2, L, h); c.restore(); continue; }   // 火球圖：球心在圖的右邊 82%，轉到跟飛的方向一樣
       if (bossW && w === 'B') { const gl = c.createRadialGradient(X, Y, 0, X, Y, 22); gl.addColorStop(0, 'rgba(255,245,180,.95)'); gl.addColorStop(.45, 'rgba(255,140,20,.85)'); gl.addColorStop(1, 'rgba(220,38,38,0)'); c.fillStyle = gl; c.beginPath(); c.arc(X, Y, 22, 0, 7); c.fill(); if (Math.random() < .6) parts.push({ x: X, y: Y, vx: (Math.random() - .5), vy: -.5 - Math.random(), life: 18, max: 18, r: 4 + Math.random() * 5, c: 'fire' }); continue; }
@@ -856,6 +880,7 @@
       else if (p.c === 'steam') { p.r += .3 * dt; c.fillStyle = `rgba(255,255,255,${k * .35})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
       else if (p.c === 'crack' && ok(img('boss-rock-crack'))) { const ci = img('boss-rock-crack'), age = 1 - k, N = p.pts.length, n = Math.min(N, Math.ceil(N * Math.min(1, age * 5))), sw = ci.naturalWidth / N, hh = 22; c.save(); c.globalAlpha = Math.min(1, k * 3);   // 裂痕圖：切成一段一段，沿著地面貼（從魔王那邊往左裂開）
         for (let q = 0; q < n; q++) { const [x] = p.pts[q], y = groundY(x); if (y > H) continue; c.drawImage(ci, ci.naturalWidth - (q + 1) * sw, 0, sw, ci.naturalHeight, x - 14, y + 2 - hh / 2, 15, hh); } c.restore(); }
+      else if(p.c==='xmasIce'){const art=img('xmas-boss-icicle');if(ok(art)){c.save();c.globalAlpha=k;c.drawImage(art,p.x-25,p.y-126,50,126);c.restore()}}
       else if (p.c === 'boltI') { const bi = img('boss-thunder-bolt'), dx = p.x - p.x0, dy = p.y - p.y0, L = Math.hypot(dx, dy), w2 = L * bi.naturalWidth / bi.naturalHeight; c.save(); c.globalAlpha = Math.min(1, k * 2.5); c.translate(p.x0, p.y0); c.rotate(Math.atan2(dy, dx) - Math.PI / 2); c.drawImage(bi, -w2 / 2, 0, w2, L); c.restore(); }
       else if (p.c === 'crack') { const age = 1 - k, n = Math.min(p.pts.length, Math.ceil(p.pts.length * Math.min(1, age * 5))); c.save(); c.globalAlpha = Math.min(1, k * 3); c.lineJoin = 'round';
         for (const [w2, col] of [[9, 'rgba(255,120,20,.35)'], [4, '#2b1d12']]) { c.strokeStyle = col; c.lineWidth = w2; c.beginPath(); for (let q = 0; q < n; q++) { const [x, oy] = p.pts[q], y = groundY(x) + 6 + oy; q ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.restore(); }

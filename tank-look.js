@@ -12,12 +12,13 @@
     throne: {slot:'victory',t:3,p:1400,code:'c',n:'星穹王座',art:'tank-victory-throne-v1',about:'金紫星門先打開，再顯示勝利者的星穹名牌。'},
     'fx-lastfirework': {slot:'victory',t:1,p:420,code:'w',n:'絕地煙火',src:'img/look/fx-lastfirework-preview.webp',gate:'tanklast',about:'勝利時在名字兩側放煙火。先找到「絕地車長」彩蛋可購買。'}
   };
+  for(const [id,item] of Object.entries(window.XMAS_GAMES?.items||{}))if(item.slot!=='body')items[id]=item;
   const slots=['tail','victory'];
   const image=look=>look.src||artPath(look);
   function artPath(look){return 'img/game/'+look.art+'.webp'}
   const byCode=Object.fromEntries(Object.entries(items).map(([id,item])=>[item.code,id]));
   function decode(flags,slot){
-    if(!/^[satd]?[rifcw]?$/.test(flags||''))return '';
+    if(!/^[satdxy]?[rifcwjk]?$/.test(flags||''))return '';
     return Array.from(flags||'',code=>byCode[code]).find(id=>items[id]?.slot===slot)||'';
   }
   function makeVictory(id,name,animate){

@@ -217,7 +217,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="s" id="soloTip"></div>
   <div class="row"><button class="btn" id="soloGo">開始！</button><button class="btn g" id="soloX">取消</button></div></div></div>
 
-<script src="ico.js"></script><link rel="stylesheet" href="tank-look.css"><script src="tank.js"></script><script src="tank-look.js"></script><script src="tankv.js"></script>
+<script src="ico.js"></script><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-games.css"><link rel="stylesheet" href="tank-look.css"><script src="tank.js"></script><script src="tank-look.js"></script><script src="tankv.js"></script>
 <script>
 /* ═════════════ 601 大砲混戰 ═════════════
    2～4 台平板連線一起打（rooms/房號，跟軍棋、大砲對轟同一個 Firebase）：
@@ -329,7 +329,8 @@ const pmHost={
 let mounted=false;
 function showGame(){if(!mounted){TKV.mount({cv:$('#pdCv'),ctl:$('#pdCtl'),host:pmHost});mounted=true}
   if(!$('#game').classList.contains('on')){show('game');TKV.start();requestAnimationFrame(()=>TKV.fit())}}
-function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id!=='game')TKV.stop()}
+const winterMusic=window.XMAS_GAMES?.music(()=>$('#game').classList.contains('on'));
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id!=='game'){TKV.stop();winterMusic?.stop()}else winterMusic?.start()}
 
 /* 送出一步（輪到我、或幫卡住的人「時間到」） */
 async function sendMove(tok){const st=G.st;if(!st||st.phase!=='play')return;
@@ -477,8 +478,9 @@ $('#bAgain').onclick=()=>{$('#over').classList.remove('on');soloStart(G.solo.n,G
 
 /* ═════════════ 房間（等人） ═════════════ */
 /* 一起打王：地獄魔王要先打贏過困難（看自己的戰績，雲端的也算；房主選得到就可以開）；測試帳號、不在平台裡不鎖 */
-const BOSS_LV={rock:'普通',thunder:'困難',hell:'地獄'};
-const BOSS_SK={rock:'岩甲巨獸會丟石頭在前面變成石牆（用高拋或炸掉它），蓄力之後會「地震重踏」：離魔王越近越痛。',thunder:'雷霆機甲龍的「連鎖閃電」會跳到旁邊的坦克，大家不要擠在一起；地上出現黃色區，下一輪就會落雷。',hell:'暗焰魔龍王會噴「火焰吐息」，燒過的地面站著會扣血；紅圈是隕石落點；血剩 30% 會放「末日隕石」，全場好幾個紅圈！'};
+const winterBoss=()=>G.ver>=11&&window.XMAS_GAMES?.active();
+const BOSS_LV={yeti:'聖誕限定',rock:'普通',thunder:'困難',hell:'地獄'};
+const BOSS_SK={yeti:'雪怪會向全場下雪球雨；看到冰柱落點警告，記得在下一輪前離開標記範圍。',rock:'岩甲巨獸會丟石頭在前面變成石牆（用高拋或炸掉它），蓄力之後會「地震重踏」：離魔王越近越痛。',thunder:'雷霆機甲龍的「連鎖閃電」會跳到旁邊的坦克，大家不要擠在一起；地上出現黃色區，下一輪就會落雷。',hell:'暗焰魔龍王會噴「火焰吐息」，燒過的地面站著會扣血；紅圈是隕石落點；血剩 30% 會放「末日隕石」，全場好幾個紅圈！'};
 function bossLocked(k){const L=TK.BOSS[k]&&TK.BOSS[k].lock;if(!L||!inPlat()||isTestMe()||!P.bossBeat)return false;G.beat=G.beat||{};
   if(G.beat[L]==null){G.beat[L]=false;Promise.resolve(P.bossBeat(L)).then(v=>{if(v){G.beat[L]=true;paintLobby()}}).catch(()=>{})}
   return !G.beat[L]}
@@ -488,9 +490,9 @@ function paintLobby(){const pl=G.players,st=G.st||{},host=isHost(),mode=st.mode=
   document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);b.disabled=!host});
   /* 一起打王：選魔王 */
   $('#bossBox').hidden=mode!=='boss';
-  if(mode==='boss'){const bk=TK.BOSS[st.boss]?st.boss:'rock';
-    $('#bosses').innerHTML=Object.entries(TK.BOSS).map(([k,B])=>{const lk=k!==bk&&bossLocked(k);return `<button data-b="${k}" class="${k===bk?'on':''}${lk?' lock':''}" ${host&&!lk?'':'disabled'}><img src="img/game/boss-${k}.webp" alt=""><span>${B.n}<small>${lk?`打贏${BOSS_LV[B.lock]}之後解鎖`:`${BOSS_LV[k]||''}・贏了每人 +${B.coin} 金幣`}</small></span></button>`}).join('');
-    $('#bosses').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!isHost()||bossLocked(b.dataset.b))return;Net.update(`rooms/${G.pin}/state`,{boss:b.dataset.b,t:Date.now()}).catch(()=>{})});
+  if(mode==='boss'){const bk=TK.BOSS[st.boss]&&(st.boss!=='yeti'||winterBoss())?st.boss:'rock';
+    $('#bosses').innerHTML=Object.entries(TK.BOSS).filter(([k])=>k!=='yeti'||winterBoss()).map(([k,B])=>{const lk=k!==bk&&bossLocked(k);return `<button data-b="${k}" class="${k===bk?'on':''}${lk?' lock':''}" ${host&&!lk?'':'disabled'}><img src="img/game/${k==='yeti'?'xmas-boss-yeti-idle':'boss-'+k}.webp" alt=""><span>${B.n}<small>${lk?`打贏${BOSS_LV[B.lock]}之後解鎖`:`${BOSS_LV[k]||''}・贏了每人 +${B.coin} 金幣`}</small></span></button>`}).join('');
+    $('#bosses').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!isHost()||bossLocked(b.dataset.b)||b.dataset.b==="yeti"&&!winterBoss())return;Net.update(`rooms/${G.pin}/state`,{boss:b.dataset.b,t:Date.now()}).catch(()=>{})});
     $('#bossTip').textContent=`大家一起打${TK.BOSS[bk].n}，${TK.BOSS[bk].rounds} 輪內打倒就贏！魔王每一回合都會移動，記得重新瞄準。打中魔王的頭（黃色準星）是弱點，傷害比較高。${BOSS_SK[bk]||''}看到地上出現警告範圍，就是下一輪的大招，趕快開走！隊友不會打到彼此，補血彈可以幫隊友補血。每人用 1 張遊戲券，打贏有金幣（每天前 3 場）。1 個人也能打（每天 ${SOLO_DAY} 場，金幣減半${inPlat()&&!isTestMe()?`，今天還有 ${soloLeft()} 場`:''}）。`}
   const hs=hostSlot(),n=SLOTS.filter(k=>pl[k]).length;
   $('#slots').innerHTML=SLOTS.map((k,i)=>{const p=pl[k];if(!p)return `<div class="slot empty">等同學加入…</div>`;
@@ -535,7 +537,7 @@ $('#bStart').onclick=async()=>{if(!isHost())return;let pl;try{pl=await Net.get(`
   try{const st=await Net.get(`rooms/${G.pin}/state`);if(st)G.st=st}catch(e){}
   G.players=pl;if(startBlock())return paintLobby();const ks=SLOTS.filter(isRdy);
   let mode=G.st&&G.st.mode==='team'&&ks.length===4?'team':G.st&&G.st.mode==='boss'&&BOSS_ON()?'boss':'ffa';
-  const site=G.st&&TK.SITES[G.st.site]?G.st.site:undefined,ng=TK.newGame(ks.length,mode,{site,roomVer:G.ver,mv:G.ver===2?'v2':'',boss:G.st&&G.st.boss});
+  const site=G.st&&TK.SITES[G.st.site]?G.st.site:undefined,ng=TK.newGame(ks.length,mode,{site,roomVer:G.ver,mv:G.ver===2?'v2':'',boss:G.st?.boss==="yeti"&&!winterBoss()?"rock":G.st?.boss});
   const upd={phase:'play',order:ks.join(','),names:ks.map(k=>plName(pl[k]).replace(/[|,]/g,'')).join('|'),seats:ks.map(k=>+pl[k].seat||0).join(','),skins:ks.map(k=>pl[k].skin||'forest').join('|'),mode:ng.mode,map:ng.map,seed:ng.seed,moves:'',out:null,g:((G.st&&G.st.g)||0)+1,winner:null,reason:null,t:Date.now()};
   if(G.starting)return;G.starting=1;$('#bStart').disabled=true;const g0=(G.st&&G.st.g)||0;
   /* 只有房間還沒開打、局數還是剛剛看到的那一局才開：連點、兩台同時按都只會開一局 */
