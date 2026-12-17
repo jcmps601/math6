@@ -905,14 +905,16 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 .gt-preview-controls{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap;margin:.55rem 0}
 .gt-preview-controls button{min-height:2.55rem;padding:.2rem .65rem;font:inherit;font-weight:800;border:2px solid #d5bfdc;background:#faf2fe;border-radius:.64rem;color:#5d3978}
 .gt-preview-controls button:disabled{opacity:.62}
-.gt-preview-tail{position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:2.5;background:linear-gradient(#fcf7ee,#eee1f4);border-radius:.7rem}
-.gt-preview-tank{width:25%;height:auto;position:absolute;bottom:8%;left:4%}
-.gt-preview-shot{position:absolute;display:flex;align-items:center;width:51%;left:42%;bottom:46%;transform:rotate(-12deg)}
-.gt-preview-shot img{width:88%;min-width:0;object-fit:contain}
-.gt-preview-shot img+img{width:17%;margin-left:-5%}
-.gt-preview-tail.play .gt-preview-shot{animation:tk-preview-flight 1.45s cubic-bezier(.16,.45,.65,1) both}
-@keyframes tk-preview-flight{0%{left:-27%;bottom:22%;opacity:0;transform:rotate(-26deg)}18%{opacity:1}66%{left:32%;bottom:59%;transform:rotate(-7deg)}100%{left:58%;bottom:47%;opacity:1;transform:rotate(13deg)}}
-@media(prefers-reduced-motion:reduce){.gt-preview-tail.play .gt-preview-shot{animation:none}}#garage .gcard>small{color:#6a5643;line-height:1.35}
+.gt-preview-tail{display:block;width:100%;height:auto;border-radius:.7rem}
+.g-look-preview .pbtns{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:.45rem}
+.g-look-preview .pbtns button{width:100%;margin:0;padding-inline:.25rem;white-space:nowrap;font-size:clamp(15px,4vw,20px)}
+.g-look-preview .pmc{max-height:92dvh;overflow-y:auto}
+#garage .gsections:has(>button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:660px){
+ #garage .gsections:has(>button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #garage .gsection,#garage .gb,#garage .gtab{font-size:14px;white-space:nowrap;padding-inline:3px}
+}
+#garage .gcard>small{color:#6a5643;line-height:1.35}
 #garage .gtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin-top:.8rem}#garage .gtab{border:3px solid #eee2c8;background:#fff;border-radius:14px;min-height:3.2rem;font:inherit;font-size:1.1rem;font-weight:900;color:#6b5a42;line-height:1.15;padding:.2rem}#garage .gtab small{display:block;font-size:.72rem;font-weight:800;opacity:.85;white-space:nowrap}
 #garage .gtab.t0.on{background:#5f8a5f;border-color:#5f8a5f;color:#fff}#garage .gtab.t1.on{background:#0c9a78;border-color:#0c9a78;color:#fff}#garage .gtab.t2.on{background:#6a48d8;border-color:#6a48d8;color:#fff}#garage .gtab.t3.on{background:#c98a00;border-color:#c98a00;color:#fff}
 #garage .gcard.t1.lock .gprev,#garage .gcard.t2.lock .gprev,#garage .gcard.t3.lock .gprev{filter:none}#garage .gcard.t1{background:#f0fbf7}#garage .gcard.t2{background:#f4f1ff}#garage .gcard.t3{background:#fff7e0}
@@ -4477,6 +4479,84 @@ function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Pro
     box.querySelectorAll('[data-preview],[data-buy]').forEach(b=>tap(b,()=>preview(b.dataset.preview||b.dataset.buy)));
     tap(box.querySelector('.gx'),close);tap(box.querySelector('.shop-close'),close);
   }
+  // Shared art coordinates from tankv: body socket, barrel pivot and relative scale.
+  const previewPorts={
+    forest:[171, 71],
+    desert:[170, 72],
+    glacier:[176, 59],
+    ember:[170, 70],
+    volt:[175, 61],
+    nebula:[170, 63],
+    xmasparade:[177, 63],
+    xmassnowman:[168, 98],
+    rhino:[175.8, 42.3, 23.4, 22.3, 0.6192],
+    falcon:[168.5, 37.2, 15.4, 16.4, 0.6352],
+    tortoise:[188.2, 57.6, 20.0, 19.6, 0.7986],
+    stormwolf:[193.6, 52.1, 21.3, 20.9, 0.6148],
+    auroracorn:[190.1, 74.2, 20.6, 20.6, 0.7587],
+    abyssshark:[196.9, 61.6, 21.5, 22.2, 0.6422],
+    solardragon:[180.1, 67.6, 15.6, 20.8, 0.7828],
+    phoenix:[185.0, 58.5, 17.4, 19.9, 0.739],
+    astraltemple:[173.4, 92.2, 17.9, 19.9, 0.818],
+    copperstag:[174, 78, 27, 31, 0.48],
+    cobaltbeetle:[169, 72, 27, 29, 0.48],
+    sandscorpion:[168, 54, 23, 28, 0.5],
+    frostsaber:[178, 60, 28, 31, 0.46],
+    jademantis:[174, 81, 28, 28, 0.44],
+    amethystspider:[170, 63, 25, 28, 0.5],
+    chronogryphon:[174, 90, 25, 27, 0.52],
+    astralwhale:[175, 80, 25, 26, 0.5],
+    thundermammoth:[163, 66, 24, 27, 0.54],
+    obsidiandragon:[187, 64, 13, 19, 0.71]
+  };
+  async function previewTail(stage,skin,item,ammo,moving){
+    const cv=el('canvas','gt-preview-tail');
+    cv.width=800;cv.height=400;
+    stage.replaceChildren(cv);
+    const look=TANK_SKINS[skin];
+    const part=name=>look.season?'img/game/xmas-tank-'+look.slug+'-'+name+'.webp':
+      'img/game/tank-'+skin+'-'+name+'-v'+(look.v||2)+'.webp';
+    const sources=[item.season?'img/game/xmas-tank-bg-snowfield.webp':'img/game/tank-bg-grass.webp',
+      part('body'),part('barrel'),TankLooks.artPath(item),ammo];
+    const [bg,body,bar,trail,shot]=await Promise.all(sources.map(async src=>{
+      const image=new Image();image.src=src;
+      try{await image.decode();return image}catch{return null}
+    }));
+    if(!cv.isConnected)return;
+    if(!body||!bar||!trail||!shot){
+      const fallback=new Image();fallback.src=skinPreview(skin);stage.replaceChildren(fallback);return;
+    }
+    const c=cv.getContext('2d'),[px,py,bx=28,by=37.5,k=.62]=previewPorts[skin];
+    const angle=.53,scale=.91,x=16,y=366-body.naturalHeight*scale;
+    const jointX=x+px*scale,jointY=y+py*scale;
+    const barrelLength=(bar.naturalWidth-bx)*scale*k;
+    const startX=jointX+barrelLength*Math.cos(angle),startY=jointY-barrelLength*Math.sin(angle);
+    const span=749-startX,rise=span*Math.tan(angle),bend=rise+91-startY;
+    const point=u=>[startX+span*u,startY-rise*u+bend*u*u];
+    const start=performance.now();
+    function draw(now){
+      if(!cv.isConnected)return;
+      const progress=moving&&!cfgRM()?Math.min(1,(now-start)/1450):1;
+      c.fillStyle='#aedcf7';c.fillRect(0,0,800,400);
+      if(bg){
+        const h=Math.min(bg.height,bg.width/2);
+        c.drawImage(bg,0,(bg.height-h)/2,bg.width,h,0,0,800,400);
+      }
+      c.save();c.translate(x,y);c.scale(scale,scale);c.drawImage(body,0,0);
+      c.translate(px,py);c.rotate(-angle);c.scale(k,k);c.drawImage(bar,-bx,-by);c.restore();
+      // Sample the full texture along the arc, with a small overlap between strips.
+      const count=Math.ceil(span*progress/2);
+      for(let i=0;i<count;i++){
+        const [ax,ay]=point(progress*i/count),[ex,ey]=point(progress*(i+1)/count);
+        c.save();c.translate(ax,ay);c.rotate(Math.atan2(ey-ay,ex-ax));
+        c.drawImage(trail,i*trail.width/count,0,trail.width/count,trail.height,0,-48,Math.hypot(ex-ax,ey-ay)+.6,96);c.restore();
+      }
+      c.save();c.translate(...point(progress));c.rotate(Math.atan2(2*bend*progress-rise,span));
+      c.drawImage(shot,-9,-20,46,40);c.restore();
+      if(progress<1)requestAnimationFrame(draw);
+    }
+    draw(start);
+  }
   function preview(id){
     if(document.querySelector('.g-look-preview')||user!==owner)return;
     const kind=slot(id),item=(kind==='body'?TANK_SKINS:TANK_EFFECTS)[id],has=owned(kind,id),locked=!unlocked(item),pending=!allowed(item),lack=coins()<item.p;
@@ -4484,14 +4564,14 @@ function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Pro
       <div class="gtryb" data-show></div>
       ${kind==='body'?'':'<div class="gt-preview-controls"><button data-play type="button">再播一次</button><button data-still type="button">看靜態</button></div>'}
       ${item.about?`<div class="lks">${item.about}</div>`:''}
-      <div class="pbtns">${!has?`<button class="go" data-confirm${locked||lack||pending?' disabled':''}>${pending?'待開放購買':locked?'先找到「絕地車長」彩蛋':lack?`金幣不夠，還差 ${item.p-coins()} 金幣`:`${item.p} 金幣 買下並使用`}</button>`:''}<button class="gray pmx" data-dismiss>關閉預覽</button></div></div>`);
+      <div class="pbtns">${!has?`<button class="go" data-confirm${locked||lack||pending?' disabled':''}>${pending?'待開放購買':locked?'先找到「絕地車長」彩蛋':lack?`金幣不夠，還差 ${item.p-coins()} 金幣`:`${item.p} 金幣購買`}</button>`:''}<button class="gray pmx" data-dismiss>關閉</button></div></div>`);
     const stage=hud.querySelector('[data-show]'),reduce=()=>cfgRM();
     function show(animate){
       const moving=animate&&!reduce();
       if(kind==='victory'){stage.replaceChildren(TankLooks.makeVictory(id,owner.seat+' 號',moving));return}
       const v=tankSkin(),ammo=TANK_SKINS[v].v?`img/game/tank-${v}-shell-v1.webp`:'img/game/ammo-normal.webp';
-      stage.innerHTML=kind==='tail'?`<div class="gt-preview-tail${moving?' play':''}"><img class="gt-preview-tank" src="${skinPreview(v)}" alt=""><div class="gt-preview-shot"><img src="${TankLooks.artPath(item)}" alt=""><img src="${ammo}" alt=""></div></div>`:
-        `<img src="${skinPreview(id)}" alt="">`;
+      if(kind==='tail')previewTail(stage,v,item,ammo,moving);
+      else stage.innerHTML='<img src="'+skinPreview(id)+'" alt="">';
     }
     document.body.appendChild(hud);
     const play=hud.querySelector('[data-play]'),still=hud.querySelector('[data-still]'),dismiss=()=>hud.remove();
@@ -5772,7 +5852,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v285';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v286';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

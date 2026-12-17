@@ -479,7 +479,7 @@
   let terrainCache = { v: -1, k: 0, cv: null };
   function drawTerrain(c, now) {
     const lk = L(), VD = TK.VOID - 1;
-    const ready=shown.boss==='yeti'?['snow','tree','drift','gifts'].map(k=>Number(ok(img('xmas-tank-terrain-'+k)))).join(''):'';
+    const ready=shown.boss==='yeti'?['tree','drift','gifts'].map(k=>Number(ok(img('xmas-tank-terrain-'+k)))).join(''):'';
     if (terrainCache.v !== V.gv || terrainCache.k !== cv.width||terrainCache.ready!==ready) {
       const o = terrainCache.cv || document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const b = o.getContext('2d'); b.setTransform(K, 0, 0, K, 0, 0); b.clearRect(0, 0, W, H);
       const g = V.g, path = new Path2D();
@@ -487,27 +487,54 @@
       let on = false;
       for (let x = 0; x < W; x += 2) { const y = g[x]; if (y >= VD) { if (on) { path.lineTo(x, H); path.closePath(); on = false; } continue; } if (!on) { path.moveTo(x, H); on = true; } path.lineTo(x, y); }
       if (on) { path.lineTo(W, g[W - 1] >= VD ? H : g[W - 1]); path.lineTo(W, H); path.closePath(); }
-      const dirt = b.createLinearGradient(0, H - 380, 0, H); dirt.addColorStop(0, lk.dirt[0]); dirt.addColorStop(.45, lk.dirt[1]); dirt.addColorStop(1, lk.dirt[2]);
-      b.fillStyle = dirt; b.fill(path);
-      b.save(); b.clip(path); const r = TK.rng(7);
-      for (let i = 0; i < 210; i++) { const x = r() * W, y = H - 370 + r() * 360; b.fillStyle = r() < .5 ? 'rgba(60,40,25,.3)' : 'rgba(255,240,210,.22)'; b.beginPath(); b.ellipse(x, y, 3 + r() * 6, 2 + r() * 3, r() * 3, 0, 7); b.fill(); }
-      b.strokeStyle = 'rgba(60,35,20,.16)'; b.lineWidth = 3; for (let k = 1; k < 5; k++) { b.beginPath(); for (let x = 0; x <= W; x += 8) { const y = Math.min(H, g[Math.min(W - 1, x)]) + k * 34 + 6 * Math.sin(x / 40 + k); x ? b.lineTo(x, y) : b.moveTo(x, y); } b.stroke(); }
-      b.restore();
-      const g0 = deco.g0; b.lineCap = 'round';
-      const seg = (col, w, dy) => { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); let o2 = false; for (let x = 0; x < W; x += 2) { const top = g[x] < VD && Math.abs(g[x] - g0[x]) < 1.5; if (top) { o2 ? b.lineTo(x, g[x] + dy) : b.moveTo(x, g[x] + dy); o2 = true; } else o2 = false; } b.stroke(); };
-      seg(lk.top[0], shown.site === 'snow' ? 16 : 12, 4); seg(lk.top[1], shown.site === 'snow' ? 10 : 7, 0);
-      b.strokeStyle = lk.edge; b.lineWidth = 3; b.beginPath(); on = false; for (let x = 0; x < W; x += 2) { const hole = g[x] < VD && Math.abs(g[x] - g0[x]) >= 1.5; if (hole) { on ? b.lineTo(x, g[x]) : b.moveTo(x, g[x]); on = true; } else on = false; } b.stroke();
-      if(shown.boss==="yeti"){
-        const snow=img("xmas-tank-terrain-snow");
-        if(ok(snow)){b.save();b.clip(path);b.globalAlpha=.65;for(let x=0;x<W;x+=160)b.drawImage(snow,x,g[Math.min(W-1,x+80)]-9,160,60);b.restore()}
+      const g0=deco.g0;
+      if(shown.boss==='yeti'){
+        const ice=b.createLinearGradient(0,Math.min(...g),0,H);
+        ice.addColorStop(0,'#f7fdff');ice.addColorStop(.55,'#c0e5fc');ice.addColorStop(1,'#82bce6');
+        b.save();b.fillStyle=ice;b.fill(path);b.clip(path);
+        const random=TK.rng(601);
+        b.fillStyle='rgba(255,255,255,.68)';
+        for(let i=0;i<560;i++){
+          const x=Math.floor(random()*W);
+          b.beginPath();b.arc(x,g[x]+random()*330,.5+random()*1.8,0,Math.PI*2);b.fill();
+        }
+        const crust=new Path2D(),cut=new Path2D();
+        for(let x=0;x<W-1;x++){
+          if(g[x]>=VD||g[x+1]>=VD)continue;
+          const line=Math.abs(g[x]-g0[x])>1.5?cut:crust;
+          line.moveTo(x,g[x]);line.lineTo(x+1,g[x+1]);
+        }
+        b.lineCap='round';b.lineJoin='round';
+        for(const [line,width,color] of [[crust,42,'#9acbeb'],[crust,36,'#def4ff'],[crust,30,'#fff'],[cut,24,'#84bcdf'],[cut,17,'#bce9ff']]){
+          b.strokeStyle=color;b.lineWidth=width;b.stroke(line);
+        }
+        b.restore();
+      }else{
+        const dirt = b.createLinearGradient(0, H - 380, 0, H); dirt.addColorStop(0, lk.dirt[0]); dirt.addColorStop(.45, lk.dirt[1]); dirt.addColorStop(1, lk.dirt[2]);
+        b.fillStyle = dirt; b.fill(path);
+        b.save(); b.clip(path); const r = TK.rng(7);
+        for (let i = 0; i < 210; i++) { const x = r() * W, y = H - 370 + r() * 360; b.fillStyle = r() < .5 ? 'rgba(60,40,25,.3)' : 'rgba(255,240,210,.22)'; b.beginPath(); b.ellipse(x, y, 3 + r() * 6, 2 + r() * 3, r() * 3, 0, 7); b.fill(); }
+        b.strokeStyle = 'rgba(60,35,20,.16)'; b.lineWidth = 3; for (let k = 1; k < 5; k++) { b.beginPath(); for (let x = 0; x <= W; x += 8) { const y = Math.min(H, g[Math.min(W - 1, x)]) + k * 34 + 6 * Math.sin(x / 40 + k); x ? b.lineTo(x, y) : b.moveTo(x, y); } b.stroke(); }
+        b.restore();
+        b.lineCap = 'round';
+        const seg = (col, w, dy) => { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); let o2 = false; for (let x = 0; x < W; x += 2) { const top = g[x] < VD && Math.abs(g[x] - g0[x]) < 1.5; if (top) { o2 ? b.lineTo(x, g[x] + dy) : b.moveTo(x, g[x] + dy); o2 = true; } else o2 = false; } b.stroke(); };
+        seg(lk.top[0], shown.site === 'snow' ? 16 : 12, 4); seg(lk.top[1], shown.site === 'snow' ? 10 : 7, 0);
+        b.strokeStyle = lk.edge; b.lineWidth = 3; b.beginPath(); on = false; for (let x = 0; x < W; x += 2) { const hole = g[x] < VD && Math.abs(g[x] - g0[x]) >= 1.5; if (hole) { on ? b.lineTo(x, g[x]) : b.moveTo(x, g[x]); on = true; } else on = false; } b.stroke();
+      }
+      function snowProp(art,x,w,foot){
+        const h=w*art.naturalHeight/art.naturalWidth;
+        const radius=Math.round(w*.22);
+        const slope=Math.atan2(g[x+radius]-g[x-radius],2*radius);
+        b.save();b.translate(x,g[x]+1);b.rotate(slope);
+        b.drawImage(art,-w/2,-h*foot,w,h);b.restore();
       }
       for (const t of deco.trees) { const x = Math.round(t.x); if (Math.abs(g[x] - t.y0) > 3) continue; if(shown.boss==="yeti"){
         const key=["tree","drift"][Math.floor(x/71)%2],art=img("xmas-tank-terrain-"+key),w=key==="tree"?80:65;
-        if(ok(art)){const hh=w*art.naturalHeight/art.naturalWidth;b.drawImage(art,x-w/2,g[x]-hh*.98,w,hh);continue}
+        if(ok(art)){snowProp(art,x,w,key==="tree"?.96:.94);continue}
       }drawDeco(b, t, g[x]); }
       if(shown.boss==="yeti"&&Math.abs(g[960]-g0[960])<5){
-        const gift=img("xmas-tank-terrain-gifts"),w=72,hh=54;
-        if(ok(gift))b.drawImage(gift,960-w/2,g[960]+34-hh*.98,w,hh)
+        const gift=img("xmas-tank-terrain-gifts"),w=72;
+        if(ok(gift))snowProp(gift,960,w,.96)
       }
       terrainCache = { v: V.gv, k: cv.width, cv: o, ready };
     }

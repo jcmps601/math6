@@ -4,18 +4,12 @@ let cache=null,pending=null,currentSnow=null;
 function dateOf(seat,preview){const m=root.XMAS_MODEL,d=m.taipeiDay();if(seat!==98&&seat!==99)return d;if(preview==='actual')return d;if(typeof preview==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(preview))return preview;return d<m.XMAS_CFG.start?m.XMAS_CFG.start:d}
 // Coordinates are independently keyed per original 512×640 tree, expressed as percentages.
 const points=ps=>ps.map(([x,y])=>[x/512*100,y/640*100]);
-const bottom=[[162,454],[191,473],[221,484],[255,487],[289,483],[318,472],[347,453]];
-const upper=[[217,218],[229,225],[241,230],[255,232],[268,230],[281,225],[292,218]];
-const middle=[[199,301],[218,312],[237,320],[254,322],[281,320],[300,312],[319,301]];
-const ribbons=[[150,359],[169,360],[193,376],[219,383],[255,386],[289,376],[321,357],[346,359],[356,384],[349,412],[332,400],[330,387],[302,402],[270,415],[238,415],[207,408],[179,392],[177,410],[152,418]];
-const FX=[
- {balls:[],lights:[],ribbon:[]},
- {balls:points([[162,454],[221,484],[289,483],[347,453]]),lights:[],ribbon:[]},
- {balls:points([[210,276],[230,276],[246,337],[264,338],[206,410],[223,411],[314,419],[331,422],[152,457],[170,457]]),lights:points([...bottom,[214,215],[232,225],[256,230],[280,225],[292,215],[203,302],[256,320],[309,302]]),ribbon:[]},
- {balls:points([[210,276],[230,276],[246,337],[264,338],[205,410],[314,419],[331,422],[152,457],[170,457]]),lights:points([...bottom,...upper,...middle.slice(0,6)]),ribbon:points(ribbons)},
- {balls:points([[210,276],[230,276],[246,337],[264,338],[205,410],[314,419],[331,422],[152,457],[170,457]]),lights:points([...bottom,...upper,...middle.slice(0,6)]),ribbon:points(ribbons)},
- {balls:points([[210,276],[230,276],[246,337],[264,338],[205,410],[314,419],[331,422],[152,457],[170,457]]),lights:points([...bottom,...upper,...middle.slice(0,6)]),ribbon:points(ribbons)}
-];
+const lights=points([[194.6, 212], [203.7, 219], [213.6, 225], [224.1, 229.1], [234.5, 233.4], [245.3, 235.6], [255.9, 236.3], [266.7, 235.6], [277.3, 233], [287.6, 229.1], [298.4, 225.3], [308.2, 219.1], [317.4, 211.7], [150.1, 308.4], [165.9, 318.7], [183, 327.7], [201, 333.7], [219, 340.2], [237.6, 343.4], [255.8, 344.5], [274.5, 343.4], [292.8, 339.6], [310.5, 333.7], [329, 328.2], [346, 318.9], [361.8, 308], [111.4, 415.4], [132.9, 428.3], [156.2, 439.5], [180.9, 447], [205.4, 455], [230.8, 459.1], [255.7, 460.4], [281.2, 459.1], [306.2, 454.2], [330.4, 447], [355.8, 440.1], [379, 428.5], [400.5, 414.9]]);
+const ornaments=points([[207, 296.3], [298, 304], [164, 359.4], [232, 381.9], [289, 358.6], [350, 364.3], [237, 462.8], [305, 462.2], [383, 472.3], [126, 464], [185, 480], [269, 472.6], [338, 479.6]]);
+const bands=[[[207, 242], [224, 246], [253, 248], [276, 242], [309, 230], [319, 230], [319, 240], [282, 253], [254, 257], [226, 256], [207, 250]], [[148, 321], [168, 329], [197, 342], [232, 347], [273, 346], [313, 338], [344, 325], [359, 324], [359, 337], [339, 350], [309, 360], [274, 367], [228, 369], [194, 362], [166, 348], [148, 343]], [[114, 439], [140, 447], [170, 452], [215, 452], [275, 440], [338, 423], [381, 414], [400, 417], [400, 433], [374, 439], [336, 442], [279, 456], [216, 468], [170, 473], [140, 467], [114, 459]]].map(points);
+const FX=Array.from({length:6},(_,level)=>({
+  lights:level>=1?lights:[],balls:level>=2?ornaments:[],ribbon:level>=3?bands:[]
+}));
 function stopSnow(){if(currentSnow){cancelAnimationFrame(currentSnow.raf);currentSnow.canvas?.remove();currentSnow.scene?.classList.remove('xm-anim');currentSnow.banner?.remove();document.removeEventListener('visibilitychange',currentSnow.visibility);currentSnow=null}}
 function snow(box,opt,level=0){
  stopSnow();if(!box||box.hidden)return;
@@ -24,7 +18,12 @@ function snow(box,opt,level=0){
  const star=tree.querySelector('.xm-star-fx'),rib=tree.querySelector('.xm-ribbon-fx'),gifts=tree.querySelector('.xm-gift-fx');
  star.hidden=level!==5;rib.hidden=level<3;gifts.hidden=level<4;
  rib.style.setProperty('--tree-mask',"url('img/ui/xmas-tree-"+level+".webp')");
- rib.style.clipPath='polygon('+FX[level].ribbon.map(([x,y])=>x+'% '+y+'%').join(',')+')';
+ for(const extra of tree.querySelectorAll('.xm-extra-band'))extra.remove();
+ FX[level].ribbon.forEach((polygon,i)=>{
+   const strip=i?rib.cloneNode(false):rib;
+   strip.style.clipPath='polygon('+polygon.map(([x,y])=>x+'% '+y+'%').join(',')+')';
+   if(i){strip.classList.add('xm-extra-band');tree.append(strip)}
+ });
  gifts.src=img.src;
  const moving=!opt.reduced&&!opt.lite;box.classList.toggle('xm-anim',moving);box.classList.toggle('xm-static',!moving);
  let newlyLit=false;try{const key='learn601_xmas_seen_lv_'+opt.seat,seen=+localStorage.getItem(key)||0;if(level>seen){localStorage.setItem(key,String(level));newlyLit=true}}catch(e){}
