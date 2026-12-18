@@ -16,17 +16,22 @@
     '🐛': 'ic-bug', '🌿': 'ic-weed', '✨': 'ic-sparkle', '👫': 'ic-classmates', '📖': 'ic-pet-dex', '⚔': 'vs-vs', '📨': 'vs-inv',
     '🐾': 'nav-pet', '🌾': 'nav-farm', '🎮': 'nav-game', '📕': 'nav-wb', '💡': 'pr-hint', '🏠': 'nav-home', '🏡': 'nav-home', '📦': 'ic-warehouse', '🛋': 'ic-furniture', '🎖': 'ic-title'
   };
+  // 限遊戲文件。題目和玩家輸入不套用。
+  if(document.currentScript?.hasAttribute('data-games')){
+    Object.assign(MAP,{'⚠':'ic-sync-fail','✋':'pr-hand','🐢':'ic-reduce-motion','👆':'pr-hand','👑':'ic-crown','💣':'../game/bomb','💥':'ic-sparkle','🔁':'ic-rematch','🛡':'../game/boss-shield','🥊':'vs-vs','🤝':'ic-classmates','👥':'ic-classmates','📱':'../game/device-touch','💎':'../co/gem-front','⏱':'../game/game-clock','🧱':'game-tower','🥤':'game-cups','🐤':'game-flappy','🗺':'game-hunt','🔢':'game-num','🎹':'game-simon','🎨':'ic-palette','👀':'game-spot','🌉':'game-bridge','🍉':'../game/game-melon','🔶':'../game/game-2048','🔨':'game-mole','🖐':'game-hold','🎵':'ic-music-on','👉':'pr-hand','🏁':'rw-trophy','🐆':'ic-energy-bolt','🐇':'ic-thumbs-up','🪨':'../game/boss-rock-boulder','✓':'pr-ok','💫':'ic-sparkle'});
+  }
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const RE = new RegExp('(' + Object.keys(MAP).sort((a, b) => b.length - a.length).map(esc).join('|') + ')\\uFE0F?', 'gu');
   /* 這些地方不換：題目內容、輸入、SVG、貼圖、原生下拉選單 */
   const SKIP = 'script,style,textarea,input,select,option,svg,title,[data-noico],#q,#bigc,#opts,#rev,.pstk,.plk,.pzem';
+  const gameDoc = document.currentScript?.hasAttribute('data-games');
   function fix(node) {
     const t = node.nodeValue; if (!t || !RE.test(t)) return; RE.lastIndex = 0;
     const p = node.parentNode; if (!p || (p.closest && p.closest(SKIP))) return;
     const frag = document.createDocumentFragment(); let last = 0, m;
     while ((m = RE.exec(t))) {
       if (m.index > last) frag.appendChild(document.createTextNode(t.slice(last, m.index)));
-      const img = document.createElement('img'); img.className = 'ico ii'; img.src = `img/ui/${MAP[m[1]]}.webp`; img.alt = m[1]; img.draggable = false;
+      const img = document.createElement('img'); img.className = 'ico ii'; img.src = `img/ui/${MAP[m[1]]}.webp`; img.alt = gameDoc ? "" : m[1]; img.draggable = false;
       frag.appendChild(img); last = m.index + m[0].length;
     }
     if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));

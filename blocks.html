@@ -112,7 +112,7 @@ html.rm *,html.rm *::before,html.rm *::after{animation-duration:.01ms!important;
 html.lh #cl{order:9}html.lh #cr{order:-1}   /* 左手操作：動作鍵（旋轉、直接落下）放左邊，移動鍵放右邊 */
 .mpi{width:1.45em;height:1.45em;vertical-align:-.4em;margin-right:.15em}#lwait{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:3.6rem}#lwait .mpi.big{width:3.2rem;height:3.2rem;margin:0;flex:none}
 </style><script>/* 平台的「聲音與設定」：減少動態、左右手操作（遊戲開始時讀一次，不會在按住鍵時切換） */
-(function(){try{var c=JSON.parse(localStorage.getItem('learn601_cfg_cur')||'null')||{};if(c.rm)document.documentElement.classList.add('rm');if(c.lr)document.documentElement.classList.add('lh')}catch(e){}})();</script></head><body>
+(function(){try{var c=JSON.parse(localStorage.getItem('learn601_cfg_cur')||'null')||{};if(c.rm)document.documentElement.classList.add('rm');if(c.lr)document.documentElement.classList.add('lh')}catch(e){}})();</script><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><link rel="stylesheet" href="winter290.css"><script src="winter290.js"></script></head><body>
 
 <section class="scr on" id="home">
   <div class="logo"><canvas id="logoCv" width="96" height="96"></canvas>方塊對戰</div>
@@ -155,8 +155,8 @@ html.lh #cl{order:9}html.lh #cr{order:-1}   /* 左手操作：動作鍵（旋轉
     <div id="cr" class="ctl"><button class="cb" data-k="rot" aria-label="旋轉"><img alt="" data-src="bk-btn-rotate"><span>↻</span></button><button class="cb drop" data-k="drop" aria-label="直接落到底"><img alt="" data-src="bk-btn-drop"><span>⤓</span></button><button class="cb" data-k="hold" aria-label="暫存"><img alt="" data-src="bk-btn-hold"><span style="font-size:.6em">暫存</span></button></div>
   </div>
   <div id="gbot"></div>
-  <div id="tip">👆 手指左右拖＝移動・點一下＝旋轉・往下一劃＝落到底・往上一劃＝暫存</div>
-  <button class="btn g" id="bLeave">離開</button><button class="btn g" id="bMode">🎮 換成按鈕</button>
+  <div id="tip"><img class="ico ii" src="img/ui/pr-hand.webp" alt=""> 手指左右拖＝移動・點一下＝旋轉・往下一劃＝落到底・往上一劃＝暫存</div>
+  <button class="btn g" id="bLeave">離開</button><button class="btn g" id="bMode"><img class="ico ii" src="img/ui/nav-game.webp" alt=""> 換成按鈕</button>
 </section>
 
 <div class="ov" id="over"><div class="box2"><div id="ovT"></div><div class="s" id="ovS"></div><div id="ovList"></div><div class="s" id="ovN"></div>
@@ -170,10 +170,10 @@ html.lh #cl{order:9}html.lh #cr{order:-1}   /* 左手操作：動作鍵（旋轉
   排滿一整排就消掉：<b>消 2 排送 1 排、3 排送 2 排、4 排送 4 排</b>給對手；<b>T 轉</b>（T 方塊轉進縫裡消排）送更多；連續兩次大招多送一半；連續消（連擊）也會多送；整個場地清空送 <b>10 排</b>！<br>
   被攻擊的時候，左邊會出現<b>紅色的條</b>：下一個方塊消排可以先抵掉，沒消就從底下冒出灰色的垃圾排。<br>
   💣 垃圾排上有<b>炸彈</b>：方塊放在炸彈<b>正上方</b>，那一排就會爆掉！炸彈排在同一行還會<b>連環爆</b>。<br>
-  🥊 被塞到頂＝被 <b>KO</b>（算給最後打你的人），場地清空、馬上繼續玩。<br>
+  被塞到頂＝被 <b>KO</b>（算給最後打你的人），場地清空、馬上繼續玩。<br>
   ⏱ 一局 <b>2 分鐘</b>，時間到比 <b>KO 數</b> → 送出排數 → 誰堆得比較低。2 人局先 KO 對手 5 次、3～4 人局先 KO 10 次就直接贏！<br>
   🏆 <b>段位</b>：2 人局贏 +1 顆星（打贏段位比你高的 +2）、輸 −1；3～4 人局照名次加減。每 5 顆星升一段：新手 → 銅牌 → 銀牌 → 金牌 → 白金 → 鑽石 → 大師 → 方塊之神！<br>
-  ⏱ <b>40 排競速</b>：一個人玩、一次用 1 張遊戲券，比誰最快消完 40 排。<br>
+  <img class="ico ii" src="img/game/game-clock.webp" alt=""> <b>40 排競速</b>：一個人玩、一次用 1 張遊戲券，比誰最快消完 40 排。<br>
   🎟️ 只有第一名不用遊戲券，其他人各用 1 張；中途離開也算輸。</div><button class="btn" id="helpX">知道了</button></div></div>
 <div class="ov" id="tutBox"><div class="box2"><div class="t2">👆 用手指玩</div><div class="tg">
   <span>↔️</span><div>手指在畫面上<b>左右拖</b><small>方塊會跟著手指走（哪裡都可以，不用按在方塊上）</small></div>
@@ -185,7 +185,7 @@ html.lh #cl{order:9}html.lh #cr{order:-1}   /* 左手操作：動作鍵（旋轉
 <div class="ov" id="testBox"><div class="box2"><div class="t2">🧪 單機測試</div><div class="s">跟電腦對手玩（不用遊戲券、不記戰績）。電腦會一直丟垃圾給你，用來試手感和畫面。</div>
   <div class="row" id="testN"><button class="btn g" data-n="1">1 個電腦</button><button class="btn g" data-n="2">2 個電腦</button><button class="btn g" data-n="3">3 個電腦</button></div><button class="btn g" id="testX">取消</button></div></div>
 
-<script src="ico.js"></script><script src="bk.js"></script>
+<script data-games src="ico.js"></script><script src="bk.js"></script>
 <script>
 /* ═════════════ 601 方塊對戰 ═════════════
    2～4 台平板連線（rooms/房號，跟其他對戰同一個 Firebase）：
@@ -278,7 +278,7 @@ const sfx={move(){tone(420,.04,'square',.025)},rot(){tone(620,.05,'square',.03)}
 
 /* ═════════════ 圖：有 img/bk 的圖就用圖，還沒有就用程式畫的糖果方塊 ═════════════ */
 const IMG={};
-function loadImg(n){if(n in IMG)return IMG[n];IMG[n]=null;const i=new Image();i.onload=()=>{IMG[n]=i;cellCache={};if(n==='bk-bg')document.body.classList.add('hasbg');if(n==='bk-board'&&RT)layout()};i.src=`img/bk/${n}.webp`;return null}
+function loadImg(n){if(n in IMG)return IMG[n];IMG[n]=null;const i=new Image();i.onload=()=>{IMG[n]=i;cellCache={};if(n==='bk-bg')document.body.classList.add('hasbg');if(n==='bk-board'&&RT)layout()};const src='img/bk/'+n+'.webp';if(window.WINTER290)WINTER290.paint(i,src);else i.src=src;return null}
 CELL_IMG.forEach(n=>n&&loadImg('bk-cell-'+n));['bk-bg','bk-board','bk-fx-clear','bk-fx-combo','bk-fx-ko','bk-fx-attack','bk-ui-warning','bk-ui-crown','bk-fx-boom','bk-fx-tspin',...[1,2,3,4,5,6,7,8].map(i=>'bk-rank-'+i)].forEach(loadImg);
 document.querySelectorAll('.cb img[data-src]').forEach(im=>{im.onload=()=>im.parentNode.classList.add('pic');im.onerror=()=>{};im.src=`img/bk/${im.dataset.src}.webp`});
 let cellCache={};
@@ -362,13 +362,13 @@ function handleEv(){const P0=RT.P,now=tNow();const ev=P0.ev;P0.ev=[];
     if(e.t==='clear'&&RT.mode==='sprint'&&P0.lines>=SPRINT_N)setTimeout(sprintDone,0);
     if(e.t==='clear'){if(e.n)sfx.clear(Math.min(4,e.n));if(e.rows.length)RT.fx.push({t:'rows',rows:e.rows,t0:now});
       const w=e.ts?(e.ts===2?['T 轉！','T 轉單消！','T 轉雙消！！','T 轉三消！！！'][Math.min(3,e.n)]:'T 轉迷你'):['','單排','雙排','三排','四排！'][Math.min(4,e.n)]||(e.n>4?e.n+' 排！':'');
-      RT.fx.push({t:'txt',s:(e.pc?'✨ 全部清空！':'')+(e.b2b?'🔥 B2B ':'')+(e.combo>=1?`${e.combo+1} 連擊！`:w),c:e.ts||e.b2b?'#ffd43b':'#fff',t0:now});
+      RT.fx.push({t:'txt',s:(e.pc?'全部清空！':'')+(e.b2b?'B2B ':'')+(e.combo>=1?`${e.combo+1} 連擊！`:w),c:e.ts||e.b2b?'#ffd43b':'#fff',t0:now});
       if(e.ts===2)RT.fx.push({t:'tspin',t0:now});if(e.combo>=1||e.n>=4||e.pc||e.b2b)RT.fx.push({t:'combo',t0:now})}
     else if(e.t==='bomb'){RT.fx.push({t:'boom',t0:now});RT.shake=8;sfx.hit()}
     else if(e.t==='ko'&&RT.mode==='sprint'){sfx.ko();sprintFail()}
     else if(e.t==='ko'){RT.koUntil=now+1100;RT.koAt=now;RT.lockT=null;RT.lockN=0;RT.acc=0;sfx.ko();onMyKO(e.by)}
     else if(e.t==='atk'){sendAtk(e.n);sfx.atk()}
-    else if(e.t==='cancel'){RT.fx.push({t:'txt',s:`🛡 抵掉 ${e.n} 排`,c:'#a5d8ff',t0:now})}
+    else if(e.t==='cancel'){RT.fx.push({t:'txt',s:`抵掉 ${e.n} 排`,c:'#a5d8ff',t0:now})}
     else if(e.t==='rise'){RT.shake=10;sfx.hit()}
     else if(e.t==='hit'){}
 })}
@@ -387,12 +387,12 @@ function sendAtk(n){const T=curTarget();if(!T)return;RT.target++;RT.fx.push({t:'
 function onAtk(v){if(!RT||RT.mode!=='net'||!v)return;Object.entries(v).forEach(([k,a])=>{if(G.seenAtk.has(k))return;G.seenAtk.add(k);
     Net.remove(`rooms/${G.pin}/atk/${G.slot}/${k}`).catch(()=>{});
     if(!a||a.g!==(G.st&&G.st.g)||RT.dead)return;BK.receive(RT.P,a.n|0,a.f);RT.shake=6;sfx.hit();
-    const nm=names()[order().indexOf(a.f)]||'同學';RT.fx.push({t:'txt',s:`💥 ${nm} 送來 ${a.n} 排`,c:'#ffc9c9',t0:tNow()})});handleEv();pushBoard(false)}
+    const nm=names()[order().indexOf(a.f)]||'同學';RT.fx.push({t:'txt',s:`${nm} 送來 ${a.n} 排`,c:'#ffc9c9',t0:tNow()})});handleEv();pushBoard(false)}
 /* 我的場地傳給同學看（落地、被打時馬上傳；平常 2.5 秒一次） */
 function pushBoard(force){if(G.mode!=='net'||!RT||!G.pin||!G.st)return;const now=tNow();if(!force&&now-RT.lastPush<250)return;RT.lastPush=now;RT.pushN++;
   Net.set(`rooms/${G.pin}/bd/${G.slot}`,{g:RT.g,s:BK.pack(RT.P),a:RT.P.sent,l:RT.P.lines,q:BK.pending(RT.P),h:BK.height(RT.P),n:RT.pushN}).catch(()=>{})}
 /* 我被 KO：記在 state/ko（測試模式：算給電腦） */
-function onMyKO(by){pushBoard(true);RT.fx.push({t:'txt',s:'🥊 被 KO 了！清空繼續',c:'#ffc9c9',t0:tNow()});
+function onMyKO(by){pushBoard(true);RT.fx.push({t:'txt',s:'被 KO 了！清空繼續',c:'#ffc9c9',t0:tNow()});
   if(RT.mode==='test'){const b=RT.bots[+String(by).replace('bot','')];if(b)b.kos++;checkTestEnd();return}
   stUpd(RT.g,{[`ko/${G.slot}_${RT.P.ko}`]:by||'-',t:Date.now()}).catch(()=>{})}
 /* 時間到：停下來，寫自己的成績（送出排數、場地高度），等大家都寫好就結束 */
@@ -411,7 +411,7 @@ let MODE=LS.get('bk_ctl','swipe')==='btns'?'btns':'swipe';
 const BOARD={w:800,h:1500,x:70,y:90,c:66};let BX=0,BY=0,BW=0,BH=0;
 function layout(){const land=innerWidth>innerHeight*1.05,swipe=MODE==='swipe';
   document.body.classList.toggle('land',land);document.body.classList.toggle('swipe',swipe);document.body.classList.toggle('btns',!swipe);
-  $('#bMode').textContent=swipe?'🎮 換成按鈕':'👆 換成手指滑';
+  $('#bMode').innerHTML='<img class="ico ii" src="img/ui/'+(swipe?'nav-game':'pr-hand')+'.webp" alt=""> '+(swipe?'換成按鈕':'換成手指滑');
   const cl=$('#cl'),cr=$('#cr'),gm=$('#gmain'),gb=$('#gbot'),opps=$('#opps'),info=$('#ginfo'),top=$('#gtop');
   const lv=$('#bLeave'),md=$('#bMode');
   if(land){gm.insertBefore(cl,gm.firstChild);gm.appendChild(cr);$('#oppsR').appendChild(opps);$('#gleft').appendChild(info);top.style.display='none';$('#game').appendChild(lv);$('#game').appendChild(md)}
@@ -488,23 +488,23 @@ function drawSmall(x,ks,dim){if(!x)return;const s=x.ps,w=s*4+8;x.clearRect(0,0,9
     R.forEach(([a,b])=>x.drawImage(cellCv(BK.KINDS[k].c,s),ox+a*s,oy+b*s));x.globalAlpha=1})}
 function drawOpps(now){const T=curTarget(),box=$('#opps');
   box.querySelectorAll('.opp').forEach(el=>{const k=el.dataset.k,c=el.querySelector('canvas').ctx,s=MS;let str='',dead=false,pl='';
-    if(RT.mode==='test'){const b=RT.bots[+k.slice(3)];str=botStr(b);pl=`🥊${b.kos}`}
-    else{const v=G.bd[k];str=v&&v.g===(G.st&&G.st.g)?v.s:'';dead=k in deadMap();pl=dead?'離開':`🥊${koBy(k)}`}
+    if(RT.mode==='test'){const b=RT.bots[+k.slice(3)];str=botStr(b);pl=`KO ${b.kos}`}
+    else{const v=G.bd[k];str=v&&v.g===(G.st&&G.st.g)?v.s:'';dead=k in deadMap();pl=dead?'離開':`KO ${koBy(k)}`}
     c.clearRect(0,0,s*10,s*20);c.fillStyle='#1f1640';c.fillRect(0,0,s*10,s*20);
     for(let i=0;i<str.length&&i<200;i++){const v=+str[i];if(v){c.fillStyle=COL[v];c.fillRect((i%10)*s,Math.floor(i/10)*s,s-.5,s-.5)}}
     el.classList.toggle('tg',!!(T&&T.k===k&&playing()));el.classList.toggle('dead',dead);el.querySelector('.pl').textContent=pl})}
 function paintInfo(now){const P0=RT.P,el=RT.t0?(now-RT.t0)/1000:0,sp=Math.min(4,Math.floor(el/30)+1);
   if(RT.mode==='sprint'){const t=RT.done&&RT.endAt?(RT.endAt-RT.t0)/1000:el,best=inPlat()&&P.bkBest?P.bkBest():0;
     $('#gstat').innerHTML=`消了<br><b>${Math.min(P0.lines,SPRINT_N)}</b><br>還差<br><b>${Math.max(0,SPRINT_N-P0.lines)}</b> 排`;
-    $('#ginfo').innerHTML=`⏱ <b>${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}</b><br>40 排競速${best?`<br>最佳 <b>${(best/1000).toFixed(1)}</b> 秒`:''}`;
+    $('#ginfo').innerHTML=`<img class="ico ii" src="img/game/game-clock.webp" alt=""> <b>${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}</b><br>40 排競速${best?`<br>最佳 <b>${(best/1000).toFixed(1)}</b> 秒`:''}`;
     const m=$('#gmsg');m.innerHTML=now<RT.cdEnd?`<div class="big">${Math.ceil((RT.cdEnd-now)/1000)}</div><div class="mid">最快消完 40 排！</div>`:now-RT.t0<900?'<div class="big">開始！</div>':'';return}
   const myKO=RT.mode==='test'?RT.myKO:koBy(G.slot),n=RT.mode==='test'?RT.bots.length+1:order().length;
-  $('#gstat').innerHTML=`🥊 KO<br><b>${myKO}</b><br>送出<br><b>${P0.sent}</b> 排`;
+  $('#gstat').innerHTML=`KO<br><b>${myKO}</b><br>送出<br><b>${P0.sent}</b> 排`;
   const left=Math.max(0,GAME_SEC-el);
-  $('#ginfo').innerHTML=`⏱ <b class="${left<=10&&RT.t0?'hurry':''}">${Math.floor(left/60)}:${String(Math.ceil(left%60)===60?0:Math.floor(left%60)).padStart(2,'0')}</b><br>速度 <b>${sp}</b><br>先 <b>${koWin(n)}</b> KO 贏`;
+  $('#ginfo').innerHTML=`<img class="ico ii" src="img/game/game-clock.webp" alt=""> <b class="${left<=10&&RT.t0?'hurry':''}">${Math.floor(left/60)}:${String(Math.ceil(left%60)===60?0:Math.floor(left%60)).padStart(2,'0')}</b><br>速度 <b>${sp}</b><br>先 <b>${koWin(n)}</b> KO 贏`;
   const m=$('#gmsg');
   if(now<RT.cdEnd)m.innerHTML=`<div class="big">${Math.ceil((RT.cdEnd-now)/1000)}</div><div class="mid">${MODE==='swipe'?'左右拖＝移動<br>點一下＝旋轉<br>往下一劃＝落到底':'準備…'}</div>`;
-  else if(RT.done&&G.st&&G.st.phase==='play'){m.innerHTML=`<div class="big">⏱</div><div class="mid">時間到！<br>等大家算分…</div>`}
+  else if(RT.done&&G.st&&G.st.phase==='play'){m.innerHTML=`<div class="big"><img class="ico ii" src="img/game/game-clock.webp" alt=""></div><div class="mid">時間到！<br>等大家算分…</div>`}
   else if(RT.koAt&&now-RT.koAt<1100){m.innerHTML=''}
   else if(now-RT.t0<900)m.innerHTML='<div class="big">開始！</div>';else m.innerHTML=''}
 
@@ -542,9 +542,9 @@ addEventListener('keyup',e=>{if(!RT)return;const k={ArrowLeft:'left',ArrowRight:
    電腦不會真的玩：每幾秒丟 1～3 排垃圾給你，自己的場地慢慢變高，被你打到 20 排就出局（或撐不過一段時間）。 */
 function botStr(b){if(b.rows<=0)return '0'.repeat(200);let s='';for(let y=0;y<20;y++)for(let x=0;x<10;x++)s+=y>=20-b.rows?((x+y)%7===b.hole?'0':(y<20-b.rows+b.h&&y>=20-b.rows?'8':String(1+((x*3+y)%7)))):'0';return s}
 function botTick(now,el){RT.bots.forEach((b,i)=>{if(b.dead)return;if(now>=b.next){b.next=now+(4000+Math.random()*5000)/(1+el/90);const n=1+Math.floor(Math.random()*(el>60?3:2));
-    BK.receive(RT.P,n,'bot'+i);RT.shake=6;sfx.hit();RT.fx.push({t:'txt',s:`💥 電腦 ${i+1} 送來 ${n} 排`,c:'#ffc9c9',t0:now});handleEv();b.rows=Math.min(20,b.rows+1)}
+    BK.receive(RT.P,n,'bot'+i);RT.shake=6;sfx.hit();RT.fx.push({t:'txt',s:`電腦 ${i+1} 送來 ${n} 排`,c:'#ffc9c9',t0:now});handleEv();b.rows=Math.min(20,b.rows+1)}
   if(now>=b.grow){b.grow=now+2500+Math.random()*2500;b.rows=Math.min(20,b.rows+1)}
-  if(b.rows>=20){b.rows=2;b.h=0;RT.myKO++;sfx.ko();RT.fx.push({t:'txt',s:`🥊 KO 電腦 ${i+1}！`,c:'#ffd43b',t0:now})}});
+  if(b.rows>=20){b.rows=2;b.h=0;RT.myKO++;sfx.ko();RT.fx.push({t:'txt',s:`KO 電腦 ${i+1}！`,c:'#ffd43b',t0:now})}});
   checkTestEnd()}
 function checkTestEnd(force){if(!RT||RT.over)return;const n=RT.bots.length+1,w=koWin(n);if(!force&&RT.myKO<w&&!RT.bots.some(b=>b.kos>=w))return;RT.over=true;RT.done=true;
   const place=1+RT.bots.filter(b=>b.kos>RT.myKO).length,win=place===1;
@@ -591,7 +591,7 @@ function checkEnd(waited){const st=G.st;if(!st||st.phase!=='play')return;const o
 function paintLeave(){$('#bLeave').textContent=G.mode==='net'&&G.st&&G.st.phase==='play'&&myIdx()>=0&&RT&&!RT.dead?'離開（算輸）':'離開'}
 function paintOver(){const st=G.st;if(!st||st.phase!=='end'||G.ovHide===gameKey())return;
   const pl=places(),nm=names(),me=pl.find(x=>x.k===G.slot),bd=G.bd||{};
-  const list=pl.map(p=>{const v=bd[p.k],sent=p.k===G.slot&&RT?RT.P.sent:v&&v.g===st.g?v.a:0;const left=p.k in deadMap();return `<div class="rk${p.k===G.slot?' me':''}"><em>${p.place<=3?['🥇','🥈','🥉'][p.place-1]:p.place}</em><span>${nm[p.i]}${p.k===G.slot?'（我）':''}</span><small>${left?'中途離開':`🥊 KO ${koBy(p.k)}・送出 ${finOf(p.k).a||sent||0} 排`}</small></div>`}).join('');
+  const list=pl.map(p=>{const v=bd[p.k],sent=p.k===G.slot&&RT?RT.P.sent:v&&v.g===st.g?v.a:0;const left=p.k in deadMap();return `<div class="rk${p.k===G.slot?' me':''}"><em>${p.place<=3?['🥇','🥈','🥉'][p.place-1]:p.place}</em><span>${nm[p.i]}${p.k===G.slot?'（我）':''}</span><small>${left?'中途離開':`KO ${koBy(p.k)}・送出 ${finOf(p.k).a||sent||0} 排`}</small></div>`}).join('');
   const SR=G.starRes,sl=SR&&SR.after?`<div class="star">${SR.d>0?'⭐ +'+SR.d/2:SR.d<0?'💧 '+SR.d/2:'⭐ ±0'} 星　${tierHTML(SR.after.hs)} ${P.bkStarTxt?P.bkStarTxt(SR.after.stars):''}${SR.after.rank>SR.before.rank?'　🎉 升段了！':SR.after.rank<SR.before.rank?'　（降了一段，加油！）':''}</div>`:'';
   showOver({title:me&&me.place===1?'🎉 你是第一名！':me?`第 ${me.place} 名，再接再厲！`:'這一局結束了',sub:`${order().length} 人方塊對戰・2 分鐘`,list:sl+list,tk:me&&me.place>1&&inPlat()&&!isTestMe()?'🎟️ 用掉 1 張遊戲券':'',win:me&&me.place===1})}
 function showOver(o){$('#ovT').textContent=o.title;if((o.win||o.title.startsWith('🎉'))&&IMG['bk-ui-crown'])$('#ovT').insertAdjacentHTML('afterbegin',`<img src="${IMG['bk-ui-crown'].src}" alt="" style="width:1.4em;height:1.4em;vertical-align:-.3em;margin-right:.2em">`);$('#ovT').style.color=o.win||o.title.startsWith('🎉')?'#c2255c':'#5f3dc4';$('#ovS').textContent=o.sub||'';$('#ovList').innerHTML=o.list||'';$('#ovN').textContent=o.tk||'';
@@ -774,4 +774,4 @@ paintMe();paintRec();paintBrd();if(inPlat()&&P.invite)$('#bInv').hidden=false;$(
   else if(Q.has('pick')&&inPlat())$('#bInv').onclick()})();
 window.__bk=G;window.__rt=()=>RT;
 </script>
-</body></html>
+<script>window.WINTER290?.carols(()=>!!document.querySelector('#game.on')&&!document.querySelector('#over.on'));</script></body></html>

@@ -1,0 +1,41 @@
+/* 只換底圖，遊戲判定用的元素與大小維持不變。 */
+.winter290 body.hasbg{background-image:url(img/sky/xmas-v290-aurora.webp),url(img/bk/bk-bg.webp)}
+.winter290 body:not(.land) #ginfo{background:#211e56e8;color:white;border-radius:10px}
+.winter290 #ginfo b{color:#ffe795}
+.winter290 .itemIcon{background-image:url(img/sky/xmas-v290-items.webp),url(img/sky/items.webp)}
+.winter290 #banks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.winter290 #banks button{white-space:nowrap;min-width:0;padding-inline:.2em}
+.winter290 #lobby:has(#banks){overflow-y:auto}
+.winter290 #game.mini290{background:url(img/game/xmas-v290-village.webp) center bottom/cover no-repeat}
+.winter290 #game.mini290.night290{background-image:url(img/sky/xmas-v290-aurora.webp)}
+.winter290 .mini290 :is(#tPane,#fPane,#bPane){background:linear-gradient(#d6f4ff21,#def4ff55),url(img/co/xmas-v290-alpine.webp) center/cover,#cbeeff}
+.winter290 .mini290 :is(#hPane,#nPane,#mPane,#wPane){background:linear-gradient(#f8fcff3d,#eafaff88),url(img/game/xmas-v290-village.webp) center bottom/cover,#deefff}
+.winter290 .mini290 #wPane{background:linear-gradient(#def6ff33,#fff7),url(img/co/xmas-v290-alpine.webp) center bottom/cover,#def4ff}
+.winter290 .mini290 #cPane{background:linear-gradient(transparent 60%,#d8eeff 60%,#91bfda),url(img/sky/xmas-v290-aurora.webp) center/cover,#365179}
+.winter290 .mini290 :is(#lPane,#hdField){background:radial-gradient(circle at 20% 15%,#fff9 1px,transparent 2px) 0 0/61px 73px,linear-gradient(#07103966,#0b164276),url(img/sky/xmas-v290-aurora.webp) center/cover,#202e64}
+.winter290 .rcard{position:relative}
+.winter290 .rcard:after{content:"";pointer-events:none;position:absolute;inset:-4px;border:clamp(16px,5vw,30px) solid transparent;border-image:url(img/game/xmas-v290-result-frame.webp) 121 stretch}
+
+.g2bg i.stone img{width:78%;height:78%;object-fit:contain}
+.rstars i:not(.on) img{filter:grayscale(1);opacity:.32}
+#rStars i img.ico.ii{width:1em;height:1em;vertical-align:middle}
+#banks [hidden]{display:none!important}
+img.ico.ii{pointer-events:none;object-fit:contain}
+
+@media(max-width:520px) and (orientation:portrait){
+  #game.solo290 #topBtns{position:fixed;top:60px;right:6px;gap:3px}
+  #game.solo290 #topBtns .btn{padding:2px 4px;min-width:clamp(44px,14vw,58px);font-size:14px}
+  #game.solo290 #topBtns img{display:none}
+  #game.solo290 .fine{min-width:196px}
+  #lobby #slots .slot{padding-inline:.25rem;gap:.2rem}
+  #lobby #slots .slot small{font-size:.8rem}
+  #lobby #slots .slot i{width:1.7rem;height:1.7rem}
+}
+#banks button{min-height:40px}
+.winter290 #banks{width:min(100%,26rem);border-radius:22px}
+
+.fdcell svg{display:block;pointer-events:none}
+@media(max-width:480px){
+ #lobby #slots .slot small{line-height:1.3}
+ .winter290 #banks{width:100%}
+}

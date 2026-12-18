@@ -147,7 +147,7 @@ button{font-family:inherit;cursor:pointer}
 @media (max-width:420px){.slot img.sk{display:none}.slot b{font-size:1.05rem}}   /* 手機：房間卡放不下坦克圖，名字會被擠成直的 */
 .mpi{width:1.45em;height:1.45em;vertical-align:-.4em;margin-right:.15em}#lwait{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:3.6rem}#lwait .mpi.big{width:3.2rem;height:3.2rem;margin:0;flex:none}
 
-</style></head><body>
+</style><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script></head><body>
 
 <section class="scr on" id="home">
   <div class="logo" id="hLogo"><img src="img/ui/vs-pd.webp" alt="">大砲混戰</div>
@@ -217,7 +217,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="s" id="soloTip"></div>
   <div class="row"><button class="btn" id="soloGo">開始！</button><button class="btn g" id="soloX">取消</button></div></div></div>
 
-<script src="ico.js"></script><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-games.css"><link rel="stylesheet" href="tank-look.css"><script src="tank.js"></script><script src="tank-look.js"></script><script src="tankv.js"></script>
+<script data-games src="ico.js"></script><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-games.css"><link rel="stylesheet" href="tank-look.css"><script src="tank.js"></script><script src="tank-look.js"></script><script src="tankv.js"></script>
 <script>
 /* ═════════════ 601 大砲混戰 ═════════════
    2～4 台平板連線一起打（rooms/房號，跟軍棋、大砲對轟同一個 Firebase）：
@@ -369,8 +369,8 @@ function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOver
   $('#ovS').textContent=(r.mode==='team'&&!r.draw?((r.win||[])[0]%2?'藍隊':'紅隊')+'勝・':'')+(st.reason||'');
   const L=$('#ovList');
   if(r.mode==='team'){L.innerHTML=[0,1].map(tm=>{const mem=[...Array(r.n).keys()].filter(i=>i%2===tm),won=(r.win||[]).includes(mem[0]);
-      return `<div class="rk${mem.includes(me)?' me':''}"><em>${r.draw&&won?'🤝':won?'🏆':''}</em><i style="background:${col[tm]}"></i><span>${tm?'藍隊':'紅隊'}：${mem.map(i=>nm[i]).join('、')}</span><small>${mem.map(i=>r.T[i].out?'離開':r.T[i].hp>0?r.T[i].hp+'血':'KO').join(' / ')}</small></div>`}).join('')}
-  else L.innerHTML=TK.places(r).map(p=>`<div class="rk${p.i===me?' me':''}"><em>${p.place<=3?['🥇','🥈','🥉'][p.place-1]:p.place}</em><i style="background:${col[p.i]}"></i><span>${nm[p.i]}${p.i===me?'（我）':''}</span><small>${r.T[p.i].out?'離開了':r.T[p.i].hp>0?'剩 '+r.T[p.i].hp+' 血':'KO'}</small></div>`).join('');
+      return `<div class="rk${mem.includes(me)?' me':''}"><em>${r.draw&&won?rankArt('ic-classmates'):won?rankArt('rw-trophy'):''}</em><i style="background:${col[tm]}"></i><span>${tm?'藍隊':'紅隊'}：${mem.map(i=>nm[i]).join('、')}</span><small>${mem.map(i=>r.T[i].out?'離開':r.T[i].hp>0?r.T[i].hp+'血':'KO').join(' / ')}</small></div>`}).join('')}
+  else L.innerHTML=TK.places(r).map(p=>`<div class="rk${p.i===me?' me':''}"><em>${p.place<=3?rankArt(['ic-medal-gold','rw-silver','rw-bronze'][p.place-1]):p.place}</em><i style="background:${col[p.i]}"></i><span>${nm[p.i]}${p.i===me?'（我）':''}</span><small>${r.T[p.i].out?'離開了':r.T[p.i].hp>0?'剩 '+r.T[p.i].hp+' 血':'KO'}</small></div>`).join('');
   $('#ovSt').innerHTML=TKV.statsHTML(r,nm);
   $('#ovN').textContent=G.mode==='net'&&res===0&&inPlat()&&!isTestMe()?'🎟️ 用掉 1 張遊戲券':'';
   $('#bBack').hidden=G.mode!=='net';$('#bAgain').hidden=G.mode!=='solo';paintNext();

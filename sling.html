@@ -129,7 +129,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .res>div{border-radius:16px;padding:.5rem;font-weight:900;background:#fffaf0;border:4px solid #eadcbc}
 .res>div.r{border-color:#ef5350}.res>div.b{border-color:#42a5f5}.res>div.w{background:#fff8d6}
 .res img.av{width:3.2rem;height:3.2rem;object-fit:contain;display:block;margin:0 auto}
-</style></head><body>
+</style><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><link rel="stylesheet" href="winter290.css"><script src="winter290.js"></script><script data-games src="ico.js"></script></head><body>
 
 <section class="scr on" id="home">
   <div class="logo"><img src="img/ps/ps-ui-game.webp" alt="">寵物彈射對戰</div>
@@ -275,7 +275,7 @@ const sfx={fire(){tone(300,.18,'sine',.09,0,900)},bounce(){tone(520,.06,'triangl
   win(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.07,i*.1))},pass(){tone(400,.18,'triangle',.05,0,250)}};
 
 /* ---- 圖片 ---- */
-const IMG={};const img=src=>{let i=IMG[src];if(!i){i=IMG[src]=new Image();i.src=src}return i};
+const IMG={};const img=src=>{let i=IMG[src];if(!i){i=IMG[src]=new Image();if(window.WINTER290)WINTER290.paint(i,src);else i.src=src}return i};
 const ps=n=>img('img/ps/'+n+'.webp');
 const ok=i=>i&&i.complete&&i.naturalWidth>0;
 const petSrc=p=>okPet(p)?`img/pet/${p.sp}-${p.st}.webp`:'';
@@ -347,7 +347,7 @@ function paintHud(){const S=curS();if(!S)return;const T=S.mode==='trap';$('#skil
     if(T){e.querySelector('.st').innerHTML=`<span class="lives">${[0,1,2].map(k=>`<img src="img/ps/ps2-ui-life-${k<b.life?'full':'empty'}.webp" alt="">`).join('')}</span><span class="ens" title="能量">${[0,1,2].map(k=>`<i class="${k<b.en?'f':''}"></i>`).join('')}</span>${b.gd?'<span class="tag">護盾</span>':''}${b.gh?'<span class="tag">保護中</span>':''}`}
     else e.querySelector('.st').innerHTML=`<span><img src="img/ps/ps-ui-heart.webp" alt="">${b.hp}</span><span><img src="img/ps/ps-ui-gem.webp" alt="">${b.gem}${G.mode==='prac'?'':' / '+C.GOAL}</span>${b.sh?'<span><img src="img/ps/ps-objects-shield.webp" alt="">護盾</span>':''}`;
     e.classList.toggle('turn',!S.over&&S.turn===i&&G.mode!=='prac')});
-  $('#p1').style.visibility=G.mode==='prac'?'hidden':'';
+  $('#game').classList.toggle('solo290',G.mode==='prac');$('#p1').style.visibility=G.mode==='prac'?'hidden':'';
   $('#rnd').textContent=G.mode==='prac'?'練習中':S.over?'結束':`第 ${Math.min(C.ROUNDS,Math.floor(S.n/2)+1)} / ${C.ROUNDS} 回合`;
   $('#mapN').textContent=G.mode==='prac'&&T?'炸彈出界練習':ENG(S).MAPS[S.map].n}
 function paintCtl(){const S=V.S,c=$('#ctl'),act=canAct();c.classList.toggle('off',!act);
@@ -662,4 +662,4 @@ window.__xqBusy=()=>false;   // 平台用：這個遊戲不用「沒下完算輸
 /* ═════════════ 開始 ═════════════ */
 (async()=>{paintMe();paintRec();await assetsReady;if(G.mode==='net'&&$('#lobby').classList.contains('on'))paintLobby();
   if(Q.get('join')){await netReady;join(Q.get('join'));const e=()=>{if($('#netMsg').textContent&&G.mode!=='net'){ov('netBox',1)}};setTimeout(e,1500)}})();
-</script></body></html>
+</script><script>window.WINTER290?.carols(()=>!!document.querySelector('#game.on')&&!document.querySelector('#over.on'));</script></body></html>

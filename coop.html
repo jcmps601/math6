@@ -71,7 +71,7 @@ button{font-family:inherit;cursor:pointer}
 html.rm *,html.rm *::before,html.rm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 html.lh #ctl{flex-direction:row-reverse}   /* 左手操作：跳躍在左、左右移動在右 */
 </style><script>/* 平台的「聲音與設定」：減少動態、左右手操作（遊戲開始時讀一次，不會在按住鍵時切換） */
-(function(){try{var c=JSON.parse(localStorage.getItem('learn601_cfg_cur')||'null')||{};if(c.rm)document.documentElement.classList.add('rm');if(c.lr)document.documentElement.classList.add('lh')}catch(e){}})();</script></head><body>
+(function(){try{var c=JSON.parse(localStorage.getItem('learn601_cfg_cur')||'null')||{};if(c.rm)document.documentElement.classList.add('rm');if(c.lr)document.documentElement.classList.add('lh')}catch(e){}})();</script><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><link rel="stylesheet" href="winter290.css"><script src="winter290.js"></script><script data-games src="ico.js"></script></head><body>
 <div class="scr on" id="home">
   <img class="hero" src="img/co/title.webp" alt=""><div class="logo">雙人<span>合作</span>過關</div>
   <div class="note">兩個人<b>各用自己的平板</b>一起闖關！<br>開始時兩個人各用 <b>1 張遊戲券</b>，一張可以玩 <b>5 分鐘</b>。</div>
@@ -742,7 +742,7 @@ function checkClear(){if(!isHost()||!G.st||G.st.phase!=='play'||!ME||ME.dead)ret
 
 /* ═════════════ 畫畫 ═════════════ */
 const cv=$('#cv'),ctx=cv.getContext('2d');
-const IMG={};const img=src=>{if(!IMG[src]){const i=new Image();i.src=src;IMG[src]=i}return IMG[src]};
+const IMG={};const img=src=>{if(!IMG[src]){const i=new Image();if(window.WINTER290)WINTER290.paint(i,src);else i.src=src;IMG[src]=i}return IMG[src]};
 const COL=['#ef4444','#3b82f6'],COLD=['#b91c1c','#1e40af'],DOORC={X:'#f59f00',Y:'#a855f7',Z:'#10b981',U:'#ec4899',V:'#14b8a6'};
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 /* 美術圖：img/co/（每關一個主題：草原、森林、雪山、天空城堡） */
@@ -802,7 +802,7 @@ function draw(){if(!L)return;drawBg();drawTiles();
   const t=now();for(let i=FX.length-1;i>=0;i--){const f=FX[i],a=(t-f.s)/700;if(a>1){FX.splice(i,1);continue}ctx.globalAlpha=1-a;const fi=FXI[f.t]&&CO(FXI[f.t]);
     if(ok(fi)){const w=f.t==='dust'?40:36+a*14;ctx.drawImage(fi,f.x-w/2,f.y-a*(f.t==='dust'?6:30)-w*fi.naturalHeight/fi.naturalWidth/2,w,w*fi.naturalHeight/fi.naturalWidth)}
     else if(f.t!=='dust'){ctx.font='28px sans-serif';ctx.textAlign='center';ctx.fillText(f.t,f.x,f.y-a*40)}ctx.globalAlpha=1}
-  if(!o&&G.mode==='net'){ctx.fillStyle='#0008';rr(W/2-200,16,400,40,14);ctx.fill();ctx.fillStyle='#fff';ctx.font='900 18px sans-serif';ctx.textAlign='center';ctx.fillText('📴 等同學連上線…',W/2,43)}}
+  if(!o&&G.mode==='net'){ctx.fillStyle='#0008';rr(W/2-200,16,400,40,14);ctx.fill();ctx.fillStyle='#fff';ctx.font='900 18px sans-serif';ctx.textAlign='center';const signal=img('img/ui/st-offline.webp');if(ok(signal))ctx.drawImage(signal,W/2-99,26,22,22);ctx.fillText('等同學連上線…',W/2,43)}}
 function paintTop(){if(!L)return;const n=L.gems.filter((g,i)=>G.w['G'+L.i+'_'+i]).length;$('#ttl').textContent=`第 ${L.i+1} 關`;$('#gemN').textContent=`${n} / ${L.gems.length}`;paintClock()}
 const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function paintClock(){const e=$('#tm'),st=G.st;if(!st||!st.te){e.textContent='';return}const left=st.te-now(),late=left<=0;e.className=late?'late':'';e.textContent=late?'⏱ 加時 '+mmss(st.te+GRACE_MS-now()):'⏱ '+mmss(left)}
@@ -872,7 +872,7 @@ function paintLobby(){const pl=G.players,host=isHost();$('#pinBig').textContent=
   const both=!!(pl.p0&&pl.p1),tkOK=SLOTS.every(k=>!pl[k]||pl[k].tk!==false);
   $('#lnote').innerHTML=host?(both?'選一關，按「開始」！（打過的關卡才能選下一關）':'把房號告訴同學，或按「邀請同學」。'):'等開房間的同學選關卡、按開始…';
   const U=Math.max(unlocked(),G.lvPick);const b=best();
-  $('#lvs').innerHTML=host?LEVELS.map((l,i)=>`<button data-i="${i}" class="${i===G.lvPick?'on':''}" ${i>U?'disabled':''}>${i+1}<small>${b[i]!=null?'💎'.repeat(b[i])||'✔':''}</small></button>`).join(''):'';
+  $('#lvs').innerHTML=host?LEVELS.map((l,i)=>`<button data-i="${i}" class="${i===G.lvPick?'on':''}" ${i>U?'disabled':''}>${i+1}<small>${b[i]!=null?'<img style="width:1em;height:1em" src="img/co/gem-front.webp" alt="寶石">'.repeat(b[i])||'✔':''}</small></button>`).join(''):'';
   $('#lvs').querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{G.lvPick=+x.dataset.i;paintLobby()});
   $('#bStart').hidden=!host;$('#bStart').disabled=!both||!tkOK;
   $('#bInv2').hidden=!(inPlat()&&P.invite&&host&&!pl.p1);
@@ -954,4 +954,4 @@ paintMe();if(inPlat()&&P.invite)$('#bInv').hidden=false;
 (async()=>{await netReady;if(Q.get('join')){$('#pinIn').value=Q.get('join');join(Q.get('join'))}else if(Q.has('pick')&&inPlat())$('#bInv').onclick()})();
 window.__co={G,get L(){return L},get ME(){return ME},LEVELS,build,solidFor,startLevel,other:()=>other(),pressed:k=>pressed(k)};
 </script>
-</body></html>
+<script>window.WINTER290?.carols(()=>!!document.querySelector('#game.on')&&!document.querySelector('#over.on'));</script></body></html>

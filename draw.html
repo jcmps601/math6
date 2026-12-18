@@ -121,7 +121,7 @@ button{font-family:inherit;cursor:pointer}
 #pickList button:disabled{opacity:.6}
 @media (max-height:620px){#home,#lobby{gap:.5rem;padding:.6rem}.menu{gap:.5rem}}
 .mpi{width:1.45em;height:1.45em;vertical-align:-.4em;margin-right:.15em}#lwait{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:3.6rem}#lwait .mpi.big{width:3.2rem;height:3.2rem;margin:0;flex:none}
-</style></head><body>
+</style><link rel="stylesheet" href="winter290.css"><script src="winter290.js"></script></head><body>
 
 <section class="scr on" id="home">
   <div class="logo"><img src="img/ui/vs-dr.webp" onerror="this.onerror=null;this.src='img/ui/vs-vs.webp'" alt="">你畫我猜</div>
@@ -193,7 +193,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="ov" id="pick"><div class="box"><div class="t"><img class="ti" src="img/ui/vs-inv.webp" alt="" style="width:1.5em;height:1.5em;vertical-align:-.35em">邀請同學來玩你畫我猜</div>
   <div class="s">綠色的同學現在在平台上，按一下就會邀請他（可以邀請好幾個人）</div><div id="pickList"></div><button class="btn g" id="pickX">好了</button></div></div>
 
-<script src="ico.js"></script>
+<script data-games src="ico.js"></script>
 <script>
 /* ═════════════ 601 你畫我猜 ═════════════
    3～8 台平板連線（rooms/房號，跟大砲混戰同一個 Firebase；meta.game＝'dr'）：
@@ -242,7 +242,18 @@ const WORDS={
     + ' 守株待兔 畫蛇添足 掩耳盜鈴 對牛彈琴 亡羊補牢 拔苗助長|揠苗助長 狐假虎威 刻舟求劍 盲人摸象 畫龍點睛 杯弓蛇影 驚弓之鳥'}};
 const BANK_N={cls:'課內詞彙',life:'生活常見',mix:'兩種混合'};
 const BANK_TIP={cls:'英語、自然、社會、數學、成語（英文題猜英文或中文都可以）',life:'動物、食物、物品、交通、大自然…',mix:'課內詞彙和生活常見各一半'};
-function bankList(b){const out=[],add=k=>{for(const [c,s] of Object.entries(WORDS[k]))s.split(/\s+/).filter(Boolean).forEach(w=>out.push(c+'\t'+w))};
+const festiveWords='聖誕樹 麋鹿 雪人 聖誕襪 聖誕老人 雪橇 拐杖糖 禮物盒 鈴鐺 雪花 手套 圍巾 毛帽 薑餅人 壁爐 煙囪 星星 花圈 蝴蝶結 蠟燭 雪屋 冰柱 雪球 熱可可'.split(' ');
+const isFestive=()=>!!window.WINTER290?.active();
+const festiveBank=document.createElement('button');
+festiveBank.dataset.b='xmas';festiveBank.textContent='聖誕題目';festiveBank.hidden=true;
+$('#banks').append(festiveBank);
+window.WINTER290?.watch(on=>{
+  festiveBank.hidden=!on;
+  if(on){BANK_N.xmas='聖誕題目';BANK_TIP.xmas='雪人、麋鹿、聖誕樹…'}
+  else{delete BANK_N.xmas;delete BANK_TIP.xmas}
+  if($('#lobby').classList.contains('on'))paintLobby();
+});
+function bankList(b){if(b==='xmas'&&isFestive())return festiveWords.map(w=>'聖誕題目\t'+w);const out=[],add=k=>{for(const [c,s] of Object.entries(WORDS[k]))s.split(/\s+/).filter(Boolean).forEach(w=>out.push(c+'\t'+w))};
   if(b==='cls'||b==='mix')add('cls');if(b==='life'||b==='mix')add('life');return [...new Set(out)]}
 /* 一行詞庫 → {d 題目, zh 中文說明, a 可以算對的答案, c 類別, en 英文題} */
 function parseW(line){const [c,raw]=String(line||'').split('\t');if(!raw)return {d:'?',a:['?'],c:'',en:false,zh:''};
@@ -625,7 +636,7 @@ function paintLobby(){const pl=G.players,st=G.st||{},host=isHost(),bank=BANK_N[s
 $('#bReady').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot])return;const on=!isRdy(G.slot);if(on&&!hasTicket())return lmsg('🎟️ '+NO_TK);
   const go=async()=>{try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:on?nextG():0,tk:hasTicket()})}catch(e){lmsg('連線失敗，請再按一次')}};
   if(on&&LS.get('dr_rule','')!==new Date().toDateString())return rulesShow(go);go()};
-document.querySelectorAll('#banks button').forEach(b=>b.onclick=()=>{if(!isHost())return;LS.set('dr_bank',b.dataset.b);Net.update(`rooms/${G.pin}/state`,{bank:b.dataset.b,t:Date.now()}).catch(()=>{})});
+document.querySelectorAll('#banks button').forEach(b=>b.onclick=()=>{if(!isHost()||!BANK_N[b.dataset.b])return;LS.set('dr_bank',b.dataset.b);Net.update(`rooms/${G.pin}/state`,{bank:b.dataset.b,t:Date.now()}).catch(()=>{})});
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 /* 選詞：混合＝課內、生活輪流；最近玩過的詞（這台平板記的）先不要出 */
 function pickWords(bank,n){const recent=new Set(LS.get('dr_recent',[]));let L;
@@ -666,7 +677,7 @@ async function create(){const name=await needName();if(!name)return false;msg('�
   try{let pin='';for(let i=0;i<30&&!pin;i++){const p=String(1000+Math.random()*9000|0);if(!(await Net.get(`rooms/${p}/meta`)))pin=p}
     if(!pin){msg('房間滿了，等一下再試');return false}
     const created=Date.now();
-    await Net.set(`rooms/${pin}`,{meta:{game:'dr',created,ver:VER},state:{phase:'wait',bank:LS.get('dr_bank','mix'),g:0,t:created},players:{p0:{id:myId,name,seat:mySeat(),tk:hasTicket()}}});
+    await Net.set(`rooms/${pin}`,{meta:{game:'dr',created,ver:VER},state:{phase:'wait',bank:BANK_N[LS.get('dr_bank','mix')]?LS.get('dr_bank','mix'):'mix',g:0,t:created},players:{p0:{id:myId,name,seat:mySeat(),tk:hasTicket()}}});
     Object.assign(G,{mode:'net',pin,slot:'p0',st:null,players:{},created,arm:'',rec:'',ovHide:''});msg('');listen();armLobby();return true
   }catch(e){msg('連不上網路，請檢查網路後再試一次');return false}}
 async function join(pin){if(!/^\d{4}$/.test(pin))return msg('房號是 4 個數字');const name=await needName();if(!name)return;

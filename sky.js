@@ -104,7 +104,15 @@ function bgmStop(fast){if(!bgm.on)return;bgm.on=false;bgm.key='';clearInterval(b
   try{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(Math.max(.0001,g.gain.value),t);g.gain.exponentialRampToValueAtTime(.0001,t+(fast?.06:.9));setTimeout(()=>{try{g.disconnect()}catch(e){}},fast?150:1100)}catch(e){}}
 function bgmDuck(k){bgm.duck=k;if(!bgm.on||!bgm.gain)return;try{const t=ac.currentTime,g=bgm.gain.gain;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.0001,g.value),t);g.exponentialRampToValueAtTime(Math.max(.0001,bgm.vol*k),t+.3)}catch(e){}}
 /* 現在該放哪一首：看遊戲狀態和爬到第幾段 */
+const holidaySong=window.WINTER290?.carols(()=>!bgmOff&&mode!=='end',acGet);
 function musicSync(){
+  if(holidaySong&&WINTER290.active()){
+    bgmStop(true);
+    if(bgmOff||mode==='end'||document.hidden)holidaySong.stop();
+    else {holidaySong.duck(mode==='pause'?.3:1);holidaySong.start()}
+    return;
+  }
+  holidaySong?.stop();
   if(mode==='play'){const st=stageAt(Math.max(y,0)),name=st<3?'low':st<6?'mid':'top',tempo=name==='top'?Math.min(1.2,1+(st-6)*.03):1;bgmDuck(1);bgmStart(name,+tempo.toFixed(2))}
   else if(mode==='pause'){bgmDuck(.3)}
   else if(mode==='end'){bgmStop(false)}
@@ -133,16 +141,14 @@ const SFX={
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>{acGet();if(!bgm.on&&!bgmOff&&bgm.want)musicSync()},{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{try{if(!ac)return;if(document.hidden)ac.suspend();else{ac.resume();musicSync()}}catch(e){}});
 const canvas=el('field'), ctx=canvas.getContext('2d');
-function loadImage(src){const image=new Image();image.src=src;return image;}
-const xmasSky=(()=>{try{return !!parent.__learn601?.xmasOn?.()}catch(e){return false}})();
-const platformArt=loadImage(xmasSky?'img/sky/platforms-xmas.webp':'img/sky/platforms.webp'), trapArt=loadImage('img/sky/traps.webp');
+function loadImage(src){const image=new Image();if(window.WINTER290)WINTER290.paint(image,src);else image.src=src;return image;}
+const platformArt=loadImage('img/sky/platforms.webp'), trapArt=loadImage('img/sky/traps.webp');
 let selectedPet=null;
 const cloudPuff=loadImage('img/sky/cloud-trail-puff-v1.webp');
 const cloudTrail=[];
 const CLOUD_LIFE=.54, CLOUD_INTERVAL=.062;
 let cloudTrailOn=false,nextCloud=0;
-const skyArt=new Image();
-skyArt.src=xmasSky?'img/sky/sky-xmas.webp':'img/sky/sky.webp';
+const skyArt=loadImage('img/sky/sky.webp');
 let W=480;const WORLD=3580, gravity=1380, jumpSpeed=548, runSpeed=220;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const path=[
@@ -1116,7 +1122,7 @@ el('start').onclick=()=>{
 el('pause').onclick=pause;
 /* 音樂開關（只管背景音樂；音效跟著平台的設定） */
 function musPaint(){const b=el('mus');if(!b)return;b.classList.toggle('off',bgmOff);b.setAttribute('aria-label',bgmOff?'打開音樂':'關掉音樂');}
-el('mus').onclick=()=>{bgmOff=!bgmOff;try{localStorage.setItem('sky_bgm_off',bgmOff?'1':'0')}catch(e){}if(bgmOff)bgmStop(true);else{acGet();musicSync();}musPaint();};
+el('mus').onclick=()=>{bgmOff=!bgmOff;try{localStorage.setItem('sky_bgm_off',bgmOff?'1':'0')}catch(e){}if(bgmOff){holidaySong?.stop();bgmStop(true)}else{acGet();musicSync();}musPaint();};
 musPaint();
 el('end').onclick=()=>{if(mode==='play')settle(false);};
 window.addEventListener('blur',clearInput);
@@ -1174,3 +1180,5 @@ let resumeFresh=false;
 updatePass();
 new ResizeObserver(resize).observe(canvas);
 resize();updateHud();requestAnimationFrame(frame);
+
+if(holidaySong){let initial=true;WINTER290.watch(()=>{if(!initial)musicSync();initial=false})}
