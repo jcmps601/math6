@@ -102,12 +102,32 @@ function celebrate(scene,opt){
    })));
    try{el.setAttribute('href',await assets.get(url))}catch{if(el.closest('.pab,.psvg'))throw Error();el.remove()}
   }));
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">'+layers.map(s=>s.outerHTML).join('')+'</svg>';
+  // Let adjusted accessories extend beyond their own SVG. Fit all layers together once.
+  const padded=layers.some(el=>el.classList.contains('pal'));
+  const pad=padded?300:0, side=200+2*pad;
+  for(const el of layers){
+   el.setAttribute('width','200');el.setAttribute('height','200');
+   el.style.overflow='visible';
+  }
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="${-pad} ${-pad} ${side} ${side}">`+layers.map(s=>s.outerHTML).join('')+'</svg>';
   const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   try{await im.decode()}catch{if(!im.naturalWidth)return null}
   const icon=document.createElement('canvas');icon.width=icon.height=144;
-  const c=icon.getContext('2d'),k=144/Math.max(im.naturalWidth,im.naturalHeight);
-  c.drawImage(im,(144-im.naturalWidth*k)/2,144-im.naturalHeight*k,im.naturalWidth*k,im.naturalHeight*k);
+  const c=icon.getContext('2d');
+  let left=pad,top=pad,right=pad+200,bottomEdge=pad+200;
+  if(padded){
+   const tmp=document.createElement('canvas');tmp.width=tmp.height=side;
+   const ctx=tmp.getContext('2d');ctx.drawImage(im,0,0);
+   const rgba=ctx.getImageData(0,0,side,side).data;
+   for(let i=3;i<rgba.length;i+=4)if(rgba[i]){
+    const x=(i>>2)%side,y=Math.floor((i>>2)/side);
+    left=Math.min(left,x-3);right=Math.max(right,x+4);
+    top=Math.min(top,y-3);bottomEdge=Math.max(bottomEdge,y+4)
+   }
+   tmp.width=tmp.height=0;
+  }
+  const w=right-left,h=bottomEdge-top,k=144/Math.max(w,h);
+  c.drawImage(im,left,top,w,h,(144-w*k)/2,144-h*k,w*k,h*k);
   const pixels=c.getImageData(0,0,144,144).data;
   let bottom=143;while(bottom>0&&!pixels.subarray(bottom*576,(bottom+1)*576).some((v,i)=>i%4===3&&v>48))bottom--;
   return {...p,icon,foot:(bottom+1)/144}
