@@ -990,6 +990,7 @@ html:not(.rm) body.lite .np-gold::after,html:not(.rm) body.lite .np-candy::after
 #shome .sht{display:flex;align-items:center;gap:.35rem;font-size:1.2rem;font-weight:900;color:var(--dc);flex-wrap:wrap}#shome .sht small{font-size:.8rem;color:#9a8a6a;font-weight:800}
 #shome .shi{width:1.7rem;height:1.7rem}
 #shome .shr{display:flex;align-items:center;gap:.5rem;font-size:1.1rem;font-weight:900;padding:.15rem .3rem;border-radius:10px}
+ :is(#shome .shr,#sboard .br)>b>img{display:block;width:1.6rem;max-width:100%;height:auto;aspect-ratio:1;object-fit:contain;margin:auto}
 #shome .shr>b{width:1.8rem;flex:none;text-align:center;color:#888}#shome .shr>span{flex:1}#shome .shr>i{font-style:normal;color:#e8590c;flex:none}#shome .shr>i small{display:none}
 #shome .shr .lkav.mini{margin:.35rem .48rem .28rem .38rem}
 #shome .shr.me{background:#fff4e6;outline:2px solid #ffd8a8}
@@ -2880,7 +2881,12 @@ function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRe
     mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);try{window.XMAS_BRIDGE?.checkAch()}catch(e){}sharpUnlock();hpCur(true);hpPushStat();hpRefresh();
     if(FARM.stealNeedsSync(v.farm)){saveSum(true);FARM.pub(true)}
     else if(beforeSteal!==!!sum.farm?.sm){FARM.paintStealMode?.();FARM.pub()}
-    if(JSON.stringify(sum.aq||null)!==beforeAqua)aqTry(()=>AQUA.onSync());const ticketsChanged=tkN()!==beforeTickets;
+    if(JSON.stringify(sum.aq||null)!==beforeAqua){
+      aqTry(()=>AQUA.onSync());
+      // 兩台裝置合併後，可能首次湊滿同種魚。只在即時同步完成後檢查，不在純合併時寫入。
+      aqTry(()=>lkAqUnlockNow());
+    }
+    const ticketsChanged=tkN()!==beforeTickets;
     if(ticketsChanged||beforeEggs!==xmEggCount(sum.egg?.xm)){paintRes();if(view==='home'||view==='xmas')xmEggView('home')}
     if(view==='pet'&&$('#home').classList.contains('on')){if(beforeStage!==!!sum.pet?.bts?.[sum.pet?.sp])render();else PET.refreshBreakthrough()}
     if($('#home').classList.contains('on')&&((view==='home'&&(ticketsChanged||beforeXM!==JSON.stringify(sum.xm||null)||beforeAM!==amDone()||JSON.stringify([sum.days,sum.amr||0,sum.amc||0,amPlan()])!==before))||(view==='game'&&ticketsChanged)))render()},()=>{})}
@@ -3085,6 +3091,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v288',d:'12/18',it:[['','修正排行榜獎牌太大的問題。全部澆水後，點選田地就能看到已經澆了幾次。','img/ui/ic-medal-gold.webp']]},
   {v:'v285',d:'12/17',it:[['','修正用兩台平板做今日任務時，題數會少算的問題','img/ui/ui-task-complete.webp']]},
   {v:'v280',d:'12/17',it:[['','釣到神話魚一定會帶回水族箱，而且不算在每天 3 條的帶回額度裡！','img/ui/nav-aqua.webp']]},
   {v:'v277',d:'12/16',it:[['','期中複習單元收起來了，早自修和錯題再練也只會出期末範圍的題目，大家專心準備期末考！','img/ui/pr-pen.webp']]},
@@ -4192,7 +4199,7 @@ const LK_TT=[
   ['t-harvest','豐收達人',2,'farm','農場收成 100 次',()=>lkA('hv')>=100,lkP(()=>lkA('hv'),100,'次'),'harvest'],
   ['t-aq-start','小小水族員',0,'aqua','水族箱裡同時有 5 條魚',()=>lkAq('tank')>=5,lkP(()=>lkAq('tank'),5,'條'),'aq-start'],
   ['t-aq-grow','細心飼育員',1,'aqua','有任一條魚長到大魚階段',()=>lkAq('growth')>=3,()=>`${lkAq('growth')} / 3 階段`,'aq-grow'],
-  ['t-aq-shiny','閃亮魚缸',2,'aqua','擁有一種閃亮魚',()=>lkAq('shiny')>=lkAqShiny(),()=>`${Math.min(lkAq('shiny'),lkAqShiny())} / ${lkAqShiny()} 條（同種最多）`,'aq-shiny'],
+  ['t-aq-shiny','閃亮魚缸',2,'aqua','收集同種魚 '+lkAqShiny()+' 條（含魚的家，泡泡需先打開）',()=>lkAq('shiny')>=lkAqShiny(),()=>`${Math.min(lkAq('shiny'),lkAqShiny())} / ${lkAqShiny()} 條（同種最多）`,'aq-shiny'],
   ['t-aq-dex','水族館長',2,'aqua','水族箱圖鑑收集 16 種（不含隱藏魚）',()=>lkAq('dex')>=16,lkP(()=>lkAq('dex'),16,'種'),'aq-dex'],
   ['t-fish-30','釣魚新手',0,'aqua','累計釣到 30 條魚（v260 起算，不含垃圾）',()=>fishOpen()&&lkAq('fishTotal')>=30,lkP(()=>lkAq('fishTotal'),30,'條'),'fish-30'],
   ['t-fish-dex','釣魚圖鑑家',2,'aqua','釣魚圖鑑解鎖 15 種',()=>fishOpen()&&lkAq('fishDex')>=15,lkP(()=>lkAq('fishDex'),15,'種'),'fish-dex'],
@@ -5854,7 +5861,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v287';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v288';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

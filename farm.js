@@ -629,7 +629,7 @@
     const f = F(), P = f.p[k], S = stat(P);
     if (k >= plotsFor(lvOf(f.xp).lv)) { e.innerHTML = `<div class="fsh">🔒 還沒開放的田</div><div class="fss">${newIcon('expand')} 農場升到 Lv.${plotLevels[k]} 就能用這塊田</div>`; return; }
     if (S.empty) { e.innerHTML = '<div class="fsh">空的田</div><div class="fss">選一種種子種下去吧！</div><div class="fact"><button class="fgo" id="fdo">🌱 種菜</button></div>'; tap(e.querySelector('#fdo'), () => seedModal(k)); return; }
-    const chips = [S.ripe ? '<i class="ok">✨ 可以收成</i>' : `<i>⏰ 還要 ${mmss(S.left)}</i>`, S.thirsty ? '<i class="wt">💧 口渴了</i>' : '', S.weed ? '<i class="bd">🌿 有雜草</i>' : '', S.bug ? '<i class="bd">🐛 有蟲</i>' : ''].join('');
+    const chips = [S.ripe ? '<i class="ok">✨ 可以收成</i>' : `<i>⏰ 還要 ${mmss(S.left)}</i>`, S.thirsty ? '<i class="wt">💧 口渴了</i>' : '', `<i>已澆 ${P.w || 0}/${S.C.w} 次</i>`, S.weed ? '<i class="bd">🌿 有雜草</i>' : '', S.bug ? '<i class="bd">🐛 有蟲</i>' : ''].join('');
     const acts = [S.bug ? ['bug', '🐛 捉蟲'] : null, S.weed ? ['weed', '🌿 拔草'] : null, S.ripe ? ['har', '🧺 收成'] : null, S.thirsty ? ['wat', `💧 澆水（用 1 滴，現在有 ${f.water || 0} 滴）`] : null, !S.ripe && !P.fz && (f.fert || 0) > 0 ? ['fer', `🧴 施肥：時間減半（用 1 包，現在有 ${f.fert || 0} 包）`] : null].filter(Boolean);
     e.innerHTML = `<div class="fsel2">${cropImg(P.c, S.stage, 'fsci')}<div><div class="fsh">${S.C.n}</div><div class="fchips">${chips}</div><div class="fss">預計收成 ${S.yieldN} 個${P.s ? `（被同學摘走 ${P.s} 個）` : ''}</div></div></div>
       ${acts.length ? `<div class="fact">${acts.map(([a, t], n) => `<button class="${n ? 'fgo2' : 'fgo'}" data-a="${a}">${t}</button>`).join('')}</div>` : ''}`;
@@ -650,7 +650,8 @@
   function water(k, quiet) {
     const f = F(), P = f.p[k], S = stat(P); if (night() || !plotOpen(k, lvOf(f.xp).lv) || S.empty || S.ripe || !S.thirsty) return false;
     if ((f.water || 0) < 1) { if (!quiet) { const e = document.getElementById('finfo'); if (e) e.innerHTML = '💧 水用完了！<b>去練習</b>，每答對 1 題就有 1 滴水'; } return false; }
-    resChange(f,'w',-1); P.w = (P.w || 0) + 1; P.wt = Date.now(); addXp(1); if (!quiet) { fx(k, '💧💧💧', 'water'); snd(600); save(); paint(); info(k); }
+    if (!resChange(f,'w',-1)) return false;
+    P.w = (P.w || 0) + 1; P.wt = Date.now(); addXp(1); if (!quiet) { fx(k, '💧💧💧', 'water'); snd(600); save(); paint(); info(k); }
     return true;
   }
 
@@ -658,6 +659,7 @@
     if (night()) return;
     const f = F(), list = farmNeeds().thirsty;
     if (!list.length) return toast('現在沒有口渴的田');
+    const targets = new Map(list.map(k => [k, {t:f.p[k].t,c:f.p[k].c,w:f.p[k].w||0}]));
     const here = list.filter(k => zoneOf(k) === activeZone);
     const option = (id, title, ks) => `<button class="fgo" data-water="${id}" ${!ks.length || ks.length > f.water ? 'disabled' : ''}>${title}・用 ${ks.length} 滴</button>`;
     const m = modal(`<div class="pmh">全部澆水</div><p>目前有 ${f.water || 0} 滴水，每塊口渴的田需要 1 滴。</p><div class="fact">${option('here', '只澆本區', here)}${here.length === list.length ? '' : option('all', '澆所有區域', list)}</div><button class="pmx">取消</button>`);
@@ -665,14 +667,18 @@
       if (!m.isConnected || night()) return;
       m.remove();
       const current = farmNeeds().thirsty;
-      const ks = (b.dataset.water === 'here' ? here : list).filter(k => current.includes(k));
+      const now = F();
+      const ks = (b.dataset.water === 'here' ? here : list).filter(k => {
+        const p = now.p[k], old = targets.get(k);
+        return current.includes(k) && p?.t === old.t && p.c === old.c && (p.w||0) === old.w;
+      });
       if (F().water < ks.length) return toast('水滴不夠，請重新選擇澆水範圍');
       let n = 0;
       for (const k of ks) if (water(k, true)) n++;
-      if (!n) return toast('已經沒有需要澆水的田');
+      if (!n) { paint(); info(curK); return toast('田地狀態已更新，這次沒有扣水'); }
       save(); paint(); snd(600);
       const e = document.getElementById('finfo');
-      if (e) e.textContent = `澆了 ${n} 塊田，用了 ${n} 滴水，還剩 ${F().water} 滴`;
+      if (e) e.textContent = `已為 ${n} 塊田各澆 1 次，用了 ${n} 滴水，還剩 ${F().water} 滴`;
     }));
     tap(m.querySelector('.pmx'), () => m.remove());
   }
