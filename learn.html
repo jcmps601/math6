@@ -1327,7 +1327,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
  </div>
  <div class="cd" id="xmteacher" data-tab="reward" hidden>
   <div class="dhead"><b><img class="ico hi2" src="img/ui/xmas-mission.webp" alt=""> 聖誕任務結算</b><button id="xmload">讀取全班</button><span id="xmmsg" role="status"></span></div>
-  <p>12/20～1/3，最多 10 點，與每週榮譽任務分開計算。</p><button id="xmcopy" disabled>複製 CSV</button><button id="xmhonorcopy" disabled>複製聖誕免費抽清單</button><textarea id="xmhonorexport" readonly hidden rows="5"></textarea><div id="xmout"></div><textarea id="xmexport" readonly hidden rows="5"></textarea>
+  <p>12/20～1/3，最多 10 點，與每週榮譽任務分開計算。</p><button id="xmpoints" disabled>複製座號＋合計（供榮譽卡加點）</button><textarea id="xmpointsout" readonly hidden rows="5"></textarea><p>貼到榮譽卡的「學校點數批次貼上」，先預覽再確認。請勿重複加點。</p><button id="xmcopy" disabled>複製明細 CSV（不可加點）</button><button id="xmhonorcopy" disabled>複製聖誕免費抽清單（不可加點）</button><textarea id="xmhonorexport" readonly hidden rows="5"></textarea><div id="xmout"></div><textarea id="xmexport" readonly hidden rows="5"></textarea>
  </div>
  <div class="cd" id="bkc" data-tab="acct">
   <div class="dhead"><b>還原寵物、農場</b></div>
@@ -1967,6 +1967,14 @@ const dkey=(t=new Date())=>`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.
 const TAP_MOVE=12;let tapGhost=0;
 document.addEventListener('click',e=>{if(Date.now()<tapGhost){e.preventDefault();e.stopPropagation()}},true);   // 放開手指後瀏覽器補發的 click 不要再按到新畫面上的東西
 const tap=(el,fn)=>{let st=null;
+  // 按鍵由聚焦的按鈕處理一次，攔下原生 click、長按重複與練習快捷鍵。
+  el.addEventListener('keydown',e=>{
+    if(e.target!==el||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
+       (e.key!=='Enter'&&e.key!==' ')||!el.matches('button,[role="button"]')||
+       el.matches(':disabled,[aria-disabled="true"]'))return;
+    e.preventDefault();e.stopPropagation();
+    if(!e.repeat)fn(e);
+  });
   el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'){st={id:e.pointerId,x:e.clientX,y:e.clientY};return}e.preventDefault();fn(e)});
   el.addEventListener('pointermove',e=>{if(st&&e.pointerId===st.id&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>TAP_MOVE)st=null});
   el.addEventListener('pointerup',e=>{if(!st||e.pointerId!==st.id)return;const ok=Math.hypot(e.clientX-st.x,e.clientY-st.y)<=TAP_MOVE;st=null;if(!ok)return;e.preventDefault();tapGhost=Date.now()+450;fn(e)});
@@ -3091,6 +3099,10 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v289',d:'12/23',it:[
+    ['','寵物的訂正願望和「錯題終結者」只看現在能練的錯題。換平板訂正，解鎖寵物的次數也會加在一起。','img/ui/nav-wb.webp'],
+    ['','幫同學澆水成功才會算一次。出門前再按一次「帶回家準備」，離線也看得到後院、溫室和高等級農場。','img/ui/ui-task-complete.webp'],
+    ['','用鍵盤選到選單按鈕後，按 Enter 或空白鍵就能開啟。','img/ui/pr-pen.webp']] },
   {v:'v288',d:'12/18',it:[['','修正排行榜獎牌太大的問題。全部澆水後，點選田地就能看到已經澆了幾次。','img/ui/ic-medal-gold.webp']]},
   {v:'v285',d:'12/17',it:[['','修正用兩台平板做今日任務時，題數會少算的問題','img/ui/ui-task-complete.webp']]},
   {v:'v280',d:'12/17',it:[['','釣到神話魚一定會帶回水族箱，而且不算在每天 3 條的帶回額度裡！','img/ui/nav-aqua.webp']]},
@@ -3745,7 +3757,7 @@ function wbApply(cm){
    sum.wf = [[時間, 題目指紋], …]，留 35 天，跟著摘要同步；「我的進步」的「這週訂正幾題」就是數這個 */
 function wfLog(k){sum.wf=(sum.wf||[]).filter(x=>Array.isArray(x)&&x[0]>Date.now()-35*864e5);if(!sum.wf.some(x=>x[1]===k&&Date.now()-x[0]<6e4))sum.wf.push([Date.now(),k]);saveSum(true)}
 function wbUpdate(q,res,rew){if(!user)return;let W=wbLoad();const k=qKey(q),i=W.findIndex(x=>x.k===k);
-  if(res==='ok'){if(i<0){const old=hpArchivedWrong(k);if(old){if(pu==='wb'){aqTry(()=>AQUA.onCorrection(k,old));if(rew&&!round?.rushed)try{PET.wolfCorrection?.()}catch(e){}}const T=wbTomb();T[k]=Math.max(srvNow(),old+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W)}return}if(i>=0){const x=W.splice(i,1)[0];const T=wbTomb();T[k]=Math.max(srvNow(),(x.m||0)+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W);if(pu==='wb')aqTry(()=>AQUA.onCorrection(k,x.m||0));if(!x.q.nr){wfLog(k);try{PET.note('wb');if(pu==='wb'&&rew&&!round?.rushed)PET.wolfCorrection?.()}catch(e){}try{window.XMAS_BRIDGE?.wrongChanged()}catch(e){}if(eggRepair()&&round)round.eggRepair=true}if(!q.rv)rvAdd(x.q,x.k);toast('🎉 這題學會了！過幾天會再複習一次，記得更牢。')}return}
+  if(res==='ok'){if(i<0){const old=hpArchivedWrong(k);if(old){if(pu==='wb'){aqTry(()=>AQUA.onCorrection(k,old));if(rew&&!round?.rushed)try{PET.wolfCorrection?.()}catch(e){}}const T=wbTomb();T[k]=Math.max(srvNow(),old+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W)}return}if(i>=0){const x=W.splice(i,1)[0];const T=wbTomb();T[k]=Math.max(srvNow(),(x.m||0)+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W);if(!wbIsMid(x)&&!wbLive().length)eggCheck(true);if(pu==='wb')aqTry(()=>AQUA.onCorrection(k,x.m||0));if(!x.q.nr){wfLog(k);try{PET.note('wb');if(pu==='wb'&&rew&&!round?.rushed)PET.wolfCorrection?.()}catch(e){}try{window.XMAS_BRIDGE?.wrongChanged()}catch(e){}if(eggRepair()&&round)round.eggRepair=true}if(!q.rv)rvAdd(x.q,x.k);toast('這題學會了！過幾天會再複習一次，記得更牢。')}return}
   if(i>=0){const x=W.splice(i,1)[0];x.n++;if(rew&&pu!=='wb')delete x.q.nr;if(Array.isArray(q.wa))x.q.wa=q.wa.slice();x.d=dkey();x.m=Math.max(srvNow(),(x.m||0)+1);W.push(x)}
   else{const c=JSON.parse(JSON.stringify(q));delete c.rv;delete c.rvs;if(!rew&&pu!=='wb')c.nr=1;else delete c.nr;const T=wbTomb();W.push({k,q:c,n:1,d:dkey(),m:Math.max(srvNow(),(T[k]||0)+1)});if(T[k]){delete T[k];LS.set(wbxKey(),T)}}   // 複習題答錯：照原本的方式存進錯題本（rvk 留著，之後過關會接回同一筆複習）
   if(W.length>WB_MAX)W=W.slice(-WB_MAX);wbSave(W)}
@@ -4296,8 +4308,8 @@ let eggTaps=[];function eggTap(){if(economyPaused)return pausedNotice();const no
 window.eggPat=function(){if(!user||!sum)return false;const E=eggMe(),d=dkey();if(!E.pd||E.pd.d!==d)E.pd={d,n:0};if(E.pd.n>=EGG_PAT_DAY)return false;
   E.pd.n++;E.pt=(E.pt||0)+1;E.u=Date.now();saveSum(false);if(E.pt===601)setTimeout(lkAch,800);return E.pt%10===0};
 /* 4、6：要看現在狀態的（錯題本、農場的田），每次檢查成就時順便看 */
-function eggCheck(){if(!user||!sum)return;const E=eggMe();let ch=false;eggRepair();
-  const n=wbLoad().length;if(n>=10&&!E.wb10){E.wb10=1;ch=true}if(E.wb10&&n===0&&!E.wbz){E.wbz=1;ch=true}
+function eggCheck(corrected=false){if(!user||!sum)return;const E=eggMe();let ch=false;eggRepair();
+  const n=wbLoad().length;if(n>=10&&!E.wb10){E.wb10=1;ch=true}if(corrected&&E.wb10&&!wbLive().length&&!E.wbz){E.wbz=1;ch=true}
   try{if(!E.barn){const f=FARM.F();if(f&&FARM.plotsFor(FARM.lvOf(f.xp).lv)>=12){const c=f.p[0]&&f.p[0].c;if(c&&f.p.slice(0,12).every(x=>x&&x.c===c)){E.barn=1;ch=true}}}
     if(E.barn)FARM.fdGrant('fd-barn')}catch(e){}
   if(ch){E.u=Date.now();saveSum(true)}}
@@ -5389,7 +5401,7 @@ let ANA=null;
 let XQALL=null;
 tap($('#xqload'),async()=>{const M=$('#xqmsg');M.textContent=' 讀取中…';await fbReady;
   try{XQALL=(await timeout(db.ref(`${ROOT}/xq`).get(),10000)).val()||{};M.textContent='';paintXqAll()}catch(e){M.textContent=' 讀不到，請檢查網路'}});
-function paintXqAll(sel){const A=XQALL||{},rows=[...SEATS.flat(),...TEST_SEATS].map(s=>{const g=Object.values(A[s]||{}).filter(Boolean).sort((a,b)=>b.t-a.t);const w=g.filter(x=>x.w===1).length,dr=g.filter(x=>x.w===2).length;return {s,g,w,d:dr,l:g.length-w-dr}}).filter(r=>r.g.length||!isTest(r.s));
+function paintXqAll(sel){const A=XQALL||{},rows=[...SEATS.flat(),...TEST_SEATS].map(s=>{const g=Object.entries(A[s]||{}).filter(([,x])=>x).map(([k,x])=>({...x,k})).sort((a,b)=>b.t-a.t);const w=g.filter(x=>x.w===1).length,dr=g.filter(x=>x.w===2).length;return {s,g,w,d:dr,l:g.length-w-dr}}).filter(r=>r.g.length||!isTest(r.s));
   const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
   let h=`<table class="at"><tr><th>座號</th><th>局數</th><th>勝</th><th>敗</th><th>和</th><th>勝率</th><th class="l">最近的對手</th></tr>`;
   rows.forEach(r=>{h+=`<tr class="st${sel===r.s?' sel':''}" data-s="${r.s}"><td><b>${isTest(r.s)?testName(r.s):r.s}</b></td><td>${r.g.length||'—'}</td><td>${r.g.length?r.w:''}</td><td>${r.g.length?r.l:''}</td><td>${r.g.length?r.d:''}</td><td>${r.g.length?pc(r.w,r.g.length)+'%':''}</td>
@@ -5695,11 +5707,16 @@ function xmasTeacherPaint(rows,stats={}){const model=window.XMAS_MODEL;if(!model
  const level=model.treeState(stat),out=rows.filter(([seat])=>model.normalSeat(seat)).map(([seat,S])=>({seat:+seat,err:S==='err',xh:S==='err'?null:Math.min(model.XMAS_CFG.honorCap,Math.max(model.honorCount(S?.xm),+stats?.[seat]?.xh||0)),p:S&&S!=='err'?model.eventMission(S,hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf(S,d)):model.eventMission({},hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf({},d))})).sort((a,b)=>a.seat-b.seat);
  $('#xmmsg').textContent='全班 '+level.total+' 題・第 '+level.level+' 層'+(out.some(x=>x.err)?'；有讀取失敗，請重新讀取':'');
  $('#xmout').innerHTML='<div style="overflow:auto"><table class="hptab"><thead><tr>'+['座號','小幫手','認真答題','錯題','期末','聖誕樹','合計','聖誕免費抽：應得'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+out.map(x=>'<tr><td>'+x.seat+'</td>'+ (x.err?'<td colspan="7">讀取失敗</td>':x.p.points.concat(x.p.total,x.xh).map(n=>'<td>'+n+'</td>').join(''))+'</tr>').join('')+'</tbody></table></div>';
+ const ready=out.length===28&&new Set(out.map(x=>x.seat)).size===28&&out.every(x=>!x.err&&Number.isInteger(x.p.total)&&x.p.total>=0&&x.p.total<=10);
+ $('#xmpoints').disabled=!ready;$('#xmpointsout').hidden=true;
+ $('#xmpointsout').value=ready?out.map(x=>[x.seat,x.p.total].join('\t')).join('\n'):'';
  $('#xmexport').value=['座號,點數,小幫手,認真答題,錯題,期末,聖誕樹',...out.filter(x=>!x.err).map(x=>[x.seat,x.p.total,...x.p.points].join(','))].join('\n');$('#xmcopy').disabled=out.some(x=>x.err)||!out.length;$('#xmhonorexport').value=['座號,聖誕免費抽應得',...out.filter(x=>!x.err).map(x=>[x.seat,x.xh].join(','))].join('\n');$('#xmhonorcopy').disabled=out.some(x=>x.err)||out.length!==28;return out
 }
+tap($('#xmpoints'),async()=>{const x=$('#xmpointsout');if($('#xmpoints').disabled||!x.value)return;
+ try{await navigator.clipboard.writeText(x.value);toast('已複製座號和合計，請先預覽再確認加點')}catch(e){x.hidden=false;x.focus();x.select()}});
 tap($('#xmhonorcopy'),async()=>{const x=$('#xmhonorexport');try{await navigator.clipboard.writeText(x.value);toast('已複製聖誕免費抽清單')}catch(e){x.hidden=false;x.select()}});
 tap($('#xmteacherTab'),()=>{const card=$('#xmteacher');card.hidden=false;card.style.display='';card.scrollIntoView({block:'start'})});
-tap($('#xmload'),async()=>{const b=$('#xmload');b.disabled=true;$('#xmcopy').disabled=true;try{const rows=await fetchAll($('#xmmsg'));if(rows){let stats={};try{stats=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{}}catch(e){}xmasTeacherPaint(rows,stats)}}catch(e){$('#xmmsg').textContent='讀取失敗，請再試一次'}finally{b.disabled=false}});
+tap($('#xmload'),async()=>{const b=$('#xmload');b.disabled=true;$('#xmcopy').disabled=true;$('#xmhonorcopy').disabled=true;$('#xmpoints').disabled=true;$('#xmpointsout').value='';for(const id of ['#xmpointsout','#xmexport','#xmhonorexport'])$(id).hidden=true;try{const rows=await fetchAll($('#xmmsg'));if(rows){let stats={};try{stats=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{}}catch(e){}xmasTeacherPaint(rows,stats)}}catch(e){$('#xmmsg').textContent='讀取失敗，請再試一次'}finally{b.disabled=false}});
 tap($('#xmcopy'),async()=>{const t=$('#xmexport');try{await navigator.clipboard.writeText(t.value);$('#xmmsg').textContent+='・已複製 CSV'}catch(e){t.hidden=false;t.focus();t.select()}});
 async function bkLoad(){if(economyPaused){$('#bkmsg').textContent='這個功能暫時載入失敗，請重新整理';return}const pins=LS.get('learn601_pins',null),M=$('#bkmsg'),O=$('#bkout'),s=$('#bkseat').value;O.innerHTML='';
   if(!pins||!pins[s]){M.textContent='請先到「帳號資料」分頁選擇 pins.json';return}M.textContent='讀取中…';await fbReady;if(!db){M.textContent='連不上 Firebase';return}
@@ -5711,7 +5728,7 @@ async function bkLoad(){if(economyPaused){$('#bkmsg').textContent='這個功能�
     try{const now=Date.now(),c=(await timeout(db.ref(B+'/sum').get(),10000)).val()||{},cp=c.pet||{},np=JSON.parse(JSON.stringify(v.pet||{}));
       np.cl=cp.cl||np.cl;np.coin=cp.coin;np.own=Object.assign({},np.own||{},cp.own||{});np.rooms=Object.assign({},np.rooms||{},cp.rooms||{});np.dex=Object.assign({},np.dex||{},cp.dex||{});np.pb=now;np.u=now;np.lu=now;   // 金幣帳本、買過的東西、圖鑑用現在的
       const nf=FARM.restoreFarm(v.farm,c.farm,now);nf.log=[{t:now,m:`✨ 老師幫你把農場恢復到 ${d.slice(5).replace('-','/')} 的樣子了`}].concat(nf.log||[]);
-      await timeout(db.ref(B+'/sum/pet').set(np),10000);await timeout(db.ref(B+'/sum/farm').set(nf),10000);await bkLoad();M.textContent=`✅ 已還原 ${s} 號（${d}）：請他重新整理平台`}catch(e){M.textContent='還原失敗：'+(e.message||e)}})}
+      await timeout(db.ref(B+'/sum').update({pet:np,farm:nf}),10000);await bkLoad();M.textContent=`已還原 ${s} 號（${d}）：請他重新整理平台`}catch(e){M.textContent='還原失敗：'+(e.message||e)}})}
 /* 老師頁：發禮物（金幣、遊戲券、留言）。寫在 learn/u/座號/密碼/gift/編號 = {c 金幣, t 遊戲券, m 留言, ts 時間}；
    學生按「領取」才入帳（got＝領取時間）。還沒領的可以收回（整筆刪掉） */
 const gEsc=t=>String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5861,7 +5878,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v288';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v289';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

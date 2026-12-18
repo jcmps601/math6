@@ -80,10 +80,14 @@ function chkM5(it,grp,where,id,d){let bad=0;const T=it.type;if(!plain(it.q))bad+
 function chkNum(v,grp,where,id,d){if(v<0){add('manual',grp,where,'答案是負數','數字鍵沒有負號，學生打不出來，請確認題目',id,d);return 1}
   const s=String(+v.toFixed(8));if(Math.abs(+s-v)>1e-6||s.length>9){add('bad',grp,where,'答案位數太多',`答案 ${v} 的位數太多，學生打不出來`,id,d);return 1}return 0}
 
+function qaCurrent(s,D,i,it){
+  const key=s+String(D.no||i+1),U=UN[ukIdx(key)];
+  return (!U||live(U))&&!(D.term==='fin'&&L_FROM[s]&&it?.l!=null&&+it.l<L_FROM[s]);
+}
 function checkStatic(){const CNT=[];   // [科目, 單元, 題型, 題數, 有問題的題數]
   const tally=(grp,where,n,b)=>CNT.push([grp,where,n,b]);
   /* 國語、英語、自然、社會題庫 */
-  const B=window.BANK||{};SUBJ.forEach(S=>(B[S.k]||[]).forEach((D,i)=>{const by={};(D.items||[]).forEach((it,j)=>{const t=(it&&it.t)||'題目',grp=S.n,where=`${D.name}・${t}`,d={k:'bank',s:S.k,i,j},id=`${S.k}${D.no||i+1}／${t}／第 ${j+1} 筆「${short(it&&it.q,16)}」`;
+  const B=window.BANK||{};SUBJ.forEach(S=>(B[S.k]||[]).forEach((D,i)=>{const by={};(D.items||[]).forEach((it,j)=>{if(!qaCurrent(S.k,D,i,it))return;const t=(it&&it.t)||'題目',grp=S.n,where=`${D.name}・${t}`,d={k:'bank',s:S.k,i,j},id=`${S.k}${D.no||i+1}／${t}／第 ${j+1} 筆「${short(it&&it.q,16)}」`;
       const c=by[t]=by[t]||[0,0];c[0]++;if(!it){add('bad',grp,where,'空的題目','這一筆是空的',id);c[1]++;return}
       const b=Array.isArray(it.grp)?chkGrp(it,grp,where,id,d):chkMC(it,grp,where,id,d,{dropped:1});if(b)c[1]++;
       [it.img,...(it.opts||[]).filter(o=>typeof o==='string'&&isImg(o)),...srcsIn(it.q,it.big,it.exp,it.reveal)].forEach(p=>asset(p,grp,where));
@@ -118,9 +122,16 @@ function checkStatic(){const CNT=[];   // [科目, 單元, 題型, 題數, 有�
 
 /* 單元代號、題型、教具、早自修題型清單 → 對不對得上 */
 function checkRefs(){let n=0;const G='對應',ok=()=>n++;
-  UN.forEach(U=>{if(U.g)(U.types||[]).forEach(t=>{ok();if(typeof U.g[t]!=='function')add('bad',subjN(U),uName(U),'題型沒有出題程式',`types 裡有「${t}」，但找不到出題的方法`,`${U.key}／${t}`)});
+  UN.filter(U=>!isMidU(U)).forEach(U=>{if(U.g)(U.types||[]).forEach(t=>{ok();if(typeof U.g[t]!=='function')add('bad',subjN(U),uName(U),'題型沒有出題程式',`types 裡有「${t}」，但找不到出題的方法`,`${U.key}／${t}`)});
     Object.entries(U.tt||{}).forEach(([t,id])=>{ok();if(!(U.types||[]).includes(t))add('warn',subjN(U),uName(U),'教具對應的題型不存在',`tt 的「${t}」不在題型清單`,`${U.key}.tt`);if(!(U.tools||[]).some(x=>x.id===id))add('bad',subjN(U),uName(U),'教具代號對不到',`tt 指到「${id}」，但沒有這個教具`,`${U.key}.tt`)})});
-  AM_GEN.forEach(([k,t])=>{ok();const U=UN[ukIdx(k)];if(!U)add('bad','早自修','一般組數學題型','單元代號對不到',`AM_GEN 的「${k}」沒有這個單元`,`AM_GEN ${k}/${t}`);else if(!U.types.includes(t)||!U.g||!U.g[t])add('bad','早自修','一般組數學題型','題型對不到',`「${k}」沒有題型「${t}」`,`AM_GEN ${k}/${t}`)});
+  // 只檢查平台可用的早自修來源，不讀學生分組或歷史錯題。
+  const checkAM=(key,types)=>{const U=UN[ukIdx(key)];ok();
+    if(!U||!types.length){add('bad','早自修',key,'無可用題型','請檢查早自修題庫或設定',key);return}
+    for(const t of types){ok();if(!U.types.includes(t)||typeof U.g?.[t]!=='function')add('bad','早自修',key,'題型對不到',t,key+'/'+t)}
+  };
+  for(const sj of ['math','zh'])for(const i of amLive(sj))checkAM(UN[i].key,UN[i].types);
+  checkAM('amx',amList('amx',AMP?.ms));checkAM('amz',amList('amz',AMP?.zs));
+  if(!amX('m'))checkAM('amx',['sec']);
   if(window.XF)XF.LIST.forEach(([k,nm])=>{ok();if(typeof XF.G[k]!=='function')add('bad','早自修',`學扶數學・${nm}`,'題型沒有出題程式',`XF.LIST 有「${k}」，XF.G 沒有`,`amx／${k}`)});
   /* 每位學生自己的錯題延後複習：題型代號存在學生雲端（這裡看不到），出題前平台會再檢查一次範圍，對不到的不排 */
   return n}
@@ -128,7 +139,7 @@ const subjN=U=>U.hid?'早自修':SUBN(U.s||'math');
 const uName=U=>U.hid?U.name:U.s&&U.s!=='math'?U.name:`第 ${U.no} 單元 ${U.name}`;
 
 /* ===== ③ 隨機題抽樣 ===== */
-function genUnits(){return UN.filter(U=>U.g&&(U.s||'math')==='math'&&U.key!=='u5')}   // 數學 1～4 單元、早自修學扶數學（每次出題數字都不一樣）
+function genUnits(){return UN.filter(U=>U.g&&!isMidU(U)&&(U.s||'math')==='math'&&U.key!=='u5')}   // 數學 1～4 單元、早自修學扶數學（每次出題數字都不一樣）
 function checkGen(K){const CNT=[],samples=[];
   genUnits().forEach(U=>{const u=UN.indexOf(U),grp=U.hid?'早自修':'數學',tn=t=>(U.tn&&U.tn[t])||(typeof tName==='function'&&!U.hid?tName(u,t):t);
     [...new Set(U.types)].forEach(t=>{let bad=0;const where=`${uName(U)}・${tn(t)}`;
@@ -185,7 +196,7 @@ async function checkMobile(list,onp){const host=document.createElement('div');ho
   host.remove();return n}
 /* 每個題型抽 K 題做手機檢查（固定題庫隨機挑、隨機題用抽樣的種子） */
 function mobList(K,samples){const L=[],by={};const put=(key,x)=>{(by[key]=by[key]||[]).push(x)};
-  const B=window.BANK||{};SUBJ.forEach(S=>(B[S.k]||[]).forEach((D,i)=>(D.items||[]).forEach((it,j)=>{if(it&&it.q)put(`${S.k}|${i}|${it.t}`,{d:{k:'bank',s:S.k,i,j},grp:S.n,where:`${D.name}・${it.t||'題目'}`})})));
+  const B=window.BANK||{};SUBJ.forEach(S=>(B[S.k]||[]).forEach((D,i)=>(D.items||[]).forEach((it,j)=>{if(qaCurrent(S.k,D,i,it)&&it&&it.q)put(`${S.k}|${i}|${it.t}`,{d:{k:'bank',s:S.k,i,j},grp:S.n,where:`${D.name}・${it.t||'題目'}`})})));
   (window.M5||[]).forEach((it,j)=>put('m5|'+it.t,{d:{k:'m5',j},grp:'數學',where:`第 5 單元・${it.t}`}));
   if(window.AMZ){(AMZ.XZ||[]).forEach((it,j)=>put('xz|'+it.t,{d:{k:'xz',j},grp:'早自修',where:`早自修國語・${it.t}`}));(AMZ.READ||[]).forEach((P,p)=>put('read',{d:{k:'read',p,x:0},grp:'早自修',where:'閱讀測驗'}))}
   if(CY)CY.L.forEach((c,i)=>{put('cy0',{d:{k:'cy',i,m:0},grp:'每日成語',where:'成語卡'});put('cy1',{d:{k:'cy',i,m:1},grp:'每日成語',where:'成語複習（填空）'})});
@@ -209,7 +220,7 @@ function mount(){const B=$q('#qabox');if(!B||B.dataset.on)return;B.dataset.on=1;
 function prog(t,a,b){const P=$q('#qaprog');P.hidden=false;$q('#qaptxt').textContent=`${t}${b?` ${a} / ${b}`:''}`;$q('#qaprog i').style.width=(b?Math.round(a/b*100):0)+'%'}
 async function runAll(){if(!hasPins()){$q('#qasum').innerHTML='<div class="dbad">請先在 ① 選擇 pins.json（只有老師的電腦能用這個檢查）</div>';return}
   ROWS=[];ASSETS=new Map();RUN++;STOP=false;const K=Math.max(1,Math.min(50,+$q('#qagen').value||QA.gen)),M=Math.max(1,Math.min(5,+$q('#qamob').value||QA.mob));
-  $q('#qago').disabled=true;$q('#qastop').hidden=false;$q('#qaout').innerHTML='';$q('#qasum').innerHTML='';const t0=Date.now(),S={};
+  $q('#qago').disabled=true;$q('#qastop').hidden=false;$q('#qaout').innerHTML='';$q('#qasum').innerHTML='';const t0=Date.now(),S={};let interrupted=false;
   try{
     prog('整理題目…');await new Promise(r=>setTimeout(r,30));
     const st=$q('#qa2').checked?checkStatic():[];S.st=st;S.refs=$q('#qa2').checked?checkRefs():0;
@@ -227,10 +238,12 @@ async function runAll(){if(!hasPins()){$q('#qasum').innerHTML='<div class="dbad"
      ...(!$q('#qa1').checked?[['圖片與素材','這次沒勾']]:[]),...(!$q('#qa2').checked?[['題目結構','這次沒勾']]:[]),...(!$q('#qa3').checked?[['隨機題抽樣','這次沒勾']]:[]),...(!$q('#qa4').checked?[['手機版面','這次沒勾']]:[])]
       .forEach(([w,why])=>add('todo','全部',w,'未檢查',why,''));
     if(STOP)add('todo','全部','這次檢查','中途停止','按了「停止」，後面的項目沒有檢查完','');
-  }catch(e){add('bad','全部','檢查工具','檢查中斷',String(e&&e.message||e),'')}
+    const count=[...(S.st||[]),...(S.gen||[])].reduce((n,x)=>n+x[2],0)+(S.as?.n||0)+(S.mob||0);
+    if(!count&&!STOP)throw Error('沒有檢查到任何項目，請確認勾選範圍及題庫');
+  }catch(e){interrupted=true;add('bad','全部','檢查工具','檢查中斷',String(e&&e.message||e),'')}
   $q('#qago').disabled=false;$q('#qastop').hidden=true;$q('#qaprog').hidden=true;
   const sub=$q('#qasub'),gs=[...new Set(ROWS.map(r=>r.grp))];sub.innerHTML=`<option value="">全部科目</option>`+gs.map(g=>`<option>${esc(g)}</option>`).join('');
-  $q('.qafil').hidden=false;$q('#qamsg').textContent=`檢查完成（${Math.round((Date.now()-t0)/1000)} 秒）`;paint()}
+  $q('.qafil').hidden=false;$q('#qamsg').textContent=(STOP||interrupted?'檢查未完成':'檢查完成')+`（${Math.round((Date.now()-t0)/1000)} 秒）`;paint()}
 const PROB=new Set(['bad','warn','manual']);
 function shown(){const only=$q('#qaonly').checked,sub=$q('#qasub').value;return ROWS.map((r,i)=>Object.assign({i},r)).filter(r=>(!only||PROB.has(r.st)||r.st==='todo')&&(!sub||r.grp===sub)).sort((a,b)=>Object.keys(ST).indexOf(a.st)-Object.keys(ST).indexOf(b.st)||a.i-b.i)}
 function paint(){const c={};ROWS.forEach(r=>c[r.st]=(c[r.st]||0)+1);

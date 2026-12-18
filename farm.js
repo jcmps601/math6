@@ -1118,12 +1118,12 @@
       }
       if (mine.has(k + act)) return msg('你已經幫過這塊田了');
       const f = F(), today = dkey(); if (f.hd !== today) { f.hd = today; f.hc = 0; f.tk = 0; }
-      if (act === 'w' && (f.water || 0) < 1) return msg('💧 你的水用完了，去練習拿水吧！');
+      if (act === 'w' && ((f.water || 0) < 1 || !resChange(f,'w',-1))) return msg('你的水用完了，去練習拿水吧！');
       if (act === 's' && (f.tk || 0) >= TAKE_MAX) return msg(`今天已經偷了 ${TAKE_MAX} 個，明天再來吧`);
       const id = `${user.seat}_${k}_${act}_${P.t}`;
       enqueue(`${ROOT}/farmact/${s}/${id}`, { f: user.seat, a: act, k, pt: P.t, t: Date.now() });
       mine.add(k + act);
-      if (act === 'w') { resChange(f,'w',-1); P.w = (P.w || 0) + 1; }
+      if (act === 'w') P.w = (P.w || 0) + 1;
       if (act === 'g') P.g = 2; if (act === 'b') P.b = 2;
       if (act === 's') { P.s = (P.s || 0) + 1; f.tk = (f.tk || 0) + 1; stockChange(f,P.c,1); msg(`🥷 偷摘了 1 個${S.C.n}，放進你的倉庫了！（會自動留 🪙1 回禮給主人）`); snd(900); }
       else { addXp(1); try { PET.note('fh', 1); } catch (e) { } let got = false; if ((f.hc || 0) < HELP_COIN_MAX) { f.hc = (f.hc || 0) + 1; addCoin(1); got = true; }

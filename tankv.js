@@ -171,7 +171,12 @@
   const nm = i => isBoss(i) ? TK.BOSS[shown.boss].n : (host.names()[i] || COL(i).name + '色坦克');
   const BOSS_D = 340, BOSS_DK = { hell: 370 }, BOSS_ANC = { yeti:.8125, rock: .812, thunder: .83, hell: .886 };
   const BOSS_VIS = { rock: [.047, .186, .953, .812], thunder: [.047, .17, .953, .832], hell: [.047, .111, .953, .887] };   // 魔王圖有畫東西的範圍（圖寬、圖高的比例），護盾要包住這一塊   // 魔王圖畫在場上的大小、腳底在圖的哪裡（美術給的錨點）
-  Object.keys(TK.BOSS).forEach(k => { img('boss-' + k); img('boss-' + k + '-rage'); img('boss-' + k + '-shot'); }); img('boss-shield'); img('ammo-heal'); img('boss-hell-meteor');
+  Object.keys(TK.BOSS).forEach(k => {
+    if(k==='yeti'){
+      if(root.XMAS_GAMES?.active?.()) ['idle','rage','hit'].forEach(state=>img('xmas-boss-yeti-'+state));
+      return;
+    }
+    img('boss-' + k); img('boss-' + k + '-rage'); img('boss-' + k + '-shot'); }); img('boss-shield'); img('ammo-heal'); img('boss-hell-meteor');
   ['boss-rock-boulder', 'boss-rock-wall', 'boss-rock-crack', 'boss-thunder-bolt', 'boss-thunder-cloud', 'boss-hell-flame-ball', 'boss-hell-scorch', 'boss-hell-ground-fire-1', 'boss-hell-ground-fire-2', 'boss-hell-ground-fire-3', 'boss-hell-ground-fire-4'].forEach(n => img(n));   // 2026-11-23 魔王技能特效圖（GPT 畫的，已去背）；還沒載好的時候用程式畫的備援
   const BLEND = 12;   // 畫面上的砲口差，飛幾步之內接回真正的彈道
   const skinOf = i => { const s = host.skins && host.skins()[i]; return loadoutSkin(s) || SKINS[i % 2 ? 2 : 0]; };

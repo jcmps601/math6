@@ -2393,19 +2393,19 @@ async function excelPaste(){
 $('#bSchoolPaste').onclick=schoolPaste;
 async function schoolPaste(){
   if(!Object.keys(state.students).length) return toast('還沒有學生資料');
-  let mode='set';
+  let mode='add';
   const r=await dialog({title:'學校點數批次貼上',okText:'預覽',
     html:`<div class="field"><label>貼上方式</label>
         <div class="segs" id="spMode">
-          <button type="button" data-m="set" class="on">取代總點數</button>
-          <button type="button" data-m="add">加減點數</button></div></div>
+          <button type="button" data-m="set">取代總點數</button>
+          <button type="button" data-m="add" class="on">加減點數</button></div></div>
       <div class="field"><label>從 Excel 貼上</label>
         <textarea id="spIn" placeholder="1&#9;260&#10;2&#9;132&#10;3&#9;55"></textarea></div>
       <p class="desc" style="margin:0">取第一個數字當座號、最後一個數字當點數，中間夾姓名沒關係。<br>
         也可以只貼一欄點數，會依座號順序對應。</p>`,
     onReady(){ $$('#spMode button').forEach(b=>b.onclick=()=>{ mode=b.dataset.m;
       $$('#spMode button').forEach(x=>x.classList.toggle('on',x===b)); }); },
-    validate(){ const v=$('#spIn').value.trim(); if(!v) return '請貼上資料'; return {v,mode}; }});
+    validate(){ const v=$('#spIn').value.trim(); if(!v) return '請貼上資料'; if(/座號[,，\t](?:聖誕免費抽應得|點數[,，\t]小幫手)/.test(v)) return '這份清單不可加點，請改用「複製座號＋合計」'; return {v,mode}; }});
   if(!r) return;
   const seats=seatsSorted();
   const rows=[], bad=[];
@@ -2429,12 +2429,17 @@ async function schoolPaste(){
     });
   }
   if(!rows.length){ await confirmBox('沒有可寫入的資料',bad.join('\n'),'知道了',''); return; }
+  if(new Set(rows.map(o=>o.seat)).size!==rows.length){
+    await confirmBox('座號重複','同一個座號只能貼一列，請檢查後重新貼上。','知道了','');return;
+  }
   const calc=rows.map(o=>{ const cur=num(state.students[o.seat].schoolPoints);
     return {...o, cur, next:r.mode==='set'?o.val:cur+o.val, name:state.students[o.seat].name}; });
+  const previous=calc.filter(c=>c.val && (state.students[c.seat].history||[]).some(h=>h.type==='schooladj'&&h.school===c.val));
+  const warning=r.mode==='add'&&previous.length?'注意，可能重複加點！以下座號曾加減相同點數，請先核對紀錄：'+previous.map(c=>c.seat).join('、')+'。\n\n':'';
   const ok=await confirmBox('確認寫入',
-    `${r.mode==='set'?'將把這些學生的學校點數「取代」為：':'將對這些學生「加減」學校點數：'}\n\n`
-    +calc.slice(0,12).map(c=>`${c.seat} ${c.name}　${c.cur} → ${c.next}`).join('\n')
-    +(calc.length>12?`\n…共 ${calc.length} 人`:'')
+    warning + `${r.mode==='set'?'將把這些學生的學校點數「取代」為：':'將對這些學生「加減」學校點數：'}\n\n`
+    +calc.map(c=>`${c.seat} ${c.name}　${c.cur} → ${c.next}`).join('\n')
+    +'\n共 '+calc.length+' 人'
     +(bad.length?`\n\n以下 ${bad.length} 行略過：\n${bad.slice(0,4).join('\n')}`:''),'確認寫入');
   if(!ok) return;
   snapshot('學校點數批次'); const d=curDate();

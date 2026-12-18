@@ -772,6 +772,34 @@
   }
   const LOOK = ['h', 'g', 'k', 'b', 'x', 'room', 'nm', 'ajm'];   // 外觀：換的時候記 p.lu（最後換造型的時間）
   const eggList=x=>Object.values(x&&typeof x==='object'?x:{}).filter(e=>e&&typeof e==='object');
+  // 舊總數只算一次。每台平板只累加自己的分量，週次 bw 仍以週為單位。
+  const achKeys = ['wb','hv','fh'];
+  function mergeCounters(a,b) {
+    const base={}, devices={};
+    for(const p of [a,b]) {
+      for(const k of achKeys) {
+        const old=p.al?.b?.[k] ?? p.ach?.[k] ?? 0;
+        base[k]=Math.max(base[k]||0,old);
+      }
+      for(const [id,row] of Object.entries(p.al?.e||{})){
+        const d=devices[id] ||= {};
+        for(const k of achKeys) if(row?.[k]>0)d[k]=Math.max(d[k]||0,row[k]);
+      }
+    }
+    return {b:base,e:devices};
+  }
+  function applyCounters(p,al){
+    p.al=al;
+    for(const k of achKeys){
+      const total=Object.values(al.e).reduce((n,row)=>n+(row[k]||0),al.b[k]);
+      if(total || k in p.ach)p.ach[k]=Math.max(total,p.ach[k]||0);
+    }
+  }
+  function addCounter(p,k,n){
+    const al=mergeCounters(p,p),d=al.e[DEV] ||= {};
+    d[k]=(d[k]||0)+n;
+    applyCounters(p,al);
+  }
   function mergePet(a, b) {
     if (!a) return guardianCompact(b); if (!b) return guardianCompact(a);
     guardianJoyPrune(a);guardianJoyPrune(b);
@@ -792,8 +820,8 @@
     ['own', 'rooms', 'xo', 'dex', 'got', 'fo'].forEach(un);
     if ((other.fzu || 0) > (pick.fzu || 0)) { pick.fz = other.fz; pick.fzu = other.fzu; }   // 房間擺設：看哪一台最後擺的
     if ((other.fau || 0) > (pick.fau || 0)) { pick.fa = other.fa; pick.fau = other.fau; }   // 擺設的大小、位置：看哪一台最後調的
-    /* 成就的次數（收成、錯題練會、打魔王週數）取兩邊比較大的；文字（例如這週的週次）用新的那邊 */
-    const ach = Object.assign({}, other.ach || {}, pick.ach || {}); for (const k in other.ach || {}) if (typeof other.ach[k] === 'number' && typeof ach[k] === 'number') ach[k] = Math.max(ach[k], other.ach[k]); pick.ach = ach;
+    const counters=mergeCounters(pick,other);
+    const ach = Object.assign({}, other.ach || {}, pick.ach || {}); for (const k in other.ach || {}) if (typeof other.ach[k] === 'number' && typeof ach[k] === 'number') ach[k] = Math.max(ach[k], other.ach[k]); pick.ach = ach; applyCounters(pick,counters);
     /* 另一台孵出來的寵物、拿到的蛋不能被蓋掉（不然圖鑑有、寵物屋卻沒有；或任務達成了蛋卻不見） */
     const box = Object.assign({}, pick.box || {}); for (const k in other.box || {}) if (!box[k] && k !== pick.sp) box[k] = other.box[k]; if (other.sp && other.st === 'pet' && other.sp !== pick.sp && !box[other.sp] && pick.st === 'pet') { const o = {}; PF.forEach(k => { if (other[k] !== undefined) o[k] = other[k]; }); box[other.sp] = o; } pick.box = box;
     const eg = eggList(pick.eggs); eggList(other.eggs).forEach(e => { if (e && e.sp && !eg.some(x => x.sp === e.sp) && !(pick.dex || {})[e.sp] && pick.sp !== e.sp && !box[e.sp]) eg.push(e); }); pick.eggs = eg;
@@ -917,7 +945,7 @@
   function makeWish(p, today) {
     const r0 = seedOf(today + '|' + (user ? user.seat : 0)), one = A => A[r0 % A.length], last = p.wish ? p.wish.k : '';
     const seen = u => (sum.dn && sum.dn[u.key]) || (sum.best && sum.best[u.key] != null), label = u => `${subjOf(u.s).n}「${u.nav || u.name}」`, best = u => starN(sum.best[u.key] || 0);
-    const U = UN.filter(u => u.g && live(u) && uqN(u.key) < UNIT_CAP), W = wbLoad().length, C = [];
+    const U = UN.filter(u => u.g && live(u) && uqN(u.key) < UNIT_CAP), W = wbLive().length, C = [];
     if (W) C.push({ k: 'wb', need: Math.min(3, W) });
     const N = U.filter(u => !seen(u)); if (N.length) { const u = one(N); C.push({ k: 'new', u: u.key, t: label(u), need: 5 }); }
     const S = U.filter(u => seen(u) && best(u) < 3); if (S.length) { const m = Math.min(...S.map(best)), u = one(S.filter(x => best(x) === m)); C.push({ k: 'low', u: u.key, t: label(u), need: 5 }); }
@@ -959,7 +987,7 @@
   }
   function wishTick(p) {
     const { w } = wishParts(p);
-    if (!w.ok && ((w.n || 0) >= w.need || (w.k === 'wb' && !wbLoad().length))) {
+    if (!w.ok && ((w.n || 0) >= w.need || (w.k === 'wb' && !wbLive().length))) {
       w.ok = 1; coinAdd(p, WISH_COIN); giveXp(p, WISH_XP); p.u = Date.now();
       setTimeout(() => { try { toast(`🐾 學習願望完成！經驗 +${WISH_XP}、🪙+${WISH_COIN}`); sfx.ticket(); } catch (e) { } }, 500);
     }
@@ -1036,7 +1064,7 @@
     return false
   }
   function wolfCorrection(){const p=P();if(!p||p.st!=='pet'||p.sp!=='wolf')return false;if(!coinOnce(p,'pet_wolf_'+dkey(),3))return false;if(round)round.pc=(round.pc||0)+3;skillFx('wolf','金幣 +3！');saveSum(true);return true}
-  function note(k, n) { const p = P(); if (!p) return; p.ach[k] = (p.ach[k] || 0) + (n || 1); checkAch(p); if (k === 'wb') { const w = wishToday(p); if (!w.ok && w.k === 'wb') w.n = (w.n || 0) + (n || 1); wishTick(p); } p.u = Date.now(); }
+  function note(k, n) { const p = P(); if (!p) return; if(achKeys.includes(k))addCounter(p,k,n||1);else p.ach[k]=(p.ach[k]||0)+(n||1); checkAch(p); if (k === 'wb') { const w = wishToday(p); if (!w.ok && w.k === 'wb') w.n = (w.n || 0) + (n || 1); wishTick(p); } p.u = Date.now(); }
   function endMsg() {
     const c = round && round.pc || 0; if (!c && !round?.crys?.length) return '';
     const p = P(), boost = Math.min(p.dn || 0, BOOST_N);
