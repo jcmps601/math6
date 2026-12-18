@@ -3103,6 +3103,9 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v292',d:'12/18',it:[
+    ['','聖誕小幫手變簡單了：完成今日任務 6 天得 1 點、8 天再 1 點。','img/ui/xmas-mission.webp'],
+  ]},
   {v:'v291',d:'12/18',it:[
     ['','單元練習中途離開，再進來會從上次的下一題接著做','img/ui/nav-wb.webp'],
   ]},
@@ -4244,7 +4247,7 @@ const LK_TT=[
   ['t-egg-perfect','完美收線',2,'egg','判定桿收線每一下都是完美，釣起史詩或傳說魚',()=>fishOpen()&&eggN('fishperfect')>=1,()=>'', 'egg-perfect','浮標每一次都停在最亮的地方……'],
   ['t-egg-601pts','601 釣手',2,'egg','一場釣魚的分數達到 601 分',()=>fishOpen()&&eggN('fish601')>=1,()=>'', 'egg-601pts','一場釣魚的分數，到了一個很熟悉的數字'],
   ['t-xmas-detective','聖誕小偵探',3,'xmas','找齊 10 張聖誕字卡並排成祝福',()=>!!xmEggTime(sum?.egg?.xm?.final),()=>'', 'img/ui/xmas-egg-card-11.webp'],
-  ['t-xmas-helper','聖誕小幫手',1,'xmas','活動期間有 7 天完成今日任務',()=>false,()=>'', 'xmas-helper'],
+  ['t-xmas-helper','聖誕小幫手',1,'xmas','活動期間有 6 天完成今日任務',()=>false,()=>'', 'xmas-helper'],
   ['t-xmas-collector','禮物收藏家',2,'xmas','禮物盒四件限定物品全部收集',()=>false,()=>'', 'xmas-collector'],
   ['t-xmas-star','601 聖誕之星',3,'xmas','全班聖誕樹全亮，自己貢獻至少 100 題',()=>false,()=>'', 'xmas-star'],
   ['t-egg-xmaseve','平安夜',1,'egg','12/24 完成今日任務',()=>false,()=>'', 'egg-xmaseve','平安夜那天，記得來練習喔'],
@@ -5931,7 +5934,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v291';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v292';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

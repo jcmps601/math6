@@ -47,7 +47,7 @@ function eventMission(S,units,level,until=C.end,doneOf=()=>false){const a=S?.xm|
 function statMerge(a,b){const old=limited(a?.c),n=limited(b?.c),u=num(a?.u),v=num(b?.u);if(n>old&&(!u||v-u>=60000))return {c:n,u:v};return old?{c:old,u}:null}
 function mission({days={},doneOf=()=>false,fv={},rounds={},units=[],wb0=null,wbEnd=0,wbz={},level=0,until=C.end}){
  const done=completedDays(doneOf,until),focus=focusDays(fv,until),credit=contribution(days,until),fin=finishUnits(rounds,units,until),cleaned=wb0!=null&&Math.max(0,num(wbEnd)-num(wb0))>=15||Object.keys(wbz||{}).some(d=>inEvent(d)&&d<=until&&wbz[d]&&doneOf(d));
- const points=[Number(done>=7)+Number(done>=12),Number(focus>=5),Number(cleaned),fin.points,Number(level>=3&&credit>=60)+Number(level>=5&&credit>=100)];
+ const points=[Number(done>=6)+Number(done>=8),Number(focus>=5),Number(cleaned),fin.points,Number(level>=3&&credit>=60)+Number(level>=5&&credit>=100)];
  return {points,total:points.reduce((a,b)=>a+b,0),done,focus,credit,fin,cleaned}
 }
 const api={XMAS_CFG,taipeiDay,phase,inEvent,normalSeat,contribution,treeState,eligible,cleanBx,mergeBx,pityCount,giftRoll,canOpen,completedDays,countDays,focusDays,mergeRounds,finishUnits,mission,maxNested,dayTotals,mergeEvent,eventDays,eventMission,statMerge,cleanHonor,honorCount,cleanTree};

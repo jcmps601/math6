@@ -68,8 +68,8 @@ function giftReveal(result,opt){const {m,box}=modal('聖誕禮物盒');const ima
  m.onclick=skip;timer=setTimeout(()=>show(true),1370);
 }
 function tasks(parent,data){const p=data.mission,section=node('section','xm-panel');section.classList.add('xm-taskpanel');section.append(head('聖誕任務卡','xmas-mission'),node('p','xm-total','目前 '+p.total+' / 10 點'),node('p','','活動結束後由老師登錄到榮譽卡'));
- const rows=[['聖誕小幫手','完成今日任務，7 天得 1 點、12 天再 1 點',p.done,12,2],['認真答題','5 天各認真答對至少 20 題',p.focus,5,1],['錯題大掃除','練會 15 題，或完成今日任務且錯題本清空',p.cleaned?1:0,1,1],['期末衝刺','4 個期末單元，至少兩科；各練兩回，最後一回 80% 以上',p.fin.count,4,4],['點亮聖誕樹','第 3 層且自己貢獻 60 題；第 5 層且自己貢獻 100 題',p.points[4],2,2]];
- rows.forEach(([n,desc,v,max,points],i)=>{const row=node('div','xm-task');row.append(node('b','',n+' · '+p.points[i]+' / '+points+' 點'),node('small','',desc));const bar=node('div','xm-progress'),fill=node('i');fill.style.width=Math.min(100,v/max*100)+'%';bar.append(fill);row.append(bar,node('small','',v+' / '+max+(i===3?' 個單元 ・ '+p.fin.subjects+' 科':'')));section.append(row)});
+ const rows=[['聖誕小幫手','完成今日任務，6 天得 1 點、8 天再 1 點',p.done,8,2],['認真答題','5 天各認真答對至少 20 題',p.focus,5,1],['錯題大掃除','練會 15 題，或完成今日任務且錯題本清空',p.cleaned?1:0,1,1],['期末衝刺','4 個期末單元，至少兩科；各練兩回，最後一回 80% 以上',p.fin.count,4,4],['點亮聖誕樹','第 3 層且自己貢獻 60 題；第 5 層且自己貢獻 100 題',p.points[4],2,2]];
+ rows.forEach(([n,desc,v,max,points],i)=>{const row=node('div','xm-task');row.append(node('b','',n+' · '+p.points[i]+' / '+points+' 點'),node('small','',desc));const bar=node('div','xm-progress'),fill=node('i');fill.style.width=Math.min(100,v/max*100)+'%';bar.append(fill);row.append(bar,node('small','',(i===0?Math.min(v,max):v)+' / '+max+(i===3?' 個單元 ・ '+p.fin.subjects+' 科':'')));section.append(row)});
  parent.append(section)
 }
 function giftPanel(parent,data,opt){const section=node('section','xm-panel');section.append(head('每日聖誕禮物盒','xmas-gift-icon'),node('p','','榮譽卡免費抽：已獲得 '+data.honor+' / 3 次（老師補發）'));const row=node('div','xm-boxrow'),opened=data.bx[data.day],TP=data.progress||{},done=data.done===true;

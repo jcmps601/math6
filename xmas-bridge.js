@@ -66,7 +66,7 @@ function scheduleStat(v){if(!v?.xm?.c||!user)return;const owner=user,c=v.xm.c;if
 let tree=null,treeOwner=null;
 function acceptTree(v){return safe(()=>{if(!usable())return;tree=v;treeOwner=user;if(!v)return null;const a=state();if(phase()!=='before'&&v.level>(a.tl||0)){a.tl=v.level;saveSum(true)}checkAch();return v},null)}
 function getTree(){return treeOwner===user?tree:null}
-function checkAch(){return safe(()=>{if(!usable()||phase()==='before'||phase()==='closed'&&!sum.xm)return false;const a=state(),p=personal(),L=lkMe(),ach=L.ach||={};const ok=[p.done>=7,C().gifts.every(id=>own(id)),(a.tl||0)>=5&&p.credit>=100,xmasDay()>='2026-12-24'&&doneOf('2026-12-24'),xmasDay()>='2027-01-01'&&doneOf('2027-01-01')];const newIds=titleIds.filter((id,i)=>ok[i]&&!ach[id]);if(!newIds.length)return false;for(const id of newIds)ach[id]=Date.now();saveSum(true);try{STATC=null;statPush()}catch(e){}return true})}
+function checkAch(){return safe(()=>{if(!usable()||phase()==='before'||phase()==='closed'&&!sum.xm)return false;const a=state(),p=personal(),L=lkMe(),ach=L.ach||={};const ok=[p.done>=6,C().gifts.every(id=>own(id)),(a.tl||0)>=5&&p.credit>=100,xmasDay()>='2026-12-24'&&doneOf('2026-12-24'),xmasDay()>='2027-01-01'&&doneOf('2027-01-01')];const newIds=titleIds.filter((id,i)=>ok[i]&&!ach[id]);if(!newIds.length)return false;for(const id of newIds)ach[id]=Date.now();saveSum(true);try{STATC=null;statPush()}catch(e){}return true})}
 // Only the authoritative committed sum may select an outcome. Offline requests do not issue a reward;
 // reconnect and retry the same receipt (including if the previous request committed but response was lost).
 let busy=false;
