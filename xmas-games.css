@@ -1,7 +1,12 @@
 .xg-shop-title{display:block;width:min(100%,26rem);max-height:6rem;object-fit:contain;margin:.25rem auto .6rem}
-.xg-board{border:8px solid #5f854f;border-image:url(img/ui/xmas-rank-frame.webp) 92 / 12px stretch}
-.xg-board-title{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:4.2rem;gap:.4rem;max-width:25rem;width:100%;margin:0 auto .45rem;background:#234a35 url(img/ui/xmas-rank-heading.webp) center/100% 100% no-repeat;border-radius:.75rem;color:#fff;font-weight:800;text-shadow:0 1px 3px #142c21}
-.xg-board-title img{width:1.85rem;height:1.85rem;object-fit:contain}
+body.xm-season #sboard .bcol .bh,body.xm-season #shome .sht{position:relative;white-space:nowrap}
+body.xm-season #sboard .bcol .bh{padding-top:1rem;padding-right:2rem}
+body.xm-season #shome .sht{padding-right:1.5rem}
+body.xm-season #sboard .bh::before,
+body.xm-season #sboard .bh::after,body.xm-season #shome .sht::after{content:"";position:absolute;pointer-events:none}
+body.xm-season #sboard .bh::before{inset:0 0 auto;height:.83rem;background:url(img/ui/xmas-modal-snowcap.webp) center top/100% 100% no-repeat}
+body.xm-season #sboard .bh::after,body.xm-season #shome .sht::after{right:.12rem;top:.1rem;width:1.8rem;height:1.8rem;background:url(img/ui/xmas-bubble-holly.webp) center/contain no-repeat}
+body.xm-season #shome .sht::after{width:1.2rem;height:1.2rem}
 #sboard .xg-medal,#shome .xg-medal{width:1.6rem;height:1.6rem;object-fit:contain;vertical-align:middle}
 #garage .gsections{flex-wrap:wrap}
 .tk-victory:is([data-style=xmassleigh],[data-style=xmasfireworks]){aspect-ratio:auto;min-height:9.25rem;padding-top:6.8rem;padding-bottom:.35rem}
