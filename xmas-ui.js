@@ -46,10 +46,7 @@ function celebrate(scene,opt){
   const back=prepare(bg,w,h),near=prepare(fg,w,h),rows=pets.map(p=>({p,a:p.a-spread*Math.sin(2*p.a)}));
   // Measure visible artwork only in portrait full screen. Ignore the transparent sprite padding.
   if(portrait)for(const r of rows){
-   const icon=r.p.icon,px=icon.getContext('2d').getImageData(0,0,144,144).data;
-   let l=144,u=-1;
-   for(let k=3;k<px.length;k+=4)if(px[k]>48){const x=(k>>2)%144;l=Math.min(l,x);u=Math.max(u,x)}
-   r.fill=Math.max(.4,(u-l+1)/144);r.shift=(143-l-u)/288;
+   r.fill=r.p.fill;r.shift=r.p.shift;
    r.inner=portrait==='phone'&&pets.length>16&&Math.round(r.a*pets.length/tau)%2!==0;
 
   }
@@ -90,6 +87,15 @@ function celebrate(scene,opt){
   ring(rear,front,w,h,cx,h*.94-ry,rx,ry,size,wide ? .205 : 0)(0)
  }
  const assets=new Map();
+ // Decode concurrently. Serialize the expensive part and give input/paint a turn between pets.
+ let pendingSprite=Promise.resolve();
+ function waitForPaint(){
+  return new Promise(done=>{
+   if(ended||!scene.isConnected)return done();
+   if(window.requestIdleCallback)window.requestIdleCallback(()=>done(),{timeout:48});
+   else requestAnimationFrame(()=>setTimeout(done,0))
+  })
+ }
  async function sprite(p){
   // Flatten the same ordered layers as the class pet gallery once per visit.
   const holder=document.createElement('template');holder.innerHTML=p.art;
@@ -112,6 +118,15 @@ function celebrate(scene,opt){
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="${-pad} ${-pad} ${side} ${side}">`+layers.map(s=>s.outerHTML).join('')+'</svg>';
   const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   try{await im.decode()}catch{if(!im.naturalWidth)return null}
+  const job=pendingSprite.then(async()=>{
+   if(ended||!scene.isConnected)return null;
+   await waitForPaint();
+   if(ended||!scene.isConnected)return null;
+   return flatten()
+  });
+  pendingSprite=job.catch(()=>null);
+  return job;
+  function flatten(){
   const icon=document.createElement('canvas');icon.width=icon.height=144;
   const c=icon.getContext('2d');
   let left=pad,top=pad,right=pad+200,bottomEdge=pad+200;
@@ -130,7 +145,10 @@ function celebrate(scene,opt){
   c.drawImage(im,left,top,w,h,(144-w*k)/2,144-h*k,w*k,h*k);
   const pixels=c.getImageData(0,0,144,144).data;
   let bottom=143;while(bottom>0&&!pixels.subarray(bottom*576,(bottom+1)*576).some((v,i)=>i%4===3&&v>48))bottom--;
-  return {...p,icon,foot:(bottom+1)/144}
+  let l=144,u=-1;
+  for(let i=3;i<pixels.length;i+=4)if(pixels[i]>48){const x=(i>>2)%144;l=Math.min(l,x);u=Math.max(u,x)}
+  return {...p,icon,foot:(bottom+1)/144,fill:Math.max(.4,(u-l+1)/144),shift:(143-l-u)/288}
+  }
  }
  Promise.resolve().then(()=>opt.petCircle()).then(list=>Promise.all(list.map(p=>sprite(p).catch(()=>null)))).then(list=>{
   if(ended||!scene.isConnected)return;
