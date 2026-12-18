@@ -1203,6 +1203,12 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 .baltag.mast{background:#e9ecef;color:#495057}.baltag.mid{background:#fff3bf;color:#8a6d00}.baltag.math{background:#e5dbff;color:#5f3dc4}
 .balend{display:block;margin-top:.4rem}.balgo{margin-top:.35rem;border:0;border-radius:12px;background:#ff922b;color:#fff;font:900 1rem inherit;padding:.4rem .8rem;min-height:40px}
 #balout table{border-collapse:collapse;width:100%;font-size:.92rem}#balout th,#balout td{border-bottom:1px solid #eee;padding:.3rem .35rem;text-align:center;white-space:nowrap}#balout th{cursor:pointer;background:#f8f9fa}#balout td.l{text-align:left;white-space:normal}#balout .red{color:#e03131;font-weight:900}#balout .balsum{margin:.4rem 0;font-weight:800;color:#555}#balout .balwrap{overflow-x:auto}
+#pendingUnit{display:flex;align-items:center;gap:.65rem;padding:.75rem 1rem;border:2px solid #f1c35b;background:#fff8e6;color:#623d18;font-size:1.05rem;font-weight:800;line-height:1.5}
+#pendingUnit>.ii{width:2rem;height:2rem;flex:none}
+#pendingUnit>span:last-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
+#pendingUnit .pending-name,#pendingUnit .pending-note{display:inline-block;max-width:100%;vertical-align:top}
+#pendingUnit>button{flex:none;white-space:nowrap;min-height:44px;margin:0;padding:.5rem .95rem;font-size:1.05rem}
+@media(max-width:480px){#pendingUnit .pending-lead{display:none}#pendingUnit{font-size:1rem;padding:.65rem;gap:.45rem}#pendingUnit>.ii{width:1.5rem;height:1.5rem}#pendingUnit>button{padding:.45rem .65rem}}
 </style>
 </head><body>
 
@@ -2246,7 +2252,7 @@ let sum=null,tkCloudReady=false,tkCachedAt=0;
 const base=()=>`${ROOT}/u/${user.seat}/${user.pin}`;
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
 function loadSum(){pruneUnitRuns();const L=LS.get('learn601_sum_'+user.seat,null);sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}tdMark()}
-function saveSum(remote){if(!user||!sum)return;sum.last=Date.now();dvPrune();rvPrune();tdPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
+function saveSum(remote){if(!user||!sum||unitCommitting)return;sum.last=Date.now();dvPrune();rvPrune();tdPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
 // Firebase numeric-key lists may arrive as arrays with holes or numeric-key objects.
 function syncList(v){return Object.keys(v&&typeof v==='object'?v:{}).filter(k=>/^(0|[1-9]\d*)$/.test(k)).sort((a,b)=>+a-+b).map(k=>v[k]).filter(x=>x!=null)}
@@ -2400,7 +2406,7 @@ function sumMergePure(a,r){const S=sum,T=tkCloudReady,C=tkCachedAt;
 /* 2026-12-04 雲端讀到空的進度（還沒上傳過、暫時讀不到、雲端被刪）：一律不清平板上的進度、錯題和待傳，之後照常上傳。
    （以前雲端是空的就把平板歸零，還沒傳上去的進度會不見。老師要清除學生紀錄的功能另外再做） */
 function resetIfCleared(){return false}
-function logPush(v){if(!user)return;enqueue(`${base()}/log/${uid()}`,Object.assign({d:dkey(),ts:Date.now()},v))}
+function logPush(v,key){if(!user)return;enqueue(`${base()}/log/${key||uid()}`,Object.assign({d:dkey(),ts:Date.now()},v))}
 
 /* ===================== 登入 ===================== */
 const seats=document.getElementById('seats');
@@ -2843,8 +2849,44 @@ function xmasPage(P){try{
 
  XMAS_VIEW.mount(P,xmasOptions());
  }catch(e){P.appendChild(failedModuleCard('聖誕活動暫時無法載入'))}}
+function isPendingUnitRun(R){
+  return !!R&&R.pending&&typeof R.rid==='string'&&/^[a-z0-9]+$/.test(R.rid)&&[R.qs,R.det,R.res].every(x=>Array.isArray(x)&&x.length===10&&x.every(Boolean))
+}
+// 只讀這個座號的本機進度。沿用原本的進單元流程，不在首頁發獎。
+function firstPendingUnit(){
+  if(!user)return null;
+  const prefix='learn601_unitrun_'+user.seat+'_';
+  let first=null;
+  try{
+    for(const file of Object.keys(localStorage)){
+      if(!file.startsWith(prefix))continue;
+      const key=file.slice(prefix.length),k=mixByKey(key)?key:ukIdx(key),u=unitOf(k);
+      if(!u||!live(u)||isMidU(u))continue;
+      const r=LS.get(file,null);
+      if(!isPendingUnitRun(r)||unitReceipt(r,k))continue;
+      const at=Number(r.finishedAt)||Infinity;
+      if(!first||at<first.at||at===first.at&&key<first.key)first={key,k,at,rid:r.rid,name:u.name};
+    }
+  }catch(e){return null}
+  return first
+}
+function renderPendingUnit(P){
+  const item=firstPendingUnit();if(!item)return;
+  const seat=user.seat,card=el('div','cd'),btn=el('button','go','看結果');
+  card.id='pendingUnit';card.innerHTML=ico('pr-pen','ii')+'<span><span class="pending-lead">你有一回</span><span class="pending-name"></span><span class="pending-note">還沒看結果</span></span>';
+  card.querySelector('.pending-name').textContent='『'+item.name+'』';
+  tap(btn,()=>{
+    if(btn.disabled||user?.seat!==seat||!card.isConnected)return;
+    const now=firstPendingUnit();
+    if(!now||now.rid!==item.rid||now.key!==item.key){render();return}
+    btn.disabled=true;
+    startPractice(item.k,true)
+  });
+  card.appendChild(btn);P.appendChild(card)
+}
 function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(xmasMascot(done))}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${xmpChoice(done?'done':'cheer',pick(done?CHEER_DONE:CHEER))}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
+  renderPendingUnit(P);
   {const b=P.querySelector('#rwbtn');if(b)tap(b,rewardHelp)}
   if(moduleFailures.has('honor-v58-home.js'))P.appendChild(failedModuleCard('我的榮譽卡'));
   if(window.HONOR_V58_HOME){
@@ -3103,6 +3145,9 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v293',d:'12/18',it:[
+    ['','練習做完最後一題就離開，回到首頁會提醒你看結果。平板空間不足時，也可以再試一次存檔。','img/ui/nav-wb.webp'],
+  ]},
   {v:'v292',d:'12/18',it:[
     ['','聖誕小幫手變簡單了：完成今日任務 6 天得 1 點、8 天再 1 點。','img/ui/xmas-mission.webp'],
   ]},
@@ -4885,6 +4930,7 @@ const sayIt=(t,a)=>a?playAu(a):speak(t);
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.say');if(b){e.preventDefault();sayIt(b.dataset.say,b.dataset.au)}});
 
 /* ===================== 練習 ===================== */
+var unitCommitting=false;
 let pu=0,round=null,cur=0,tries=0,solved=false,hintK=0,qStart=0;
 let val='',fv={w:'',n:'',d:''},act='n';
 const AMU={key:'am',s:'math',no:'🌅',get name(){return `今天的 ${amN()} 題`},nav:'早自修',c:AM_C,cb:AM_CB};
@@ -4972,21 +5018,61 @@ function unitRunKey(){
 function pruneUnitRuns(){
   if(!user)return;
   const prefix='learn601_unitrun_'+user.seat+'_';
-  try{for(const k of Object.keys(localStorage))if(k.startsWith(prefix)&&LS.get(k,null)?.d!==dkey())LS.del(k)}catch{}
+  try{for(const k of Object.keys(localStorage))if(k.startsWith(prefix)){const r=LS.get(k,null);if(r?.d!==dkey()&&!r?.pending)LS.del(k)}}catch{}
+}
+function unitWarning(){
+  if($('#unitRetry'))return;
+  const m=el('div','pmod','');m.id='unitRetry';m.style.zIndex='99999';
+  m.innerHTML='<div class="pmc" role="alertdialog" aria-label="存檔提醒"><p>這台平板空間不足，這一回沒辦法續做，請一次做完再離開</p><button class="go">再試一次存檔</button> <button class="gray">關閉</button></div>';
+  document.body.appendChild(m);
+  tap(m.querySelector('.gray'),()=>m.remove());
+  tap(m.querySelector('.go'),()=>{m.remove();if(round?.settlingDone){persistUnitResult(round);return}if(saveUnitRun())toast('這一回已存好')});
 }
 function saveUnitRun(){
   const k=unitRunKey();
-  if(!k||!round||round.runKey!==k||round.runDay!==dkey())return;
-  if(round.res.every(Boolean)){LS.del(k);return}
-  const {qs,res,det,lgd,rf,got,rushed,miss,last10,aqBonuses,aqRew,aqRushed,aqSettled}=round;
+  if(!k||!round||round.runKey!==k||round.settled||unitCommitting)return false;
+  const pending=round.res.every(Boolean);
+  if(!pending&&round.runDay!==dkey())return false;
+  round.rid ||= uid();
+  if(pending)round.finishedAt ||= Date.now();
+  const {qs,res,det,lgd,rf,got,rushed,miss,last10,aqBonuses,aqRew,aqRushed,aqSettled,rid,finishedAt,pc,fw,bd,afert,capped,rvd}=round;
   const ids=qs.map((q,i)=>runSources.get(q)||round.ids?.[i]||null);
-  if(!LS.set(k,{d:round.runDay,cur,qs,res,det,lgd,rf,got,rushed,miss,last10,aqBonuses,aqRew,aqRushed,aqSettled,ids}))
-    toast('這台裝置的空間不足，請先完成這一回');
+  const old=LS.get(k,null);
+  if(old?.rid&&old.rid!==rid)return false;
+  if(old?.pending&&!pending)return false;
+  if(LS.set(k,{d:round.runDay,cur,qs,res,det,lgd,rf,got,rushed,miss,last10,aqBonuses,aqRew,aqRushed,aqSettled,ids,rid,pending,finishedAt,pc,fw,bd,afert,capped,rvd,elapsed:Date.now()-round.t0})){
+    round.saveFailed=false;return true
+  }
+  LS.del(k);round.saveFailed=true;unitWarning();return false
+}
+function unitReceipt(r,k=pu){
+  const key=ukeyOf(k);
+  return [sum,LS.get('learn601_sum_'+user.seat,null)].some(S=>syncList(S?.rh?.[key]).some(x=>x?.rid===r.rid))
+}
+function clearUnitResult(r){
+  if(LS.get(r.runKey,null)?.rid===r.rid)LS.del(r.runKey);
+  r.settled=true;r.settlingDone=false;$('#unitRetry')?.remove()
+}
+// 成績與肥料先一起寫入同一份摘要。若上次中斷在送出明細前，固定路徑可安全重送。
+function persistUnitResult(r){
+  if(r!==round||r.runKey!==unitRunKey()||r.settled)return;
+  if(!LS.set('learn601_sum_'+user.seat,sum)){unitWarning();return}
+  logRound(false);saveSum(true);
+  if(!qStoreBad)clearUnitResult(r);
+  else unitWarning()
 }
 function resumeUnitRun(M,fresh,seen,inR){
   const k=unitRunKey();if(!k)return false;
   const R=LS.get(k,null);
   if(!R)return false;
+  if(isPendingUnitRun(R)){
+    N=10;cur=9;solved=true;
+    round={...R,runKey:k,runDay:R.d,lgd:R.lgd||[],t0:Date.now()-(R.elapsed||0)};
+    if(unitReceipt(round)){
+      logRound(false);clearUnitResult(round);return false
+    }
+    paintDots();paintP();endRound();return true
+  }
   if(R.d!==dkey()||![R.qs,R.det,R.res].every(x=>Array.isArray(x)&&x.length===10)||!R.res.includes(null)||!R.det.every(Boolean)){
     LS.del(k);return false
   }
@@ -5041,11 +5127,15 @@ const tkLeft=()=>TK_EVERY-(sum.tc||0);
 const tkInfo=()=>`這輪做了 ${sum.tc||0}/10 題，得 ${sum.tco||0} 分`;
 function toast(t){if(/🎟️ 答對/.test(t)){sfx.ticket();confetti(40)}const e=document.getElementById('toast');e.textContent=t;if(t.startsWith('買到「'))e.insertAdjacentHTML('afterbegin',ico('ic-party-popper'));e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}   // 減少動態時沒有淡出動畫，時間到收起來
 function paintDots(){const D=document.getElementById('dots');D.innerHTML='';round.res.forEach((r,i)=>{const e=el('i',r||'');if(i===cur)e.classList.add('cur');D.appendChild(e)})}
-function logRound(partial){if(!round)return;const L=round.lgd=round.lgd||[],ix=round.res.map((x,i)=>x&&!L[i]?i:-1).filter(i=>i>=0);if(!ix.length)return;ix.forEach(i=>L[i]=1);round.logged=true;
+function logRound(partial){if(!round||round.settled||unitCommitting)return;
+  const complete=round.runKey&&round.res.every(Boolean);
+  if(complete&&partial)return;
+  const L=round.lgd=round.lgd||[],ix=round.res.map((x,i)=>x&&!L[i]?i:-1).filter(i=>i>=0);if(!ix.length)return;ix.forEach(i=>L[i]=1);round.logged=true;
   const R=ix.map(i=>round.res[i]),first=R.filter(x=>x==='ok').length,all=R.filter(x=>x==='ok'||x==='ok2').length;
-  logPush({k:'p',unit:typeof pu==='string'?pu:UN[pu].key,n:ix.length,first,all,sec:Math.round((Date.now()-round.t0)/1000),part:partial?1:0,q:ix.map(i=>Object.assign({r:round.res[i]},round.det[i]))});
+  logPush({k:'p',unit:typeof pu==='string'?pu:UN[pu].key,n:ix.length,first,all,sec:Math.round((Date.now()-round.t0)/1000),part:partial?1:0,q:ix.map(i=>Object.assign({r:round.res[i]},round.det[i])),...(complete?{ts:round.finishedAt,d:dkey(new Date(round.finishedAt))}:{})},complete?round.rid:undefined);
+  if(complete)return;
   amRunSave();saveUnitRun();saveSum(true)}
-function leavePractice(){aqTry(()=>AQUA.finishWeekly(round,false));stopAu();$('#teach').classList.remove('on');logRound(!(pu==='am'&&amRoundComplete(round)));if(!user)return show$('login');document.getElementById('end').classList.remove('on');enterHome()}
+function leavePractice(){$('#unitRetry')?.remove();if(!round?.runKey||!round.res.every(Boolean))aqTry(()=>AQUA.finishWeekly(round,false));stopAu();$('#teach').classList.remove('on');logRound(!(pu==='am'&&amRoundComplete(round)));if(!user)return show$('login');document.getElementById('end').classList.remove('on');enterHome()}
 tap(document.getElementById('pback'),()=>history.back());
 
 const pad=$('#pad');
@@ -5237,7 +5327,17 @@ function bankReveal(q){const c=$('#bigc');let filled=false;
   else if(q.hd&&!filled)c.insertAdjacentHTML('beforeend',`<div class="bx s heard">${q.hd}</div>`);
   fitBig()}
 function nextQ(){if(!solved)return;if(cur<N-1){cur++;showQ()}else endRound()}
-function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;statPush()}catch(e){}const r=round.res,first=r.filter(x=>x==='ok').length,all=r.filter(x=>x==='ok'||x==='ok2').length,bk=typeof pu==='string'?pu:UN[pu].key;
+function endRound(){
+  const r=round;
+  if(!r?.runKey)return renderRoundResult();
+  if(r.settled||unitCommitting||r.runKey!==unitRunKey())return;
+  if(r.settlingDone)return persistUnitResult(r);
+  if(unitReceipt(r)){clearUnitResult(r);return}
+  unitCommitting=true;
+  try{renderRoundResult();r.settlingDone=true}finally{unitCommitting=false}
+  persistUnitResult(r)
+}
+function renderRoundResult(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;statPush()}catch(e){}const r=round.res,first=r.filter(x=>x==='ok').length,all=r.filter(x=>x==='ok'||x==='ok2').length,bk=typeof pu==='string'?pu:UN[pu].key;
   if(pu!=='wb'&&first>(sum.best[bk]||0))sum.best[bk]=first;
   if(pu==='am')LS.del(amRunK());
   const got=round.got||0;
@@ -5248,7 +5348,7 @@ function endRound(){if(round?.eggRepair)try{lkAch()}catch(e){}try{STATC=null;sta
   const owl=$('#xmp-end-owl');owl.dataset.xmpImage=rank===0?'xmas-result-owl-gift':'xmas-result-owl-thumbs';owl.src='img/ui/'+(rank===0?'mascot-yay':'mascot-good')+'.webp';const low=first<Math.ceil(N/2);
   /* 我的進步：同一個單元、同樣題數的完整回合才記（錯題本不算） */
   try{window.XMAS_BRIDGE?.roundDone(round,bk);window.XMAS_BRIDGE?.checkAch()}catch(e){}
-  if(pu!=='wb'){sum.rh=sum.rh||{};const a=(sum.rh[bk]=syncList(sum.rh[bk]));a.push({t:Date.now(),f:first,n:N});sum.rh[bk]=a.slice(-5);sum.dn=sum.dn||{};sum.dn[bk]=(sum.dn[bk]||0)+1;saveSum(true)}$('#ends').textContent=stars(first)||'💪';
+  if(pu!=='wb'){sum.rh=sum.rh||{};const a=(sum.rh[bk]=syncList(sum.rh[bk]));a.push({t:round.finishedAt||Date.now(),f:first,n:N,...(round.runKey?{rid:round.rid}:{})});sum.rh[bk]=a.slice(-5);sum.dn=sum.dn||{};sum.dn[bk]=(sum.dn[bk]||0)+1;saveSum(true)}$('#ends').textContent=stars(first)||'💪';
   $('#endm').src=`img/ui/${first>=N&&N>=5?'st-perfect':first>=8?'st-done':first>=5?'mascot-good':'mascot-think'}.webp`;$('#endn').innerHTML=`<small>一次答對</small>${first} / ${N}`;
   $('#endsub').innerHTML=`全部答對 ${all} 題`+(low?`<span class="enc">這次找到需要再練的地方${pu==='wb'?'，慢慢訂正就會越來越熟':'，答錯的題目放進錯題本了'}</span>`:'');
   if(round.aqMast){const G=balSuggest();$('#endsub').insertAdjacentHTML('beforeend',`<span class="enc balend">這個單元你已經很熟了，獎勵變少囉！${G?`<button type="button" class="balgo">去挑戰：${G.U.nav||G.U.name}${G.acc!=null?`（答對率 ${G.acc}%）`:''}</button>`:'去練還不熟的單元吧！'}</span>`);const bg=$('#endsub').querySelector('.balgo');if(bg&&G)tap(bg,()=>{$('#end').classList.remove('on');subj=G.U.s;view=G.U.key;history.back()})}
@@ -5934,7 +6034,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v292';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v293';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
