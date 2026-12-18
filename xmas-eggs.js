@@ -159,7 +159,7 @@ function celebrate(){
   });
   panel.append(scene);
   const owner=s.owner;
-  const light=setTimeout(()=>{node.classList.add('xe-lit');b.src='img/ui/xmas-tree-5.webp'},3000);
+  const light=setTimeout(()=>{node.classList.add('xe-lit');b.src='img/ui/xmas-tree-5-v2.webp'},3000);
   const finish=()=>{clearTimeout(light);clearTimeout(end);if(state()?.owner===owner&&state()?.canPlay)celebrationCard()};
   const end=setTimeout(()=>node.close(),6000);
   node.addEventListener('close',finish,{once:true});

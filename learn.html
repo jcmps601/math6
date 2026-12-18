@@ -2839,7 +2839,20 @@ setInterval(xmasThemeClock,60000);document.addEventListener('visibilitychange',x
 setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('vw')&&view==='xmas'&&$('#home').classList.contains('on'))xmEggView('home')},40000);
 function xmasMascot(done){const mood=PET.night()?'sleep':done?'yay':'hi';return (xmasOn()?'xmas-mascot-':'mascot-')+mood}
 function xmasPreviewTree(day){try{if(!user||!isTest(user.seat)||day===XMAS_MODEL.taipeiDay())return null;const n=LS.get('learn601_xmas_test_tree_'+user.seat,-1);return Number.isInteger(n)&&n>=0&&n<=5?{level:n,total:n?XMAS_MODEL.XMAS_CFG.tree[n-1]:0,people:n===5?20:0}:null}catch(e){return null}}
-function xmasOptions(){const day=xmasDay(),owner=user,previewTree=xmasPreviewTree(day);return {day,previewTree,days:XMAS_MODEL.eventDays(sum),seat:owner.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>user===owner?window.XMAS_BRIDGE?.data():null,onTree:v=>{if(user===owner)window.XMAS_BRIDGE?.acceptTree(v)},gift:()=>user===owner?window.XMAS_BRIDGE?.gift():null,claim:i=>user===owner?window.XMAS_BRIDGE?.claim(i):null,sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='xmas')render()},open:()=>{if(user===owner)goView('xmas')},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val();return user===owner?v:null}}}
+async function xmasPetCircle(owner){
+ if(!window.PET||!owner||!xmasOn())return [];
+ const all=await lkLoad();
+ if(!all||!Object.keys(all).length)return [];
+ if(user!==owner||view!=='xmas'||!xmasOn())return [];
+ const seats=SEATS.flat(),mine=+owner.seat;
+ if(isTest(mine))seats.push(mine);
+ return seats.map(seat=>{
+  const p=seat===mine?PET.publicPayload(PET.P()):all?.[seat];
+  const egg=!p?.sp||p.st==='egg'||!Object.hasOwnProperty.call(PET.SPECIES,p.sp);
+  return {seat,mine:seat===mine,name:egg?'寵物蛋':PET.nameOf(p),art:egg?PET.eggSVG(0):PET.petArt({...p,mood:'ok'})}
+ }).filter(Boolean)
+}
+function xmasOptions(){const day=xmasDay(),owner=user,previewTree=xmasPreviewTree(day);return {day,previewTree,petCircle:()=>xmasPetCircle(owner),days:XMAS_MODEL.eventDays(sum),seat:owner.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>user===owner?window.XMAS_BRIDGE?.data():null,onTree:v=>{if(user===owner)window.XMAS_BRIDGE?.acceptTree(v)},gift:()=>user===owner?window.XMAS_BRIDGE?.gift():null,claim:i=>user===owner?window.XMAS_BRIDGE?.claim(i):null,sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='xmas')render()},open:()=>{if(user===owner)goView('xmas')},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val();return user===owner?v:null}}}
 function xmasHome(P){try{if(!xmasAvailable())return;window.XMAS_BRIDGE?.checkAch();XMAS_VIEW.mountEntry(P,xmasOptions())}catch(e){}}
 function xmasPage(P){try{
  if(!window.XMAS_VIEW||!window.XMAS_MODEL||!user||!sum)return;
@@ -6034,7 +6047,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v293';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v294';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

@@ -10,14 +10,201 @@ const bands=[[[207, 242], [224, 246], [253, 248], [276, 242], [309, 230], [319, 
 const FX=Array.from({length:6},(_,level)=>({
   lights:level>=1?lights:[],balls:level>=2?ornaments:[],ribbon:level>=3?bands:[]
 }));
-function stopSnow(){if(currentSnow){cancelAnimationFrame(currentSnow.raf);currentSnow.canvas?.remove();currentSnow.scene?.classList.remove('xm-anim');currentSnow.banner?.remove();document.removeEventListener('visibilitychange',currentSnow.visibility);currentSnow=null}}
+// The inline ring is static. Only the expanded view owns an animation loop.
+let endCircle=null,expandedCircle=false;
+function starLight(host){
+ const fx=node('div','xc-light');fx.setAttribute('aria-hidden','true');
+ const rays=node('i','xc-rays');fx.append(rays);
+ for(let i=0;i<6;i++){
+  const s=node('i','xc-glint');
+  function locate(){
+   const side=i%2?1:-1,y=i<2?9+Math.random()*13:28+(i-2)*11+Math.random()*9;
+   s.style.left=(50+side*(i<2?17+Math.random()*12:(y*.43)*(Math.random()*.9+.1)))+'%';
+   s.style.top=y+'%'
+  }
+  locate();s.style.animationDelay=(-i*.31)+'s';s.onanimationiteration=locate;fx.append(s)
+ }
+ host.append(fx)
+}
+function celebrate(scene,opt){
+ let ended=false,close=null,obs=null;
+ const tree=scene.querySelector('.xm-treebox');
+ const rear=node('canvas','xc-band xc-back'),front=node('canvas','xc-band xc-near');
+ const open=button('看大家一起慶祝',expand);open.classList.add('xc-open');open.hidden=true;
+ scene.after(open);scene.insertBefore(rear,tree);scene.append(front);
+ endCircle=()=>{ended=true;close?.();obs?.disconnect();scene.classList.remove('xc-on');rear.remove();front.remove();open.remove();endCircle=null};
+ const pets=[],tau=2*Math.PI,still=opt.reduced||opt.lite;
+ const glow=document.createElement('canvas');glow.width=glow.height=128;
+ const g=glow.getContext('2d'),grad=g.createRadialGradient(64,64,9,64,64,64);
+ grad.addColorStop(0,'#fff8bc');grad.addColorStop(.58,'#ffce42bc');grad.addColorStop(1,'#ffd53700');g.fillStyle=grad;g.fillRect(0,0,128,128);
+ function prepare(c,w,h){
+  const ratio=Math.min(1.5,devicePixelRatio||1);
+  c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);
+  const ctx=c.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);return ctx
+ }
+ function ring(bg,fg,w,h,cx,cy,rx,ry,size,spread=0,portrait=false){
+  const back=prepare(bg,w,h),near=prepare(fg,w,h),rows=pets.map(p=>({p,a:p.a-spread*Math.sin(2*p.a)}));
+  // Measure visible artwork only in portrait full screen. Ignore the transparent sprite padding.
+  if(portrait)for(const r of rows){
+   const icon=r.p.icon,px=icon.getContext('2d').getImageData(0,0,144,144).data;
+   let l=144,u=-1;
+   for(let k=3;k<px.length;k+=4)if(px[k]>48){const x=(k>>2)%144;l=Math.min(l,x);u=Math.max(u,x)}
+   r.fill=Math.max(.4,(u-l+1)/144);r.shift=(143-l-u)/288;
+   r.inner=portrait==='phone'&&pets.length>16&&Math.round(r.a*pets.length/tau)%2!==0;
+
+  }
+  return angle=>{
+   const top=portrait?0:Math.floor(cy-ry-size*1.3);back.clearRect(0,top,w,h-top);near.clearRect(0,top,w,h-top);
+   for(const r of rows){
+    const a=r.a+angle,z=r.z=Math.cos(a);
+    if(portrait){
+     const phone=portrait==='phone',depth=(1+z)/2;
+     r.x=cx+rx*Math.sin(a)*(r.inner ? .67:1);
+     r.y=cy+ry*z-(r.inner?h*(.13+.065*z):0);
+     const fraction=phone ? .54+(r.inner ? .25:.46)*depth**3 : .45+.55*depth**3;
+     r.s=size*fraction/r.fill;
+     r.x+=r.shift*r.s;
+     continue
+    }
+    r.x=cx+rx*Math.sin(a);r.y=cy+ry*z;r.s=size*(.74+.26*z);
+   }
+   rows.sort((a,b)=>portrait?a.y-b.y:a.z-b.z);
+   for(const {x,y,s,z,p,fill} of rows){
+    const c=z<0?back:near;
+    c.fillStyle='rgba(17,48,85,.25)';c.beginPath();c.ellipse(x,y,s*.31,s*.061,0,0,tau);c.fill();
+    if(p.mine){
+     const d=portrait?s*fill:s;
+     c.drawImage(glow,x-d*.70,y-d*1.16,d*1.4,d*1.4)
+    }
+    c.drawImage(p.icon,x-s/2,y-s*p.foot,s,s)
+   }
+   return rows
+  }
+ }
+ function inline(){
+  if(ended||!scene.isConnected||!pets.length)return;
+  const w=scene.clientWidth,h=scene.clientHeight,cx=tree.offsetLeft;
+  const wide=w>2*h,rx=Math.min(cx,w-cx)*(wide ? .75:.84),ry=h*.20;
+  const size=Math.min(h*(wide ? .138:.172),rx*.238);
+  // On wide scenes spread the side positions out, keeping all feet on the ellipse.
+  ring(rear,front,w,h,cx,h*.94-ry,rx,ry,size,wide ? .205 : 0)(0)
+ }
+ const assets=new Map();
+ async function sprite(p){
+  // Flatten the same ordered layers as the class pet gallery once per visit.
+  const holder=document.createElement('template');holder.innerHTML=p.art;
+  const layers=[...holder.content.querySelectorAll('svg')];
+  await Promise.all([...holder.content.querySelectorAll('image')].map(async el=>{
+   const url=el.getAttribute('href');
+   if(!url||!/^img\/pet\/[a-z0-9_-]+[.]webp$/i.test(url)){el.remove();return}
+   if(!assets.has(url))assets.set(url,fetch(url).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>new Promise((ok,fail)=>{
+    const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=fail;reader.readAsDataURL(blob)
+   })));
+   try{el.setAttribute('href',await assets.get(url))}catch{if(el.closest('.pab,.psvg'))throw Error();el.remove()}
+  }));
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">'+layers.map(s=>s.outerHTML).join('')+'</svg>';
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  try{await im.decode()}catch{if(!im.naturalWidth)return null}
+  const icon=document.createElement('canvas');icon.width=icon.height=144;
+  const c=icon.getContext('2d'),k=144/Math.max(im.naturalWidth,im.naturalHeight);
+  c.drawImage(im,(144-im.naturalWidth*k)/2,144-im.naturalHeight*k,im.naturalWidth*k,im.naturalHeight*k);
+  const pixels=c.getImageData(0,0,144,144).data;
+  let bottom=143;while(bottom>0&&!pixels.subarray(bottom*576,(bottom+1)*576).some((v,i)=>i%4===3&&v>48))bottom--;
+  return {...p,icon,foot:(bottom+1)/144}
+ }
+ Promise.resolve().then(()=>opt.petCircle()).then(list=>Promise.all(list.map(p=>sprite(p).catch(()=>null)))).then(list=>{
+  if(ended||!scene.isConnected)return;
+  assets.clear();pets.push(...list.filter(Boolean));if(!pets.length)return;
+  const me=pets.findIndex(p=>p.mine);
+  pets.forEach((p,i)=>p.a=tau*(i-Math.max(0,me))/pets.length);
+  scene.classList.add('xc-on');if(currentSnow?.scene===scene)currentSnow.geom=null;open.hidden=false;inline();obs=new ResizeObserver(inline);obs.observe(scene)
+ }).catch(()=>{});
+ function expand(){
+  if(ended||close||!pets.length)return;
+  const panel=node('div','xc-full');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','看大家一起慶祝');
+  const stage=node('div','xc-stage'),bg=node('canvas','xc-band xc-back'),fg=node('canvas','xc-band xc-near');
+  const fir=tree.querySelector('.xm-tree').cloneNode();fir.className='xc-fir';
+  const label=node('div','xc-caption','左右拖曳轉動，點一下認識寵物');label.setAttribute('aria-live','polite');
+  const exit=button('關閉',()=>close?.());exit.classList.add('xc-close');
+  const title=node('b','xc-title','一起點亮聖誕樹');
+  const frame=node('div','xc-frame');frame.append(fir);if(!still)starLight(frame);
+  stage.append(bg,frame,fg);panel.append(stage,title,exit,label);document.body.append(panel);
+  expandedCircle=true;scene.classList.add("xc-paused");const prev=document.body.style.overflow;document.body.style.overflow='hidden';exit.focus();
+  let angle=0,raf=0,last=0,autostart=0,drag=null,paint,rows=[],radius;
+  function resize(){
+   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+   const upright=matchMedia('(orientation:portrait)').matches;
+   if(upright&&w<=540){
+    const th=Math.min(h*.48,w*.91);
+    const size=Math.min(86,w*.235);
+    radius=w/2-size*.41;
+    frame.style.height=th+'px';frame.style.bottom=(h*.49)+'px';
+    paint=ring(bg,fg,w,h,w/2,h*.68,radius,h*.275,size,0,'phone');
+    rows=paint(angle);return
+   }
+   radius=Math.min(w*.424,h*.665);
+   const size=Math.min(radius*.269,h*.151),ry=Math.min(h*.208,radius*.45);
+   const feet=h*.94,cy=feet-ry,th=Math.min(h*.76,radius*2.16,feet-size*.96);
+   frame.style.height=th+'px';frame.style.bottom=(h-feet+size*.98)+'px';
+   // Keep the tablet's original tree and orbit. Only compensate for padding at the front.
+   const tablet=upright&&w<=820;
+   paint=ring(bg,fg,w,h,w/2,cy,radius,ry,tablet?Math.min(104,w*.18):size,0,tablet?'tablet':false);rows=paint(angle)
+  }
+  const ro=new ResizeObserver(resize);resize();ro.observe(stage);
+  function stop(){cancelAnimationFrame(raf);raf=0;last=0}
+  function run(t){
+   if(!panel.isConnected||!scene.isConnected){close?.();return}
+   if(document.hidden||still||drag)return;
+   raf=requestAnimationFrame(run);
+   if(last&&t-last<32)return;
+   const dt=last?Math.min(100,t-last):0;last=t;
+   if(t<autostart)return;
+   angle=(angle+dt*tau/36000*Math.min(1,(t-autostart)/650))%tau;
+   if(paint)rows=paint(angle)
+  }
+  function resume(){stop();if(!document.hidden&&!still&&!drag)raf=requestAnimationFrame(run)}
+  function visibility(){panel.classList.toggle("xc-paused",document.hidden);drag=null;resume()}
+  function key(e){if(e.key==='Escape'){e.preventDefault();close?.()}else if(e.key==='Tab'){e.preventDefault();exit.focus()}}
+  stage.onpointerdown=e=>{
+   if(drag||e.button!==0)return;
+   stop();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,start:e.clientX,y:e.clientY,angle,moved:false}
+  };
+  stage.onpointermove=e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   const dx=e.clientX-drag.start;
+   if(Math.hypot(dx,e.clientY-drag.y)>5)drag.moved=true;
+   if(!drag.moved)return;
+   angle=drag.angle+dx/radius*1.7;rows=paint(angle)
+  };
+  function up(e){
+   if(!drag||drag.id!==e.pointerId)return;
+   if(!drag.moved&&e.type==='pointerup'){
+    const b=stage.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+    const tr=fir.getBoundingClientRect();
+    const hit=rows.slice().reverse().find(r=>Math.abs(x-r.x)<=Math.max(13,r.s*(r.fill||1)*.48)&&Math.abs(y-r.y+r.s*(r.p.foot-.5))<=Math.max(14,r.s*(r.fill||1)*.52)&&!(r.z<0&&Math.abs(x-b.width/2)<tr.width*.38&&y+b.top<tr.bottom));
+    if(hit)label.textContent=hit.p.seat+' 號・'+hit.p.name
+   }
+   drag=null;autostart=performance.now()+1100;resume()
+  }
+  stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=up;
+  document.addEventListener('visibilitychange',visibility);document.addEventListener('keydown',key);
+  if(currentSnow?.scene===scene)cancelAnimationFrame(currentSnow.raf);
+  close=()=>{stop();ro.disconnect();document.removeEventListener('visibilitychange',visibility);document.removeEventListener('keydown',key);expandedCircle=false;scene.classList.remove("xc-paused");panel.remove();document.body.style.overflow=prev;close=null;
+   if(!ended){open.focus({preventScroll:true});if(currentSnow?.scene===scene&&!document.hidden){cancelAnimationFrame(currentSnow.raf);currentSnow.visibility()}}
+  };
+  resume()
+ }
+}
+
+
+function stopSnow(){endCircle?.();if(currentSnow){cancelAnimationFrame(currentSnow.raf);currentSnow.canvas?.remove();currentSnow.scene?.classList.remove('xm-anim');currentSnow.banner?.remove();document.removeEventListener('visibilitychange',currentSnow.visibility);currentSnow=null}}
 function snow(box,opt,level=0){
  stopSnow();if(!box||box.hidden)return;
  const tree=box.querySelector('.xm-treebox'),img=tree.querySelector('.xm-tree');
- tree.dataset.level=String(level);img.src='img/ui/xmas-tree-'+level+'.webp';
+ box.classList.remove('xc-paused');tree.dataset.level=String(level);img.src='img/ui/xmas-tree-'+level+(level===5?'-v2':'')+'.webp';
  const star=tree.querySelector('.xm-star-fx'),rib=tree.querySelector('.xm-ribbon-fx'),gifts=tree.querySelector('.xm-gift-fx');
  star.hidden=level!==5;rib.hidden=level<3;gifts.hidden=level<4;
- rib.style.setProperty('--tree-mask',"url('img/ui/xmas-tree-"+level+".webp')");
+ rib.style.setProperty('--tree-mask',"url('"+img.src+"')");
  for(const extra of tree.querySelectorAll('.xm-extra-band'))extra.remove();
  FX[level].ribbon.forEach((polygon,i)=>{
    const strip=i?rib.cloneNode(false):rib;
@@ -25,6 +212,11 @@ function snow(box,opt,level=0){
    if(i){strip.classList.add('xm-extra-band');tree.append(strip)}
  });
  gifts.src=img.src;
+ tree.querySelector('.xc-light')?.remove();
+ if(level===5){
+  if(!opt.reduced&&!opt.lite)starLight(tree);
+  if(opt.petCircle)celebrate(box,opt)
+ }
  const moving=!opt.reduced&&!opt.lite;box.classList.toggle('xm-anim',moving);box.classList.toggle('xm-static',!moving);
  let newlyLit=false;try{const key='learn601_xmas_seen_lv_'+opt.seat,seen=+localStorage.getItem(key)||0;if(level>seen){localStorage.setItem(key,String(level));newlyLit=true}}catch(e){}
  if(!moving)return;
@@ -34,19 +226,19 @@ function snow(box,opt,level=0){
  const W={canvas,scene:box,raf:0,last:0,frames:0,start:null,paused:0,particles:opt.snow?Array.from({length:51},(_,i)=>{const l=i<22?0:i<40?1:2;return{x:Math.random(),y:Math.random(),l,s:[5,10,17][l]*(.7+Math.random()*.6),v:[.015,.030,.055][l]*(.7+Math.random()*.6)}}):[],level,newlyLit,banner:null};currentSnow=W;
  if(newlyLit){W.banner=node('div','xm-level-up','第 '+level+' 層點亮了！');box.append(W.banner)}
  const draw=(im,x,y,size,alpha)=>{if(im&&((im.complete&&im.naturalWidth)||im instanceof HTMLCanvasElement)){ctx.globalAlpha=alpha;ctx.drawImage(im,x-size/2,y-size/2,size,size)}};
- function tick(t){if(currentSnow!==W||!box.isConnected||box.hidden){if(currentSnow===W)stopSnow();return}if(document.hidden)return;W.raf=requestAnimationFrame(tick);if(W.last&&t-W.last<1000/30)return;const dt=W.rendered?Math.min(.1,(t-W.rendered)/1000):0;W.rendered=t;W.last=W.last?t-(t-W.last)%(1000/30):t;W.frames++;if(W.start===null)W.start=t;const age=(t-W.start-W.paused)/1000;
+ function tick(t){if(currentSnow!==W||!box.isConnected||box.hidden){if(currentSnow===W)stopSnow();return}if(document.hidden||expandedCircle)return;W.raf=requestAnimationFrame(tick);if(W.last&&t-W.last<1000/30)return;const dt=W.rendered?Math.min(.1,(t-W.rendered)/1000):0;W.rendered=t;W.last=W.last?t-(t-W.last)%(1000/30):t;W.frames++;if(W.start===null)W.start=t;const age=(t-W.start-W.paused)/1000;
   const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.clearRect(0,0,w,h);
   if(!W.geom||W.geom.w!==w||W.geom.h!==h){const T=tree.getBoundingClientRect(),B=box.getBoundingClientRect();W.geom={w,h,tw:T.width,th:T.height,tx:T.left-B.left,ty:T.top-B.top}}const {tw,th,tx,ty}=W.geom,pt=([x,y])=>[tx+tw*x/100,ty+th*y/100];const cfg=FX[level];
   if(bulb.complete&&bulb.naturalWidth)for(const o of tint)if(!o.ready){const c=o.p.getContext('2d');c.fillStyle=o.c;c.fillRect(0,0,64,64);c.globalCompositeOperation='destination-in';c.drawImage(bulb,0,0,64,64);o.ready=true}
   cfg.balls.forEach((q,i)=>{if(W.newlyLit&&age<2*(1-q[1]/100))return;const [x,y]=pt(q),period=2+(i*1.618%2),a=(age+i*.789)%period;draw(spark,x,y,Math.max(12,tw*.045),Math.max(0,1-a/.52))});
   cfg.lights.forEach((q,i)=>{const [x,y]=pt(q),phase=age*2.2+i*.63,fade=.22+.69*(1+Math.sin(phase))/2,lit=!W.newlyLit||age>=2*(1-q[1]/100),col=level>=4?(i+Math.floor(age*1.2))%5:(i%2?0:(i%4)+1);if(lit&&tint[col].ready)draw(tint[col].p,x,y,Math.max(10,tw*.045),fade)});
   if(level===5){for(let i=0;i<7;i++){const a=(age*.25+i/7)%1;draw(spark,tx+tw*(.25+.5*((i*13%7)/7)),ty+th*(.8-.72*a),tw*.03,Math.sin(a*Math.PI)*.7)}
-   if(newlyLit&&age<3)for(let i=0;i<18;i++){const z=age/3,an=i*Math.PI/9;draw(spark,tx+tw*.5+Math.cos(an)*tw*.68*z,ty+th*.12+Math.sin(an)*th*.28*z,tw*.04,(1-z)*.9)}
+   if(newlyLit&&age<3)for(let i=0;i<18;i++){const z=age/3,an=i*Math.PI/9;draw(spark,tx+tw*255/512+Math.cos(an)*tw*.68*z,ty+th*100/640+Math.sin(an)*th*.28*z,tw*.04,(1-z)*.9)}
   }
   if(W.banner&&age>=2){W.banner.remove();W.banner=null}
   for(const p of W.particles){p.y=(p.y+p.v*dt)%1;p.x=(p.x+(.012+p.l*.004)*dt)%1;draw(flakes[p.l],p.x*w,p.y*h,p.s,[.22,.40,.65][p.l])}ctx.globalAlpha=1;
  }
- let hiddenAt=0;W.visibility=()=>{if(document.hidden){cancelAnimationFrame(W.raf);hiddenAt=performance.now();box.classList.remove('xm-anim');box.classList.add('xm-static')}else if(currentSnow===W){if(hiddenAt&&W.start!==null)W.paused+=performance.now()-hiddenAt;W.last=0;W.rendered=0;box.classList.remove('xm-static');box.classList.add('xm-anim');W.raf=requestAnimationFrame(tick)}};document.addEventListener('visibilitychange',W.visibility);
+ let hiddenAt=0;W.visibility=()=>{box.classList.toggle("xc-paused",document.hidden||expandedCircle);if(document.hidden){cancelAnimationFrame(W.raf);hiddenAt=performance.now();box.classList.remove('xm-anim');box.classList.add('xm-static')}else if(currentSnow===W){if(hiddenAt&&W.start!==null)W.paused+=performance.now()-hiddenAt;W.last=0;W.rendered=0;box.classList.remove('xm-static');box.classList.add('xm-anim');W.raf=requestAnimationFrame(tick)}};document.addEventListener('visibilitychange',W.visibility);
  if(!document.hidden)W.raf=requestAnimationFrame(tick);else W.visibility();
 }
 async function fetchTree(read){if(cache&&Date.now()-cache.at<300000)return cache.tree;if(pending)return pending;pending=Promise.resolve().then(read).then(v=>{if(v){const tree=root.XMAS_MODEL.treeState(v);cache={at:Date.now(),tree};return tree}cache=null;return null}).catch(()=>{cache=null;return null}).finally(()=>{pending=null});return pending}
