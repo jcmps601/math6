@@ -843,6 +843,7 @@
     if (!sum) return null;
     if (!sum.pet) sum.pet = { st: 'egg', ex: 0, coin: START_COIN, xp: 0, own: {}, v: 2, u: 0, pb: Date.now() };   // 新的空寵物：u 0、pb 記建立時間（合併時不會蓋掉雲端原本的寵物）
     const p = sum.pet; if (!p.cl) p.cl = { b: p.coin || 0, e: {}, s: {} }; p.cl.e = p.cl.e || {}; p.cl.s = p.cl.s || {};   // 雲端存回來時空的 {} 會不見
+    if (typeof p.skw === "number" && Math.abs(p.skw) < 1e-6) p.skw = 0;
     guardianCompact(p);
     if (p.v !== 2) migrate(p);
     if (TST() && coinOf(p) < 50000) coinAdd(p, 99999 - coinOf(p));
@@ -913,7 +914,7 @@
     if (right) { p.dn = (p.dn || 0) + 1; G = p.dn <= BOOST_N ? GAIN[res] : LATE[res]; coin = G[0]; xp = G[1];
       if (p.dn > BOOST_N && skillOn('turtle')) { const enhanced = !!p.bts?.turtle; coin = GAIN[res][0]; if (enhanced) { G = GAIN[res]; xp = G[1]; } if (p.skt !== today) { p.skt = today; skillFx('turtle', enhanced ? '接下來答對的金幣和經驗都不減半！' : '接下來答對的金幣不減半！'); } }   // 智慧龜
       if (mult !== 1 && Number.isFinite(mult) && mult >= 0) { const r = round || (gain._r = gain._r || {}); r.balC = (r.balC || 0) + coin * mult; r.balX = (r.balX || 0) + xp * mult; coin = Math.floor(r.balC + 1e-9); r.balC -= coin; xp = Math.floor(r.balX + 1e-9); r.balX -= xp; }   // v263 均衡學習：精熟 ×0.3、期中 ×0.5、數學 ×1.5（小數在這一回累加）
-      aqCoin=coin;aqXp=xp;if (res === 'ok' && coin && skillOn('whale')) { p.skw = (p.skw || 0) + coin * (p.bts?.whale ? 0.3 : 0.2); const b = Math.floor(p.skw + 1e-9); if (b) { p.skw = Math.max(0, p.skw - b); coin += b; if (round && !round.skw) { round.skw = 1; skillFx('whale', `金幣多 ${b} 枚！`); } } } }   // 星空鯨
+      aqCoin=coin;aqXp=xp;if (res === 'ok' && coin && skillOn('whale')) { p.skw = Math.round(((p.skw || 0) + coin * (p.bts?.whale ? 0.3 : 0.2)) * 10) / 10; const b = Math.floor(p.skw); if (b) { p.skw = Math.round((p.skw - b) * 10) / 10; coin += b; if (round && !round.skw) { round.skw = 1; skillFx('whale', `金幣多 ${b} 枚！`); } } } }   // 星空鯨
     /* 練習就是餵養：答對寵物就吃飽、開心；做滿每日任務再補一點 */
     if (right && p.st === 'pet') { if (!p.pg || p.pg.d !== today) p.pg = { d: today, f: 0, j: 0 };   // 練習加的飽足、開心：每天最多各 30
       const df = Math.min(res === 'ok' ? 2 : 1, PRAC_CAP - p.pg.f), dj = Math.min(1, PRAC_CAP - p.pg.j);

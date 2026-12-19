@@ -2102,6 +2102,28 @@ let pubOnce='';function pubSync(){if(!user||!sum)return;const f=pubOnce!==user.s
 const qErrSeen={};function qErr(it,em){try{const w=String(it.p).replace(/^[^/]+\//,'').replace(/^u\/[^/]+\/[^/]+\//,'').split('/')[0];if(w==='log')return;
   const e=String(em).replace(/'[^']*'|"[^"]*"|`[^`]*`/g,'…').replace(/\S*\/\S*/g,'…').replace(/\S*\.\S*\.\S*/g,'…').replace(/\s*with contents[\s\S]*$/,'').slice(0,80);
   const k=dkey()+w+e.slice(0,30);if(qErrSeen[k])return;qErrSeen[k]=1;logPush({k:'qerr',w,e})}catch(x){}}
+// 僅用於 sum。保留整數與其他正常小數，按需複製，避免修改交易傳入的原始資料。
+function fbCleanNum(x,path){
+  if(!Number.isFinite(x)||Number.isInteger(x))return x;
+  if(Math.abs(x)<1e-9)return 0;
+  return path==='pet/skw'?Math.round(x*10)/10:x;
+}
+function fbCleanSum(x,patch,path=''){
+  if(!x||typeof x!=='object'){
+    const v=fbCleanNum(x,path);
+    if(patch&&v!==x&&path)patch[path]=v;
+    return v;
+  }
+  let out=x;
+  for(const k of Object.keys(x)){
+    const v=fbCleanSum(x[k],patch,path?path+'/'+k:k);
+    if(v===x[k])continue;
+    if(out===x)out=Array.isArray(x)?x.slice():{...x};
+    out[k]=v;
+  }
+  return out;
+}
+function sumMaxRetry(e){return /maxretry/i.test(String(e?.code)+' '+String(e?.message||e))}
 async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user)return;flushing=true;qVerHold=false;qStuck=new WeakSet();   // 每一輪重新試：上次存不下的，這次空間夠了就能存進失敗清單
   /* 2026-12-04 這一輪綁定開始時的帳號：等雲端回應的時候換了人（共用平板），就停下來（待傳的留著，等本人登入再傳），不把結果套到另一個帳號 */
   const account=user,same=()=>user===account&&!!sum;
@@ -2141,12 +2163,33 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
       if(user&&it.p===base()+'/sum'){
         /* 2026-12-04 交易當下雲端最新的整份進度，跟這次要送的合併（以前只合併寵物：兩台同時存檔，另一台剛送上去的練習會被蓋掉）。
            合併只用傳進來的兩份資料（sumMergePure），Firebase 重跑幾次結果都一樣；不在這裡發獎、不寫其他資料 */
-        let mergeFailed=false;const result=await timeout(ref.transaction(current=>{
+        let mergeFailed=false,result;
+        const sendSum=()=>timeout(ref.transaction(current=>{
           if((+current?.kv||0)>KV())return;
-          const payload=JSON.parse(JSON.stringify(it.v));
-          if(!current||typeof current!=='object')return aqTry(()=>AQUA.model.marketSettle(payload),payload);
-          let m;try{m=sumMergePure(payload,current);FARM.alignStealChoice(m.farm,farmChoice)}catch(e){mergeFailed=true;return}m.sy=payload.sy;m.kv=KV();return aqTry(()=>AQUA.model.marketSettle(m),m);
+          const payload=fbCleanSum(JSON.parse(JSON.stringify(it.v)));
+          if(!current||typeof current!=='object')return fbCleanSum(aqTry(()=>AQUA.model.marketSettle(payload),payload));
+          let m;try{m=sumMergePure(payload,current);FARM.alignStealChoice(m.farm,farmChoice)}catch(e){mergeFailed=true;return}m.sy=payload.sy;m.kv=KV();return fbCleanSum(aqTry(()=>AQUA.model.marketSettle(m),m));
         },undefined,false),12000);
+        try{result=await sendSum()}catch(e){
+          if(!sumMaxRetry(e))throw e;
+          if(!same())break;
+          // 雲端本身有浮點殘值時，只修數字葉節點。此輪最多再送一次。
+          try{
+            const remote=(await timeout(ref.get(),10000)).val();
+            if(!same())break;
+            if((+remote?.kv||0)>KV()){qVerHold=true;verMust();break}
+            const patch={};
+            fbCleanSum(remote,patch);
+            if(!Object.keys(patch).length){qErr(it,'maxretry');break}
+            await timeout(ref.update(patch),10000);
+          }catch(repairError){if(same())qErr(it,'maxretry');break}
+          if(!same())break;
+          try{result=await sendSum()}catch(retryError){
+            if(!sumMaxRetry(retryError))throw retryError;
+            if(same())qErr(it,'maxretry');
+            break;
+          }
+        }
         if(mergeFailed){if(!same())break;qErr(it,'merge');qStuck.add(it);continue}
         if(!result.committed){if(user===account){qVerHold=true;verMust()}break}
         it._ok=1;drop();qfObsolete(it);
@@ -3160,6 +3203,9 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v297',d:'12/19',it:[
+    ['','修正：少數同學的進度一直顯示『等待上傳』、沒辦法登出的問題，現在會自動傳上去了。','img/ui/ic-sync-done.webp']
+  ]},
   {v:'v296',d:'12/18',it:[
     ['','新遊戲上線：601 跑酷、601 節奏跳躍，在遊戲頁就能玩！每局用 1 張遊戲券，節奏跳躍一局有三條命。','img/ui/rw-ticket.webp']
   ]},
@@ -6059,7 +6105,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v296';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v297';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
