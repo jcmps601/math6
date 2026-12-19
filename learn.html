@@ -585,7 +585,7 @@ body{background:url(img/ui/bg-platform.webp) center/cover fixed,#fff8ec}   /* �
 #xqhist .xhr span{flex:none;width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900}
 #xqhist .xhr span.w{background:#e8590c}#xqhist .xhr span.l{background:#adb5bd}#xqhist .xhr span.d{background:#74c0fc}#xqhist .xhr em{font-style:normal;font-size:.9rem;color:#fff;background:#b07a3c;border-radius:8px;padding:0 .35rem}
 #xqhist .xhr small{color:#999;font-weight:800}#xqhist .xhr i{margin-left:auto;font-style:normal;color:#bbb;font-size:.95rem}
-/* 座號按鈕跟著螢幕高度縮放，矮的筆電螢幕也一次看得到全部（含測試帳號） */
+/* 座號按鈕跟著螢幕高度縮放，矮的筆電螢幕也一次看得到全部 */
 @media (min-height:561px){#seats{width:min(56rem,100%,max(24rem,calc((100vh - 21rem) * 2.5)))}}
 #seats .tbtn{aspect-ratio:auto!important;height:auto}
 
@@ -1313,6 +1313,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
  </div>
  <div class="cd" data-tab="acct">
   <div>🔑 學生自己設的密碼（學生忘記時來這裡看，或按「重設」讓他用老師發的密碼重新設）</div>
+  <a id="teacherTestLink" href="learn.html?test=1" target="_blank" rel="noopener noreferrer" hidden>開啟測試帳號登入頁</a>
   <button id="pwload">查看</button><span id="pwmsg2"></span>
   <div id="pwout" class="chips"></div>
  </div>
@@ -1762,7 +1763,7 @@ const FIREBASE_CONFIG={
 const SEATS=[[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[21,22,23,24,25,26,27,28,29,30,31,32,33]];
 const TEST_SEAT=99;                 // 老師測試用帳號(密碼 0000):不上排行榜
 /* 測試帳號兩個(99、98,密碼都是 0000):不上排行榜、遊戲券無限(不用刷題),兩個帳號可以互相測象棋對戰 */
-const TEST_SEATS=[99,98],isTest=s=>TEST_SEATS.includes(+s),testName=s=>'🧪 測試帳號 '+(TEST_SEATS.indexOf(+s)+1);
+const TEST_SEATS=[99,98],isTest=s=>TEST_SEATS.includes(+s),testName=s=>'測試帳號 '+(TEST_SEATS.indexOf(+s)+1);
 const tkN=()=>user&&isTest(user.seat)?'∞':(sum&&sum.tk||0);   // 畫面上顯示的遊戲券張數
 const GOAL=10, ROOT='learn';
 /* 單元:practice 有 g 才有練習;tools 是教具;tt 是「題型 → 對應教具」 */
@@ -2307,7 +2308,11 @@ async function qfRetry(){if(!user)return null;const a=qCur(),L=qfGet(a),track=[]
   return res}
 
 /* ===================== 使用者與紀錄 ===================== */
-let user=LS.get('learn601_user',null);              // {seat,pin}
+const testEntrance=new URLSearchParams(location.search).get('test')==='1';
+let user=LS.get('learn601_user',null);
+if(user&&isTest(user.seat)){LS.del('learn601_user');user=null}
+if(testEntrance)user=null;
+addEventListener('pageshow',e=>{if(e.persisted&&testEntrance)location.reload()});              // {seat,pin}
 let sum=null,tkCloudReady=false,tkCachedAt=0;
 const base=()=>`${ROOT}/u/${user.seat}/${user.pin}`;
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
@@ -2471,25 +2476,46 @@ function logPush(v,key){if(!user)return;enqueue(`${base()}/log/${key||uid()}`,Ob
 
 /* ===================== 登入 ===================== */
 const seats=document.getElementById('seats');
-SEATS.forEach((grp,gi)=>{const G=el('div','sg'+(gi?' girl':''));grp.forEach(i=>{const b=el('button','',`<span class="sn">${i}</span><em class="lkt e" aria-hidden="true">　</em>`);b.dataset.s=i;tap(b,()=>openPin(i));G.appendChild(b)});seats.appendChild(G)});
+if(!testEntrance)SEATS.forEach((grp,gi)=>{const G=el('div','sg'+(gi?' girl':''));grp.forEach(i=>{const b=el('button','',`<span class="sn">${i}</span><em class="lkt e" aria-hidden="true">　</em>`);b.dataset.s=i;tap(b,()=>openPin(i));G.appendChild(b)});seats.appendChild(G)});
 /* 登入頁的座號也顯示名片（頭像框、名牌、稱號）：大家一打開平台就看得到 */
 async function lkSeats(){let v;try{v=await lkLoad()}catch(e){return}if(!v)return;
   seats.querySelectorAll('button[data-s]').forEach(b=>{const s=+b.dataset.s,L=lkOf(s,v[s]||{});
     b.classList.toggle('lkseat',!!(L.fr||L.np||L.tt));b.classList.toggle('hfr',!!L.fr);b.classList.toggle('htt',!!L.tt);
     b.innerHTML=`<span class="sn">${lkSeatFace(s,L,'seat',s)}</span>`+(L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:'<em class="lkt e" aria-hidden="true">　</em>')})}   // 每一格都是「上面座號、下面稱號」兩層（沒有稱號也留空位），同一排的座號才會對齊
-{const tw=el('div');tw.className='tbw';TEST_SEATS.forEach(s=>{const tb=el('button','tbtn',testName(s));tap(tb,()=>openPin(s));tw.appendChild(tb)});seats.appendChild(tw)}
+if(testEntrance){
+  const bubble=document.querySelector('#login .bubble');
+  bubble.removeAttribute('data-xmp-key');bubble.textContent='老師試玩，請選擇測試帳號';
+  const tw=el('div');tw.className='tbw';TEST_SEATS.forEach(s=>{const tb=el('button','tbtn',testName(s));tap(tb,()=>openPin(s));tw.appendChild(tb)});seats.appendChild(tw);
+  const back=el('a','','回學生登入頁');back.href='learn.html';back.style.cssText='align-self:center;padding:.8rem;color:#165882';seats.appendChild(back)
+}
+function testLock(seat,failed=false){
+  if(!isTest(seat))return '';
+  const key='learn601_test_lock_'+seat,now=Date.now(),prev=LS.get(key,null);
+  if(prev?.until>now)return '密碼試錯 5 次，請等 '+Math.ceil((prev.until-now)/60000)+' 分鐘再試';
+  if(failed){
+    const count=(prev?.until?0:(prev?.count||0))+1;
+    if(!LS.set(key,{count,until:count>=5?now+600000:0}))return '無法記錄登入次數，請允許儲存後再試';
+    if(count>=5)return '密碼試錯 5 次，請等 10 分鐘再試';
+  }
+  return '';
+}
 let pinSeat=0,pinVal='',pinBusy=false;
 const pinpad=document.getElementById('pinpad');
 ['1','2','3','4','5','6','7','8','9','✕','0','⌫'].forEach(k=>{const b=el('button',k==='✕'?'x':k==='⌫'?'pdel':'',k==='✕'?'取消':k==='⌫'?ico('ic-arrow-back','pbk'):k);if(k==='⌫')b.setAttribute('aria-label','刪除');tap(b,()=>pinKey(k));pinpad.appendChild(b)});
-function openPin(s){pinSeat=s;document.querySelectorAll('#seats .sel').forEach(b=>b.classList.remove('sel'));document.querySelectorAll('#seats button[data-s]').forEach(b=>{if(+b.dataset.s===+s)b.classList.add('sel')});pinVal='';document.getElementById('pinseat').textContent=isTest(s)?testName(s):`${s} 號`;document.getElementById('pinmsg').textContent='請輸入 4 碼密碼';document.getElementById('pinmsg').style.color='#888';paintPin();document.getElementById('pinbox').classList.add('on')}
+function openPin(s){if(pinBusy||isTest(s)!==testEntrance)return;pinSeat=s;document.querySelectorAll('#seats .sel').forEach(b=>b.classList.remove('sel'));document.querySelectorAll('#seats button[data-s]').forEach(b=>{if(+b.dataset.s===+s)b.classList.add('sel')});pinVal='';document.getElementById('pinseat').textContent=isTest(s)?testName(s):`${s} 號`;document.getElementById('pinmsg').textContent='請輸入 4 碼密碼';document.getElementById('pinmsg').style.color='#888';paintPin();document.getElementById('pinbox').classList.add('on')}
 function paintPin(){[...document.querySelectorAll('#pindots i')].forEach((d,i)=>d.classList.toggle('f',i<pinVal.length))}
 function pinMsg(t,bad){const m=document.getElementById('pinmsg');m.textContent=t;m.style.color=bad?'#e03131':'#888'}
-async function pinKey(k){if(pinBusy)return;
+async function pinKey(k){if(pinBusy||!pinSeat||isTest(pinSeat)!==testEntrance)return;
   if(k==='✕'){document.getElementById('pinbox').classList.remove('on');return}
   if(k==='⌫'){pinVal=pinVal.slice(0,-1);paintPin();return}
   if(pinVal.length>=4)return;pinVal+=k;paintPin();if(pinVal.length<4)return;
   pinBusy=true;pinMsg('檢查中…');const r=await login4(pinSeat,pinVal);pinBusy=false;
-  if(r.ok){user={seat:pinSeat,pin:r.pin};boundKey='';LS.set('learn601_user',user);loadSum();resetIfCleared(r.val);mergeSum(r.val);saveSum(false);wbPull();document.getElementById('pinbox').classList.remove('on');enterHome();return}
+  if(testEntrance){
+    pinVal='';paintPin();
+    if(r.ok)LS.del('learn601_test_lock_'+pinSeat);
+    else {const msg=r.msg||testLock(pinSeat,r.why==='bad');if(msg)return pinMsg(msg,true)}
+  }
+  if(r.ok){user={seat:pinSeat,pin:r.pin};boundKey='';if(!testEntrance)LS.set('learn601_user',user);loadSum();resetIfCleared(r.val);mergeSum(r.val);saveSum(false);wbPull();document.getElementById('pinbox').classList.remove('on');enterHome();return}
   const D=document.getElementById('pindots');D.classList.remove('no');void D.offsetWidth;D.classList.add('no');
   pinMsg(r.why==='bad'?'密碼不對，再試一次':r.why==='rules'?'平台還沒開通，請告訴老師':'連不上網路，第一次登入要有網路',true);pinVal='';setTimeout(paintPin,350)}
 /* ===== 自己設的密碼 =====
@@ -2498,10 +2524,19 @@ async function pinKey(k){if(pinBusy)return;
    資料還是存在原本的位置（用老師發的密碼當鑰匙），所以老師的 pins.json、儀表板都不用改。Firebase 規則還沒加上這兩段時，這個功能不會啟動。 */
 const isPerm=e=>/permission/i.test(String(e&&(e.code||e.message)));
 async function pwIsSet(seat){try{return (await timeout(db.ref(`${ROOT}/pwset/${seat}`).get(),8000)).val()===true}catch(e){return isPerm(e)?null:undefined}}   // null＝規則還沒加；undefined＝連不上
-async function login4(seat,x){await fbReady;if(!db)return {ok:false,why:'off'};
+async function login4(seat,x){
+  if(isTest(seat)!==testEntrance)return {ok:false,why:'bad'};
+  if(testEntrance){
+    const msg=testLock(seat);
+    if(msg)return {ok:false,msg};
+    if(!LS.set('learn601_test_storage',1))return {ok:false,msg:'請先允許瀏覽器儲存資料'};
+    LS.del('learn601_test_storage');
+  }
+  await fbReady;if(!db)return {ok:false,why:'off'};
   const set=await pwIsSet(seat);if(set===undefined)return {ok:false,why:'off'};
+  if(testEntrance&&set!==true)return {ok:false,msg:'請從老師設定的帳號資料確認測試密碼'};
   if(set){let p;try{p=(await timeout(db.ref(`${ROOT}/pw/${seat}/${x}`).get(),8000)).val()}catch(e){return {ok:false,why:isPerm(e)?'bad':'off'}}
-    if(typeof p!=='string')return {ok:false,why:'bad'};const r=await verify(seat,p);return r.ok?Object.assign(r,{pin:p}):r}
+    if(typeof p!=='string'||(testEntrance&&x===p))return {ok:false,why:'bad'};const r=await verify(seat,p);return r.ok?Object.assign(r,{pin:p}):r}
   const r=await verify(seat,x);return r.ok?Object.assign(r,{pin:x}):r}
 /* 進平台時檢查：還沒設自己的密碼就請他設 */
 async function pwCheck(){if(!user||document.getElementById('pwm'))return;await fbReady;if(!db)return;if((await pwIsSet(user.seat))===false)pwModal(true)}
@@ -2529,7 +2564,7 @@ async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.r
 tap(document.getElementById('pwBtn'),()=>pwChange());
 tap(document.getElementById('offBtn'),()=>offPrep());
 tap(document.getElementById('logout'),()=>studentLogout(false));
-function studentLogout(confirmed){if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;logoutT=0;window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();LS.del('learn601_user');user=null;show$('login')}
+function studentLogout(confirmed){if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;logoutT=0;window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(testEntrance)location.replace('learn.html')}
 function mobileLogout(){
   closeMore();
   if(qCounts().n)return offLogoutWarn();
@@ -5622,7 +5657,7 @@ function ttabSet(k){if(!TTABS.some(t=>t[0]===k))k='now';LS.set('learn601_ttab',k
   /* 說明文字收起來（按「說明」才打開） */
   document.querySelectorAll('#setup .amnote').forEach(n=>{const d=document.createElement('details');d.className='amnd';d.innerHTML='<summary>說明</summary>';n.parentNode.insertBefore(d,n);d.appendChild(n)});
   tap($('#tpingo'),()=>ttabSet('acct'));ttabSet(LS.get('learn601_ttab','now'))})();
-function tpinPaint(){const w=$('#tpinw');if(w)w.hidden=!!LS.get('learn601_pins',null)}
+function tpinPaint(){document.getElementById('teacherTestLink').hidden=!LS.get('learn601_pins',null);const w=$('#tpinw');if(w)w.hidden=!!LS.get('learn601_pins',null)}
 /* ===== 學生錯題：讀每位學生雲端的錯題本（wbq），只顯示純文字（學生的資料不直接當 HTML 放進老師頁） ===== */
 let WQ=null,wqMode='c';
 const wqTxt=h=>{try{const B=new DOMParser().parseFromString(String(h==null?'':h),'text/html').body;B.querySelectorAll('.fr').forEach(e=>{const i=e.querySelectorAll('i');e.textContent=` ${i[0]?i[0].textContent:''}/${i[1]?i[1].textContent:''} `});B.querySelectorAll('br').forEach(e=>e.replaceWith(' '));return B.textContent.replace(/\s+/g,' ').trim()}catch(e){return ''}};   // 分數 → 3/4
@@ -5786,9 +5821,32 @@ async function pwTeacher(){const pins=LS.get('learn601_pins',null),M=$('#pwmsg2'
   const P2={...pins};TEST_SEATS.forEach(t=>{if(!P2[t])P2[t]='0000'});   // 測試帳號：老師發的密碼是 0000
   const seats=Object.keys(P2).filter(s=>!isTest(+s)).sort((a,b)=>a-b).concat(TEST_SEATS.map(String));let n=0;
   for(const s of seats){let v;try{await tBind(s,P2[s]);v=(await timeout(db.ref(`${ROOT}/pw/${s}`).get(),10000)).val()}catch(e){if(isPerm(e)){M.textContent='❗ Firebase 規則還沒加上密碼的設定';return}M.textContent='讀取失敗，再按一次';return}
-    const pw=v&&Object.keys(v)[0];if(pw)n++;const c=el('span','chip'+(pw?'':' z'),`${isTest(+s)?'測試'+(TEST_SEATS.indexOf(+s)+1):s}<small>${pw||'還沒設'}</small>`);
-    if(pw){const b=el('button','gray','重設');b.style.cssText='margin-left:.3rem;font-size:.8rem;padding:.1rem .4rem';
-      b.onclick=async()=>{if(!confirm(isTest(+s)?`測試帳號 ${TEST_SEATS.indexOf(+s)+1} 的密碼要重設嗎？重設後用 0000 登入，再設一組新的。`:`${s} 號的密碼要重設嗎？重設後他要用老師發的密碼登入，再設一組新的。`))return;try{await tBind(s,P2[s]);await db.ref(`${ROOT}/pwset/${s}`).remove();await db.ref(`${ROOT}/pw/${s}`).remove();pwTeacher()}catch(e){M.textContent='重設失敗，再試一次'}};c.appendChild(b)}
+    const pw=v&&Object.keys(v)[0];if(pw)n++;const c=el('span','chip'+(pw?'':' z'),`${isTest(+s)?'測試'+(TEST_SEATS.indexOf(+s)+1):s}<small>${isTest(s)?(pw?'已設密碼':'還沒設'):pw||'還沒設'}</small>`);
+    if(isTest(s)){
+
+      if(!SEATS.flat().every(id=>pins[id])){c.appendChild(el('small','','請載入完整班級密碼檔'));O.appendChild(c);continue}
+      const edit=el('button','gray',pw?'更改密碼':'設定密碼');c.appendChild(edit);
+      edit.onclick=()=>{
+        const box=el('div','pmod','<form class="pmc"><h3>'+testName(s)+'</h3><label>新密碼（4 碼）<input type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></label><br><label>再輸入一次<input type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></label><p role="status"></p><button type="button" class="soft">取消</button> <button class="go">儲存</button></form>');
+        document.body.appendChild(box);
+        const [a,b]=box.querySelectorAll('input'),msg=box.querySelector('p'),btn=box.querySelector('.go');
+        box.querySelector('.soft').onclick=()=>box.remove();
+        box.querySelector('form').onsubmit=async e=>{
+          e.preventDefault();if(btn.disabled)return;
+          const x=a.value;
+          if(!/^[0-9]{4}$/.test(x)||PW_WEAK(x)||x===String(P2[s]))return msg.textContent='請選擇不容易猜到的四位數字';
+          if(x!==b.value)return msg.textContent='兩次密碼不同';
+          btn.disabled=true;
+          try{
+            await tBind(s,P2[s]);
+            await db.ref(ROOT+'/pw/'+s).set({[x]:String(P2[s])});
+            await db.ref(ROOT+'/pwset/'+s).set(true);
+            box.remove();c.querySelector('small').textContent='已設密碼';edit.textContent='更改密碼';M.textContent='密碼已設定';
+          }catch(e){msg.textContent='設定未完成，請檢查網路及權限再試';btn.disabled=false}
+        }
+      }
+    }else if(pw){const b=el('button','gray','重設');b.style.cssText='margin-left:.3rem;font-size:.8rem;padding:.1rem .4rem';
+      b.onclick=async()=>{if(!confirm(`${s} 號的密碼要重設嗎？重設後他要用老師發的密碼登入，再設一組新的。`))return;try{await tBind(s,P2[s]);await db.ref(`${ROOT}/pwset/${s}`).remove();await db.ref(`${ROOT}/pw/${s}`).remove();pwTeacher()}catch(e){M.textContent='重設失敗，再試一次'}};c.appendChild(b)}
     O.appendChild(c);M.textContent=`讀取中… ${s} 號`}
   M.textContent=`${n} / ${seats.length} 人設好了（含 2 個測試帳號）`}
 tap($('#pwload'),()=>pwTeacher());
@@ -6167,7 +6225,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v301';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v302';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
