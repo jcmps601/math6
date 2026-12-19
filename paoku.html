@@ -255,6 +255,13 @@
   }
   #quizSubject { margin: -6px 0 10px; font-size: 14px; font-weight: 800; color: #8a7a55; min-height: 18px; }
   #overRank { margin: 0 0 6px; font-size: 19px; font-weight: 900; color: #2e6b3e; }
+  #chipCurse {background:#431b57;border:2px solid #ff647a;color:white}
+  #mischief span {position:fixed;top:45%;width:min(9vw,64px);z-index:2;pointer-events:none;opacity:.76;background:transparent!important}
+  #mischief span:first-child{left:0} #mischief span:last-child{right:0;transform:scaleX(-1)}
+  @media (max-height:380px) and (orientation:landscape){
+    #powerBar:has(#chipCurse.on) .powerChip {height:min(6.8vh,24px)}
+    #powerBar:has(#chipCurse.on) .pIcon {width:18px;height:18px}
+  }
   .guideTitle { margin: 18px 0 8px; font-size: 19px; font-weight: 900; color: #5d3a14; letter-spacing: 2px; }
   .guideGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: left; }
   .guideItem {
@@ -381,7 +388,9 @@ if(window.parent!==window){
   <button class="iconBtn" id="pauseBtn" aria-label="暫停"><span class="pauseBars"><i></i><i></i></span></button>
 </div>
 
+<div id="mischief" hidden aria-hidden="true"><span data-power-icon="prank"></span><span data-power-icon="prank"></span></div>
 <div id="powerBar">
+  <div class="powerChip" id="chipCurse"><span class="pIcon" id="badIcon"></span><span class="pName" id="badName"></span><span class="track"><span class="fill" id="badFill" style="display:block;background:#ff7488"></span></span></div>
   <div class="powerChip" id="chipMagnet"><span class="pIcon" data-power-icon="magnet"></span><span class="pName">磁鐵</span><span class="track"><span class="fill" id="fillMagnet" style="display:block"></span></span></div>
   <div class="powerChip" id="chipShield"><span class="pIcon" data-power-icon="shield"></span><span class="pName">護盾</span><span class="track"><span class="fill" id="fillShield" style="display:block;background:#5ec8ff"></span></span></div>
   <div class="powerChip" id="chipBoost"><span class="pIcon" data-power-icon="boost"></span><span class="pName">衝刺</span><span class="track"><span class="fill" id="fillBoost" style="display:block"></span></span></div>
@@ -425,7 +434,7 @@ if(window.parent!==window){
     <div id="shops298"><b id="cash298"></b><button id="outfit298">衣櫃</button><button id="trail298btn">扭蛋</button></div>
     <button class="mainBtn" id="startBtn">開始奔跑</button>
     <p class="bestLine" id="menuBest"></p>
-    <p class="guideTitle">道具圖鑑（12 種，可同時疊加！）</p>
+    <p class="guideTitle">道具圖鑑（12 種）</p>
     <div class="guideGrid">
       <div class="guideItem"><span class="pIcon" data-power-icon="magnet"></span><span>磁鐵<small>金幣自動吸過來</small></span></div>
       <div class="guideItem"><span class="pIcon" data-power-icon="shield"></span><span>護盾<small>擋下一次撞擊</small></span></div>
@@ -437,8 +446,15 @@ if(window.parent!==window){
       <div class="guideItem"><span class="pIcon" data-power-icon="bomb"></span><span>炸彈<small>炸掉前方障礙</small></span></div>
       <div class="guideItem"><span class="pIcon" data-power-icon="ghost"></span><span>幽靈斗篷<small>穿透障礙・怕斷橋</small></span></div>
       <div class="guideItem"><span class="pIcon" data-power-icon="score"></span><span>分數×2<small>得分變兩倍</small></span></div>
-      <div class="guideItem"><span class="pIcon" data-power-icon="feather"></span><span>復活羽毛<small>免答題復活一次</small></span></div>
+      <div class="guideItem"><span class="pIcon" data-power-icon="feather"></span><span>復活羽毛<small>最多存一根</small></span></div>
       <div class="guideItem"><span class="pIcon" data-power-icon="chest"></span><span>神秘寶箱<small>隨機驚喜獎勵</small></span></div>
+    </div>
+    <p class="tipLine">星星、衝刺和斗篷一次只能用一種，結束後要等 2～10 秒才能再拿。跑得越遠，等得越久。</p>
+    <p class="guideTitle">跑過 2,000 公尺，避開紅圈！</p>
+    <div class="guideGrid">
+      <div class="guideItem"><span class="pIcon" data-power-icon="jam"></span><span>破裂磁鐵<small>5 秒不能撿金幣</small></span></div>
+      <div class="guideItem"><span class="pIcon" data-power-icon="seal"></span><span>暗黑封印<small>6 秒不能拿保命道具</small></span></div>
+      <div class="guideItem"><span class="pIcon" data-power-icon="prank"></span><span>搗蛋幽靈<small>在畫面兩側搗蛋 4 秒</small></span></div>
     </div>
   </div>
 </div>
@@ -2325,6 +2341,9 @@ if(window.parent!==window){
      兩邊畫的是同一個東西：磁鐵、盾牌、閃電、雙金幣、時鐘、星星、
      靴子、炸彈、幽靈、獎牌、羽毛、寶箱。 */
   var POWER_DEFS = {
+    jam: {label:'破裂磁鐵',effect:'5 秒不能撿金幣',bad:5,color:0xff395c,bg:'#582354',iconBg:'#41215c',plate:0x35154b},
+    seal: {label:'暗黑封印',effect:'6 秒不能拿新的保命道具',bad:6,color:0xff395c,bg:'#582354',iconBg:'#41215c',plate:0x35154b},
+    prank: {label:'搗蛋幽靈',effect:'看好中間的跑道！',bad:4,color:0xff395c,bg:'#582354',iconBg:'#41215c',plate:0x35154b},
     magnet:  { label: '磁鐵',     effect: '金幣自動吸過來',     color: 0xff6b5e, bg: '#c22e20', iconBg: '#ffe3de', plate: 0xffe3de },
     shield:  { label: '護盾',     effect: '擋下一次撞擊',       color: 0x5ec8ff, bg: '#1f7ab5', iconBg: '#dff3ff', plate: 0xdff3ff },
     boost:   { label: '衝刺',     effect: '加速衝刺，撞開障礙', color: 0xffd94d, bg: '#d98a00', iconBg: '#fff0bf', plate: 0xfff0bf },
@@ -2374,7 +2393,19 @@ if(window.parent!==window){
   })();
   /* 具象圖示（SVG）：HUD 時間條、圖鑑、拾取大提示共用同一份，
      粗形狀＋白色描邊，放在淺色圓底上遠遠就認得出來。 */
+  // HUD 與跑道共用向量輪廓，三種警示圖只建立一次材質。
+  var hazardPaths={
+    jam:[['#ff6278','M8 11H21V29L16 33L22 37L20 42L26 47L23 55Q8 50 8 32Z M43 11H56V32Q56 55 31 55L35 46L30 42L36 37Q43 39 43 30Z'],['#fff','M8 11H21V21H8Z M43 11H56V21H43Z'],['#ffdc55','M32 5L24 24H31L28 35L41 17H34L39 5Z']],
+    seal:[['#eee2ff','M15 29V22A17 17 0 0 1 49 22V29H40V22A8 8 0 0 0 24 22V29Z'],['#b892ff','M9 26Q9 23 14 23H50Q55 23 55 29V51Q55 56 50 56H14Q9 56 9 51Z'],['#402051','M29 42A6 6 0 1 1 35 42L37 50H27Z'],['#ff5369','M6 53L53 6L59 12L12 59Z']],
+    prank:[['#e5d8ff','M8 55V30C8 0 55 0 55 30V55L43 48L33 57L22 48Z'],['#402051','M16 23L28 28Q23 39 16 23 M48 23L36 28Q41 39 48 23 M23 36Q32 42 42 35Q32 57 23 36'],['#ff7596','M12 36H19V39H12Z M45 36H52V39H45Z']]
+  },badTextures={};
+  function hazardSVG(k){return '<svg viewBox="0 0 64 64" stroke="#271037" stroke-width="2" stroke-linejoin="round">'+hazardPaths[k].map(([c,d])=>'<path fill="'+c+'" d="'+d+'"/>').join('')+'</svg>'}
+  function hazardSprite(k){
+    if(!badTextures[k])badTextures[k]=makeTex(128,128,c=>{c.scale(2,2);c.lineWidth=2;c.lineJoin='round';c.strokeStyle='#271037';hazardPaths[k].forEach(([color,d])=>{let p=new Path2D(d);c.fillStyle=color;c.fill(p);c.stroke(p)})});
+    let m=new THREE.Sprite(new THREE.SpriteMaterial({map:badTextures[k],transparent:true,depthWrite:false}));m.position.z=.04;return m;
+  }
   var POWER_ICON_SVG = {
+    jam:hazardSVG('jam'),seal:hazardSVG('seal'),prank:hazardSVG('prank'),
     magnet: '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0) scale(1) rotate(18 24 24)"><path d="M6 6H18V26A6 6 0 0 0 30 26V6H42V26A18 18 0 0 1 6 26Z" fill="#ff5462" stroke="#8d2939" stroke-width="2.8"/><rect x="6" y="4" width="12" height="11" rx="2" fill="#fffaf0" stroke="#40507f" stroke-width="2.8"/><rect x="30" y="4" width="12" height="11" rx="2" fill="#fffaf0" stroke="#40507f" stroke-width="2.8"/><path d="M10 19V27Q10 33 15 36" fill="none" stroke="#ffc3ad" stroke-width="3"/><path d="M20 39Q34 43 39 29" fill="none" stroke="#cf234c" stroke-width="3"/><path d="M9 11H15M33 11H39" fill="none" stroke="#47befa" stroke-width="3"/></g></g></svg>',
     shield: '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><path d="M4 11Q15 10 24 3Q33 10 44 11Q44 35 24 45Q4 35 4 11Z" fill="#ffbf19" stroke="#974508" stroke-width="2.8"/><path d="M10 16L24 10L38 16Q36 31 24 38Q12 31 10 16Z" fill="#47befa" stroke="#224981" stroke-width="2"/><path d="M24 12V36Q34 30 36 17Z" fill="#357be2" stroke="none" stroke-width="0"/><path d="M15 23L21 29L32 18" fill="none" stroke="#fffaf0" stroke-width="4"/><path d="M8 13L16 11" fill="none" stroke="#fff586" stroke-width="2.6"/></g></svg>',
     boost: '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><path d="M22 4H39L28 19H43L13 45L19 28H5Z" fill="#ffbf19" stroke="#974508" stroke-width="2.8"/><path d="M8 26H22L17 39L38 22L23 26Z" fill="#ff9139" stroke="none" stroke-width="0"/><path d="M16 17L24 7H31" fill="none" stroke="#fff586" stroke-width="4"/><circle cx="13" cy="21" r="1.7" fill="#fffaf0" stroke="none" stroke-width="0"/></g></svg>',
@@ -2651,8 +2682,9 @@ if(window.parent!==window){
     var ring = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.05, 10, 40),
       new THREE.MeshStandardMaterial({ color: def.color, emissive: def.color, emissiveIntensity: 0.75, roughness: 0.35 }));
     ring.name = 'ring'; ring.position.z = -0.1; g.add(ring);
-    var iconMesh = buildPowerIcon(kind);
-    iconMesh.scale.setScalar(1.3);
+    var iconMesh = def.bad ? hazardSprite(kind) : buildPowerIcon(kind);
+    if(def.bad){plateRim.material.color.setHex(0xff244b);plateRim.material.emissive.setHex(0xff244b)}
+    iconMesh.scale.setScalar(def.bad?1.95:1.3);
     g.add(iconMesh);
     var label = labelSprite(def.label, def.bg);
     label.scale.set(2.4, 0.9, 1);
@@ -2688,6 +2720,25 @@ if(window.parent!==window){
   var magnetT = 0, shieldOn = false, boostT = 0;
   var doubleT = 0, slowT = 0, starT = 0, bootsT = 0, ghostT = 0, scoreT = 0;
   var featherCount = 0, powerupsCollected = 0;
+  var hazardSpawnWait=0,guardWait=0, curse='', curseT=0, hazardWait=0;
+  function guardDelay(d){return d<2000?2:d<5000?4:d<10000?6:d<20000?8:10}
+  function protectedRun(){return starT>0||boostT>0||ghostT>0}
+  function canTake(k){
+    if(POWER_DEFS[k]?.bad)return distance>=2000 && curseT<=0 && hazardWait<=0 && !protectedRun() && invincible<=0;
+    if(['star','boost','ghost'].includes(k))return curse!=='seal'&&!protectedRun()&&guardWait<=0;
+    if(k==='shield')return curse!=='seal'&&!shieldOn;
+    if(k==='feather')return curse!=='seal'&&!featherCount;
+    return true;
+  }
+  function clearHazard(){
+    curse='';curseT=0;$('mischief').hidden=true;
+  }
+  function balanceTick(dt){
+    hazardSpawnWait=Math.max(0,hazardSpawnWait-dt);
+    guardWait=Math.max(0,guardWait-dt);
+    hazardWait=Math.max(0,hazardWait-dt);
+    if(curseT>0 && (curseT-=dt)<=0)clearHazard();
+  }
   var revivesUsed = 0, questionsCorrect = 0, questionsAnswered = 0;
   var runDuration = 0, endReported = false, ticketChecking = false;
   var spawnIn = 30, powerIn = 40, lastSpeedTier = 0, resumeGrace = 0;
@@ -2728,7 +2779,7 @@ if(window.parent!==window){
     revivesLeft = 2; invincible = 0; shake = 0;
     magnetT = 0; shieldOn = false; boostT = 0;
     doubleT = 0; slowT = 0; starT = 0; bootsT = 0; ghostT = 0; scoreT = 0;
-    featherCount = 0; powerupsCollected = 0;
+    featherCount = 0; powerupsCollected = 0; hazardSpawnWait=guardWait=hazardWait=0;clearHazard();
     revivesUsed = 0; questionsCorrect = 0; questionsAnswered = 0;
     runDuration = 0; endReported = false;
     setGhostVisual(false);
@@ -2748,14 +2799,18 @@ if(window.parent!==window){
     // powerup rows：約每 120–200m 一個，效果還沒結束就會遇到下一個，
     // 所以身上常同時疊著好幾種（磁鐵＋雙倍金幣＋護盾…），互不排斥。
     if (distance > powerIn) {
+      // 紅圈單獨占一排，另外兩線無障礙。保留原本的正向道具供應。
+      if(hazardSpawnWait<=0 && canTake('jam') && !powerups.some(p=>POWER_DEFS[p.kind].bad) && Math.random()<.12){
+        spawnPowerup(pick(['jam','seal','prank']),randi(0,2),z);
+        hazardSpawnWait=8;powerIn=distance+32;
+        return 36;
+      }
       powerIn = distance + rand(120, 200);
       var kinds = ['magnet', 'shield', 'boost', 'double', 'slow', 'star', 'boots',
                    'bomb', 'ghost', 'score', 'feather', 'chest',
                    'magnet', 'double', 'boots', 'chest', 'star', 'ghost'];
       kinds = kinds.filter(function (k) {
-        if (k === 'shield' && shieldOn) return false;
-        if (k === 'feather' && featherCount >= 2) return false;
-        return true;
+        return canTake(k);
       });
       var pk1 = pick(kinds), pl1 = randi(0, 2);
       spawnPowerup(pk1, pl1, z);
@@ -3040,7 +3095,7 @@ if(window.parent!==window){
       if (o.z > -30) { o.done = true; o.mesh.visible = false; }
     });
     lane = 1; playerY = 0; vy = 0; grounded = true; sliding = 0;
-    invincible = 2.5;
+    invincible = 2.5; hazardWait=5;clearHazard();
     resumeGrace = 1.1;
     state = 'playing';
     musicSetMode('run'); // 音樂回來，繼續原來的樂句
@@ -3180,14 +3235,15 @@ if(window.parent!==window){
       if (chipCache[id] !== on) { chipCache[id] = on; $(id).classList.toggle('on', on); }
       if (on && fillId) $(fillId).style.width = clamp(frac * 100, 0, 100) + '%';
     }
+    chip('chipCurse','badFill',curseT>0,curse?curseT/POWER_DEFS[curse].bad:0);
     chip('chipMagnet', 'fillMagnet', magnetT > 0, magnetT / 9);
     chip('chipShield', 'fillShield', shieldOn, 1);
-    chip('chipBoost', 'fillBoost', boostT > 0, boostT / 4.5);
+    chip('chipBoost', 'fillBoost', boostT > 0, boostT / 4);
     chip('chipDouble', 'fillDouble', doubleT > 0, doubleT / 12);
     chip('chipSlow', 'fillSlow', slowT > 0, slowT / 7);
-    chip('chipStar', 'fillStar', starT > 0, starT / 6);
+    chip('chipStar', 'fillStar', starT > 0, starT / 5);
     chip('chipBoots', 'fillBoots', bootsT > 0, bootsT / 12);
-    chip('chipGhost', 'fillGhost', ghostT > 0, ghostT / 6);
+    chip('chipGhost', 'fillGhost', ghostT > 0, ghostT / 5);
     chip('chipScore', 'fillScore', scoreT > 0, scoreT / 12);
     chip('chipFeather', null, featherCount > 0, 1);
     if (featherCount !== hudCache.feather) {
@@ -3370,7 +3426,7 @@ if(window.parent!==window){
     coinLine(1, -16, 5);
     coinLine(0, -30, 5);
     coinLine(2, -44, 5);
-    state = 'menu';
+    clearHazard();state = 'menu';
     musicSetMode('menu', true); // 回到開始畫面輕快版
     $('menuBest').textContent = best.dist > 0 ? '本次最佳：' + best.dist + ' m・' + best.score + ' 分' : '';
     updateTicketLine();
@@ -3444,6 +3500,8 @@ if(window.parent!==window){
       distance += moveSpeed * dt;
       if (scoreT > 0) bonusScore += moveSpeed * dt; // 分數×2：距離分加倍
       score = Math.floor(distance) + coinCount * 10 + Math.floor(bonusScore);
+      var hadGuard=protectedRun();
+      balanceTick(dt);
       if (magnetT > 0) magnetT -= dt;
       if (doubleT > 0) doubleT -= dt;
       if (slowT > 0) slowT -= dt;
@@ -3452,6 +3510,7 @@ if(window.parent!==window){
       if (scoreT > 0) scoreT -= dt;
       if (starT > 0) { starT -= dt; if (starT <= 0) invincible = Math.max(invincible, 0.9); }
       if (boostT > 0) { boostT -= dt; if (boostT <= 0) invincible = Math.max(invincible, 0.9); }
+      if(hadGuard&&!protectedRun())guardWait=guardDelay(distance)+Math.max(0,invincible);
       if (invincible > 0) invincible -= dt;
       if (resumeGrace > 0) resumeGrace -= dt;
       var tier = Math.floor((baseSpeed() - 15) / 4.5);
@@ -3570,6 +3629,7 @@ if(window.parent!==window){
       // coins
       coins.forEach(function (c) {
         if (c.taken) return;
+        if (curse==='jam'){c.fly=false;return}
         if (magnetT > 0 && !c.fly && c.z > -16 && c.z < 3) c.fly = true;
         if (c.fly) {
           var tx = playerX, ty = playerY + 1.1, tz = 0;
@@ -3597,6 +3657,7 @@ if(window.parent!==window){
       // powerups
       powerups.forEach(function (p) {
         if (p.taken) return;
+        if (!canTake(p.kind)) {p.taken=true;scene.remove(p.mesh);return}
         if ((Math.abs(p.z) < 1.0 || (p.prevZ < 0 && p.z >= 0)) && Math.abs(playerX - LANES[p.lane]) < 1.05) {
           p.taken = true;
           scene.remove(p.mesh);
@@ -3745,6 +3806,15 @@ if(window.parent!==window){
     updateHUD();
   }
   function applyPowerup(kind, popOverride, fromChest) {
+    if(!canTake(kind))return;
+    if(POWER_DEFS[kind]?.bad){
+      curse=kind;curseT=POWER_DEFS[kind].bad;hazardWait=curseT+6;
+      $('badIcon').innerHTML=POWER_ICON_SVG[kind];
+      $('mischief').hidden=kind!=='prank';
+      $('powerPop').classList.remove('show');
+      $('badName').textContent=({jam:'不能撿金幣',seal:'封印保命道具',prank:'搗蛋幽靈'})[kind];
+      updateChips();return;
+    }
     sfx.power();
     musicFlourish(); // 琶音上行＋短暫編曲加料
     if (!fromChest) powerupsCollected++;
@@ -3763,15 +3833,15 @@ if(window.parent!==window){
       if (shieldOn) { coinCount += 10; popEffect = '護盾還在身上，改送金幣 +10'; }
       shieldOn = true;
     }
-    else if (kind === 'boost') { boostT = extend(boostT, 4.5); }
+    else if (kind === 'boost') { boostT = 4; }
     else if (kind === 'double') { doubleT = extend(doubleT, 12); }
     else if (kind === 'slow') { slowT = extend(slowT, 7); }
-    else if (kind === 'star') { starT = extend(starT, 6); }
+    else if (kind === 'star') { starT = 5; }
     else if (kind === 'boots') { bootsT = extend(bootsT, 12); }
-    else if (kind === 'ghost') { ghostT = extend(ghostT, 6); }
+    else if (kind === 'ghost') { ghostT = 5; }
     else if (kind === 'score') { scoreT = extend(scoreT, 12); }
     else if (kind === 'feather') {
-      featherCount = Math.min(featherCount + 1, 2);
+      featherCount = 1;
       popEffect = '免答題復活一次（現在有 ×' + featherCount + '）';
     } else if (kind === 'bomb') {
       var cleared = 0;
@@ -3795,13 +3865,13 @@ if(window.parent!==window){
       } else if (roll < 0.5) {
         bonusScore += 200;
         popEffect = '分數 +200！';
-      } else if (roll < 0.65 && featherCount < 2) {
+      } else if (roll < 0.65 && canTake('feather')) {
         featherCount++;
         showKind = 'feather';
         popTitle = '神秘寶箱：復活羽毛！';
         popEffect = '免答題復活一次（現在有 ×' + featherCount + '）';
       } else {
-        var gift = pick(['magnet', 'double', 'slow', 'star', 'boots', 'ghost', 'score', 'boost', 'shield']);
+        var gift = pick(['magnet', 'double', 'slow', 'star', 'boots', 'ghost', 'score', 'boost', 'shield'].filter(canTake));
         fxChest();
         applyPowerup(gift, { title: '神秘寶箱開出：' + POWER_DEFS[gift].label + '！' }, true);
         return; // applyPowerup 已顯示提示與特效

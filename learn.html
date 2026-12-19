@@ -3213,6 +3213,9 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v300',d:'12/19',it:[
+    ['','601 跑酷更有挑戰了！復活羽毛最多留一根，星星、衝刺和斗篷用完要等一下。跑過 2,000 公尺後，記得閃開紅圈道具！','img/ui/run-entry.webp']
+  ]},
   {v:'v298',d:'12/19',it:[
     ['','601 跑酷、601 節奏跳躍換上新卡片，排行榜移到挑戰樂園下方。跑酷撿到的金幣可以買新衣服、轉扭蛋抽拖尾特效；節奏跳躍的金幣可以買跳躍特效。另外新增 5 個遊戲稱號，還有一個隱藏的喔！跑酷也可以直立玩了。','img/ui/run-entry.webp']
   ]},
@@ -6125,7 +6128,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v299';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v300';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
