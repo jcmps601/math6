@@ -256,8 +256,18 @@
   #quizSubject { margin: -6px 0 10px; font-size: 14px; font-weight: 800; color: #8a7a55; min-height: 18px; }
   #overRank { margin: 0 0 6px; font-size: 19px; font-weight: 900; color: #2e6b3e; }
   #chipCurse {background:#431b57;border:2px solid #ff647a;color:white}
-  #mischief span {position:fixed;top:45%;width:min(9vw,64px);z-index:2;pointer-events:none;opacity:.76;background:transparent!important}
+  #mischief span {position:fixed;top:42%;width:min(26vw,34vh,210px);z-index:2;pointer-events:none;opacity:.89;background:transparent!important}
   #mischief span:first-child{left:0} #mischief span:last-child{right:0;transform:scaleX(-1)}
+  #mischief{pointer-events:none;position:fixed;inset:0;z-index:2;background:linear-gradient(90deg,#45167699,transparent 30%,transparent 70%,#45167699)}
+  #mischief svg{width:100%;display:block;filter:drop-shadow(0 0 6px #c47bff)}
+  #mischief span{animation:peek301 1.45s ease-in-out infinite alternate}
+  #mischief span:last-child{animation-delay:-1.45s}
+  @keyframes peek301{from{top:38%}to{top:53%}}
+  @media(prefers-reduced-motion:reduce){#mischief span{animation:none}}
+  body.reverse301 :is(#btnLeft,#btnRight){background:#682361;border-color:#ffc15b;color:white}
+  body.reverse301 :is(#btnLeft,#btnRight) small{color:white}
+  body.reverse301 :is(#btnLeft,#btnRight) .uiIco{transform:scaleX(-1)}
+  body:not(.playing301) #mischief span{animation-play-state:paused}
   @media (max-height:380px) and (orientation:landscape){
     #powerBar:has(#chipCurse.on) .powerChip {height:min(6.8vh,24px)}
     #powerBar:has(#chipCurse.on) .pIcon {width:18px;height:18px}
@@ -455,6 +465,7 @@ if(window.parent!==window){
       <div class="guideItem"><span class="pIcon" data-power-icon="jam"></span><span>破裂磁鐵<small>5 秒不能撿金幣</small></span></div>
       <div class="guideItem"><span class="pIcon" data-power-icon="seal"></span><span>暗黑封印<small>6 秒不能拿保命道具</small></span></div>
       <div class="guideItem"><span class="pIcon" data-power-icon="prank"></span><span>搗蛋幽靈<small>在畫面兩側搗蛋 4 秒</small></span></div>
+      <div class="guideItem"><span class="pIcon" data-power-icon="reverse"></span><span>左右顛倒<small>左右鍵和滑動反向 3 秒，跳蹲不變</small></span></div>
     </div>
   </div>
 </div>
@@ -2343,6 +2354,7 @@ if(window.parent!==window){
   var POWER_DEFS = {
     jam: {label:'破裂磁鐵',effect:'5 秒不能撿金幣',bad:5,color:0xff395c,bg:'#582354',iconBg:'#41215c',plate:0x35154b},
     seal: {label:'暗黑封印',effect:'6 秒不能拿新的保命道具',bad:6,color:0xff395c,bg:'#582354',iconBg:'#41215c',plate:0x35154b},
+    reverse: {label:'左右顛倒',effect:'左右反向 3 秒',bad:3,color:0xff395c,bg:'#582354',iconBg:'#41215c',plate:0x35154b},
     prank: {label:'搗蛋幽靈',effect:'看好中間的跑道！',bad:4,color:0xff395c,bg:'#582354',iconBg:'#41215c',plate:0x35154b},
     magnet:  { label: '磁鐵',     effect: '金幣自動吸過來',     color: 0xff6b5e, bg: '#c22e20', iconBg: '#ffe3de', plate: 0xffe3de },
     shield:  { label: '護盾',     effect: '擋下一次撞擊',       color: 0x5ec8ff, bg: '#1f7ab5', iconBg: '#dff3ff', plate: 0xdff3ff },
@@ -2397,6 +2409,7 @@ if(window.parent!==window){
   var hazardPaths={
     jam:[['#ff6278','M8 11H21V29L16 33L22 37L20 42L26 47L23 55Q8 50 8 32Z M43 11H56V32Q56 55 31 55L35 46L30 42L36 37Q43 39 43 30Z'],['#fff','M8 11H21V21H8Z M43 11H56V21H43Z'],['#ffdc55','M32 5L24 24H31L28 35L41 17H34L39 5Z']],
     seal:[['#eee2ff','M15 29V22A17 17 0 0 1 49 22V29H40V22A8 8 0 0 0 24 22V29Z'],['#b892ff','M9 26Q9 23 14 23H50Q55 23 55 29V51Q55 56 50 56H14Q9 56 9 51Z'],['#402051','M29 42A6 6 0 1 1 35 42L37 50H27Z'],['#ff5369','M6 53L53 6L59 12L12 59Z']],
+    reverse:[['#ffcf48','M5 12H36V4L60 19L36 34V25H5Z'],['#8df5ff','M59 39H28V30L4 45L28 60V52H59Z']],
     prank:[['#e5d8ff','M8 55V30C8 0 55 0 55 30V55L43 48L33 57L22 48Z'],['#402051','M16 23L28 28Q23 39 16 23 M48 23L36 28Q41 39 48 23 M23 36Q32 42 42 35Q32 57 23 36'],['#ff7596','M12 36H19V39H12Z M45 36H52V39H45Z']]
   },badTextures={};
   function hazardSVG(k){return '<svg viewBox="0 0 64 64" stroke="#271037" stroke-width="2" stroke-linejoin="round">'+hazardPaths[k].map(([c,d])=>'<path fill="'+c+'" d="'+d+'"/>').join('')+'</svg>'}
@@ -2405,7 +2418,7 @@ if(window.parent!==window){
     let m=new THREE.Sprite(new THREE.SpriteMaterial({map:badTextures[k],transparent:true,depthWrite:false}));m.position.z=.04;return m;
   }
   var POWER_ICON_SVG = {
-    jam:hazardSVG('jam'),seal:hazardSVG('seal'),prank:hazardSVG('prank'),
+    jam:hazardSVG('jam'),seal:hazardSVG('seal'),prank:hazardSVG('prank'),reverse:hazardSVG('reverse'),
     magnet: '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0) scale(1) rotate(18 24 24)"><path d="M6 6H18V26A6 6 0 0 0 30 26V6H42V26A18 18 0 0 1 6 26Z" fill="#ff5462" stroke="#8d2939" stroke-width="2.8"/><rect x="6" y="4" width="12" height="11" rx="2" fill="#fffaf0" stroke="#40507f" stroke-width="2.8"/><rect x="30" y="4" width="12" height="11" rx="2" fill="#fffaf0" stroke="#40507f" stroke-width="2.8"/><path d="M10 19V27Q10 33 15 36" fill="none" stroke="#ffc3ad" stroke-width="3"/><path d="M20 39Q34 43 39 29" fill="none" stroke="#cf234c" stroke-width="3"/><path d="M9 11H15M33 11H39" fill="none" stroke="#47befa" stroke-width="3"/></g></g></svg>',
     shield: '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><path d="M4 11Q15 10 24 3Q33 10 44 11Q44 35 24 45Q4 35 4 11Z" fill="#ffbf19" stroke="#974508" stroke-width="2.8"/><path d="M10 16L24 10L38 16Q36 31 24 38Q12 31 10 16Z" fill="#47befa" stroke="#224981" stroke-width="2"/><path d="M24 12V36Q34 30 36 17Z" fill="#357be2" stroke="none" stroke-width="0"/><path d="M15 23L21 29L32 18" fill="none" stroke="#fffaf0" stroke-width="4"/><path d="M8 13L16 11" fill="none" stroke="#fff586" stroke-width="2.6"/></g></svg>',
     boost: '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><path d="M22 4H39L28 19H43L13 45L19 28H5Z" fill="#ffbf19" stroke="#974508" stroke-width="2.8"/><path d="M8 26H22L17 39L38 22L23 26Z" fill="#ff9139" stroke="none" stroke-width="0"/><path d="M16 17L24 7H31" fill="none" stroke="#fff586" stroke-width="4"/><circle cx="13" cy="21" r="1.7" fill="#fffaf0" stroke="none" stroke-width="0"/></g></svg>',
@@ -2730,7 +2743,16 @@ if(window.parent!==window){
     if(k==='feather')return curse!=='seal'&&!featherCount;
     return true;
   }
+  function reverseControls(on){
+    document.body.classList.toggle('reverse301',on);
+    ['btnLeft','btnRight'].forEach((id,i)=>{
+      const key=(i===0)!==on?'左':'右',btn=$(id);
+      btn.querySelector('small').textContent=key;
+      btn.setAttribute('aria-label','往'+key+'換道');
+    });
+  }
   function clearHazard(){
+    if(curse==='reverse')reverseControls(false);
     curse='';curseT=0;$('mischief').hidden=true;
   }
   function balanceTick(dt){
@@ -2801,7 +2823,7 @@ if(window.parent!==window){
     if (distance > powerIn) {
       // 紅圈單獨占一排，另外兩線無障礙。保留原本的正向道具供應。
       if(hazardSpawnWait<=0 && canTake('jam') && !powerups.some(p=>POWER_DEFS[p.kind].bad) && Math.random()<.12){
-        spawnPowerup(pick(['jam','seal','prank']),randi(0,2),z);
+        spawnPowerup(pick(['jam','seal','prank','reverse']),randi(0,2),z);
         hazardSpawnWait=8;powerIn=distance+32;
         return 36;
       }
@@ -3256,8 +3278,13 @@ if(window.parent!==window){
   }
 
   /* ================= input ================= */
-  function doLeft() { if (state === 'playing' && lane > 0) { lane--; sfx.lane(); } }
-  function doRight() { if (state === 'playing' && lane < 2) { lane++; sfx.lane(); } }
+  function switchLane(delta){
+    if(state!=='playing')return;
+    const next=lane+(curse==='reverse'?-delta:delta);
+    if(next>=0&&next<3){lane=next;sfx.lane()}
+  }
+  function doLeft(){switchLane(-1)}
+  function doRight(){switchLane(1)}
   function doJump() {
     if (state !== 'playing') return;
     if (grounded) {
@@ -3492,6 +3519,7 @@ if(window.parent!==window){
   function step(dt) {
     runTime += dt;
     var playing = state === 'playing';
+    if(curse==='prank')document.body.classList.toggle('playing301',playing);
     var menuIdle = state === 'menu';
     var moveSpeed = playing ? curSpeed() : menuIdle ? 6.5 : 0;
 
@@ -3811,8 +3839,9 @@ if(window.parent!==window){
       curse=kind;curseT=POWER_DEFS[kind].bad;hazardWait=curseT+6;
       $('badIcon').innerHTML=POWER_ICON_SVG[kind];
       $('mischief').hidden=kind!=='prank';
+      if(kind==='reverse')reverseControls(true);
       $('powerPop').classList.remove('show');
-      $('badName').textContent=({jam:'不能撿金幣',seal:'封印保命道具',prank:'搗蛋幽靈'})[kind];
+      $('badName').textContent=({jam:'不能撿金幣',seal:'封印保命道具',prank:'搗蛋幽靈',reverse:'左右顛倒'})[kind];
       updateChips();return;
     }
     sfx.power();
