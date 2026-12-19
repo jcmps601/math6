@@ -357,7 +357,7 @@
       if (A.m.w === 'G') { snd.tele(); texts.push({ x: TK.bossBody(shown).cx, y: TK.bossBody(shown).cy - 140, t: '護盾！這一輪傷害減半', c: '#1c7ed6', life: 110, s: 36 }); }
       if (A.m.w === 'Y') texts.push({ x: W / 2 - 200, y: 200, t: '砲彈雨！', c: '#7c3aed', life: 90, s: 46 });
       if (A.m.w === 'F') texts.push({ x: W / 2 - 200, y: 200, t: '暗焰隕石！', c: '#a21caf', life: 100, s: 50 });
-      const SK = { E: ['地震重踏！', '#92400e'], W: ['岩牆！', '#78350f'], L: ['連鎖閃電！', '#ca8a04'], V: ['雷暴！', '#ca8a04'], B: ['火焰吐息！', '#ea580c'], O: ['末日隕石！', '#9f1239'] }[A.m.w];
+      const SK = { E: ['地震重踏！', '#92400e'], W: ['岩牆！', '#78350f'], L: ['連鎖閃電！', '#ca8a04'], V: [shown.boss==='yeti'?'冰柱！':'雷暴！', '#ca8a04'], B: ['火焰吐息！', '#ea580c'], O: ['末日隕石！', '#9f1239'] }[A.m.w];
       if (SK && isBoss(A.side)) { texts.push({ x: W / 2 - 200, y: 200, t: SK[0], c: SK[1], life: 110, s: 56 }); if (A.m.w === 'E') { snd.quake(); shake = 34; quakeWave(); crackLine(); V.T.forEach((q, j) => { if (!isBoss(j) && !q.dead && !q.out) q.y -= 26; }); } else if (A.m.w === 'V') { snd.zap(); flashSky = 18; } else if (A.m.w === 'B') snd.flame(); else if (A.m.w === 'O') snd.roar(); } }
       lastShot[A.side] = { x: T.x, a: A.m.a, p: A.m.p };
       snd.fire(); const Bf = barrelAt(A.side, T.x, A.m.a), ang = A.m.a * Math.PI / 180;
@@ -652,7 +652,7 @@
     }
     return Q;
   }
-  const AURA = { rock: [180, 120, 60], thunder: [80, 200, 255], hell: [200, 40, 220] };
+  const AURA = { yeti: [90, 205, 255], rock: [180, 120, 60], thunder: [80, 200, 255], hell: [200, 40, 220] };
   /* 預告大招的那一輪、放大招前：魔王身上發光，四周的東西往牠身上聚集 */
   function bossAura(c, i, now, b) {
     const k = shown.boss, A = anim && anim.side === i && anim.ph === 'aim' && 'EWLVBOo evM'.includes(anim.m.w) ? anim : null;
@@ -678,7 +678,7 @@
   function quakeWave() { const bx = TK.bossBody(shown).cx - 120; for (let x = bx; x > 0; x -= 26) { const d = (bx - x) / 26; parts.push({ x, y: groundY(x), vx: (Math.random() - .5) * 2, vy: -2 - Math.random() * 3, g: .2, life: 30 + d * 1.6, max: 30 + d * 1.6, r: 4 + Math.random() * 6, c: 'dirt' }); } }
   /* 預告：大字＋音效（真正的範圍由 drawPend 一直畫到大招放完） */
   function warnFx(e) {
-    const T = { E: ['⚠ 岩甲巨獸在蓄力！', '下一輪「地震重踏」：離魔王越近越痛，往左邊開！'], V: ['⚠ 雷暴要來了！', '下一輪黃色區會落雷，快開出黃色區！'], O: ['⚠ 末日隕石！', '下一輪隕石砸紅圈，找安全的空位，先補血！'] }[e.w];
+    const T = { E: ['⚠ 岩甲巨獸在蓄力！', '下一輪「地震重踏」：離魔王越近越痛，往左邊開！'], V: shown.boss==='yeti'?['冰柱要來了！','下一輪黃色區會落下冰柱，快開出黃色區！']:['⚠ 雷暴要來了！', '下一輪黃色區會落雷，快開出黃色區！'], O: ['⚠ 末日隕石！', '下一輪隕石砸紅圈，找安全的空位，先補血！'] }[e.w];
     if (!T) return; snd.roar(); shake = Math.max(shake, 12);
     big = { t: T[0], s: T[1], c: e.w === 'O' ? '#9f1239' : e.w === 'V' ? '#a16207' : '#92400e', life: 170 };
   }
@@ -981,7 +981,7 @@
     drawLot(c, dt);
     if (banner && banner.life > 0) {
       banner.life--; const k = Math.min(1, banner.life / 20), age = 90 - banner.life, sc = age < 10 ? .6 + age * .04 : 1;
-      c.save(); c.globalAlpha = k; c.translate(W / 2, H / 2 - 60); c.scale(sc, sc); c.font = `900 66px ${FONT}`; c.textAlign = 'center'; c.lineWidth = 11; c.strokeStyle = '#fff'; c.strokeText(banner.t, 0, 0); c.fillStyle = banner.c; c.fillText(banner.t, 0, 0); c.restore();
+      c.save(); c.globalAlpha = k; c.translate(W / 2, H / 2 - (shown.boss==='yeti' && big?.life>0 ? 112 : 60)); c.scale(sc, sc); c.font = `900 66px ${FONT}`; c.textAlign = 'center'; c.lineWidth = 11; c.strokeStyle = '#fff'; c.strokeText(banner.t, 0, 0); c.fillStyle = banner.c; c.fillText(banner.t, 0, 0); c.restore();
     }
     /* 撿到補給箱：大大的提示 */
     if (big && big.life > 0) {

@@ -2866,7 +2866,7 @@ function render(){try{if(!online||acctSync.ok===user)fishRecoverPending()}catch(
       for(let i=0;i<4;i++){const m=Math.max(h0-P.scrollHeight,d0-document.documentElement.scrollHeight);if(m<=0)break;hh+=m;pad.style.height=hh+'px'}
       setTimeout(()=>pad.remove(),2500)}
     P.scrollTop=st;if(ws)scrollTo(0,ws)}}
-function render0(){try{window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.querySelector('.scr.on')?.id||'home')}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
+function render0(){try{xmasRenderedDay=xmasDay();window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.querySelector('.scr.on')?.id||'home')}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
   if(view==='xmas'){if(xmasAvailable())return xmasPage(P);view='home';paintNavs()}
   if(view==='pet')return PET.page(P);
   if(view==='farm')return FARM.view(P);
@@ -2882,13 +2882,14 @@ function xmasDay(){try{return XMAS_VIEW.dateOf(+user?.seat,LS.get('learn601_xmas
 function xmasOn(){return !!window.XMAS_MODEL&&XMAS_MODEL.inEvent(xmasDay())}
 function xmasAvailable(){try{return !!(user&&sum&&window.XMAS_VIEW&&window.XMAS_MODEL&&window.XMAS_BRIDGE&&['active','claim'].includes(XMAS_MODEL.phase(xmasDay())))}catch(e){return false}}
 function xmasNavImg(k,fallback){return xmasOn()&&['home','learn','pet','farm','aqua','game'].includes(k)?'xmas-nav-'+k:fallback}
-let xmasThemeLast=null;
+let xmasThemeLast=null,xmasRenderedDay='';
 function xmasVisualSync(screen){try{screen=screen||document.querySelector('.scr.on')?.id||'';const active=!!user&&['home','prac'].includes(screen)&&xmasOn(),motion=!cfgRM()&&!liteOn();window.XMAS_THEME?.sync({active,screen,view,snow:cfgGet().snow!==false,motion,viewer:document.body.classList.contains('vw')});window.XMAS_POLISH?.parentSync(active||(screen==='login'&&document.body.classList.contains('xm-login-theme')),motion)}catch(e){}}
 function xmasApplyTheme(screen){const d=document.body;if(!d)return;let login=false,home=false;try{login=screen==='login'&&!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay())||new URLSearchParams(location.search).get('xmasPreview')==='1');home=screen==='home'&&!!user&&xmasOn()}catch(e){}d.classList.toggle('xm-login-theme',login);d.classList.toggle('xm-home-theme',home);
  const m=document.querySelector('#login .lmascot img');if(m){const src='img/ui/'+(login?'xmas-mascot-login':'mascot-hi')+'.webp';if(m.getAttribute('src')!==src){m.onerror=()=>{m.onerror=null;m.src='img/ui/mascot-hi.webp'};m.src=src}}
  try{xmasThemeLast=screen==='login'?login:!!user&&xmasOn()}catch(_){}xmasVisualSync(screen);
 }
-function xmasThemeClock(){if(document.hidden)return;try{const screen=document.querySelector('.scr.on')?.id||'';const on=screen==='login'?!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay())||new URLSearchParams(location.search).get('xmasPreview')==='1'):!!user&&xmasOn();if(xmasThemeLast===null){xmasThemeLast=on;return}if(on!==xmasThemeLast){xmasThemeLast=on;xmasApplyTheme(screen);xmEggView(screen);paintSync();if(user&&screen==='home'&&!document.body.classList.contains('vw')){paintNavs();if(['home','xmas','pet','farm','aqua'].includes(view))render()}}}catch(_){}}
+function xmasThemeClock(){if(document.hidden)return;try{const screen=document.querySelector('.scr.on')?.id||'';const on=screen==='login'?!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay())||new URLSearchParams(location.search).get('xmasPreview')==='1'):!!user&&xmasOn();if(xmasThemeLast===null){xmasThemeLast=on;return}const rollover=user&&screen==='home'&&!document.body.classList.contains('vw')&&xmasRenderedDay&&xmasRenderedDay!==xmasDay()&&window.XMAS_MODEL&&[xmasRenderedDay,xmasDay()].some(d=>['active','claim'].includes(XMAS_MODEL.phase(d)));
+ if(on!==xmasThemeLast||rollover){xmasThemeLast=on;xmasApplyTheme(screen);xmEggView(screen);paintSync();if(user&&screen==='home'&&!document.body.classList.contains('vw')){paintNavs();if(['home','xmas','game','pet','farm','aqua'].includes(view)&&(!rollover||['home','xmas'].includes(view)||XMAS_MODEL.inEvent(xmasRenderedDay)!==on))render();else if(rollover)xmasRenderedDay=xmasDay()}}}catch(_){}}
 setInterval(xmasThemeClock,60000);document.addEventListener('visibilitychange',xmasThemeClock);
 setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('vw')&&view==='xmas'&&$('#home').classList.contains('on'))xmEggView('home')},40000);
 function xmasMascot(done){const mood=PET.night()?'sleep':done?'yay':'hi';return (xmasOn()?'xmas-mascot-':'mascot-')+mood}
@@ -6124,7 +6125,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v298';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v299';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
