@@ -1,10 +1,44 @@
 /* 601 雙跑酷。僅在平台頁執行。老師可在這裡指定科目 quick（預設國語記憶＋數學觀念）或 math/zh/en/sci/soc，
    unit 填目前範圍的 key（如 zh2 或 u6），null 表示該科目前範圍。每局券數用 cost。 */
 window.Run296=(()=>{
- const cfg={subject:'quick',unit:null,grade:6,cost:1};
+ const cfg={subject:'quick',unit:null,grade:6,cost:1,outfit:[0,300,600,1000,1500,2000,3000,4000,6000],fx:[0,20,40,60,90,120,160,220,300],draw:500,refund:150,rare:.05};
  const num=(x,max=1e9)=>Number.isFinite(+x)?Math.max(0,Math.min(max,Math.floor(+x))):0;
  const fields={stars:3,bestPct:100,unlockPct:100,cleared:1,bestCoins:9999};
+ const catalog={
+  outfit:['叢林探險家','珊瑚海岸','薄荷森林','極地冰川','日落峽谷','月光忍者','熔岩騎士','星雲法師','黃金傳奇'],
+  trail:['無拖尾','海浪','焰火','薄荷','蜜糖','櫻花','冰晶','紫電','極光','流螢','泡泡','彩虹流星','黃金星河'],
+  fx:['原始光帶','藍冰','蜜桃','翡翠','琥珀','紫電','櫻花','極光','星河']
+ };
+ const counts=(a,b)=>{
+  const map={};for(const v of [a,b])for(const [k,n] of Object.entries(v||{}))
+   if(/^d[a-z0-9]+$/.test(k))map[k]=Math.max(num(map[k]),num(n));
+  return map
+ };
+ function union(a,b,size){
+  const m={};for(let i=1;i<size;i++)if(a?.[i]||b?.[i])m[i]=1;
+  return m
+ }
+ function latest(a,b,owned){
+  const read=x=>{const id=num(x?.id);return {id:owned[id]?id:0,ts:num(x?.ts,1e14)}};
+  const x=read(a),y=read(b);return x.ts>y.ts||x.ts===y.ts&&x.id>y.id?x:y
+ }
+ const add=m=>Object.values(m).reduce((s,x)=>s+x,0);
+ const spent=(o,prices)=>Object.keys(o).reduce((s,k)=>s+prices[k],0);
+ function balance(r,pk){
+  const p=r.pk;
+  return pk?add(p.e)+cfg.refund*add(p.rf)-spent(p.o,cfg.outfit)-cfg.draw*add(p.g):total(r)-spent(r.jz.o,cfg.fx)
+ }
+ function lottery(u){
+  if(u<cfg.rare)return 11;
+  if(u<2*cfg.rare)return 12;
+  return 1+Math.min(9,Math.floor(10*(u-2*cfg.rare)/(1-2*cfg.rare)))
+ }
+ function played(r={}){
+  return [!!(r.distance||r.pk?.played||r.pk?.mc),!!(r.bestEndless||r.jz?.played||Object.keys(r.coins||{}).length||Object.keys(fields).some(k=>r[k]?.some?.(Boolean)))]
+ }
+
  function merge(a={},b={}){
+  a=a||{};b=b||{};
   const r={};
   for(const [key,max] of Object.entries(fields))r[key]=Array.from({length:10},(_,i)=>{
    const n=Math.max(num(a[key]?.[i],max),num(b[key]?.[i],max));return key==='cleared'?!!n:n
@@ -14,6 +48,13 @@ window.Run296=(()=>{
   for(const v of [a,b])for(const [id,n] of Object.entries(v.coins||{}))if(/^d[a-z0-9]+$/.test(id))r.coins[id]=Math.max(num(r.coins[id]),num(n));
   const skin=(+a.ts||0)>(+b.ts||0)?a:b;
   r.skinIdx=num(skin.skinIdx,100);r.ts=num(skin.ts,1e14);
+  const p=a.pk||{},q=b.pk||{},j=a.jz||{},k=b.jz||{};
+  const pk=r.pk={e:counts(p.e,q.e),g:counts(p.g,q.g),rf:counts(p.rf,q.rf),o:union(p.o,q.o,catalog.outfit.length),d:union(p.d,q.d,catalog.trail.length),mc:Math.max(num(p.mc,3000),num(q.mc,3000)),played:Math.max(num(p.played,1),num(q.played,1))};
+  for(const d in pk.rf)pk.rf[d]=Math.min(pk.rf[d],pk.g[d]||0);
+  pk.outfit=latest(p.outfit,q.outfit,pk.o);pk.trail=latest(p.trail,q.trail,pk.d);
+  const jz=r.jz={o:union(j.o,k.o,catalog.fx.length),played:Math.max(num(j.played,1),num(k.played,1))};
+  jz.fx=latest(j.fx,k.fx,jz.o);
+
   return r
  }
  const total=r=>Object.values(r.coins).reduce((a,b)=>a+b,0);
@@ -77,10 +118,45 @@ window.Run296=(()=>{
   const doc=w.document;
   if(!valid())return;
   let active=null,next=null,bank=total(merge(sum.run296));
-  const used=new Set(),test=isTest(owner.seat);
+  const used=new Set(),test=isTest(owner.seat);if(test)bank=50000;
   const status=()=>({cost:cfg.cost,tickets:valid()?(test?'∞':num(sum.tk)):0,...(test?{message:'測試帳號免扣券'}:{})});
+  let trial=test?merge({pk:{e:{demo:50000}},coins:{demo:50000}}):null;
+  const blocked=()=>!valid()||current?.key!==key||unitCommitting||verForce||qVerHold||num(sum.kv)>KV();
+  const read=()=>merge(test?trial:sum.run296);
+  const write=r=>{if(test)trial=r;else{sum.run296=r;saveSum(true)}};
+  function inventory(){
+   if(blocked())return null;
+   const r=read(),v=pk?r.pk:r.jz;
+   return {money:Math.max(0,balance(r,pk)),trial:test,price:pk?cfg.outfit.slice():cfg.fx.slice(),
+    draw:cfg.draw,refund:cfg.refund,names:catalog[pk?'outfit':'fx'].slice(),trails:catalog.trail.slice(),...v}
+  }
+  function shop(action,kind,id){
+   if(blocked()||active||next)return {ok:false,message:'請回平台重新進入'};
+   const r=read(),v=pk?r.pk:r.jz,cash=balance(r,pk);
+   const fail=message=>({ok:false,message});
+   let message;
+   if(action==='draw'&&pk){
+    if(cash<cfg.draw)return fail('跑酷金幣不足');
+    id=lottery(Math.random());v.g[DEV]=num(v.g[DEV])+1;
+    if(v.d[id]){v.rf[DEV]=num(v.rf[DEV])+1;message='已經有了，退回 '+cfg.refund+' 枚'}
+    else{v.d[id]=1;message='解鎖「'+catalog.trail[id]+'」'}
+   }else{
+    if(!(pk?['outfit','trail']:['fx']).includes(kind)||!Number.isInteger(id)||id<0||id>=catalog[kind].length)return fail('無效的選擇');
+    const owned=kind==='trail'?v.d:v.o;
+    if(action==='buy'&&kind!=='trail'){
+     if(!id||owned[id])return fail('已經擁有了');
+     if(cash<cfg[kind][id])return fail((pk?'跑酷':'節奏')+'金幣不足');
+     owned[id]=1
+    }else if(action!=='equip'||id&&!owned[id])return fail('尚未解鎖');
+    v[kind]={id,ts:Math.max(Date.now(),v[kind].ts+1)};
+    message='已換上「'+catalog[kind][id]+'」'
+   }
+   write(merge(r));return {ok:true,id,message}
+  }
+  w.RunShop298={inventory,buy:(k,i)=>shop('buy',k,i),equip:(k,i)=>shop('equip',k,i),draw:()=>shop('draw')};
+
   function check(ctx){
-   if(current?.key!==key||!valid()||unitCommitting||verForce||next)return {ok:false,message:'請回平台重新進入'};
+   if(blocked()||next)return {ok:false,message:'請回平台重新進入'};
    if(!test&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
    const run={rid:uid(),ctx};
    if(!test){tkUse(cfg.cost);saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
@@ -88,64 +164,73 @@ window.Run296=(()=>{
    return {ok:true,...status()}
   }
   function finish(v){
-   if(!valid()||!active||!v||v.game!==(pk?'shenmiao-runner':'jie-zou-tiao-yue'))return;
+   if(blocked()||!active||!v||v.game!==(pk?'shenmiao-runner':'jie-zou-tiao-yue'))return;
    const run=active;if(!pk&&(v.mode!==run.ctx.mode||v.level!==run.ctx.level))return;
    active=null;
-   const r=merge(sum.run296),log={k:'gs',game:id,score:num(v.score),distance:num(v.distance),coins:num(v.coins)};
+   let r=read();const log={k:'gs',game:id,score:num(v.score),distance:num(v.distance),coins:num(v.coins)};
    if(pk){
     r.distance=Math.max(r.distance,log.distance);Object.assign(log,{revivesUsed:num(v.revivesUsed),questionsCorrect:num(v.questionsCorrect),questionsAnswered:num(v.questionsAnswered)});
-    sum.run296=r
+    r.pk.played=1;const earn=num(v.coins,3000);r.pk.e[DEV]=num(r.pk.e[DEV])+earn;r.pk.mc=Math.max(r.pk.mc,earn);
    }else{
     const snap=v.snapshot||{};
     r.coins[DEV]=(r.coins[DEV]||0)+Math.max(0,num(snap.totalCoins)-bank);bank=num(snap.totalCoins);
-    sum.run296=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),bestEndless:snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
+    r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),bestEndless:snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
     Object.assign(log,{mode:v.mode,level:num(v.level,10),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
-   saveSum(true);logPush(log,run.rid+'_end');statPush();
+   write(r);if(!test){logPush(log,run.rid+'_end');statPush()}
    return {message:'個人最遠 '+r.distance+' 公尺'}
   }
   const key=uid();current={id,key,finish};const submit=v=>window.__learn601.score(id,key,v);
   if(pk)Object.assign(w,{ShenMiaoConfig:{...cfg},ShenMiaoQuestionProvider:o=>valid()&&active?question(o,used):null,ShenMiaoTicketCheck:check,ShenMiaoTicketStatus:status,ShenMiaoOnGameEnd:submit});
-  else Object.assign(w,{JieZouTicketCheck:check,JieZouTicketStatus:status,JieZouOnGameEnd:submit,
+  else Object.assign(w,{JieZouTicketCheck:check,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
    JieZouBegin296:()=>{active=next;next=null},
-   JieZouLoadProgress:()=>{if(valid()){const r=merge(sum.run296);return {...r,totalCoins:total(r)}}}})
- }
- async function board(id){
-  const owner=user,m=el('div','pmod'),c=el('div','pmc'),list=el('div'),done=el('button','go','關閉');
-  c.style.cssText='max-height:85vh;overflow:auto;width:min(92vw,480px)';m.id='run296board';
-  c.append(el('h2','',id==='paoku'?'跑酷排行榜':'節奏跳躍排行榜'),list,done);m.append(c);document.body.append(m);tap(done,()=>m.remove());
-  list.textContent='讀取中…';
-  let data={};try{if(!await fbOnline())throw Error();data=await window.__learn601.board(id);await lkLoad()}
-  catch{list.textContent='目前無法讀取全班紀錄，連線後再試。';return}
-  if(owner!==user||!m.isConnected){m.remove();return}
-  data[owner.seat]=stat(data[owner.seat],mine());list.replaceChildren();
-  for(const [k,title,unit] of id==='paoku'?[['r296','最遠距離','公尺']]:[['j296','闖關星星','顆'],['e296','無盡距離','公尺']]){
-   list.append(el('h3','',title));const a=SEATS.flat().filter(s=>num(data[s]?.[k])).sort((a,b)=>data[b][k]-data[a][k]||a-b);
-   if(!a.length)list.append(el('p','','還沒有紀錄'));
-   let rank=0;
-   a.forEach((seat,i)=>{
-    const score=num(data[seat][k]);if(!i||score!==num(data[a[i-1]][k]))rank=i+1;
-    const row=el('div'),tt=lkOf(seat).tt;
-    row.style.cssText='display:flex;justify-content:space-between;gap:.5em;padding:.55em 0;border-bottom:1px solid #ddd';
-    row.append(document.createTextNode(rank+'. '+seat+' 號・'+(LK[tt]?.n||'小玩家')),el('b','',score+' '+unit));list.append(row)
-   })
-  }
+   JieZouLoadProgress:()=>{if(!blocked()){const r=read();return {...r,totalCoins:total(r)}}}})
  }
  function cards(P){
   const r=merge(sum.run296);
-  for(const [id,n,desc,record] of [['paoku','601 跑酷','閃開障礙，答對題目再出發！','最遠 '+r.distance+' 公尺'],['jiezou','601 節奏跳躍','跟著節奏闖十關，挑戰無盡模式！','星星 '+stars(r)+'/30 ・ 最遠 '+r.bestEndless+' 公尺']]){
-   const c=el('section','cd'),a=el('div'),b=el('button','go','開始遊戲'),rank=el('button','go','排行榜');
-   c.id=id+'296';c.style.cssText='display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-top:.8rem;border-left:.6rem solid '+(id==='paoku'?'#e77a2e':'#795bca');
-   a.style.cssText='flex:1 1 12rem;text-align:left';
-   a.append(el('b','',n),el('div','',desc),el('small','',record+'<br>每局用 '+cfg.cost+' 張遊戲券'));
-   rank.style.background='#376495';const img=el('img');img.alt='';img.width=64;img.height=64;img.src='img/ui/'+(id==='paoku'?'game-flappy':'ic-music-on')+'.webp';c.append(img,a,rank,b);P.append(c);
-   tap(rank,()=>board(id));tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}))
+  for(const [id,n,img,desc,record,label] of [
+   ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
+   ['jiezou','601 節奏跳躍','jump-entry','跟著節奏闖十關，挑戰無盡模式！每局用 1 張遊戲券','<span>星星 <b>'+stars(r)+' / 30</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
+   const c=el('div','cd');c.id=id+'296';
+   c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
+   const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);P.append(c)
   }
+ }
+ async function rankings(P){
+  const owner=user,box=el('div','runRanks');
+  P.append(el('div','sec',ico('rw-trophy','hi2')+'跑酷・節奏跳躍排行榜'),box);
+  box.append(el('div','ld','讀取中…'));
+  try{
+   if(!await fbOnline())throw Error();
+   const data=await window.__learn601.board('paoku');await lkLoad();
+   if(owner!==user||!box.isConnected)return;
+   if(!isTest(owner.seat))data[owner.seat]=stat(data[owner.seat],mine());
+   box.replaceChildren();
+   for(const [key,title,unit,img,color] of [
+    ['r296','跑酷最遠距離',' 公尺','run-entry','#e77a2e'],
+    ['j296','節奏闖關星星',' 顆','jump-entry','#795bca'],
+    ['e296','節奏無盡距離',' 公尺','jump-entry','#3973c7']]){
+    const col=el('div','bcol'),seats=SEATS.flat().filter(s=>!isTest(s)&&num(data[s]?.[key])).sort((a,b)=>data[b][key]-data[a][key]||a-b);
+    col.style.setProperty('--dc',color);col.dataset.rank=key;
+    const header=el('div','bh',ico(img,'hi2')+title);col.append(header);
+    let rank=0,myRank=0;
+    seats.forEach((seat,i)=>{
+     const score=num(data[seat][key]),me=seat===owner.seat;
+     if(!i||score!==num(data[seats[i-1]][key]))rank=i+1;
+     if(me)myRank=rank;
+     if(i>=5&&!me)return;
+     col.append(el('div','br'+(me?' me':''),'<b>'+xgRank(rank)+'</b><span class="lkrow">'+lkRow(seat,seat+' 號',me?'<small>我</small>':'')+'</span><i>'+score+unit+'</i>'))
+    });
+    header.append(el('small','',seats.length+' 人上榜'+(myRank?'・我第 '+myRank+' 名':'')));
+    if(!seats.length)col.append(el('div','ld','還沒有人上榜，快去玩！'));
+    box.append(col)
+   }
+  }catch{box.replaceChildren(el('div','ld','讀取失敗，等一下再試'))}
  }
  async function standings(){
   const all=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{};
   return Object.fromEntries(SEATS.flat().map(s=>[s,stat(all[s])]))
  }
- return {attach,merge,stat,mine,cards,standings,submit,release}
+ return {attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
 })();
 

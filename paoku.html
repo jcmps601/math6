@@ -297,10 +297,52 @@ body:has(.overlay.show:not(#menuOverlay)) :is(#toast,#powerPop){display:none}
 </head>
 <body>
 <style>
-#turn296{display:none}
-@media(orientation:portrait){#turn296{display:grid;place-content:center;justify-items:center;position:fixed;inset:0;z-index:9999;color:white;background:#182d48;font:bold 21px system-ui;text-align:center;gap:16px}}
+#shops298{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:6px auto 12px}
+#shops298 b,#shop298{color:#184531}
+#shop298{position:fixed;inset:0;z-index:500;place-items:center;background:#072533c9;padding:8px;touch-action:pan-y}
+#shop298:not([hidden]){display:grid}
+#shop298 section{width:min(620px,100%);background:#fffbec;border:3px solid #f8c95a;border-radius:22px;max-height:96dvh;overflow:auto;font-weight:800;text-align:center;padding:10px}
+#shop298 header{display:flex;align-items:center;justify-content:space-between;gap:4px;position:sticky;top:-10px;background:#fffbec;z-index:1;padding:6px 0}
+#shops298 button,#shop298 button{border:none;border-radius:13px;color:#fff;background:#17735e;font:800 15px/1.3 system-ui;padding:10px;cursor:pointer}
+#rack298{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px auto}
+#rack298 button{background:#e1f0e7;color:#153d34;padding:8px 1px}
+#rack298 small{display:block;font-size:13px;margin-top:3px}
+#rack298 .chosen,#shop298 #action298{background:#ffd367;color:#573105}
+#display298{display:flex;align-items:center;justify-content:center;gap:8px;background:radial-gradient(ellipse at 50% 85%,#b8efe2,#22445a);border-radius:16px;margin:4px auto;color:white}
+#display298 img,#model298{height:clamp(90px,23dvh,206px);aspect-ratio:1;object-fit:contain}
+#display298 div{display:grid;gap:7px;justify-items:center;max-width:48%}
+#display298 img.pop{animation:burst298 .55s ease-out}
+@keyframes burst298{0%{transform:translateY(20%) scale(.3) rotate(-20deg)}70%{transform:scale(1.1)}}
+#rack298 canvas{display:block;margin:auto;max-width:95%;width:84px;height:30px}
+#trail298{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:2}
+@media(orientation:portrait){
+#powerBar{top:calc(108px + env(safe-area-inset-top));display:grid;grid-template-columns:repeat(2,min(46vw,185px));gap:3px;left:3vw}
+#powerBar .powerChip{min-width:0;width:100%;font-size:12px;height:29px;padding:2px 5px;gap:3px}
+#powerBar .pIcon{width:24px;height:24px}
+#reviveInfo{top:calc(74px + env(safe-area-inset-top));font-size:12px;padding:5px 9px}
+.choiceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.choiceBtn{min-width:0;overflow-wrap:anywhere}
+.card{max-height:95dvh;overflow:auto;touch-action:pan-y}
+}
+@media(orientation:portrait) and (min-width:601px) and (max-width:1024px){
+ #shop298 section{width:90vw;padding:18px;font-size:20px}
+ #shops298 button,#shop298 button{font-size:19px;padding:12px 16px}
+ #rack298 small,#odds298,#cash298{font-size:17px}
+ #rack298{gap:10px}
+ #model298,#machine298{height:min(24dvh,270px)}
+ #hud .hudBox{max-width:154px;height:78px}
+ #hud .lab,#hud .val small,#touchBtns .bigBtn small,#reviveInfo{font-size:17px}
+ #hud .val{font-size:29px}
+ #touchBtns .bigBtn{width:94px;height:94px}
+ #reviveInfo{top:calc(92px + env(safe-area-inset-top))}
+ #powerBar{top:calc(132px + env(safe-area-inset-top))}
+}
 </style>
-<div id="turn296"><svg width="84" height="68" viewBox="0 0 84 68" aria-hidden="true"><rect x="5" y="23" width="74" height="40" rx="8" fill="#235271" stroke="#fff" stroke-width="4"/><path d="M14 29h51v28H14z" fill="#63ddda"/><path d="M20 16Q38 -4 61 13M49 13h13V2" fill="none" stroke="#ffcb53" stroke-width="4" stroke-linecap="round"/></svg>請把螢幕轉橫再玩</div>
+<canvas id="trail298" hidden></canvas>
+<div id="shop298" hidden><section>
+<header><strong id="title298"></strong><span id="money298"></span><button id="close298">關閉</button></header>
+<div id="display298"><canvas id="model298" width="320" height="320"></canvas><img id="machine298" alt="幸運扭蛋"><div><span id="msg298" role="status"></span><button id="action298"></button></div></div>
+<small id="odds298"></small><div id="rack298"></div></section></div>
 <style>
 @media(max-height:650px) and (orientation:landscape){
  #powerBar{display:grid;grid-template-columns:repeat(2,min(155px,33vw));gap:3px;top:76px;left:6px}
@@ -380,6 +422,7 @@ if(window.parent!==window){
     </div>
     <p class="tipLine">撞到障礙別慌——答對一題就能復活繼續跑！</p>
     <p id="ticketLine">遊戲券：免費遊玩</p>
+    <div id="shops298"><b id="cash298"></b><button id="outfit298">衣櫃</button><button id="trail298btn">扭蛋</button></div>
     <button class="mainBtn" id="startBtn">開始奔跑</button>
     <p class="bestLine" id="menuBest"></p>
     <p class="guideTitle">道具圖鑑（12 種，可同時疊加！）</p>
@@ -1144,6 +1187,92 @@ if(window.parent!==window){
     new THREE.MeshStandardMaterial({ color: 0xffd94d, roughness: 0.8 }));
   scarf.position.set(0.22, 1.52, 0.34); scarf.rotation.x = 0.5; scarf.name = 'scarf';
   bodyG.add(scarf);
+  // 同一套角色材質共用於跑道與衣櫃。
+  const fabrics298=[shirt,shortsM,shoeM,hatM,packM,packFlap.material,bedroll.material];
+  const suits298=[fabrics298.map(m=>m.color.getHex()),
+   'fe6456 125886 ffd980 ff865f 19639c 24d1d8 ffe06d','4edd97 135742 fdffdf 43bf86 116854 bff27b ffffdb',
+   '91e6ff 395696 fefff9 e9fdff 3562a5 49b7fa f4fffd','ff9d26 9b224a 3b296e ff7630 942251 fc4475 ffd970',
+   '3e366d 171a41 48edff 282356 171534 7563dc 45ffff','ce2c28 461631 ffad1d 922120 5f172e ff642a ffe063',
+   'bc6cff 512383 59ffe0 7442ef 492081 ec69ce 67fff2','ffe052 2e2757 ffe371 ffc125 81401b ffd84c fffac1'
+  ];
+  const cape298=new THREE.Mesh(new THREE.BoxGeometry(.82,1,.045),shirt);
+  cape298.position.set(0,1.01,.5);cape298.rotation.x=-.39;bodyG.add(cape298);
+  function dress298(i){
+   const p=i?suits298[i].split(' ').map(x=>parseInt(x,16)):suits298[0];
+   fabrics298.forEach((m,j)=>m.color.setHex(p[j]));cape298.visible=i>=4
+  }
+  dress298(0);
+  const model298=bodyG.clone(),closet298=new THREE.Scene(),lens298=new THREE.PerspectiveCamera(39,1,.1,12);
+  lens298.position.set(0,1.65,4.6);lens298.lookAt(0,1.27,0);
+  const sun298=new THREE.DirectionalLight(0xfff3de,2.3);sun298.position.set(-3,5,4);
+  closet298.add(model298,sun298,new THREE.HemisphereLight(0xffffff,0xffdbcb,1.95));
+  let mode298='',choice298=0,spin298=0,fx298=0,busy298=false,preview298;
+  const hues298=['','#48cbff','#ff6d38','#53ffb7','#ffb524','#ff91c4','#e1fbff','#bb85ff','#74ffef','#eafe86','#81dafa','#fa9bff','#ffcf44'];
+  function paint298(c,id,x,y,w,h,t,locked=false){
+   c.save();c.translate(x,y);c.scale(w/100,h/40);
+   c.lineWidth=2;c.lineCap='round';
+   for(let i=0;i<17;i++){
+    const a=i/16,b=1-a,u=7+86*a,v=30-21*a+Math.sin(i*.65+t)*(2+id%4)*b;
+    c.globalAlpha=.38+.62*a;c.fillStyle=c.strokeStyle=locked?'#3a4a54':id===11?'hsl('+((i*21+t*25)%360)+',95%,63%)':hues298[id];
+    c.beginPath();
+    if(id===10||id===1)c.arc(u,v,2+a*3,0,7);
+    else if(id%3===0||id===11)for(let q=0;q<8;q++){let r=(q%2?1:4)*(a+0.6);c.lineTo(u+r*Math.cos(q*Math.PI/4),v+r*Math.sin(q*Math.PI/4))}
+    else if(id%3===1){c.moveTo(u-5,v+4);c.lineTo(u+2,v-1)}
+    else c.ellipse(u,v,3+a*3,1+2*a,-.55,0,7);
+    if(id===10||id%3===1)c.stroke();else c.fill()
+   }c.restore()
+  }
+  function render298(){
+   if(mode298==='outfit'){
+    if(!preview298){preview298=new THREE.WebGLRenderer({canvas:$('model298'),alpha:true,antialias:true});preview298.setSize(320,320,false)}
+    model298.rotation.y=Math.PI+Math.min(1,(performance.now()-spin298)/4200)*Math.PI*2;
+    model298.children[model298.children.length-1].visible=choice298>=4;
+    preview298.render(closet298,lens298)
+   }
+   const canvas=$('trail298');
+   if(!fx298||state!=='playing'){canvas.hidden=true;return}
+   canvas.hidden=false;
+   if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
+   const c=canvas.getContext('2d'),pt=new THREE.Vector3(playerX,playerY+.2,0).project(camera);
+   c.clearRect(0,0,innerWidth,innerHeight);c.save();c.translate((pt.x+1)*innerWidth/2,(1-pt.y)*innerHeight/2);
+   const size=Math.min(innerWidth*.2,innerHeight*.14);
+   for(let side of [-1,1]){c.save();c.scale(side,1);c.rotate(-.53);paint298(c,fx298,-size,-size*.14,size,size*.6,performance.now()/160);c.restore()}c.restore()
+  }
+  function cash298(){const v=window.RunShop298?.inventory();if(v)$('cash298').textContent=(v.trial?'試用':'跑酷')+'金幣 '+v.money}
+  function panel298(msg=''){
+   const v=window.RunShop298?.inventory();if(!v)return;
+   const suits=mode298==='outfit',i=choice298,owned=!i||(suits?v.o:v.d)[i],name=(suits?v.names:v.trails)[i];
+   $('money298').textContent='跑酷金幣 '+v.money;
+   $('title298').textContent=suits?'跑者衣櫃':'幸運扭蛋';
+   $('model298').hidden=!suits;$('machine298').hidden=suits;
+   if(suits){dress298(i);spin298=performance.now()}else if(!msg)$('machine298').src='img/game/run-gacha.webp';
+   $('msg298').textContent=msg||(suits?name:'收集跑步拖尾');
+   $('action298').textContent=suits?(owned?'換上服裝':v.price[i]+' 枚購買'):'轉一次 '+v.draw+' 枚';
+   $('odds298').textContent=suits?'選一套試穿，下一局穿上新衣服':'稀有 2 款各 5%・一般 10 款各 9%・重複退 '+v.refund+' 枚';
+   const grid=$('rack298');grid.replaceChildren();
+   (suits?v.names:v.trails).forEach((n,j)=>{
+    const unlocked=!j||(suits?v.o:v.d)[j],b=document.createElement('button');
+    b.className=j===i?'chosen':'';
+    if(!suits&&j){const c=document.createElement('canvas');c.width=100;c.height=40;paint298(c.getContext('2d'),j,0,0,100,40,0,!unlocked);b.append(c)}
+    b.append(unlocked||suits?n:(j>10?'稀有・？':'未解鎖'));
+    const sub=document.createElement('small');sub.textContent=v[mode298].id===j?'使用中':unlocked?'可換上':suits?v.price[j]+' 枚':j>10?'5%':'9%';b.append(sub);
+    b.onclick=()=>{if(busy298)return;if(suits){choice298=j;panel298()}else if(unlocked){choice298=j;panel298(window.RunShop298.equip('trail',j).message)}};grid.append(b)
+   })
+  }
+  for(const k of ['outfit','trail'])$(k==='trail'?'trail298btn':'outfit298').onclick=()=>{
+   const v=window.RunShop298?.inventory();if(!v)return;
+   mode298=k;choice298=v[k].id;$('shop298').hidden=false;panel298()
+  };
+  $('close298').onclick=()=>{mode298='';$('shop298').hidden=true;dress298(window.RunShop298?.inventory()?.outfit.id||0);cash298()};
+  $('action298').onclick=()=>{
+   const a=window.RunShop298,v=a.inventory();if(!v||busy298)return;
+   if(mode298==='outfit'){panel298(a[!choice298||v.o[choice298]?'equip':'buy']('outfit',choice298).message);return}
+   const result=a.draw();if(!result.ok){panel298(result.message);return}
+   choice298=result.id;busy298=true;
+   const img=$('machine298');img.src='img/game/run-capsule.webp';img.className='pop';
+   panel298(result.message);
+   setTimeout(()=>{busy298=false;img.className='';img.src='img/game/run-gacha.webp'},1150)
+  };
   var ghostVisualOn = false;
   function setGhostVisual(on) {
     if (on === ghostVisualOn) return;
@@ -3129,6 +3258,7 @@ if(window.parent!==window){
   bindBtn('btnSlide', doSlide);
 
   window.addEventListener('keydown', function (e) {
+    if(mode298)return;
     ensureAudio();
     var k = e.key;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].indexOf(k) >= 0) e.preventDefault();
@@ -3159,6 +3289,7 @@ if(window.parent!==window){
     return null;
   }
   function updateTicketLine() {
+    cash298();
     var el = $('ticketLine');
     if (typeof window.ShenMiaoTicketStatus === 'function') {
       try {
@@ -3204,6 +3335,7 @@ if(window.parent!==window){
     });
   }
   function beginRun() {
+    const wear=window.RunShop298?.inventory();dress298(wear?.outfit.id||0);fx298=wear?.trail.id||0;
     ensureAudio();
     $('menuOverlay').classList.remove('show');
     $('overOverlay').classList.remove('show');
@@ -3298,6 +3430,7 @@ if(window.parent!==window){
       errBox.textContent = '發生錯誤：' + err.message;
     }
     renderer.render(scene, camera);
+    render298();
   }
 
   function step(dt) {
@@ -3569,9 +3702,9 @@ if(window.parent!==window){
 
     /* ---- camera ---- */
     var aspect = window.innerWidth / window.innerHeight;
-    var camDist = aspect < 0.75 ? 9.6 : aspect < 1.1 ? 8.4 : 7.4;
+    var camDist = aspect < 0.75 ? Math.max(9.6,6.35/aspect) : aspect < 1.1 ? 8.4 : 7.4;
     var camH = aspect < 0.75 ? 6.1 : 5.3;
-    camX += (playerX * 0.48 - camX) * Math.min(1, dt * 6);
+    camX += ((aspect<.75?0:playerX * 0.48) - camX) * Math.min(1, dt * 6);
     shake = Math.max(0, shake - dt * 2.4);
     var shakeAmp = reducedMotion ? 0 : shake * 0.32;
     camera.position.set(
@@ -3579,7 +3712,7 @@ if(window.parent!==window){
       camH + playerY * 0.22 + rand(-shakeAmp, shakeAmp) * 0.7,
       camDist
     );
-    camera.lookAt(playerX * 0.72, 1.25 + playerY * 0.3, -9);
+    camera.lookAt(aspect<.75?0:playerX * 0.72, 1.25 + playerY * 0.3, -9);
     var targetFov = reducedMotion ? 62 : boostT > 0 ? 73 : starT > 0 ? 66 : 62;
     if (Math.abs(camera.fov - targetFov) > 0.1) {
       camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5);

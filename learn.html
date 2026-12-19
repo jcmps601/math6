@@ -371,8 +371,17 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
 #bgames,#bdiffs{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.6rem}
 .bgb,.bdb{border:3px solid #e9ecef;background:#fff;border-radius:14px;font-size:1.1rem;font-weight:900;color:#555;padding:.3rem .7rem}
 .bgb.on{border-color:#e8590c;background:#fff4e6;color:#e8590c}.bdb.on{border-color:#495057;background:#495057;color:#fff}
-#skycard{display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;flex-wrap:wrap;border-left:.6rem solid #5c7cfa}#skycard .ski{width:4.6rem;height:4.6rem;flex:none}#skycard .xi{flex:1;min-width:12rem}#skycard .t{font-size:1.7rem;font-weight:900}#skycard .s{font-size:1.15rem;color:#999;font-weight:800}#skycard .s b{color:#4263eb}#skycard .go{margin:0 0 0 auto}
-#fishcard{display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;flex-wrap:wrap;border-left:.6rem solid #28ac9b}#fishcard .ski{width:4.6rem;height:4.6rem;flex:none}#fishcard .xi{flex:1;min-width:12rem}#fishcard .t{font-size:1.7rem;font-weight:900}#fishcard .s{font-size:1.15rem;color:#999;font-weight:800}#fishcard .s b{color:#188c73}#fishcard .go{margin:0 0 0 auto}#fishcard.fishprep .go{opacity:.55;cursor:default}
+:is(#skycard,#fishcard,#paoku296,#jiezou296){display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;flex-wrap:wrap;border-left:.6rem solid #5c7cfa}:is(#skycard,#fishcard,#paoku296,#jiezou296) .ski{width:4.6rem;height:4.6rem;flex:none}:is(#skycard,#fishcard,#paoku296,#jiezou296) .xi{flex:1;min-width:12rem}:is(#skycard,#fishcard,#paoku296,#jiezou296) .t{font-size:1.7rem;font-weight:900}:is(#skycard,#fishcard,#paoku296,#jiezou296) .s{font-size:1.15rem;color:#999;font-weight:800}:is(#skycard,#fishcard,#paoku296,#jiezou296) .s b{color:#4263eb}:is(#skycard,#fishcard,#paoku296,#jiezou296) .go{margin:0 0 0 auto}
+#fishcard{border-left-color:#28ac9b}#fishcard .s b{color:#188c73}
+#paoku296{border-left-color:#e77a2e}#jiezou296{border-left-color:#795bca}
+:is(#paoku296,#jiezou296) .s :is(span,b){white-space:nowrap}
+.runRanks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;align-items:start}
+.runRanks>.ld{grid-column:1/-1;background:#fff;border-radius:20px;padding:1rem}
+.runRanks .br>b{flex:none}
+.runRanks .br>b>img{display:block;width:1.6rem;max-width:100%;height:auto;aspect-ratio:1;object-fit:contain;margin:auto}
+@media(max-width:980px){.runRanks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.runRanks{grid-template-columns:minmax(0,1fr)}}
+#fishcard.fishprep .go{opacity:.55;cursor:default}
 #xqcard{display:flex;align-items:center;gap:1.2rem;margin-top:.8rem}#xqcard .tkn{font-size:3rem}#xqcard .t{font-size:1.7rem;font-weight:900}#xqcard .s{font-size:1.15rem;color:#999;font-weight:800}#xqcard .go{margin:0 0 0 auto}
 #board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;background:none;box-shadow:none;padding:0}
 #wrboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;background:none;box-shadow:none;padding:0}
@@ -2512,7 +2521,7 @@ async function verify(seat,pin){await fbReady;if(!db)return {ok:false,why:'off'}
 async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.ref(`${ROOT}/lb`).limitToFirst(1).get(),8000);return true}catch(e){return /permission/i.test(String(e&&(e.code||e.message)))?false:null}}
 tap(document.getElementById('pwBtn'),()=>pwChange());
 tap(document.getElementById('offBtn'),()=>offPrep());
-tap(document.getElementById('logout'),()=>{if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmLogout())return;document.getElementById('run296board')?.remove();window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();LS.del('learn601_user');user=null;show$('login')});
+tap(document.getElementById('logout'),()=>{if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmLogout())return;window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();LS.del('learn601_user');user=null;show$('login')});
 let logoutT=0;function confirmLogout(){const b=document.getElementById('logout');if(Date.now()-logoutT<2500)return true;logoutT=Date.now();b.textContent='再按一次登出';setTimeout(()=>b.textContent='登出',2500);return false}
 
 /* ===================== 介面:全螢幕、鎖右鍵、音效、彩帶 ===================== */
@@ -3203,6 +3212,9 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v298',d:'12/19',it:[
+    ['','601 跑酷、601 節奏跳躍換上新卡片，排行榜移到挑戰樂園下方。跑酷撿到的金幣可以買新衣服、轉扭蛋抽拖尾特效；節奏跳躍的金幣可以買跳躍特效。另外新增 5 個遊戲稱號，還有一個隱藏的喔！跑酷也可以直立玩了。','img/ui/run-entry.webp']
+  ]},
   {v:'v297',d:'12/19',it:[
     ['','修正：少數同學的進度一直顯示『等待上傳』、沒辦法登出的問題，現在會自動傳上去了。','img/ui/ic-sync-done.webp']
   ]},
@@ -3991,6 +4003,7 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
   const dn=invDnd(),xd=el('button','go xgar',dn>0?`🔕 暫停邀請中<small>剩 ${invMin(dn)} 分・按我打開</small>`:'🔔 接受邀請中<small>按我暫停 40 分</small>');tap(xd,()=>{const off=invDnd()>0;invSetDnd(!off);toast(off?'🔔 可以收到同學的邀請了':'🔕 接下來 40 分鐘不會收到邀請');render()});
   [xv,xb,xa,xp,xm,...(pbOK?[xb2]:[]),...(bkOK?[xk]:[]),...(drOK?[xr]:[]),xg,xd].forEach(b=>xw.appendChild(b));x.appendChild(xw);P.appendChild(x);
   const xh=el('div','cd');xh.id='xqhist';P.appendChild(xh);paintXq();
+  window.Run296?.rankings(P);
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}雙人對戰排行榜<small>（勝率：下滿 ${WR_MIN} 局才上榜；方塊對戰比段位、40 排比秒數）</small>`));
   const wr=el('div','cd');wr.id='wrboard';wr.innerHTML='<div class="ld">讀取中…</div>';P.appendChild(wr);loadWR(wr);ldWatch(wr,()=>loadWR(wr));
   P.appendChild(el('div','sec',ico('rw-trophy','hi2')+'全班排行榜（四個難度分開排名，★＝拿到 1 顆星）'));
@@ -4267,7 +4280,8 @@ const lkU3=s=>{try{return UN.filter(u=>u.g&&!u.hid&&u.s===s&&((sum.best||{})[u.k
   lkLim=()=>{try{const o=PET.P().own||{};return Object.keys(o).filter(id=>PET.ITEMS[id]&&PET.ITEMS[id].lim).length}catch(e){return 0}},
   lkTot=()=>(sum&&sum.total)||0,lkFmx=()=>(sum&&sum.fmx)||0,
   lkAm=()=>Object.keys((sum&&sum.amd)||{}).length,lkWin=()=>(sum&&sum.look&&sum.look.vw)||0,
-  lkGames=()=>{if(!sum)return 0;const g=new Set(Object.keys(sum.gb2||{}));Object.keys(sum.gb3||{}).forEach(k=>g.add(k.slice(0,k.lastIndexOf('_'))));((sum.look&&sum.look.vg)||[]).forEach(x=>g.add('vs-'+x));return g.size};
+  lkGames=()=>{if(!sum)return 0;const g=new Set(Object.keys(sum.gb2||{}));Object.keys(sum.gb3||{}).forEach(k=>g.add(k.slice(0,k.lastIndexOf('_'))));((sum.look&&sum.look.vg)||[]).forEach(x=>g.add('vs-'+x));window.Run296?.played(sum.run296||{}).forEach((v,i)=>{if(v)g.add(i?'run-jiezou':'run-paoku')});return g.size};
+const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from(sum?.run296?.cleared||[]).filter(Boolean).length,runStars=()=>Array.from(sum?.run296?.stars||[]).reduce((n,v)=>n+(+v||0),0);
 const LK_CAT=[['xmas','聖誕限定','xmas-gift-icon'],['study','學習','pr-pen'],['pet','寵物','nav-pet'],['farm','農場','nav-farm'],['aqua','水族','nav-aqua'],['game','遊戲','nav-game'],['all','總成就','rw-star'],['egg','隱藏成就','egg-lock']];
 const lkP=(a,n,u)=>()=>`${Math.min(a(),n).toLocaleString()} / ${n.toLocaleString()} ${u}`;
 const SHARP_TOTAL=500,SHARP_WINDOW=50,SHARP_NEED=45;
@@ -4330,6 +4344,11 @@ const LK_TT=[
   ['t-fish-30','釣魚新手',0,'aqua','累計釣到 30 條魚（v260 起算，不含垃圾）',()=>fishOpen()&&lkAq('fishTotal')>=30,lkP(()=>lkAq('fishTotal'),30,'條'),'fish-30'],
   ['t-fish-dex','釣魚圖鑑家',2,'aqua','釣魚圖鑑解鎖 15 種',()=>fishOpen()&&lkAq('fishDex')>=15,lkP(()=>lkAq('fishDex'),15,'種'),'fish-dex'],
   ['t-fish-legend','傳說釣手',3,'aqua','釣到至少 1 條傳說魚（v260 起算）',()=>fishOpen()&&lkAq('fishLegend')>=1,lkP(()=>lkAq('fishLegend'),1,'條'),'fish-legend'],
+  ['t-run-1000','跑酷新手',0,'game','跑酷單局跑到 1,000 公尺',()=>runFar()>=1000,lkP(runFar,1000,'公尺'),'run-1000'],
+  ['t-run-5000','跑酷飛毛腿',2,'game','跑酷單局跑到 5,000 公尺',()=>runFar()>=5000,lkP(runFar,5000,'公尺'),'run-5000'],
+  ['t-jz-clear','節奏新手',0,'game','節奏跳躍通過任一關',()=>runClear()>=1,lkP(runClear,1,'關'),'jz-clear'],
+  ['t-jz-30','節奏大師',3,'game','節奏跳躍十關拿滿 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
+  ['t-egg-run601','金幣跑者',2,'egg','跑酷一局撿到 601 枚金幣',()=>sum?.run296?.pk?.mc>=601,()=>'','egg-run601','跑道上的金幣，一局撿到一個很熟悉的數字'],
   ['t-explore','遊戲探險家',0,'game','玩過 8 種不同的遊戲',()=>lkGames()>=8,lkP(lkGames,8,'種'),'explorer'],
   ['t-battle','對戰小勇士',1,'game','對戰贏 10 場',()=>lkWin()>=10,lkP(lkWin,10,'場'),'battle'],
   ['t-boss','打魔王勇者',2,'game','4 週都有參加打魔王',()=>lkA('bw')>=4,lkP(()=>lkA('bw'),4,'週'),'boss'],
@@ -6105,7 +6124,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v297';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v298';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

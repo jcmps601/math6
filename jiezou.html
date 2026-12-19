@@ -245,6 +245,8 @@
 <style>
 #turn296{display:none}
 @media(orientation:portrait){#turn296{display:grid;place-content:center;justify-items:center;position:fixed;inset:0;z-index:9999;color:white;background:#182d48;font:bold 21px system-ui;text-align:center;gap:16px}}
+@media(orientation:portrait){body:has(#menu.on) #turn296{display:none} #fx298{padding-bottom:20px}}
+#fxMsg298{color:#ffe589;text-align:center;min-height:1.5em;font-weight:800;padding:4px}#fx298 .skin-cube{background:radial-gradient(circle at 72% 32%,white 4%,var(--fx) 11%,transparent 29%),linear-gradient(145deg,transparent 40%,var(--fx) 51%,transparent 60%),#122044;overflow:hidden}#fx298 .skin-cube::before{content:"";position:absolute;left:48%;top:23%;width:34%;height:34%;transform:rotate(18deg);border-radius:5px;background:var(--fx);border:2px solid white;box-shadow:-6px 8px 6px var(--fx),-14px 18px 2px -6px var(--fx),-20px 10px 0 -8px white}#fx298 .skin-cube .ic{display:none}@media(max-width:440px){.skin-name{font-size:13px}}
 </style>
 <div id="turn296"><svg width="84" height="68" viewBox="0 0 84 68" aria-hidden="true"><rect x="5" y="23" width="74" height="40" rx="8" fill="#235271" stroke="#fff" stroke-width="4"/><path d="M14 29h51v28H14z" fill="#63ddda"/><path d="M20 16Q38 -4 61 13M49 13h13V2" fill="none" stroke="#ffcb53" stroke-width="4" stroke-linecap="round"/></svg>請把螢幕轉橫再玩</div>
 <style>
@@ -266,6 +268,13 @@
  #hint{font-size:11px;white-space:normal;max-width:96%;padding:4px 8px}
 }
 @media(max-height:450px){#complete .panel,#ticket-msg .panel{max-height:96vh;overflow:auto}#complete h2{font-size:24px!important}}
+@media(orientation:portrait) and (min-width:601px) and (max-width:1024px){
+ #menu .panel{width:90vw}
+ #menu .skin-btn{width:calc(20% - 9px);padding:12px 4px}
+ #menu .skin-name,#menu .toggle-btn,#menu .unlock-btn{font-size:19px}
+ #menu .skin-cost,#menu .section-title small,#fxMsg298{font-size:17px}
+ #menu .skin-cube{width:62px;height:62px}
+}
 </style>
 <script>
 if(window.parent!==window){
@@ -334,6 +343,8 @@ if(window.parent!==window){
       <div class="cards" id="cards"></div>
       <h2 class="section-title"><span data-ic="palette"></span> 我的造型 <small>通關賺星星，解鎖新造型（共 30 顆星）</small></h2>
       <div class="skins" id="skins"></div>
+      <h2 class="section-title"><span data-ic="star"></span> 跳躍特效 <small id="money298"></small></h2>
+      <div class="skins" id="fx298"></div><div id="fxMsg298" role="status"></div>
       <details class="howto">
         <summary><span data-ic="gamepad"></span> 玩法說明（點我展開）</summary>
         <div style="margin-top:8px">
@@ -350,7 +361,7 @@ if(window.parent!==window){
         <span data-ic="infinity"></span> <b>無盡模式：</b>沒有終點，越跑越快，看你能跑多遠！
         </div>
       </details>
-      <div class="unlock-row">
+      <div class="unlock-row" hidden>
         <button class="unlock-btn" id="btn-unlock-all" aria-pressed="false"><span data-ic="unlock"></span> 老師模式：全部解鎖（關）</button>
       </div>
     </div>
@@ -1084,7 +1095,19 @@ var FEATURES = [['orb','招牌：寶珠＋四色彈跳墊'], ['mirror','招牌�
                 ['swing','招牌：鞦韆直升機'], ['crown','Boss：全機制總複習']];
 var bestPct = new Array(10).fill(0), cleared = new Array(10).fill(false);
 var unlockPct = new Array(10).fill(0), earnedStars = new Array(10).fill(0);
-var bestCoins = new Array(10).fill(0), unlockAll = false;
+var bestCoins = new Array(10).fill(0);
+const canUnlock298=(()=>{
+  const status=window.JieZouTicketStatus;
+  return ()=>status?.()?.isTest===true
+})();
+function syncTeacher298(){
+  const btn=document.getElementById('btn-unlock-all');
+  if(!btn)return;
+  if(!canUnlock298()){btn.parentElement.remove();return}
+  btn.parentElement.hidden=false;
+}
+syncTeacher298();
+Object.defineProperty(window,'unlockAll',{get:()=>canUnlock298()&&document.getElementById('btn-unlock-all')?.getAttribute('aria-pressed')==='true'});
 function isUnlocked(i) { return i === 0 || unlockAll || cleared[i - 1] || unlockPct[i - 1] >= 50; }
 function totalStars() { return earnedStars.reduce(function (a, c) { return a + c; }, 0); }
 
@@ -1196,6 +1219,21 @@ var SKINS = [
 var skinIdx = 0, cubeColor = SKINS[0].color;
 var endless = false, endlessCx = 9, endlessSpeed = 360, bestEndless = 0;
 var runCoins = 0, totalCoins = 0;
+var fxId298=0;
+const paints298=['','#38bdf8','#fc795c','#36e592','#f8b22b','#ad71ff','#fa79be','#68f5d9','#ffdb54'];
+function buildFx298(){
+ const api=window.RunShop298,v=api?.inventory(),box=document.getElementById('fx298');
+ if(!v||!box)return;
+ document.getElementById('money298').textContent=(v.trial?'試用':'節奏')+'金幣 '+v.money;
+ box.replaceChildren();
+ v.names.forEach((name,i)=>{
+  const owns=!i||v.o[i],btn=document.createElement('button');
+  btn.className='skin-btn'+(v.fx.id===i?' equipped':'');
+  btn.innerHTML='<div class="skin-cube" style="--fx:'+(paints298[i]||cubeColor)+'"></div><div class="skin-name">'+name+'</div><div class="skin-cost">'+(v.fx.id===i?'使用中':owns?'點我換上':icon('coin')+' '+v.price[i])+'</div>';
+  btn.onclick=()=>{const result=api[owns?'equip':'buy']('fx',i);syncResources();buildFx298();document.getElementById("fxMsg298").textContent=result.message};
+  box.append(btn)
+ })
+}
 var state = 'menu';            // menu | playing | dead | paused | complete
 var levelIdx = 0, level = LEVEL_DATA[0];
 var practice = false;
@@ -1286,6 +1324,7 @@ function requestStart(kind, idx) {
   function go() {
     if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
     window.JieZouBegin296?.();
+    fxId298=window.RunShop298?.inventory()?.fx.id||0;
     if (kind === 'endless') startEndless(); else startLevel(idx);
   }
   if (typeof window.JieZouTicketCheck !== 'function') { go(); return; }   // 未注入 = 免費玩
@@ -2467,11 +2506,19 @@ function draw() {
     for (var tri = 1; tri < trail.length; tri++) {
       var tp0 = trail[tri - 1], tp1 = trail[tri];
       var tAlpha = tri / trail.length;
-      ctx.strokeStyle = player.dashing ? '#ef4444' : cubeColor;
+      const fxPaint=fxId298===7?'hsl('+((elapsed*130+tri*12)%360)+',90%,68%)':paints298[fxId298];
+      ctx.strokeStyle = player.dashing ? '#ef4444' : fxPaint||cubeColor;
       ctx.globalAlpha = tAlpha * (player.mode === 'wave' || player.dashing ? 0.8 : 0.42);
       ctx.lineWidth = Math.max(1.5, (player.mode === 'wave' ? 13 : 9) * SCALE * tAlpha);
-      ctx.shadowColor = player.dashing ? '#ef4444' : cubeColor; ctx.shadowBlur = 12 * tAlpha;
+      ctx.shadowColor = player.dashing ? '#ef4444' : fxPaint||cubeColor; ctx.shadowBlur = 12 * tAlpha;
       ctx.beginPath(); ctx.moveTo(SX(tp0.x), SY(tp0.y)); ctx.lineTo(SX(tp1.x), SY(tp1.y)); ctx.stroke();
+      if(fxId298&&!player.dashing&&tri%2===0){
+        ctx.fillStyle=fxId298%2?'#fff':fxPaint;
+        const x=SX(tp1.x),y=SY(tp1.y)+Math.sin(tri+elapsed*9)*(4+fxId298)*SCALE,r=(2+fxId298*.25)*SCALE;
+        if(fxId298%3===1){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+        else if(fxId298%3===2){ctx.fillRect(x-r,y-.6*r,2*r,r);ctx.fillRect(x-.5*r,y-r,r,2*r)}
+        else ctx.fillRect(x-r,y-r,2*r,2*r)
+      }
     }
     ctx.restore();
   }
@@ -2867,7 +2914,7 @@ function updateHUD() {
 }
 function syncResources() {
   document.getElementById('res-stars').innerHTML = icon('star') + ' ' + totalStars() + ' / 30';
-  document.getElementById('res-coins').innerHTML = icon('coin') + ' ' + totalCoins;
+  document.getElementById('res-coins').innerHTML = icon('coin') + ' ' + (window.RunShop298?.inventory()?.money??totalCoins);
   document.getElementById('res-endless').innerHTML = icon('infinity') + ' 無盡最佳 ' + bestEndless + ' m';
   refreshTicketPill();
   var next = -1;
@@ -2876,7 +2923,8 @@ function syncResources() {
     ? icon('play') + ' 繼續挑戰 Lv.' + (next + 1) + ' ' + LEVELS[next].name
     : icon('trophy') + ' 全部通關！再戰 Lv.10';
   document.getElementById('btn-continue').dataset.level = next >= 0 ? next : 9;
-  var ub = document.getElementById('btn-unlock-all');
+  syncTeacher298();
+  var ub = document.getElementById('btn-unlock-all');if(!ub)return;
   ub.innerHTML = icon(unlockAll ? 'unlock' : 'lock') + ' 老師模式：全部解鎖（' + (unlockAll ? '開' : '關') + '）';
   ub.setAttribute('aria-pressed', unlockAll ? 'true' : 'false');
 }
@@ -2922,6 +2970,7 @@ function buildCards() {
   });
   syncResources();
   buildSkins();
+  buildFx298();
 }
 function syncPracticeButtons() {
   var label = icon('gem') + ' 練習模式：' + (practice ? '開' : '關');
@@ -2972,8 +3021,9 @@ document.getElementById('btn-endless').addEventListener('click', function () { i
 document.getElementById('btn-ticket-ok').addEventListener('click', function () {
   sfx.click(); document.getElementById('ticket-msg').classList.remove('on');
 });
-document.getElementById('btn-unlock-all').addEventListener('click', function () {
-  initAudio(); sfx.click(); unlockAll = !unlockAll; buildCards();
+document.getElementById('btn-unlock-all')?.addEventListener('click', function () {
+  if(!canUnlock298())return;
+  initAudio(); sfx.click(); this.setAttribute('aria-pressed',String(!unlockAll)); buildCards();
   showToast(unlockAll ? '全部關卡已解鎖！' : '回到依序解鎖');
 });
 
