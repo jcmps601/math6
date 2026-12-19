@@ -1313,7 +1313,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
  </div>
  <div class="cd" data-tab="acct">
   <div>🔑 學生自己設的密碼（學生忘記時來這裡看，或按「重設」讓他用老師發的密碼重新設）</div>
-  <a id="teacherTestLink" href="learn.html?test=1" target="_blank" rel="noopener noreferrer" hidden>開啟測試帳號登入頁</a>
+  <a id="teacherTestLink" href="teacher.html" target="_blank" rel="noopener noreferrer" hidden>開啟測試帳號登入頁</a>
   <button id="pwload">查看</button><span id="pwmsg2"></span>
   <div id="pwout" class="chips"></div>
  </div>
@@ -2311,6 +2311,7 @@ async function qfRetry(){if(!user)return null;const a=qCur(),L=qfGet(a),track=[]
 const testEntrance=new URLSearchParams(location.search).get('test')==='1';
 let user=LS.get('learn601_user',null);
 if(user&&isTest(user.seat)){LS.del('learn601_user');user=null}
+const teacherApp=testEntrance&&window.parent!==window&&new URLSearchParams(location.search).get('app')==='teacher';
 if(testEntrance)user=null;
 addEventListener('pageshow',e=>{if(e.persisted&&testEntrance)location.reload()});              // {seat,pin}
 let sum=null,tkCloudReady=false,tkCachedAt=0;
@@ -2486,7 +2487,7 @@ if(testEntrance){
   const bubble=document.querySelector('#login .bubble');
   bubble.removeAttribute('data-xmp-key');bubble.textContent='老師試玩，請選擇測試帳號';
   const tw=el('div');tw.className='tbw';TEST_SEATS.forEach(s=>{const tb=el('button','tbtn',testName(s));tap(tb,()=>openPin(s));tw.appendChild(tb)});seats.appendChild(tw);
-  const back=el('a','','回學生登入頁');back.href='learn.html';back.style.cssText='align-self:center;padding:.8rem;color:#165882';seats.appendChild(back)
+  const back=el('a','','回學生登入頁');back.href='learn.html';if(teacherApp)back.target='_top';back.style.cssText='align-self:center;padding:.8rem;color:#165882';seats.appendChild(back)
 }
 function testLock(seat,failed=false){
   if(!isTest(seat))return '';
@@ -2564,7 +2565,7 @@ async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.r
 tap(document.getElementById('pwBtn'),()=>pwChange());
 tap(document.getElementById('offBtn'),()=>offPrep());
 tap(document.getElementById('logout'),()=>studentLogout(false));
-function studentLogout(confirmed){if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;logoutT=0;window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(testEntrance)location.replace('learn.html')}
+function studentLogout(confirmed){if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;logoutT=0;window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(teacherApp)location.reload();else if(testEntrance)location.replace('learn.html')}
 function mobileLogout(){
   closeMore();
   if(qCounts().n)return offLogoutWarn();
@@ -6225,7 +6226,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v302';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v303';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
