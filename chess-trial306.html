@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>601 軍棋對戰</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif;color:#3b2a1a;background:radial-gradient(ellipse at 50% 20%,#fff4dc 0%,#f6dfb3 70%,#eccb8f 100%);overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer}
+.scr{display:none;height:100%}.scr.on{display:flex}
+.btn{border:0;border-radius:20px;font-size:1.6rem;font-weight:900;padding:.7rem 1.6rem;color:#fff;background:#c0392b;box-shadow:0 5px 0 #8e2a20}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8e2a20}
+.btn.b{background:#2f3640;box-shadow:0 5px 0 #11151a}.btn.g{background:#fff;color:#7a5a32;box-shadow:0 5px 0 #d9b97f}
+/* 首頁 */
+#home,#wait{flex-direction:column;align-items:center;justify-content:flex-start;gap:1.2rem;padding:1rem;text-align:center;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+/* 放得下就置中，放不下就從上面開始排、可以捲動（不會被切掉） */
+#home>:first-child,#wait>:first-child{margin-top:auto}#home>:last-child,#wait>:last-child{margin-bottom:auto}
+#home>*,#wait>*{flex:none;max-width:100%}
+.logo{font-size:clamp(2.4rem,6vw,4rem);font-weight:900;letter-spacing:.1em;color:#8e2a20;text-shadow:0 4px 0 #fff8}
+/* 帥、將的圓圈:字縮小、拿掉字距,才會在圓圈正中間 */
+.logo span{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;font-size:.72em;line-height:1;letter-spacing:0;width:1.75em;height:1.75em;border-radius:50%;background:#fffaf0;border:.1em solid #c0392b;color:#c0392b;margin:0 .25em;box-shadow:0 .1em 0 #d9b97f;text-shadow:none}
+#me{font-size:1.3rem;font-weight:900;color:#7a5a32}#me button{border:0;background:none;color:#c0392b;font-size:1.1rem;font-weight:900;text-decoration:underline}
+.menu{display:flex;flex-direction:column;gap:1rem;width:min(26rem,100%)}
+.join{display:flex;gap:.6rem}
+#pinIn{flex:1;min-width:0;font:900 2rem 'Avenir Next',Arial,sans-serif;text-align:center;letter-spacing:.3em;border:4px solid #d9b97f;border-radius:18px;padding:.4rem;background:#fffaf0;color:#3b2a1a}
+#msg{min-height:1.5em;font-size:1.2rem;font-weight:900;color:#c0392b}
+.note{font-size:1rem;color:#9a7a52;font-weight:800;max-width:30rem}
+#pinBig{font:900 clamp(4rem,14vw,8rem) 'Avenir Next',Arial,sans-serif;letter-spacing:.15em;color:#c0392b;background:#fffaf0;border-radius:28px;padding:.2rem 1.5rem;box-shadow:0 6px 0 #d9b97f}
+/* 對局 */
+#game{align-items:stretch;justify-content:center;gap:1rem;padding:.8rem}
+#boardWrap{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+#board{height:100%;max-height:100%;max-width:100%;aspect-ratio:920/1020;touch-action:manipulation}
+#side{width:min(18rem,34vw);display:flex;flex-direction:column;gap:.8rem}
+.pl{background:#fffaf0;border-radius:20px;padding:.6rem .9rem;box-shadow:0 4px 0 #d9b97f;display:flex;align-items:center;gap:.6rem;border:4px solid transparent}
+.pl.turn{border-color:#f59f00;animation:glow 1.2s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 4px 0 #d9b97f,0 0 18px #ffd43b}}
+.pl i{flex:none;width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:1.5rem;font-weight:900;background:#fffaf0;border:3px solid}
+.pl.r i{color:#c0392b;border-color:#c0392b}.pl.b i{color:#222;border-color:#222}
+.pl b{font-size:1.3rem;display:block}.pl small{font-size:.95rem;color:#9a7a52;font-weight:800}
+#status{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:1.6rem;font-weight:900;color:#7a5a32;gap:.4rem}
+#status .chk{color:#fff;background:#c0392b;border-radius:14px;padding:.2rem .9rem;font-size:2rem;animation:pop .4s}
+@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+#acts{display:flex;flex-direction:column;gap:.6rem}#acts .btn{font-size:1.25rem;padding:.55rem}
+#side .code{text-align:center;font-weight:900;color:#9a7a52;font-size:1rem}
+/* 結束 */
+#over{position:fixed;inset:0;background:rgba(40,25,10,.45);display:none;align-items:center;justify-content:center;z-index:9}
+#over.on{display:flex}
+#over .box{background:#fffaf0;border-radius:28px;padding:1.6rem 2.2rem;text-align:center;display:flex;flex-direction:column;gap:.8rem;animation:pop .3s;max-width:92vw}
+#over .t{font-size:2.6rem;font-weight:900}#over .s{font-size:1.3rem;font-weight:800;color:#9a7a52}
+#ovN{color:#e8590c!important;font-size:1.15rem!important}#ovN:empty{display:none}#bAgain:disabled{opacity:.38;filter:grayscale(1);cursor:not-allowed;box-shadow:none}
+#over .row{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}
+/* 棋盤 SVG */
+.pc text{font-family:'Kaiti TC','BiauKai','DFKai-SB','STKaiti','PingFang TC',serif;font-weight:900;pointer-events:none}
+@media (orientation:portrait),(max-width:760px){#game{flex-direction:column;padding:.5rem;gap:.5rem}#side{width:100%;flex-direction:row;flex-wrap:wrap;gap:.5rem}
+ .pl{flex:1 1 40%}#status{flex:1 1 100%;order:3;font-size:1.3rem;min-height:2.6rem}#acts{flex:1 1 100%;flex-direction:row;order:4}#acts .btn{flex:1}#side .code{order:5;flex:1 1 100%}}
+
+/* 邀請同學、戰績 */
+#pick{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:1rem}
+#pick.on{display:flex}
+#pick .box{background:#fffaf0;border-radius:24px;padding:1rem 1.2rem;width:min(40rem,100%);max-height:100%;overflow:auto;text-align:center;border:5px solid #d9b97f}
+#pick .t{font-size:1.6rem;font-weight:900;color:#8e2a20}#pick .s{color:#7a5a32;font-weight:800;margin:.2rem 0 .7rem}
+#pickList{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.45rem;margin-bottom:.8rem}
+#pickList button{border:3px solid #e9d5ae;background:#fff;border-radius:14px;font-size:1.25rem;font-weight:900;color:#aaa;padding:.45rem .2rem}
+#pickList button.on{border-color:#2f9e44;background:#ebfbee;color:#2b8a3e}
+#pickList button.on::before{content:'● ';color:#2f9e44}
+#pickList button:disabled{opacity:.5}
+#invMsg{font-size:1.4rem;font-weight:900;color:#8e2a20;min-height:1.6em}
+#lslots{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center}
+.lsl{background:#fffaf0;border-radius:18px;padding:.55rem 1.1rem;min-width:10.5rem;box-shadow:0 4px 0 #d9b97f;font-weight:900;font-size:1.25rem;color:#5a4128}
+.lsl small{display:block;font-size:1rem;color:#9a7a52;margin-top:.15rem}.lsl.ok{box-shadow:0 4px 0 #27ae60}.lsl.ok small{color:#1e8449}
+.lsl.me{outline:3px solid #c0392b}.lsl.empty{opacity:.6;font-size:1.1rem}
+.lrow{display:flex;gap:.7rem;flex-wrap:wrap;justify-content:center}.btn:disabled{opacity:.45;filter:grayscale(.4)}
+#lmsg{min-height:1.4em;font-size:1.15rem;font-weight:900;color:#c0392b}
+#rec{font-size:1.15rem;font-weight:800;color:#7a5a32;margin-top:.3rem}
+#rec b{color:#c0392b}
+
+/* 象棋／暗棋切換 */
+#types,.types{display:flex;justify-content:center;width:max-content;margin:0 auto .5rem;gap:.5rem;background:#f3e2c0;border-radius:999px;padding:.3rem}
+#types button,.types button{border:0;border-radius:999px;font-size:1.3rem;font-weight:900;padding:.4rem 1.2rem;background:none;color:#9a7a52}
+#types button.on,.types button.on{background:#fff;color:#8e2a20;box-shadow:0 3px 0 #d9b97f}
+.logo em{font-style:normal}
+#aqRule,#pdRule{background:#fffaf0;border-radius:16px;padding:.5rem .9rem;line-height:1.6;color:#7a5a32;font-size:1.05rem}#aqRule b,#pdRule b{color:#c0392b}
+#pickG{color:#c0392b}
+/* 暗棋 */
+.aq .pc.dn circle.f{fill:url(#aqBack)}
+.pl.q i{color:#9a7a52;border-color:#d9b97f}
+.capr{display:flex;flex-wrap:wrap;gap:.15rem;margin-top:.2rem}.capr span{font-size:.95rem;width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid;font-weight:900;font-family:'Kaiti TC','BiauKai','DFKai-SB',serif}
+.capr span.r{color:#c0392b;border-color:#c0392b}.capr span.b{color:#222;border-color:#222}
+/* 選同學：每一格一樣大 */
+#pickList{grid-auto-rows:3.3rem}
+#pickList button{height:3.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.2rem}
+
+/* 直拿：棋盤縮到放得下，下面的玩家、按鈕一定看得到 */
+#boardWrap{min-height:0;min-width:0}
+@media (orientation:portrait),(max-width:760px){#boardWrap{flex:1 1 0;overflow:hidden}#board{height:100%;width:auto;max-width:100%}}
+
+/* 手機橫拿（很矮）：右邊的玩家、按鈕縮小，全部放得下 */
+@media (orientation:landscape) and (max-height:520px){
+ #game{padding:.4rem;gap:.5rem}#side{gap:.35rem;overflow:auto}
+ .pl{padding:.25rem .5rem;border-width:3px}.pl i{width:2rem;height:2rem;font-size:1.1rem}.pl b{font-size:1rem}.pl small{font-size:.8rem}
+ #status{font-size:1.05rem;gap:.2rem}#status .chk{font-size:1.2rem}
+ #acts{flex-direction:row;gap:.35rem}#acts .btn{font-size:.95rem;padding:.35rem .4rem;flex:1}
+ #side .code{font-size:.8rem}.capr span{width:1.2rem;height:1.2rem;font-size:.75rem}
+}
+
+/* ═══ 大砲對轟 ═══ */
+#pdCv,#pdCtl{display:none}
+#game.pd{flex-direction:column;padding:.5rem;gap:.5rem;background:linear-gradient(#cfeaff,#fdf2dc)}
+#game.pd #board{display:none}#game.pd #pdCv{display:block;border-radius:18px;box-shadow:0 6px 18px rgba(30,60,90,.25);touch-action:none}
+#game.pd #boardWrap{flex:1 1 0;min-height:0}
+#game.pd #side{width:100%;flex-direction:row;align-items:stretch;gap:.5rem;flex:none}
+#game.pd .pl{display:none}
+#game.pd #status{display:none!important}
+#game.pd #pdCtl{display:flex;flex:1;min-width:0;gap:.45rem;align-items:stretch;background:#fffaf0;border-radius:18px;box-shadow:0 4px 0 #d9b97f;padding:.45rem;position:relative}
+#game.pd #acts{flex:0 0 auto;width:6.2rem;flex-direction:column;order:2;gap:.4rem}#game.pd #acts .btn{font-size:1rem;padding:.4rem .3rem;flex:1}
+#game.pd #side .code{display:none}
+#game.pd #offMsg{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:8;font-size:1.4rem;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.pdw{display:flex;flex-direction:column;gap:.3rem;flex:0 0 auto}
+.pdw button{display:flex;align-items:center;gap:.3rem;border:3px solid #e9d5ae;background:#fff;border-radius:12px;padding:.15rem .5rem;font-weight:900;color:#7a5a32;font-size:.95rem;min-width:7.6rem}
+.pdw button span{font-size:1.2rem}.pdw button em{margin-left:auto;font-style:normal;font-size:.85rem;color:#9a7a52}
+.pdw button.on{border-color:#f59f00;background:#fff3bf;color:#c2410c}
+.pdw button:disabled{opacity:.4}
+.pdk{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:.2rem;position:relative;padding:1.35rem .35rem .35rem;background:#f6ead3;border-radius:14px}
+.pdk label{position:absolute;top:.15rem;left:0;right:0;text-align:center;font-weight:900;color:#9a7a52;font-size:.95rem}
+.pdk{flex-direction:row;align-items:center}
+.pdk button{flex:none;width:2.9rem;height:2.9rem;border:0;border-radius:14px;background:#2f3640;color:#fff;font-size:1.3rem;font-weight:900;box-shadow:0 4px 0 #11151a;touch-action:none}
+.pdk button:active{transform:translateY(2px);box-shadow:0 2px 0 #11151a}
+.pdk>b{flex:1;text-align:center;font-size:1.7rem;font-weight:900;color:#1f2937;font-family:'Avenir Next',Arial,sans-serif}
+.pdbar{flex:1;min-width:2.5rem;height:2.2rem;margin:0 .35rem;background:#e5e7eb;border-radius:12px;position:relative;overflow:hidden;touch-action:none}
+.pdbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#fde047,#f97316,#dc2626);border-radius:12px}
+.pdbar.fuel i{background:linear-gradient(90deg,#86efac,#22c55e)}
+.pdbar b{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:1.25rem;color:#111;text-shadow:0 0 4px #fff,0 0 4px #fff;font-family:'Avenir Next',Arial,sans-serif}
+#pdFire{flex:0 0 auto;width:7.4rem;border:0;border-radius:18px;font-size:1.5rem;font-weight:900;color:#fff;background:linear-gradient(#ff8a3d,#e8590c);box-shadow:0 5px 0 #a0400a;touch-action:none}
+#pdFire:active{transform:translateY(3px);box-shadow:0 2px 0 #a0400a}
+#pdCtl[data-side="b"] #pdFire{background:linear-gradient(#60a5fa,#2563eb);box-shadow:0 5px 0 #1e40af}
+#pdCtl.off .pdk,#pdCtl.off .pdw,#pdCtl.off #pdFire{opacity:.35;filter:grayscale(.6)}
+#pdWait{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900;color:#7a5a32;pointer-events:none;text-shadow:0 0 8px #fffaf0,0 0 8px #fffaf0,0 0 8px #fffaf0}
+#pdCtl.off #pdWait:not(:empty){display:flex}
+/* 直拿、窄：控制區分兩排；遊戲畫面貼著控制區，上面空的地方提醒轉橫的 */
+@media (orientation:portrait),(max-width:860px) and (min-height:561px){
+ #game.pd #boardWrap{flex-direction:column;justify-content:flex-end;align-items:center;gap:.6rem}
+ #game.pd #boardWrap::before{content:'把平板轉成橫的，畫面會更大';font-size:1.1rem;font-weight:900;color:#7a8ca0;margin-bottom:auto;padding-top:1rem}
+ #game.pd #side{flex-wrap:wrap}#game.pd #pdCtl{flex:1 1 100%;flex-wrap:wrap;order:-1}
+ .pdw{flex-direction:row;flex:1 1 100%}.pdw button{flex:1;min-width:0;justify-content:center}.pdw button b{font-size:.85rem}
+ .pdk{flex:1 1 40%}#pdFire{flex:1 1 100%;height:3.2rem}
+ #game.pd #acts{flex:1 1 100%;width:auto;flex-direction:row}}
+/* 手機橫拿（很矮）：控制區放右邊 */
+@media (orientation:landscape) and (max-height:560px){
+ #game.pd{flex-direction:row;padding:.35rem;gap:.35rem}
+ #game.pd #side{width:15.5rem;flex-direction:column;flex-wrap:nowrap;overflow:auto}
+ #game.pd #pdCtl{flex-direction:column;flex:1 1 auto;padding:.35rem;gap:.3rem;order:0}
+ .pdw{flex-direction:row}.pdw button{flex:1;min-width:0;padding:.1rem .2rem;justify-content:center}.pdw button b{display:none}
+ .pdk{padding:.2rem .3rem}.pdk label{position:static;width:2.2rem;font-size:.8rem}.pdk button{width:2.3rem;height:2.3rem;font-size:1rem}.pdk>b{font-size:1.2rem}.pdbar{height:1.8rem}
+ #pdFire{width:auto;height:2.6rem;font-size:1.2rem}
+ #game.pd #acts{width:auto;flex-direction:row}#game.pd #acts .btn{font-size:.85rem;padding:.3rem}}
+#offMsg{background:#fff3bf;border:3px solid #f59f00;border-radius:16px;padding:.4rem .8rem;font-size:1.15rem;font-weight:900;color:#e8590c;text-align:center}
+#offMsg b{font-size:1.6rem;color:#c0392b}
+/* ═══ 依螢幕大小調整首頁、等待畫面 ═══ */
+.btn{font-size:clamp(1.1rem,min(4.6vw,3.6vh),1.6rem);padding:clamp(.45rem,1.6vh,.7rem) clamp(1rem,3vw,1.6rem)}
+.logo{font-size:clamp(1.9rem,min(7vw,7.5vh),4rem)}
+#pinIn{font-size:clamp(1.4rem,min(6vw,4.5vh),2rem)}
+#types button,.types button{font-size:clamp(1rem,min(3.6vw,3vh),1.3rem);padding:.35rem clamp(.6rem,2.2vw,1.2rem)}
+#aqRule,#pdRule{font-size:clamp(.9rem,min(3.4vw,2.6vh),1.05rem)}
+#me{font-size:clamp(1rem,min(4vw,3vh),1.3rem)}
+#pinBig{font-size:clamp(3rem,min(14vw,16vh),8rem)}
+@media (max-height:760px){#home,#wait{gap:.7rem}.menu{gap:.6rem}}
+@media (max-height:560px){#home,#wait{gap:.45rem;padding:.6rem}.menu{gap:.45rem}.logo span{display:none}}
+/* 橫的但不高（筆電、平板橫拿、在平台裡）：分左右兩欄，一眼看完 */
+@media (orientation:landscape) and (max-height:720px) and (min-width:700px){
+ #home.scr.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:safe center;justify-items:center;column-gap:clamp(1rem,4vw,3rem);row-gap:.6rem;padding:.8rem clamp(1rem,4vw,3rem)}
+ #home>:first-child{margin-top:0}#home>:last-child{margin-bottom:0}
+ #types{grid-column:1/-1;grid-row:1}
+ #home .logo{grid-column:1;grid-row:2}#aqRule,#pdRule{grid-column:1;grid-row:3}#me{grid-column:1;grid-row:4}#mode{grid-column:1;grid-row:5}#rec{grid-column:1;grid-row:6}
+ #home .menu{grid-column:2;grid-row:2/span 4;align-self:center;width:100%;max-width:26rem}#msg{grid-column:2;grid-row:6}}
+#types button .ti,.types button .ti,.btn .ti,#me .ti{width:1.6em;height:1.6em;vertical-align:-.45em;margin-right:.3em;pointer-events:none}#pick .t .ti.big{width:1.5em;height:1.5em;vertical-align:-.35em;margin-right:.3em}
+
+/* 大砲對轟：場地、車庫、結算 */
+#pdOpt[hidden]{display:none}#pdOpt{width:min(34rem,100%);background:#fffaf0;border-radius:18px;padding:.5rem .6rem;display:flex;flex-direction:column;gap:.45rem}
+.pdst{font-weight:900;color:#7a5a32;font-size:1.05rem;text-align:left}.pdst small{font-size:.85rem;color:#9a7a52}
+.sites{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}
+.sites button{display:flex;align-items:center;gap:.3rem;justify-content:center;min-height:2.75rem;border:3px solid #e9d5ae;background:#fff;border-radius:14px;font-weight:900;font-size:.95rem;color:#7a5a32;padding:.15rem .25rem}
+.sites button.on{border-color:#f59f00;background:#fff3bf;color:#c2410c}
+.sw{flex:none;width:1.2rem;height:1.2rem;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #e9d5ae}
+.sw-random{background:conic-gradient(#6cd35c,#f2c46d,#e9f2fb,#ff8e5e,#5fbaff,#353b74,#d9774a,#6cd35c)}
+.sw-grass{background:linear-gradient(#5fb6ff 50%,#6cd35c 50%)}.sw-desert{background:linear-gradient(#6fb9ef 50%,#f2c46d 50%)}.sw-snow{background:linear-gradient(#8fbdea 50%,#fff 50%)}
+.sw-volcano{background:linear-gradient(#ff8e5e 50%,#ff5a1f 50%)}.sw-islands{background:linear-gradient(#5fbaff 50%,#3aa0e0 50%)}.sw-moon{background:linear-gradient(#1d2a5c 50%,#cfd0de 50%)}.sw-canyon{background:linear-gradient(#ffb98a 50%,#d9774a 50%)}.sw-ruins{background:linear-gradient(#a6ddd0 50%,#b29876 50%)}
+.btn.gar{font-size:1.1rem;padding:.45rem 1rem}.btn.gar small{font-size:.85em;color:#9a7a52}
+#ovSt:empty{display:none}
+@media (max-width:560px){.sites button{font-size:.8rem;flex-direction:column;gap:.1rem}}
+@media (orientation:landscape) and (max-height:720px) and (min-width:700px){#pdOpt{grid-column:2;grid-row:6}}
+
+</style></head><body>
+
+<section class="scr on" id="home">
+  <div id="types"><button data-t="pd"><img class="ti" src="img/ui/vs-pd.webp" alt="" draggable="false">大砲對轟</button></div>
+  <div class="logo"><span>帥</span><em id="logoT">軍棋對戰</em><span>將</span></div>
+  <div class="note" id="aqRule" hidden>32 顆棋全部蓋著：輪到你就<b>翻一顆</b>或<b>走一格</b>。第一顆翻到什麼顏色，你就是那一方。<br>大吃小（兵卒可以吃帥將）；炮要<b>隔一顆</b>才能吃。對方的棋被吃光就贏了！</div>
+  <div class="note" id="pdRule" hidden>輪到你：先<b>開車</b>移動，再調<b>角度</b>、<b>力道</b>，選<b>砲彈</b>發射（按 ⇄ 轉向，也可以直接在畫面上拖）。<br>注意<b>風向</b>！每 4 回合會掉下<b>補給箱</b>，開過去或打中就拿到特殊砲彈。先把對方的血打到 0 就贏了。</div>
+  <div id="pdOpt" hidden><div class="pdst">場地　<small id="pdSiteTip"></small></div><div class="sites" id="pdSites"></div>
+    <button class="btn g gar" id="bGarage" hidden><img class="ti" src="img/game/tank-ui-garage-v2.webp" alt="" draggable="false">坦克車庫　<small id="mySkin"></small></button></div>
+  <div id="me"></div>
+  <div class="menu">
+    <button class="btn" id="bNew">🏠 建立房間（我先下・紅方）</button>
+    <div class="join"><input id="pinIn" inputmode="numeric" maxlength="4" placeholder="房號"><button class="btn b" id="bJoin"><img class="ti" src="img/ui/ic-room-join.webp" alt="" draggable="false">加入</button></div>
+    <button class="btn g" id="bLocal" hidden style="display:none">👥 同一台平板兩人輪流下</button><!-- 學生喜歡各自用自己的平板：拿掉同一台輪流下 -->
+    <button class="btn" id="bInv" hidden><img class="ti" src="img/ui/vs-inv.webp" alt="">邀請同學對戰</button>
+  </div>
+  <div id="msg"></div>
+  <div class="note" id="mode"></div>
+  <div id="rec"></div>
+</section>
+
+<section class="scr" id="wait">
+  <div class="logo" style="font-size:2rem" id="wTitle">等同學加入…</div>
+  <div id="pinBig">----</div>
+  <div id="lslots"></div>
+  <div class="note" id="waitNote">把房號告訴要一起下的同學，他在「加入」輸入房號就可以進來。</div>
+  <div id="invMsg"></div>
+  <div class="lrow"><button class="btn" id="bReady">✋ 我準備好了</button><button class="btn b" id="bGo" hidden>▶ 開始！</button><button class="btn g" id="bCancel">離開房間</button></div>
+  <div id="lmsg"></div>
+</section>
+
+<section class="scr" id="game">
+  <div id="boardWrap"><svg id="board" viewBox="-60 -60 920 1020"></svg><canvas id="pdCv"></canvas></div>
+  <aside id="side">
+    <div class="pl b" id="plTop"><i>將</i><div><b id="nmTop"></b><small id="smTop"></small></div></div>
+    <div id="status"></div>
+    <div class="pl r" id="plBot"><i>帥</i><div><b id="nmBot"></b><small id="smBot"></small></div></div>
+    <div id="pdCtl" data-noico></div>
+    <div id="acts"><button class="btn g" id="bUndo" hidden><img class="ti" src="img/ui/ic-undo.webp" alt="" draggable="false">悔棋</button><button class="btn b" id="bResign"><img class="ti" src="img/ui/ic-resign.webp" alt="" draggable="false">認輸</button><button class="btn g" id="bLeave">離開</button></div>
+    <div class="code" id="code"></div>
+  </aside>
+</section>
+
+<div id="over"><div class="box"><div class="t" id="ovT"></div><div class="s" id="ovS"></div><div id="ovSt"></div><div class="s" id="ovN"></div><div class="row"><button class="btn" id="bAgain">🏠 回房間</button><button class="btn g" id="bOut">離開</button></div></div></div>
+
+<div id="pick"><div class="box"><div class="t"><img class="ti big" src="img/ui/vs-inv.webp" alt="" draggable="false">邀請誰一起下<span id="pickG">軍棋</span>？</div><div id="pickT" class="types"><button data-t="pd"><img class="ti" src="img/ui/vs-pd.webp" alt="" draggable="false">大砲對轟</button></div><div class="s">綠色的同學現在在平台上，按一下就會邀請他</div><div id="pickList"></div><button class="btn g" id="pickX">取消</button></div></div>
+<script data-games src="ico.js"></script><script src="xq.js"></script><script src="aq.js"></script><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-games.css"><link rel="stylesheet" href="tank-look.css"><script src="tank-trial306.js"></script><script src="tank-look.js"></script><script src="tankv-trial306.js"></script>
+<script>
+(()=>{
+ const api=window.parent!==window&&window.parent.__learn601;
+ if(!api?.tankTrial306?.(window)){
+   document.body.textContent='請由測試帳號的挑戰樂園進入戰車試玩。';return;
+ }
+ const seat306=Number(api.seat());
+ const trialApi={seat:()=>seat306,seatName:s=>'測試 '+s,isTest:()=>true,tickets:()=>0,useTicket:()=>true,
+   tankSkin:()=>api.tankSkin(),tankEffects:()=>api.tankEffects?.(),gameReducedMotion:()=>api.gameReducedMotion?.()};
+
+/* ═════════════ 601 象棋對戰 ═════════════
+   兩台平板連線對下：建立房間的人拿紅方先下，另一人輸入 4 位數房號加入。
+   連線用和「601 搶答王」同一個 Firebase（rooms/房號），每走一步就存一次棋譜，兩邊同步。
+   連不上 Firebase 時改用本機模式：同一台電腦的兩個分頁可以互下（測試用）。
+   也可以「同一台平板兩人輪流下」，不用連線。
+   規則：在學習平台裡，連線對戰輸的人用 1 張遊戲券（贏的、和局不用；中途離開算輸），同一台平板一局用 1 張，
+   免得學生一直下棋不練習。直接開這個檔案（不在平台裡）就不用券。 */
+const $=s=>document.querySelector(s);
+/* 和學習平台、搶答王同一個 Firebase 專案 */
+const FIREBASE_CONFIG={ apiKey:"AIzaSyD-frW7ISsXAHsv1DSZpGzvn_ok9t1NJ4U", authDomain:"quiz601.firebaseapp.com", databaseURL:"https://quiz601-default-rtdb.asia-southeast1.firebasedatabase.app", projectId:"quiz601", storageBucket:"quiz601.firebasestorage.app", messagingSenderId:"994429474121", appId:"1:994429474121:web:dc20be249385db6a60b698" };
+const NAMES={K:'帥',A:'仕',B:'相',N:'傌',R:'俥',C:'炮',P:'兵',k:'將',a:'士',b:'象',n:'馬',r:'車',c:'砲',p:'卒'};
+const LS={get(k,d){try{const v=localStorage.getItem('trial306_'+seat306+'_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('trial306_'+seat306+'_'+k,JSON.stringify(v))}catch(e){}}};
+const myId=(()=>{let v=null;try{v=sessionStorage.getItem('trial306_xq_id'+seat306)}catch(e){}if(!v){v=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('trial306_xq_id'+seat306,v)}catch(e){}}return v})();
+
+/* ---- 連線：Firebase，或同一台電腦分頁間的本機模式 ---- */
+const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+function localNet(){
+  const KEY='trial306_xq601_localdb',read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+  const getP=(o,p)=>p.split('/').filter(Boolean).reduce((x,k)=>x==null?undefined:x[k],o);
+  const setP=(o,p,v)=>{const ks=p.split('/').filter(Boolean);for(let i=0;i<ks.length-1;i++){if(typeof o[ks[i]]!=='object'||!o[ks[i]])o[ks[i]]={};o=o[ks[i]]}const l=ks[ks.length-1];if(v==null)delete o[l];else o[l]=JSON.parse(JSON.stringify(v))};
+  const L=new Set(),fire=()=>{const d=read();L.forEach(l=>l.cb(getP(d,l.p)??null))};
+  addEventListener('storage',e=>{if(e.key===KEY)fire()});
+  const write=f=>{const d=read();f(d);localStorage.setItem(KEY,JSON.stringify(d));fire()};
+  return {mode:'local',get:async p=>getP(read(),p)??null,set:async(p,v)=>write(d=>setP(d,p,v)),
+    update:async(p,v)=>write(d=>{for(const k in v)setP(d,p+'/'+k,v[k])}),remove:async p=>write(d=>setP(d,p,null)),
+    on:(p,cb)=>{const l={p,cb};L.add(l);setTimeout(()=>cb(getP(read(),p)??null));return ()=>L.delete(l)},
+    onDisc:()=>{},onDiscRm:()=>{},cancelDisc:()=>{},conn:cb=>{cb(true);return ()=>{}}};
+}
+let Net=null;
+const netReady=(async()=>{
+  if(new URLSearchParams(location.search).has('local'))return Net=localNet();
+  try{
+    await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),10000);
+    await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),10000);
+    const app=firebase.apps.find(a=>a.name==='xq')||firebase.initializeApp(FIREBASE_CONFIG,'xq'),db=app.database();
+    Net={mode:'firebase',get:async p=>(await timeout(db.ref(p).get(),8000)).val(),set:(p,v)=>db.ref(p).set(v),update:(p,v)=>db.ref(p).update(v),remove:p=>db.ref(p).remove(),
+      on:(p,cb)=>{const r=db.ref(p),h=s=>cb(s.val());r.on('value',h);return ()=>r.off('value',h)},
+      /* 斷線(關掉、上一頁、平板睡著)時,雲端自動幫我寫「我離線了」的時間 */
+      onDisc:p=>{try{db.ref(p).onDisconnect().set({'.sv':'timestamp'})}catch(e){}},
+      /* 斷線時雲端自動刪掉(等人加入的房間用:開房的人關掉、回平台,房間就不會留著) */
+      onDiscRm:p=>{try{db.ref(p).onDisconnect().remove()}catch(e){}},cancelDisc:p=>{try{db.ref(p).onDisconnect().cancel()}catch(e){}},
+      conn:cb=>{const r=db.ref('.info/connected'),h=s=>cb(!!s.val());r.on('value',h);return ()=>r.off('value',h)}};
+  }catch(e){Net=localNet()}
+  return Net})();
+
+/* ---- 我是誰：在學習平台裡就用座號 ---- */
+const P=trialApi;
+function myName(){const s=P&&P.seat&&P.seat();if(s)return s>=98?'測試帳號 '+(s===99?1:2):s+' 號';return LS.get('xq_name','')}
+/* 遊戲券:連線對戰輸的人用 1 張;同一台平板一局用 1 張 */
+const inPlat=()=>!!(P&&P.useTicket&&P.seat&&P.seat());
+const hasTicket=()=>!inPlat()||(P.isTest&&P.isTest())||P.seat()===99||(P.tickets()||0)>0;
+const payTicket=()=>!inPlat()||P.useTicket('xq');
+const mySeat=()=>inPlat()?P.seat():0;
+const NO_TK='要有 1 張遊戲券才能下棋（輸的人用掉 1 張，贏的人不用）。回平台練習 10 題答對 8 題就能拿到！';
+function paintMe(){const n=myName();$('#me').innerHTML=(n?`我是 <b>${n}</b>`+(inPlat()?'':' <button id="bName">改名字</button>'):'<button id="bName">先輸入你的名字</button>')
+    +(inPlat()?`<div style="margin-top:.3rem"><img class="ti" src="img/ui/rw-ticket.webp" alt="">試玩免券</div>`:'');
+  const b=$('#bName');if(b)b.onclick=askName}
+function askName(){const v=(prompt('你的名字或座號：',LS.get('xq_name',''))||'').trim().slice(0,10);if(v){LS.set('xq_name',v);paintMe()}return v}
+
+/* ---- 音效 ---- */
+let AC=null;function tone(f,d,type='triangle',v=.08,at=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sfx={flip(){tone(300,.06,'triangle',.06);tone(620,.1,'triangle',.06,.05)},move(){tone(420,.08,'square',.05);tone(260,.12,'sine',.06,.03)},cap(){tone(180,.18,'sawtooth',.06);tone(520,.1,'triangle',.06,.05)},chk(){[880,660].forEach((f,i)=>tone(f,.18,'square',.05,i*.12))},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.07,i*.1))}};
+
+/* ═════════════ 棋盤 ═════════════ */
+const NS='http://www.w3.org/2000/svg',svg=$('#board');
+const mk=(p,t,a={},txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+const G={mode:'',pin:'',me:'r',st:null,players:{},sel:-1,flip:false,un:[],lastLen:0,type:'xq'};
+/* 遊戲種類:xq 象棋、aq 暗棋(網址 ?g=aq 或上次選的) */
+const GNAME={xq:'軍棋',aq:'暗棋',pd:'大砲對轟'};
+const gPre=()=>G.type==='xq'?'':G.type;   // 戰績的局號開頭(象棋沒有)
+G.type='pd';$('#types').style.display='none';
+function setType(t){if(t!=='pd')return;G.type=t;LS.set('xq_type',t);document.querySelectorAll('#types button,#pickT button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('#logoT').textContent=t==='pd'?GNAME[t]:GNAME[t]+'對戰';$('#aqRule').hidden=t!=='aq';$('#pdRule').hidden=t!=='pd';$('#pdOpt').hidden=t!=='pd';if(t==='pd')paintPdOpt();document.title='601 '+$('#logoT').textContent;$('#pickG').textContent=GNAME[t];
+  document.querySelectorAll('.logo span').forEach((s,i)=>s.textContent=t==='aq'?(i?'暗':'翻'):t==='pd'?(i?'轟':'砰'):(i?'將':'帥'));
+  $('#bNew').innerHTML='<img class="ti" src="img/ui/ic-room-create.webp" alt="" draggable="false">'+(t==='pd'?'建立房間（我先打・紅隊）':'建立房間（我先下・紅方）');$('#bLocal').textContent=t==='pd'?'👥 同一台平板兩人輪流打':'👥 同一台平板兩人輪流下'}
+document.querySelectorAll('#types button,#pickT button').forEach(b=>b.onclick=()=>{if(G.mode)return;setType(b.dataset.t);paintRec()});
+const view=i=>{const c=i%9,r=(i/9)|0;return G.flip?[8-c,9-r]:[c,r]};
+function drawGrid(){
+  $('#game').classList.toggle('pd',G.type==='pd');if(G.type==='pd')return pdShow();TKV.stop();
+  if(G.type==='aq')return aqGrid();
+  svg.innerHTML='';svg.setAttribute('viewBox','-60 -60 920 1020');svg.style.aspectRatio='920/1020';svg.classList.remove('aq');
+  mk(svg,'rect',{x:-55,y:-55,width:910,height:1010,rx:28,fill:'#e9c38a',stroke:'#a8743a','stroke-width':8});
+  const g=mk(svg,'g',{stroke:'#6b4423','stroke-width':3,fill:'none'});
+  mk(g,'rect',{x:0,y:0,width:800,height:900,'stroke-width':5});
+  for(let r=1;r<9;r++)mk(g,'line',{x1:0,y1:r*100,x2:800,y2:r*100});
+  for(let c=1;c<8;c++){mk(g,'line',{x1:c*100,y1:0,x2:c*100,y2:400});mk(g,'line',{x1:c*100,y1:500,x2:c*100,y2:900})}
+  [[0,200],[700,900]].forEach(([a,b])=>{mk(g,'line',{x1:300,y1:a,x2:500,y2:b});mk(g,'line',{x1:500,y1:a,x2:300,y2:b})});
+  const river=mk(svg,'g',{'font-size':54,'font-weight':900,fill:'#8a5a2b','text-anchor':'middle','font-family':"'Kaiti TC','BiauKai',serif"});
+  mk(river,'text',{x:200,y:468},G.flip?'漢　界':'楚　河');mk(river,'text',{x:600,y:468},G.flip?'楚　河':'漢　界');
+  /* 炮、兵的位置記號 */
+  const mark=(c,r)=>{const x=c*100,y=r*100,d=10,l=22;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{if(x+sx*d<0||x+sx*d>800)return;mk(g,'path',{d:`M${x+sx*d} ${y+sy*(d+l)}V${y+sy*d}H${x+sx*(d+l)}`,'stroke-width':3})})};
+  [[1,2],[7,2],[1,7],[7,7]].forEach(([c,r])=>mark(c,r));[0,2,4,6,8].forEach(c=>{mark(c,3);mark(c,6)});
+  G.layer=mk(svg,'g');
+}
+function render(){
+  if(G.type==='pd')return pdRender();
+  if(G.type==='aq')return aqRender();
+  const st=G.st||{moves:''},R=XQ.replay(st.moves||''),b=R.b;G.R=R;
+  const L=G.layer;L.innerHTML='';
+  if(R.last){R.last.forEach((i,k)=>{const [x,y]=view(i);mk(L,'rect',{x:x*100-48,y:y*100-48,width:96,height:96,rx:14,fill:k?'none':'none',stroke:'#2b8a3e','stroke-width':6,'stroke-dasharray':k?'':'14 10',opacity:.85})})}
+  const myTurn=canMove();
+  const targets=G.sel>=0?R.legal.filter(m=>m[0]===G.sel).map(m=>m[1]):[];
+  for(let i=0;i<90;i++){const p=b[i];if(!p)continue;const [x,y]=view(i),red=XQ.side(p)==='r';
+    const g=mk(L,'g',{class:'pc',transform:`translate(${x*100} ${y*100})`});
+    mk(g,'circle',{r:44,fill:'#7a4a1c',cy:5});
+    mk(g,'circle',{r:44,fill:i===G.sel?'#fff3bf':'#fff6e0',stroke:red?'#c0392b':'#222','stroke-width':5});
+    mk(g,'circle',{r:35,fill:'none',stroke:red?'#c0392b':'#222','stroke-width':2});
+    mk(g,'text',{y:16,'text-anchor':'middle','font-size':48,fill:red?'#c0392b':'#111'},NAMES[p]);
+    if(p.toUpperCase()==='K'&&R.check&&XQ.side(p)===R.turn)mk(g,'circle',{r:48,fill:'none',stroke:'#e03131','stroke-width':7,opacity:.9});
+  }
+  targets.forEach(t=>{const [x,y]=view(t);mk(L,'circle',{cx:x*100,cy:y*100,r:b[t]?48:16,fill:b[t]?'none':'#2b8a3e',stroke:b[t]?'#2b8a3e':'none','stroke-width':7,opacity:.8})});
+  /* 誰在下 */
+  const top=G.flip?'r':'b',bot=G.flip?'b':'r',nm=s=>G.mode==='solo'?(s==='r'?'紅方':'黑方'):(G.players[s]&&G.players[s].name)||'等待中…';
+  [['Top',top],['Bot',bot]].forEach(([k,s])=>{const el=$('#pl'+k);el.className='pl '+s+(R.turn===s&&!R.over&&st.phase==='play'?' turn':'');el.querySelector('i').textContent=s==='r'?'帥':'將';
+    $('#nm'+k).textContent=nm(s);$('#sm'+k).textContent=(s==='r'?'紅方':'黑方')+(G.mode==='net'&&s===G.me?'（我）':'')});
+  const S=$('#status');
+  if(st.phase==='end')S.innerHTML='對局結束';
+  else S.innerHTML=(R.check?'<span class="chk">將軍！</span>':'')+(G.mode==='solo'?`輪到${R.turn==='r'?'紅方':'黑方'}`:myTurn?'輪到你了':'等對方下…');
+  $('#bUndo').hidden=G.mode!=='solo';
+  $('#code').textContent=G.mode==='net'?`房號 ${G.pin}`+(Net.mode==='local'?'（本機模式）':''):'';
+}
+
+/* ═════════════ 暗棋的棋盤 ═════════════
+   4 × 8 格，棋放在格子正中間；平板直拿時把棋盤轉成 8 列 × 4 行，棋才不會太小 */
+const sideName=s=>{if(G.type==='pd')return s==='r'?'紅隊':'藍隊';if(G.type!=='aq')return s==='r'?'紅方':'黑方';const c=G.R&&G.R.col&&G.R.col[s];return c?(c==='r'?'紅方':'黑方'):(s===G.me?'我':'對方')};
+const AQV=()=>innerHeight>innerWidth*1.05;   // 直的
+const aqXY=i=>{const r=(i/8)|0,c=i%8;return AQV()?[r,7-c]:[c,r]};
+function aqGrid(){const v=AQV(),W=v?4:8,H=v?8:4,S=110;
+  svg.innerHTML='';svg.classList.add('aq');svg.setAttribute('viewBox',`-20 -20 ${W*S+40} ${H*S+40}`);svg.style.aspectRatio=`${W*S+40}/${H*S+40}`;G.aqv=v;
+  const defs=mk(svg,'defs');const pt=mk(defs,'pattern',{id:'aqBack',width:16,height:16,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'});
+  mk(pt,'rect',{width:16,height:16,fill:'#b07a3c'});mk(pt,'rect',{width:8,height:16,fill:'#c48a48'});
+  mk(svg,'rect',{x:-15,y:-15,width:W*S+30,height:H*S+30,rx:24,fill:'#e9c38a',stroke:'#a8743a','stroke-width':8});
+  const g=mk(svg,'g',{stroke:'#8a5a2b','stroke-width':3,fill:'none'});
+  for(let r=0;r<=H;r++)mk(g,'line',{x1:0,y1:r*S,x2:W*S,y2:r*S});for(let k=0;k<=W;k++)mk(g,'line',{x1:k*S,y1:0,x2:k*S,y2:H*S});
+  G.layer=mk(svg,'g')}
+function aqRender(){const st=G.st||{moves:''},R=AQ.replay(st.deck,st.moves||'');G.R=R;if(G.aqv!==AQV())aqGrid();
+  const L=G.layer;L.innerHTML='';const S=110,ctr=i=>{const [x,y]=aqXY(i);return [x*S+S/2,y*S+S/2]};
+  if(R.last){(R.last[0]==='f'?[R.last[1]]:[R.last[1],R.last[2]]).forEach((i,k)=>{const [x,y]=ctr(i);mk(L,'rect',{x:x-52,y:y-52,width:104,height:104,rx:14,fill:'none',stroke:'#2b8a3e','stroke-width':6,'stroke-dasharray':R.last[0]==='m'&&!k?'14 10':'',opacity:.85})})}
+  const my=canMove(),targets=G.sel>=0?R.legal.filter(m=>m[0]==='m'&&m[1]===G.sel).map(m=>m[2]):[];
+  R.b.forEach((x,i)=>{if(!x)return;const [cx,cy]=ctr(i),g=mk(L,'g',{class:'pc'+(x.up?'':' dn'),transform:`translate(${cx} ${cy})`});
+    mk(g,'circle',{r:46,fill:'#7a4a1c',cy:5});
+    if(!x.up){mk(g,'circle',{class:'f',r:46,stroke:'#6b4423','stroke-width':4});mk(g,'circle',{r:30,fill:'none',stroke:'#f3e2c0','stroke-width':3,opacity:.7});return}
+    const red=AQ.color(x.p)==='r';
+    mk(g,'circle',{r:46,fill:i===G.sel?'#fff3bf':'#fff6e0',stroke:red?'#c0392b':'#222','stroke-width':5});
+    mk(g,'circle',{r:37,fill:'none',stroke:red?'#c0392b':'#222','stroke-width':2});
+    mk(g,'text',{y:17,'text-anchor':'middle','font-size':50,fill:red?'#c0392b':'#111'},NAMES[x.p])});
+  targets.forEach(t=>{const [x,y]=ctr(t);mk(L,'circle',{cx:x,cy:y,r:R.b[t]?50:16,fill:R.b[t]?'none':'#2b8a3e',stroke:R.b[t]?'#2b8a3e':'none','stroke-width':7,opacity:.8})});
+  /* 兩位玩家:上面是對方、下面是我(同一台時:上面後下的人、下面先下的人) */
+  const top=G.mode==='net'&&G.me==='b'?'r':'b',bot=top==='r'?'b':'r';
+  const nm=s=>G.mode==='solo'?(s==='r'?'先下的人':'後下的人'):(G.players[s]&&G.players[s].name)||'等待中…';
+  [['Top',top],['Bot',bot]].forEach(([k,s])=>{const col=R.col[s],el=$('#pl'+k);
+    el.className='pl '+(col||'q')+(R.turn===s&&!R.over&&st.phase==='play'?' turn':'');el.querySelector('i').textContent=col?(col==='r'?'紅':'黑'):'？';
+    $('#nm'+k).textContent=nm(s);
+    const caps=R.caps[s].map(p=>`<span class="${AQ.color(p)}">${NAMES[p]}</span>`).join('');
+    $('#sm'+k).innerHTML=(col?(col==='r'?'紅方':'黑方'):'還沒翻')+(G.mode==='net'&&s===G.me?'（我）':'')+(caps?`<div class="capr">吃掉：${caps}</div>`:'')});
+  const Sx=$('#status');
+  if(st.phase==='end')Sx.innerHTML='對局結束';
+  else{const who=G.mode==='solo'?(R.turn==='r'?'先下的人':'後下的人'):my?'你':'對方';
+    Sx.innerHTML=!R.col.r?(G.mode==='solo'||my?`輪到${G.mode==='solo'?who:'你'}：<br>先翻一顆棋，決定你的顏色`:'等對方翻第一顆棋…'):
+      (G.mode==='solo'?`輪到${who}（${sideName(R.turn)}）`:my?`輪到你了（${sideName(G.me)}）<small style="display:block;font-size:1rem;color:#9a7a52">翻一顆，或走一格</small>`:'等對方下…')
+      +(R.idle>=30?`<small style="display:block;font-size:1rem;color:#c0392b">再 ${AQ.IDLE-R.idle} 步沒翻棋、沒吃子就和局</small>`:'')}
+  $('#bUndo').hidden=G.mode!=='solo';
+  $('#code').textContent=G.mode==='net'?`房號 ${G.pin}`+(Net.mode==='local'?'（本機模式）':''):''}
+function aqTap(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const S=110,x=Math.floor(q.x/S),y=Math.floor(q.y/S),v=AQV();let c2,r2;if(v){r2=x;c2=7-y}else{c2=x;r2=y}if(c2<0||c2>7||r2<0||r2>3)return;
+  const i=r2*8+c2,R=G.R,t=R.b[i],mine=R.col[R.turn];
+  if(G.sel>=0){const m=R.legal.find(m=>m[0]==='m'&&m[1]===G.sel&&m[2]===i);if(m)return play(m)}
+  if(t&&!t.up){G.sel=-1;return play(['f',i])}                       // 點蓋著的棋＝翻開
+  G.sel=t&&t.up&&mine&&AQ.color(t.p)===mine&&R.legal.some(m=>m[0]==='m'&&m[1]===i)?i:-1;if(G.sel>=0)tone(660,.05,'triangle',.04);aqRender()}
+/* ═════════════ 大砲對轟（跟大砲混戰共用：規則在 tank.js、畫面在 tankv.js；紅隊＝玩家 0、藍隊＝玩家 1） ═════════════ */
+const PSIDE=['r','b'],pIdx=x=>x==='b'?1:0;
+const pdWin=w=>{w=String(w||'');return w.startsWith('d:')?'draw':w==='1'?'b':w==='0'?'r':w};
+const pdHost={state:()=>G.st,canAct:()=>canMove(),solo:()=>G.mode==='solo',me:()=>G.mode==='net'?pIdx(G.me):-1,
+  names:()=>G.mode==='solo'?['紅隊','藍隊']:[G.players.r?nameOf('r'):'紅隊',G.players.b?nameOf('b'):'藍隊'],
+  skins:()=>[(G.players.r&&G.players.r.skin)||'forest',(G.players.b&&G.players.b.skin)||'forest'],
+  reduced:()=>!!P?.gameReducedMotion?.()||matchMedia('(prefers-reduced-motion: reduce)').matches,
+  send:t=>play(t),live:v=>{if(G.mode==='net'&&G.pin)Net.set(`rooms/${G.pin}/live`,v).catch(()=>{})},
+  idle:()=>{if(G.st&&G.st.phase==='end'&&$('#game').classList.contains('on'))onState()}};
+function pdShow(){if(!pdShow.m){TKV.mount({cv:$('#pdCv'),ctl:$('#pdCtl'),host:pdHost});pdShow.m=1}TKV.start();requestAnimationFrame(()=>TKV.fit())}
+function pdRender(){G.R=replayNow(G.st||{});TKV.update();$('#bUndo').hidden=true;$('#code').textContent=G.mode==='net'?`房號 ${G.pin}`:''}
+async function pdPlay(tok){if(!canMove())return;const old={...G.st};
+  const moves=(G.st.moves?G.st.moves+',':'')+tok,N=TK.replay(G.st.map,G.st.seed,moves),upd={moves,turn:PSIDE[N.turn],t:Date.now()};
+  if(N.over){upd.phase='end';upd.winner=pdWin(N.winner);upd.reason=N.reason}
+  if(G.mode==='solo'){G.st={...G.st,...upd};onState();return}
+  G.st={...G.st,...upd};render();
+  try{await Net.update(`rooms/${G.pin}/state`,upd)}catch(e){G.st=old;TKV.unlock();render();alert('連線失敗，這一發沒有送出，請再發射一次')}}
+const canMove=()=>{const st=G.st;if(!st||st.phase!=='play'||!G.R||G.R.over)return false;return G.mode==='solo'||(G.type==='pd'?PSIDE[G.R.turn]:G.R.turn)===G.me};
+const replayNow=st=>G.type==='pd'?TK.replay(st.map,st.seed,st.moves||''):G.type==='aq'?AQ.replay(st.deck,st.moves||''):XQ.replay(st.moves||'');
+/* 場地：開房間的人選（或隨機）；同一個房間的下一局換人先手（第 1 局紅隊先、第 2 局藍隊先…） */
+const pdWinter=()=>window.XMAS_GAMES?.active()&&(!G.mode||G.ver>=11);
+const pdSiteChoice=()=>{const v=G.site||LS.get('pd_site','random');return v==='festive'&&!pdWinter()?'snow':TK.SITES[v]?v:'random'};
+/* 誰先打：每一局抽籤（以前固定建房間的人先打）。開局時兩邊的平板都會播抽籤動畫 */
+const pdFresh=g=>{const v=pdSiteChoice(),f=Math.random()<.5?0:1,ng=TK.newGame(2,'ffa',{site:TK.SITES[v]?v:undefined,first:f,roomVer:G.ver,mv:G.ver===2?'v2':''});return {map:ng.map,seed:ng.seed,turn:PSIDE[f]}};
+/* 新的一局:暗棋要洗牌、大砲對轟要新地圖 */
+const fresh=g=>G.type==='aq'?{deck:AQ.deal()}:G.type==='pd'?pdFresh(g):{};
+/* 坦克造型：在平台裡用車庫買的 */
+const mySkin=()=>{const v=inPlat()&&P.tankSkin?P.tankSkin():LS.get('tank_skin','forest');return TKV.SKINS.includes(v)?v:'forest'};
+const pdLook=(ver=G.ver)=>TKV.packLook(mySkin(),P?.tankEffects?.(),ver);
+function paintPdOpt(){const box=$('#pdSites');if(!box)return;const cur=pdSiteChoice();
+  box.innerHTML=['random',...TK.SITE_KEYS,...(pdWinter()?['festive']:[])].map(k=>`<button data-s="${k}" class="${k===cur?'on':''}"><i class="sw sw-${k}"></i>${k==='random'?'隨機':TK.SITES[k].n}</button>`).join('');
+  $('#pdSiteTip').textContent=cur==='random'?'每一局隨機換場地':TK.SITES[cur].tip;
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(G.mode)return;LS.set('pd_site',b.dataset.s);G.site='';paintPdOpt()});
+  const gb=$('#bGarage');gb.hidden=!(inPlat()&&P.garage);$('#mySkin').textContent=TKV.SKIN_N[mySkin()]}
+/* 點棋盤:先點自己的棋,再點綠點 */
+svg.addEventListener('pointerdown',e=>{
+  if(!canMove())return;e.preventDefault();if(G.type==='aq')return aqTap(e);
+  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+  let c=Math.round(q.x/100),r=Math.round(q.y/100);if(c<0||c>8||r<0||r>9)return;if(G.flip){c=8-c;r=9-r}
+  const i=r*9+c,R=G.R,p=R.b[i];
+  if(G.sel>=0&&R.legal.some(m=>m[0]===G.sel&&m[1]===i))return play([G.sel,i]);
+  G.sel=p&&XQ.side(p)===R.turn?i:-1;if(G.sel>=0)tone(660,.05,'triangle',.04);render()});
+async function play(m){
+  if(G.type==='pd')return pdPlay(m);
+  const R=G.R,aq=G.type==='aq',cap=aq?m[0]==='m'&&!!R.b[m[2]]:!!R.b[m[1]];G.sel=-1;
+  const moves=(G.st.moves?G.st.moves+',':'')+(aq?AQ.enc(m):XQ.enc(m)),N=aq?AQ.replay(G.st.deck,moves):XQ.replay(moves);
+  const upd={moves,turn:N.turn,t:Date.now()};
+  if(aq){if(N.over){upd.phase='end';upd.winner=N.draw?'draw':N.winner;upd.reason=N.reason}}
+  else if(N.over){upd.phase='end';upd.winner=XQ.other(N.turn);upd.reason=N.check?'將死':'困斃（沒有棋可以走）'}
+  if(G.mode==='solo'){G.st={...G.st,...upd};onState()}
+  else{G.st={...G.st,...upd};render();try{await Net.update(`rooms/${G.pin}/state`,upd)}catch(e){alert('連線失敗，這一步沒有送出，請再走一次');G.st.moves=R&&G.st.moves.split(',').slice(0,-1).join(',');render()}}
+  aq&&m[0]==='f'?sfx.flip():cap?sfx.cap():sfx.move();
+}
+/* 收到棋局更新 */
+function onState(){
+  const st=G.st;if(!st)return;
+  if(st.phase==='play'&&G.mode==='solo'&&(st.g||1)!==G.paid){if(payTicket())G.paid=st.g||1;else{alert(NO_TK);return leave()}}
+  if(G.mode==='net')guard(st);const R=replayNow(st),len=(st.moves||'').split(',').filter(Boolean).length;
+  if(len!==G.lastLen){if(len>G.lastLen&&R.check&&G.type==='xq')setTimeout(sfx.chk,150);G.lastLen=len;G.sel=-1}
+  render();
+  if(st.phase==='end'&&st.winner==='none'){TKV.winDecoration($('#ovT'),null,null,-1,false);$('#ovT').textContent='⏸️ 這局不算';$('#ovT').style.color='#7a5a32';$('#ovS').textContent=st.reason||'';$('#over').classList.add('on');if(inPlat()&&P.xqPending)P.xqPending(null);sendTk();paintAgain()}
+  else if(st.phase==='end'){const w=st.winner,draw=w==='draw',mine=G.mode==='net'&&w===G.me;record(draw?2:w===G.me,st.reason,len);
+    if(G.type==='pd'&&TKV.busy()){$('#over').classList.remove('on');return}   // 等砲彈、爆炸播完再跳結束畫面
+    /* 暗棋:玩家是 r(先下)/b(後下),顏色要看翻到什麼 */
+    const cw=G.type==='aq'&&!draw?(R.col&&R.col[w])||w:w,side=x=>G.type==='pd'?sideName(x):x==='r'?'紅方':'黑方';
+    $('#ovT').textContent=draw?'和局':G.mode==='net'?(mine?'你贏了！':'再接再厲！'):(G.type==='pd'?(cw==='r'?'紅隊勝！':'藍隊勝！'):cw==='r'?'紅方勝！':'黑方勝！');
+    $('#ovT').style.color=draw?'#7a5a32':cw==='r'?'#c0392b':G.type==='pd'?'#2563eb':'#222';
+    TKV.winDecoration($('#ovT'),P,R,pIdx(G.me),G.type==='pd'&&mine,st.reason,G.type==='pd'?pdHost.skins():[],G.type==='pd'?pdHost.names():[],gameKey());
+    $('#ovSt').innerHTML=G.type==='pd'?TKV.statsHTML(R,pdHost.names()):'';
+    $('#ovS').textContent=(G.mode==='net'&&!draw?side(cw)+'勝・':'')+(st.reason||'')+(G.mode==='net'&&inPlat()&&!draw&&!mine&&!(P.isTest&&P.isTest())?'（用掉 1 張遊戲券）':'');
+    if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(mine||G.mode==='solo')sfx.win()}paintAgain()}
+  else $('#over').classList.remove('on');
+}
+/* 戰績:在平台裡、兩台連線下完一局,把勝負記到雲端(同一局只記一次;中途離開算輸) */
+function record(win,reason,n){if(G.mode!=='net'||!inPlat()||!P.xqResult||!G.st)return;if(G.st.phase==='end'&&(!G.st.winner||G.st.winner==='none'))return;   // 還不知道誰贏就先不記
+  const opp=G.players[XQ.other(G.me)];const k=`${gPre()}${G.pin}_${G.created||0}_${G.st.g||1}`;if(G.rec===k)return;G.rec=k;
+  const fresh=P.xqResult({k,o:opp&&opp.seat||0,w:win,r:reason||'',n:n||0,g:G.type})!==false;
+  if(fresh&&win===false&&G.charged!==k){G.charged=k;payTicket()}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）   // 連線對戰:輸的人才扣 1 張券(贏的、和局不扣)
+  sendTk();
+  if(P.xqPending)P.xqPending(null);paintRec()}
+async function paintRec(){const e=$('#rec');if(!e)return;if(!inPlat()||!P.xqStats){e.textContent='';return}
+  try{const s=await P.xqStats(G.type);e.innerHTML=s.n?`我的${GNAME[G.type]}戰績：<b>${s.w}</b> 勝 ${s.l} 敗${s.d?` ${s.d} 和`:''}（共 ${s.n} 局）`:`還沒有下過${GNAME[G.type]}對戰，快邀請同學吧！`}catch(x){}}
+
+/* ═════════════ 中途跑掉怎麼辦 ═════════════
+   ・對局中每個人在雲端都有「斷線就自動寫離線時間」(players/我/off)；按上一頁、關掉、平板睡著都算斷線。
+   ・對方看到我離線：畫面倒數 20 秒，20 秒內沒回來就判對方贏（只是網路斷一下、馬上回來就可以繼續）。
+   ・在平台裡按「回平台」或上一頁：平台會先問「現在離開算你輸」，確定就跟認輸一樣。
+   ・跑掉的人：平台記得「有一局還沒下完」，下次登入時補記輸、補扣券。 */
+const OFF_MS=20000;
+const gameKey=()=>`${gPre()}${G.pin}_${G.created||0}_${(G.st&&G.st.g)||1}`;
+function guard(st){
+  const playing=st.phase==='play'&&!!(G.players.r&&G.players.b);
+  /* 再來一局時我已經沒有遊戲券了：這局不算，回去練習 */
+  if(playing&&G.armed!==gameKey()&&!st.moves&&!hasTicket()){Net.update(`rooms/${G.pin}/state`,{phase:'end',winner:'none',reason:`${inPlat()&&P.seatName?P.seatName(P.seat()):'對手'}的遊戲券用完了，這局不算`,t:Date.now()}).catch(()=>{});return}
+  if(playing&&G.armed!==gameKey()){G.armed=gameKey();sendTk();
+    const p=`rooms/${G.pin}/players/${G.me}/off`;Net.set(p,null).catch(()=>{});Net.onDisc(p);
+    if(!G.unConn){G.unConn=Net.conn(on=>{if(on&&G.mode==='net'&&G.st&&G.st.phase==='play'){Net.set(`rooms/${G.pin}/players/${G.me}/off`,null).catch(()=>{});Net.onDisc(`rooms/${G.pin}/players/${G.me}/off`)}})}
+    if(inPlat()&&P.xqPending){const opp=G.players[XQ.other(G.me)];P.xqPending({k:gameKey(),pin:G.pin,me:G.me,o:opp&&opp.seat||0,g:G.type,t:Date.now()})}}
+  if(st.phase==='end'&&G.armed){Net.cancelDisc(`rooms/${G.pin}/players/${G.me}/off`);G.armed='';clearTimeout(G.offT);G.offT=0}
+  watchOpp()}
+function watchOpp(){const opp=G.players[XQ.other(G.me)],st=G.st,b=$('#offMsg');
+  const off=G.mode==='net'&&st&&st.phase==='play'&&opp&&opp.off;
+  if(!off){clearTimeout(G.offT);G.offT=0;if(b)b.remove();return}
+  if(!b){const e=document.createElement('div');e.id='offMsg';$('#status').after(e)}
+  if(G.offT)return;const t0=Date.now();
+  const tick=()=>{const left=Math.ceil((OFF_MS-(Date.now()-t0))/1000),e=$('#offMsg');
+    if(!G.offT)return;if(left<=0){G.offT=0;if(e)e.remove();
+      if(G.st&&G.st.phase==='play')Net.update(`rooms/${G.pin}/state`,{phase:'end',winner:G.me,reason:'對手中途離開',t:Date.now()}).catch(()=>{});return}
+    if(e)e.innerHTML=`📴 對手離線了<br><b>${left}</b> 秒內沒回來就算你贏`;G.offT=setTimeout(tick,250)};
+  G.offT=setTimeout(tick,0)}
+/* 每個人把「我還有沒有券」寫在房間裡(players/我/tk)，對方看得到 */
+function sendTk(){if(G.mode!=='net'||!G.pin||!G.me)return;const t=hasTicket();if(G.tkSent===G.pin+G.me+t)return;G.tkSent=G.pin+G.me+t;
+  Net.update(`rooms/${G.pin}/players/${G.me}`,{tk:t}).catch(()=>{G.tkSent=''})}
+const nameOf=k=>{const p=G.players[k];return p?(p.seat&&inPlat()&&P.seatName?P.seatName(p.seat):p.name||'對手'):'對手'};
+/* 結束畫面：一張券一局，下完不會直接接下一局，先回房間 */
+function paintAgain(){$('#bAgain').textContent='🏠 回房間';$('#bAgain').disabled=false;const o=XQ.other(G.me);
+  $('#ovN').textContent=!hasTicket()?'🎟️ 你的遊戲券用完了，回平台練習 10 題答對 8 題就能拿到！':G.mode==='net'&&G.players[o]&&isRdy(o)?`${nameOf(o)}已經回房間準備好了`:''}
+
+/* ═════════════ 房間：準備 → 房主按開始 ═════════════
+   ・一張券一局：每一局下完都先回房間，兩個人都按「我準備好了」，建立房間的人（👑房主）才能按「開始！」，
+     誰都不會被對方按一下就被拉進下一局。
+   ・沒有遊戲券不能按準備；輸的人用 1 張券，贏的、和局不用（在 record 裡扣）。
+   ・準備記在 players/我/rdy＝「下一局是第幾局」，開始新的一局就自動失效，不用另外清。
+   ・誰還在房間：rooms/房號/here/我的id（關掉、斷線就自動刪掉）。看不到的人顯示離線、不能開始。
+   ・軍棋、暗棋每一局開始時紅黑交換；大砲對轟隨機先打。 */
+const nextG=()=>{const st=G.st||{};return st.phase==='wait'?(st.g||1):(st.g||1)+1};
+const hostId=()=>{const pl=G.players,ids=['r','b'].filter(k=>pl[k]).map(k=>pl[k].id);return ids.includes(G.hostId)?G.hostId:ids[0]};
+const isHost=()=>G.mode==='net'&&hostId()===myId;
+const online=k=>{const p=G.players[k];return !!p&&(p.lv?!!(G.here||{})[p.id]:!p.off)};   // 沒有 lv 的是舊版平板，當作在線上
+const isRdy=k=>{const p=G.players[k];return !!p&&p.rdy===nextG()&&p.tk!==false&&online(k)};
+const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function lobbyBlock(){const pl=G.players;if(!pl.r||!pl.b)return '等同學加入…';
+  for(const k of ['r','b'])if(!online(k))return `${nameOf(k)}離線了`;
+  for(const k of ['r','b'])if(pl[k].tk===false)return `${k===G.me?'你':nameOf(k)}沒有遊戲券，不能開始`;
+  for(const k of [G.me,XQ.other(G.me)])if(!isRdy(k))return k===G.me?'按「我準備好了」':`等${nameOf(k)}按「我準備好了」…`;return ''}
+/* 我在房間裡：寫 here；只有我一個人的時候「斷線就刪房間」，有人進來就改成「斷線只刪我的 here」 */
+function armHere(){if(G.mode!=='net'||!G.pin)return;const two=!!(G.players.r&&G.players.b),h=`rooms/${G.pin}/here/${myId}`;
+  if(G.hereOn!==G.pin){G.hereOn=G.pin;Net.set(h,true).catch(()=>{});if(!G.roomRm)Net.onDiscRm(h)}
+  if(two&&G.roomRm){G.roomRm=false;Net.cancelDisc(`rooms/${G.pin}`);Net.onDiscRm(h);uninvite()}}
+function showLobby(){$('#over').classList.remove('on');show('wait');sendTk();armHere();paintLobby()}
+function paintLobby(){if(!$('#wait').classList.contains('on')||G.mode!=='net')return;const pl=G.players,hid=hostId(),both=!!(pl.r&&pl.b);
+  $('#pinBig').textContent=G.pin;
+  $('#lslots').innerHTML=['r','b'].map(k=>{const p=pl[k];if(!p)return '<div class="lsl empty">等同學加入…</div>';
+    const st=!online(k)?'📴 離線':p.tk===false?'🎟️ 沒有遊戲券':isRdy(k)?'✅ 準備好了':'⏳ 還沒準備';
+    return `<div class="lsl${k===G.me?' me':''}${isRdy(k)?' ok':''}">${p.id===hid?'👑 ':''}${escH(nameOf(k))}${k===G.me?'（我）':''}<small>${st}</small></div>`}).join('');
+  $('#wTitle').textContent=both?(GNAME[G.type]||'')+'對戰房間':'等同學加入…';$('#waitNote').hidden=both;
+  const rd=isRdy(G.me),r=$('#bReady');r.textContent=rd?'取消準備':'✋ 我準備好了';r.disabled=!rd&&!hasTicket();
+  const why=lobbyBlock(),h=isHost();$('#bGo').hidden=!h;$('#bGo').disabled=!!why;
+  const hk=['r','b'].find(k=>pl[k]&&pl[k].id===hid);
+  $('#lmsg').textContent=!hasTicket()?'🎟️ '+NO_TK:h?(why?(both?why:''):'兩個人都準備好了，按「開始！」'):(both&&rd&&!why?`等房主（${nameOf(hk)}）按「開始！」…`:both?why:'')}
+$('#bReady').onclick=async()=>{if(!G.players[G.me])return;const on=!isRdy(G.me);if(on&&!hasTicket()){$('#lmsg').textContent='🎟️ '+NO_TK;return}
+  const upd={rdy:on?nextG():0,tk:hasTicket(),lv:1};if(G.type==='pd')upd.skin=pdLook();
+  try{await Net.update(`rooms/${G.pin}/players/${G.me}`,upd)}catch(e){$('#lmsg').textContent='連線失敗，請再按一次'}};
+$('#bGo').onclick=async()=>{if(!isHost())return;$('#bGo').disabled=true;
+  try{const [pl,st]=await Promise.all([Net.get(`rooms/${G.pin}/players`),Net.get(`rooms/${G.pin}/state`)]);G.players=pl||{};if(st)G.st=st}catch(e){$('#lmsg').textContent='連線失敗，請再按一次';return paintLobby()}
+  if(lobbyBlock())return paintLobby();
+  const pl=G.players,g2=nextG(),first=G.st.phase==='wait';
+  try{if(G.type==='pd'){if(!G.ver){G.ver=TK.VER;Net.update(`rooms/${G.pin}/meta`,{ver:TK.VER}).catch(()=>{})}}else if(!first)await Net.set(`rooms/${G.pin}/players`,{r:pl.b,b:pl.r});
+    await Net.update(`rooms/${G.pin}/state`,{phase:'play',moves:'',turn:'r',g:g2,winner:null,reason:null,t:Date.now(),...fresh(g2)})}catch(e){$('#lmsg').textContent='連線失敗，請再按一次';paintLobby()}};
+/* 給平台用：現在是不是正在連線對戰中、要離開時先算輸 */
+window.__xqBusy=()=>G.mode==='net'&&!!G.st&&G.st.phase==='play'&&!!(G.players.r&&G.players.b);
+window.__xqQuit=()=>leave();
+const winterMusic=window.XMAS_GAMES?.music(()=>G.type==='pd'&&$('#game').classList.contains('on'));
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='game'){fit();winterMusic?.start()}else{TKV.stop();winterMusic?.stop()}}
+function fit(){/* SVG 用 aspect-ratio 自己縮放,這裡只在換方向時重畫 */render()}
+addEventListener('resize',()=>{if($('#game').classList.contains('on'))fit()});
+
+/* ═════════════ 房間 ═════════════ */
+const msg=t=>{$('#msg').textContent=t||''};
+function listen(){G.un.forEach(f=>f());G.un=[
+  Net.on(`rooms/${G.pin}/state`,v=>{if(!v){if(G.mode==='net'&&$('#game').classList.contains('on')&&G.st&&G.st.phase!=='end'){G.st.phase='end';G.st.winner=G.me;G.st.reason='對手離開了';onState()}
+      /* 等人的時候網路斷了,雲端已經把房間刪掉:回首頁重開 */
+      else if($('#wait').classList.contains('on')){uninvite();G.un.forEach(f=>f());G.un=[];G.mode='';show('home');msg('網路斷了一下，房間關掉了，請重新建立房間')}return}
+    G.st=v;if(v.phase==='play'&&$('#wait').classList.contains('on')){uninvite();startGame()}else paintLobby();if($('#game').classList.contains('on'))onState()}),   // 房主按了開始:進遊戲
+  Net.on(`rooms/${G.pin}/live`,v=>{if(G.type==='pd')TKV.setLive(v)}),
+  Net.on(`rooms/${G.pin}/players`,v=>{G.players=v||{};const mine=Object.keys(G.players).find(k=>G.players[k]&&G.players[k].id===myId);if(mine&&mine!==G.me){G.me=mine;G.flip=G.me==='b';drawGrid()}if($('#game').classList.contains('on')){render();if(G.st)guard(G.st);if($('#over').classList.contains('on'))paintAgain()}armHere();paintLobby()}),
+  Net.on(`rooms/${G.pin}/here`,v=>{G.here=v||{};paintLobby()})]}
+function startGame(){G.flip=G.me==='b';G.lastLen=-1;drawGrid();show('game');onState()}
+async function needName(){if(!hasTicket()){msg(NO_TK);return null}let n=myName();if(!n)n=askName();if(!n){msg('先輸入名字');return null}return n}
+/* 清掉沒下完、被丟著的對戰房間(兩個人都直接關掉平板時會留下來):
+   只清軍棋、暗棋、大砲對轟的房間(搶答王的不動),最後一次動作超過 3 小時才清 */
+const STALE_MS=3*60*60*1000;
+async function sweepRooms(){if(Net.mode!=='firebase'||sweepRooms.done)return;sweepRooms.done=1;
+  try{const all=await Net.get('rooms')||{},now=Date.now();
+    for(const [p,r] of Object.entries(all)){if(!r||!r.meta||!GNAME[r.meta.game])continue;
+      const t=Math.max(+(r.state&&r.state.t)||0,+r.meta.created||0);if(t&&now-t>STALE_MS)await Net.remove(`rooms/${p}`).catch(()=>{})}}catch(e){}}
+$('#bNew').onclick=async()=>{const name=await needName();if(!name)return;msg('建立中…');await netReady;
+  try{let pin='';for(let i=0;i<30&&!pin;i++){const p=String(1000+Math.random()*9000|0);if(!(await Net.get(`rooms/${p}/state`)))pin=p}
+    if(!pin)return msg('房間滿了，等一下再試');
+    if(G.type!=='pd')return msg('試玩只開放大砲對轟');
+    G.newCreated=Date.now();G.site='';G.ver=TK.VER;G.site=G.type==='pd'?pdSiteChoice():'';await Net.set(`rooms/${pin}`,{meta:{game:'pd',created:G.newCreated,host:myId,...(G.type==='pd'?{ver:TK.VER,site:G.site}:{})},state:{phase:'wait',moves:'',turn:'r',g:1,t:Date.now(),...fresh(1)},players:{r:{id:myId,name,seat:mySeat(),lv:1,tk:hasTicket(),...(G.type==='pd'?{skin:pdLook()}:{})}}});
+    Net.onDiscRm(`rooms/${pin}`);   // 還沒人加入就關掉、回平台:雲端自動刪掉房間
+    Object.assign(G,{mode:'net',pin,me:'r',st:null,players:{},here:{},hereOn:'',roomRm:true,hostId:myId,paid:0,created:G.newCreated});$('#pinBig').textContent=pin;msg('');listen();showLobby();
+  }catch(e){msg('連不上網路，請檢查網路後再試一次')}};
+$('#bJoin').onclick=async()=>{const pin=$('#pinIn').value.trim();if(!/^\d{4}$/.test(pin))return msg('房號是 4 個數字');const name=await needName();if(!name)return;
+  msg('加入中…');await netReady;
+  try{const room=await Net.get(`rooms/${pin}`);
+    if(!room?.meta)return msg('找不到房間');
+    if(room.meta.game!=='pd'||room.meta.ver!==TK.VER)return msg('請輸入大砲對轟試玩房號');setType('pd');
+    if(room.meta.game==='pd'&&room.meta.ver>TK.VER)return msg('這個房間是新版開的：請重新整理網頁拿到新版，再加入');   // 比我舊的房間（v2、沒有版本的 v1）照當時規則玩，可以進
+    G.site=room.meta.site||'';G.ver=room.meta.ver||0;
+    const pl=room.players||{};
+    if(pl.b&&pl.b.id!==myId&&pl.r&&pl.r.id!==myId)return msg('這個房間已經有兩個人了');
+    const me=pl.r&&pl.r.id===myId?'r':pl.b&&pl.b.id===myId?'b':!pl.r?'r':'b',member=!!pl[me];
+    Object.assign(G,{mode:'net',pin,me,st:room.state,players:pl,here:room.here||{},hereOn:'',roomRm:false,hostId:room.meta.host||'',created:room.meta.created||0,paid:member?(room.state.g||1):0});   /* 斷線回來同一局不用再付 */
+    if(!member){const p={id:myId,name,seat:mySeat(),lv:1,tk:hasTicket(),...(G.type==='pd'?{skin:pdLook()}:{})};await Net.set(`rooms/${pin}/players/${me}`,p);G.players={...pl,[me]:p}}   // 進房間就好，等兩個人都準備、房主按開始
+    msg('');listen();if(member&&room.state.phase==='play')startGame();else showLobby();
+  }catch(e){msg('連不上網路，請再試一次')}};
+$('#pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').onclick()});
+$('#bLocal').onclick=()=>{return;if(!hasTicket())return msg(NO_TK);Object.assign(G,{mode:'solo',pin:'',me:'r',players:{},st:{phase:'play',moves:'',turn:'r',g:1,...fresh()},paid:0});startGame()};
+$('#bCancel').onclick=()=>leave();   // 離開房間：只有我一個人就整個刪掉（leave 裡處理）
+$('#bUndo').onclick=()=>{if(G.mode!=='solo'||!G.st.moves)return;const a=G.st.moves.split(',');a.pop();G.st={...G.st,phase:'play',moves:a.join(',')};G.sel=-1;onState()};
+$('#bResign').onclick=async()=>{if(!G.st||G.st.phase!=='play')return;
+  const loser=G.mode==='solo'?(G.type==='pd'?PSIDE[G.R.turn]:G.R.turn):G.me;if(!confirm(G.mode==='solo'?`${loser==='r'?'紅方':'黑方'}要認輸嗎？`:'確定要認輸嗎？'))return;
+  const lc=G.type==='aq'?(G.R.col&&G.R.col[loser])||loser:loser;const upd={phase:'end',winner:XQ.other(loser),reason:(G.type==='pd'?sideName(loser):lc==='r'?'紅方':'黑方')+'認輸',t:Date.now()};
+  if(G.mode==='solo'){G.st={...G.st,...upd};onState()}else{try{await Net.update(`rooms/${G.pin}/state`,upd)}catch(e){}}};
+async function leave(){$('#over').classList.remove('on');uninvite();clearTimeout(G.offT);G.offT=0;if(G.armed&&G.pin){Net.cancelDisc(`rooms/${G.pin}/players/${G.me}/off`);G.armed=''}
+  if(G.mode==='net'){if(G.st&&G.st.phase==='play'){const len=(G.st.moves||'').split(',').filter(Boolean).length;record(false,'中途離開',len)}G.un.forEach(f=>f());G.un=[];
+    try{if(G.st&&G.st.phase==='play')await Net.update(`rooms/${G.pin}/state`,{phase:'end',winner:XQ.other(G.me),reason:sideName(G.me)+'離開了',t:Date.now()});
+      Net.cancelDisc(`rooms/${G.pin}`);Net.cancelDisc(`rooms/${G.pin}/here/${myId}`);   // 取消「斷線就刪」:以後別人用到同一個房號才不會被刪
+      await Net.remove(`rooms/${G.pin}/players/${G.me}`);await Net.remove(`rooms/${G.pin}/here/${myId}`);
+      const [pl,h]=await Promise.all([Net.get(`rooms/${G.pin}/players`),Net.get(`rooms/${G.pin}/here`)]);
+      if(!pl||!Object.values(pl).some(x=>x&&(x.lv?(h||{})[x.id]:!x.off)))await Net.remove(`rooms/${G.pin}`)/* 沒有人還在房間(或對方已經斷線)就刪掉房間 */}catch(e){}}
+  Object.assign(G,{mode:'',hereOn:'',roomRm:false});show('home');paintMe()}
+$('#bLeave').onclick=()=>{if(G.st&&G.st.phase==='play'&&G.mode==='net'&&!confirm('現在離開算認輸，確定嗎？'))return;leave()};
+$('#bOut').onclick=leave;
+/* 結束畫面的「回房間」：回房間按準備，房主再按開始（軍棋、暗棋每局紅黑交換） */
+$('#bAgain').onclick=()=>{if(G.mode==='net')return showLobby();$('#over').classList.remove('on');G.st={phase:'play',moves:'',g:(G.st.g||1)+1,...fresh((G.st.g||1)+1)};G.lastLen=-1;onState()};
+
+/* ═════════════ 邀請同學（在學習平台裡） ═════════════
+   選同學 → 先開好房間 → 平台送出邀請；對方在平台按「接受」就會自動加入（chess.html?join=房號）。
+   對方按「下次再說」或遊戲券不夠時，會在 rooms/房號/dec 留話，這邊的等待畫面看得到。 */
+G.inv=0;
+function uninvite(){if(G.inv&&inPlat()&&P.uninvite)P.uninvite(G.inv);G.inv=0}
+/* 名單打開時每 5 秒更新一次：同學剛上線也看得到，不用關掉再開 */
+let pickT=0;
+async function openPick(again){clearTimeout(pickT);if(!inPlat()||!P.seats)return;if(again&&!$('#pick').classList.contains('on'))return;if(!hasTicket())return msg(NO_TK);
+  const L=$('#pickList');if(!again){L.innerHTML='讀取中…';$('#pick').classList.add('on')}
+  let on={};try{on=await P.online()}catch(e){}
+  if(again&&!$('#pick').classList.contains('on'))return;
+  L.innerHTML='';P.seats().filter(s=>s!==P.seat()).forEach(s=>{const b=document.createElement('button');const live=!!on[s];
+    b.className=live?'on':'';b.textContent=s>=98?'🧪 測試'+(s===99?1:2):P.seatName(s);b.dataset.s=s;b.disabled=!live;b.title=live?'在線上':'不在線上';const cd=P.invCool(s);if(cd&&live&&!false){b.disabled=true;b.className='';b.textContent+='⏳';b.dataset.cd=cd;b.title='剛邀請過，等一下才能再邀請'}b.onclick=()=>invite(s);L.appendChild(b)});
+  P.invNote(L);if(!L.children.length)L.textContent='現在沒有其他同學';pickT=setTimeout(()=>openPick(true),5000)}
+$('#pickX').onclick=()=>$('#pick').classList.remove('on');
+$('#bInv').onclick=()=>openPick();
+async function invite(s){$('#pick').classList.remove('on');await $('#bNew').onclick();if(!G.pin||G.mode!=='net')return;
+  try{await P.invite(s,G.pin,G.type);G.inv=s;$('#waitNote').textContent=`已經邀請 ${P.seatName(s)}，等他按「接受」…`;$('#invMsg').textContent=''}catch(e){$('#invMsg').textContent=P.invErr(e)}
+  G.un.push(Net.on(`rooms/${G.pin}/dec`,v=>{if(!v||!$('#wait').classList.contains('on'))return;G.inv=0;
+    $('#invMsg').textContent=P.decText(v)}))}
+setType(G.type);paintMe();paintRec();
+$('#bGarage').onclick=async()=>{if(!(inPlat()&&P.garage))return;await P.garage();paintPdOpt();paintMe()};if(inPlat()&&P.invite)$('#bInv').hidden=false;
+(async()=>{const q=new URLSearchParams(location.search);await netReady;
+  if(q.get('join')){$('#pinIn').value=q.get('join');$('#bJoin').onclick()}
+  else if(q.has('pick'))openPick()})();
+netReady.then(n=>{$('#mode').textContent=n.mode==='local'?'⚠ 連不上雲端：現在是本機模式，只能在同一台電腦的不同分頁之間對下。':''});
+window.__xq=G;
+
+})();
+</script>
+</body></html>

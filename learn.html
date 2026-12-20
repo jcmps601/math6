@@ -1223,6 +1223,16 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 #pendingUnit .pending-name,#pendingUnit .pending-note{display:inline-block;max-width:100%;vertical-align:top}
 #pendingUnit>button{flex:none;white-space:nowrap;min-height:44px;margin:0;padding:.5rem .95rem;font-size:1.05rem}
 @media(max-width:480px){#pendingUnit .pending-lead{display:none}#pendingUnit{font-size:1rem;padding:.65rem;gap:.45rem}#pendingUnit>.ii{width:1.5rem;height:1.5rem}#pendingUnit>button{padding:.45rem .65rem}}
+#tankTrial306{flex-wrap:wrap;border-left:.6rem solid #297d75}
+#tankTrial306 .xi{flex:1 1 18rem}
+#tankTrial306 .t{font-size:1.4rem;font-weight:900;color:#15574f;margin-bottom:.35rem}
+#tankTrial306 .s{font-size:1.05rem;line-height:1.5;color:#415658}
+#tankTrial306{gap:.9rem}
+#tankTrial306 .s span{display:inline-block}
+#tankTrial306 .xbtns{display:flex;flex-wrap:wrap;gap:.55rem}
+#tankTrial306 button.go{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:.35rem;white-space:nowrap;min-height:46px;background:#20746d;box-shadow:0 4px #14514c}
+#tankTrial306 .bi{width:1.65em;height:1.65em;object-fit:contain}
+@media(max-width:540px){#tankTrial306 .xbtns{width:100%}#tankTrial306 button.go{flex-basis:100%}}
 </style>
 </head><body>
 
@@ -4064,6 +4074,17 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
   const xg=el('button','go xgar',`<img class="ico bi" src="img/game/tank-ui-garage-v2.webp" alt="" draggable="false">坦克車庫<small>${TANK_SKINS[tankSkin()].n}</small>`);tap(xg,()=>garage().then(()=>render()));
   const dn=invDnd(),xd=el('button','go xgar',dn>0?`🔕 暫停邀請中<small>剩 ${invMin(dn)} 分・按我打開</small>`:'🔔 接受邀請中<small>按我暫停 40 分</small>');tap(xd,()=>{const off=invDnd()>0;invSetDnd(!off);toast(off?'🔔 可以收到同學的邀請了':'🔕 接下來 40 分鐘不會收到邀請');render()});
   [xv,xb,xa,xp,xm,...(pbOK?[xb2]:[]),...(bkOK?[xk]:[]),...(drOK?[xr]:[]),xg,xd].forEach(b=>xw.appendChild(b));x.appendChild(xw);P.appendChild(x);
+  if(testEntrance && isTest(user.seat)){
+    const trial=el('section','cd');trial.id='tankTrial306';
+    trial.innerHTML='<div class="xi"><div class="t">戰車試玩</div><div class="s"><span>限測試帳號 98、99</span> · <span>免券、不發獎、不計戰績</span><br>兩台都從這裡選同一款遊戲，用房號加入。</div></div>';
+    const buttons=el('div','xbtns');
+    for(const [label,path,icon] of [['大砲對轟','chess-trial306.html?g=pd','vs-pd'],['大砲混戰','party-trial306.html','vs-pd'],['一起打王','party-trial306.html?boss=1','vs-boss']]){
+      const b=el('button','go xparty',ico(icon,'bi')+label);
+      tap(b,()=>{if(testEntrance&&user&&isTest(user.seat))openTool({...XQ_TOOL,trial306:true,n:'試玩・'+label,f:path})});
+      buttons.appendChild(b);
+    }
+    trial.appendChild(buttons);P.appendChild(trial);
+  }
   const xh=el('div','cd');xh.id='xqhist';P.appendChild(xh);paintXq();
   window.Run296?.rankings(P);
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}雙人對戰排行榜<small>（勝率：下滿 ${WR_MIN} 局才上榜；方塊對戰比段位、40 排比秒數）</small>`));
@@ -4889,6 +4910,7 @@ function fishPet(){try{const p=PET.P();return p?.st==='pet'?fishPetPath(p.sp,PET
 async function fishPeers(){try{if(!fishFrame()||!(await fbOnline()))return {peers:[],records:[]};const owner=user,w=FISH251.week(),v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{},records=Object.entries(v).filter(([k,x])=>+k>0&&!isTest(+k)&&+k!==+owner.seat&&x?.fw===w&&FISH251.FISH[x.fz?.f]?.r<4&&Number.isFinite(+x.fz.z)).map(([k,x])=>({seat:+k,fs:Math.max(0,+x.fs||0),fz:{f:x.fz.f,z:+x.fz.z}})),list=records.slice().sort((a,b)=>b.fs-a.fs||a.seat-b.seat).slice(0,3);const rows=await Promise.all(list.map(async x=>{let p=null;try{p=(await timeout(db.ref(ROOT+'/pet/'+x.seat).get(),6000)).val()}catch(e){}return {...x,art:p?fishPetPath(p.sp,p.lv,p.bt):'img/pet/egg-0.webp'}}));return user===owner&&fishFrame()?{peers:rows,records}:{peers:[],records:[]}}catch(e){return {peers:[],records:[]}}}
 /* game.html 在平台裡開啟時會呼叫這些(同一個網站,可以直接呼叫) */
 window.__learn601={
+  tankTrial306:win=>!!(testEntrance&&user&&isTest(user.seat)&&vt?.trial306&&document.getElementById('vframe')?.contentWindow===win),
   xmasOn:()=>xmasOn(),
   seat:()=>user?user.seat:null,
   tickets:()=>tkN(),
@@ -5014,7 +5036,7 @@ function closeToolNow(){if(!vt)return;
   if(vt.id==='jiezou')try{document.getElementById('vframe').contentWindow.toMenu?.()}catch{}
   window.Run296?.release();
   const fromFishing=vt.id==='fish',sec=Math.round((Date.now()-vtStart)/1000);
-  sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec});vt=null;
+  if(!vt.trial306){sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec})}vt=null;
   document.getElementById('viewer').classList.remove('on');document.body.classList.remove('vw');frameGo('about:blank');xmasVisualSync();if(vtFrom==='home')render();else lkAch();if(fromFishing)lkAqNotify(true);setTimeout(resolveXqPending,2500)}
 tap(document.getElementById('vback'),()=>{if(!fishLeaving)history.back()});
 addEventListener('popstate',()=>{if(vt){
@@ -6226,7 +6248,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v305';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v306';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
