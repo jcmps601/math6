@@ -163,7 +163,104 @@
 @media (min-width:820px){#pdCtl .pdw button b,#pdCtl .pdw button small,#pdCtl .pdw button em{font-size:16px}}
 #pdCtl .pdw button small{font-size:.66rem;color:#9a7a52;font-weight:900;line-height:1.05}
 @media (orientation:portrait),(max-width:760px){#pdCtl .pdw{width:auto;flex:1 1 100%}#pdCtl .pdk.pda{flex:1 1 100%}}
-@media (orientation:landscape) and (max-height:560px){#pdCtl .pdw{width:auto;gap:.18rem}#pdCtl .pdw button img{width:1.35rem;height:1.35rem}#pdCtl .pdw button{padding:.08rem .1rem}#pdCtl #pdFire{min-width:0;width:100%}#pdCtl .pdw button b{display:block;font-size:16px;white-space:normal;line-height:1.1}#pdCtl .pdw button{min-height:2.75rem}#pdCtl .pdw button em{top:.05rem;right:.05rem;font-size:.62rem;padding:0 .25rem}#pdCtl .pdk button{min-width:2.75rem;min-height:2.75rem;width:2.75rem;height:2.75rem}#pdCtl #pdFire{min-height:2.75rem;flex-direction:row;gap:.45rem;padding:.15rem .5rem;line-height:1.1}#pdCtl #pdFire .tki{width:1.7rem;height:1.7rem;flex:none}#pdCtl #pdFire span{line-height:1.1;white-space:nowrap}}`;
+@media (orientation:landscape) and (max-height:560px){#pdCtl .pdw{width:auto;gap:.18rem}#pdCtl .pdw button img{width:1.35rem;height:1.35rem}#pdCtl .pdw button{padding:.08rem .1rem}#pdCtl #pdFire{min-width:0;width:100%}#pdCtl .pdw button b{display:block;font-size:16px;white-space:normal;line-height:1.1}#pdCtl .pdw button{min-height:2.75rem}#pdCtl .pdw button em{top:.05rem;right:.05rem;font-size:.62rem;padding:0 .25rem}#pdCtl .pdk button{min-width:2.75rem;min-height:2.75rem;width:2.75rem;height:2.75rem}#pdCtl #pdFire{min-height:2.75rem;flex-direction:row;gap:.45rem;padding:.15rem .5rem;line-height:1.1}#pdCtl #pdFire .tki{width:1.7rem;height:1.7rem;flex:none}#pdCtl #pdFire span{line-height:1.1;white-space:nowrap}}
+/* 試玩共用控制列。以格線分開武器、瞄準和操作，避免窄螢幕 flex 換欄。 */
+#game.on #pdCtl{display:grid;grid-template-areas:"guns angle move" "guns power fire";grid-template-columns:clamp(222px,23vw,360px) minmax(0,1fr) clamp(170px,19vw,300px);gap:6px;padding:7px;flex:1 1 auto;min-width:0}
+#game.on #pdW{grid-area:guns;width:100%;min-width:0}
+#pdCtl .pdk{padding:3px 5px 6px;gap:5px;min-width:0}
+#pdCtl .pdk label{position:static;font-size:14px;white-space:nowrap;flex:none;width:auto}
+#pdCtl .pdk label img{display:none}
+#pdCtl .pda{grid-area:angle}
+#pdCtl .pda+.pdk{grid-area:power}
+#pdCtl .pda+.pdk+.pdk{grid-area:move}
+#pdCtl .pdk button,#pdCtl .pdk button.flip{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;flex:none;font-size:18px}
+#pdCtl #pdAS,#pdCtl #pdPS{width:0;flex:1 1 0;min-width:0;margin:0;height:44px}
+#pdCtl #pdA,#pdCtl #pdPB{flex:0 0 54px;margin:0;min-width:0;white-space:nowrap;font-size:17px}
+#pdCtl #pdFB{margin:0;flex:1 1 auto;min-width:0}
+#pdCtl .pdbar b{font-size:16px}
+#game.on #pdFire,#game.on #pdWait{grid-area:fire;width:100%;height:auto;min-width:0;min-height:44px;flex-direction:row;gap:6px;font-size:20px;line-height:1.15}
+#game.on #pdFire .tki{width:30px;height:30px}
+#game.on #pdWait{position:static;z-index:1;background:#fff1cc;color:#713e16;border-radius:14px;text-shadow:none;font-size:15px;line-height:1.25;padding:2px 5px;overflow-wrap:anywhere}
+#game.on #pdCtl.waiting #pdFire{visibility:hidden}
+#game.on #cvWrap:before,#game.on #boardWrap:before{content:none}
+#game.on #cvWrap,#game.on #boardWrap{justify-content:center;align-items:center;min-width:0;min-height:0}
+#game.on #pdW button b{font-size:clamp(13px,1.22vw,17px);white-space:nowrap}
+#game.on #pdW button small{font-size:12px;white-space:nowrap}
+#game.on #pdW button em{display:block;font-size:11px;right:0;top:-5px}
+@media (min-width:901px) and (max-width:1100px){
+ #game.on #pdCtl .pdk label{font-size:12px}
+ #game.on #pdCtl .pdk{gap:3px}
+}
+@media (max-width:900px),(orientation:portrait){
+ #game.on #bar,#game.pd.on #side{width:100%;flex-direction:column;flex-wrap:nowrap;gap:7px;flex:none;min-width:0}
+ #game.on #acts{width:100%;flex-direction:row;flex:none}
+ #game.on #acts .btn{min-height:44px}
+ #game.on #pdCtl{grid-template-areas:"guns guns" "angle angle" "power power" "move fire";grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);flex:none}
+ #game.on #pdW button{min-height:54px}
+ #game.on #pdW button b{font-size:clamp(13px,2vw,17px)}
+ #game.on #pdW button small{font-size:clamp(12px,2vw,16px)}
+ #game.on #pdCtl .pdk{min-height:clamp(54px,8vh,80px)}
+ #game.on #pdCtl .pdk label{font-size:14px}
+ #game.on #pdFire{font-size:18px}
+ #game.on #pdWait{font-size:14px}
+}
+@media (max-width:420px){
+ #game.on #pdCtl .pdk{padding-inline:3px;gap:3px}
+ #game.on #pdCtl .pdk label{font-size:13px}
+ #game.on #pdCtl .pdbar b{font-size:14px}
+ #game.on #pdCtl #pdFire .tki{width:23px;height:23px}
+}
+@media (max-width:359px){
+ #game.on #pdCtl .pdk label{position:absolute;clip-path:inset(50%)}
+ #game.on #pdCtl #pdFire .tki{display:none}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #game.on,#game.pd.on{display:grid;grid-template-columns:minmax(0,1fr) clamp(304px,39vw,380px);grid-template-rows:minmax(0,1fr);padding:4px;gap:5px}
+ #game.on #bar,#game.pd.on #side{display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px;min-height:0;min-width:0;width:100%;overflow-x:hidden;overflow-y:auto;padding:2px 2px 5px}
+ #game.on #acts{width:100%;flex:none;flex-direction:row}
+ #game.on #acts .btn{min-height:40px;padding:2px;font-size:14px}
+ #game.on #pdCtl{grid-template-areas:"guns guns" "angle angle" "power power" "move fire";grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);padding:5px;gap:4px;flex:1 0 auto}
+ #game.on #pdCtl .pdk{gap:3px;min-height:0;padding:1px 2px 5px}
+ #game.on #pdCtl .pdk label{font-size:12px}
+
+ #game.on #pdCtl .pda+.pdk+.pdk label{position:absolute;clip-path:inset(50%)}
+ #game.on #pdCtl #pdA,#game.on #pdCtl #pdPB{flex-basis:46px;font-size:15px}
+ #game.on #pdW{gap:3px}
+ #game.on #pdW button{min-height:44px;padding:0;border-width:2px}
+ #game.on #pdW button img{width:22px;height:22px}
+ #game.on #pdW button b{font-size:13px}
+ #game.on #pdW button small{font-size:11px}
+ #game.on #pdFire,#game.on #pdWait{font-size:15px;gap:2px}
+ #game.on #pdWait{font-size:13px}
+ #game.on #pdCtl #pdFire .tki{width:22px;height:22px}
+ #game.on #pdW button em{right:0;top:0;font-size:10px;padding:1px 3px}
+}
+@media (orientation:portrait){
+ #game.on,#game.pd.on{justify-content:center;gap:clamp(10px,2vh,22px)}
+ #game.on #cvWrap,#game.pd.on #boardWrap{flex:0 1 43.75vw;overflow:hidden}
+ #game.on #pdCtl{gap:clamp(6px,1.3vh,14px)}
+ #game.on #pdCtl .pdk{min-height:clamp(56px,10vh,95px)}
+ #game.on #pdW button{min-height:clamp(54px,10vh,100px)}
+ #game.on #pdW button img{width:clamp(28px,5vh,50px);height:clamp(28px,5vh,50px)}
+ #game.on #pdW button b{font-size:clamp(14px,2vh,18px)}
+ #game.on #pdCtl .pdk button{width:clamp(44px,6vh,60px);height:clamp(44px,6vh,60px)}
+}
+@media (orientation:landscape) and (max-height:380px){
+ #game.on #pdW{grid-template-columns:repeat(var(--guns),minmax(0,1fr))!important}
+ #game.on #pdW button{min-height:46px}
+ #game.on #pdW button b{font-size:12px}
+ #game.on #pdW button em{right:0;top:-5px;font-size:10px;padding:1px 2px}
+ #game.on #pdW button small{font-size:11px}
+ #game.on #pdW button img{width:24px;height:24px}
+}
+@media (orientation:landscape) and (max-height:295px){
+ #game.on #pdCtl{padding-block:3px;gap:2px}
+ #game.on #pdCtl .pdk{padding-block:0 3px}
+ #game.on #pdW button small{font-size:10px}
+ #game.on #acts .btn{min-height:34px}
+}
+
+`;
   if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
   let cv, ctx, ctl, host, dpr = 1, K = 1, raf = 0, running = false;
   let key = '', outKey = '', shown = null, shownN = 0, queue = [], anim = null, pendingFire = false;
@@ -691,12 +788,12 @@
     }
     return Q;
   }
-  const AURA = { rock: [180, 120, 60], thunder: [80, 200, 255], hell: [200, 40, 220] };
+  const AURA = { yeti: [90, 205, 255], rock: [180, 120, 60], thunder: [80, 200, 255], hell: [200, 40, 220] };
   /* 預告大招的那一輪、放大招前：魔王身上發光，四周的東西往牠身上聚集 */
   function bossAura(c, i, now, b) {
     const k = shown.boss, A = anim && anim.side === i && anim.ph === 'aim' && 'EWLVBOo evM'.includes(anim.m.w) ? anim : null;
     if (V.T[i].dead || shown.over || !(shown.pend || shown.mark || A)) return;
-    const [r, g, bl] = AURA[k], p = .5 + .5 * Math.sin(now / 120), gr = c.createRadialGradient(b.cx, b.cy, 20, b.cx, b.cy, b.rx * 1.7);
+    const [r, g, bl] = AURA[k] || [160, 210, 255], p = .5 + .5 * Math.sin(now / 120), gr = c.createRadialGradient(b.cx, b.cy, 20, b.cx, b.cy, b.rx * 1.7);
     gr.addColorStop(0, `rgba(${r},${g},${bl},${.35 + .2 * p})`); gr.addColorStop(1, `rgba(${r},${g},${bl},0)`); c.fillStyle = gr; c.beginPath(); c.ellipse(b.cx, b.cy, b.rx * 1.7, b.ry * 1.6, 0, 0, 7); c.fill();
     if (Math.random() < .35) { const a = Math.random() * 6.3, R = b.rx * 1.6, x = b.cx + Math.cos(a) * R, y = b.cy + Math.sin(a) * R * .8, v = .045;
       parts.push({ x, y, vx: (b.cx - x) * v, vy: (b.cy - y) * v, life: 22, max: 22, r: k === 'rock' ? 6 + Math.random() * 6 : 3 + Math.random() * 3, c: k === 'rock' ? 'rock' : k === 'thunder' ? 'spark' : 'ember', a: Math.random() * 6, va: .2 }); }
@@ -1058,7 +1155,7 @@
     drawLot(c, dt);
     if (banner && banner.life > 0) {
       banner.life--; const k = Math.min(1, banner.life / 20), age = 90 - banner.life, sc = age < 10 ? .6 + age * .04 : 1;
-      c.save(); c.globalAlpha = k; c.translate(W / 2, H / 2 - 60); c.scale(sc, sc); c.font = `900 66px ${FONT}`; c.textAlign = 'center'; c.lineWidth = 11; c.strokeStyle = '#fff'; c.strokeText(banner.t, 0, 0); c.fillStyle = banner.c; c.fillText(banner.t, 0, 0); c.restore();
+      c.save(); c.globalAlpha = k; c.translate(W / 2, H / 2 - 100); c.scale(sc, sc); c.font = `900 52px ${FONT}`; c.textAlign = 'center'; c.lineWidth = 11; c.strokeStyle = '#fff'; c.strokeText(banner.t, 0, 0, W - 80); c.fillStyle = banner.c; c.fillText(banner.t, 0, 0, W - 80); c.restore();
     }
     /* 撿到補給箱：大大的提示 */
     if (big && big.life > 0) {
@@ -1219,6 +1316,7 @@
     box.innerHTML = list.map(k => `<button data-w="${k}"><img src="${wIcon(k)}" alt=""><b>${WSHOW[k]}</b><em></em></button>`).join('');
     }
     const list = shown.arena ? TK.arenaDraft(shown, actor()).map(d => d.w) : TK.weapons(shown);
+    box.style.setProperty('--guns', list.length);
     list.forEach(k => { const im = new Image(); im.src = wIcon(k); IMGC['__w' + k] = im; });
     box.querySelectorAll('[data-w]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); if (!myInput()) return; const s = actor(); if (TK.left(shown, s, b.dataset.w) + (shown.boss && b.dataset.w !== 'n' ? (upg().ammo || 0) : 0) <= 0) return; aim[s].w = b.dataset.w; snd.click(); paintCtl(); }));
   }
@@ -1273,8 +1371,8 @@
     ctl.querySelector('#pdA').textContent = angTxt(A.a);
     ctl.querySelector('#pdP').textContent = A.p; ctl.querySelector('#pdPB i').style.width = A.p + '%';
     const aS = ctl.querySelector('#pdAS'), pS = ctl.querySelector('#pdPS');
-    if (aS && document.activeElement !== aS) aS.value = Math.min(90, A.a <= 90 ? A.a : 180 - A.a);
-    if (pS && document.activeElement !== pS) pS.value = A.p;
+    if (aS) aS.value = Math.min(90, A.a <= 90 ? A.a : 180 - A.a);
+    if (pS) pS.value = A.p;
     [aS, pS].forEach(x => { if (x) x.disabled = !on; });
     let fuel = drive.i === s ? drive.fuel : fuelMax();
     /* 剩下的油不夠往左或往右開一步（例如上坡）就算 0%，不要顯示 1% 卻開不動 */
@@ -1286,8 +1384,9 @@
     ctl.querySelectorAll('[data-k],#pdFire').forEach(b => b.disabled = !on);
     const fb = ctl.querySelector('#pdFire span'); if (fb) fb.textContent = shown.arena ? (arenaLocked() ? '已鎖定' : '鎖定出招') : '發射';
     const w = ctl.querySelector('#pdWait');
-    w.textContent = shown.over ? '' : anim || queue.length ? ' 同時結算中…' : shown.arena && arenaLocked() ? ' 已鎖定，等其他人秘密出招…' : pendingFire ? '發射！' : on ? '' : host.solo() ? '' :
+    w.textContent = shown.over ? '' : anim || queue.length ? (shown.arena ? '同時結算中…' : '砲擊中…') : shown.arena && arenaLocked() ? ' 已鎖定，等其他人秘密出招…' : pendingFire ? '發射！' : on ? '' : host.solo() ? '' :
       isBoss(s) ? `${nm(s)}準備攻擊…` : me < 0 ? ` 觀戰中：${nm(s)} 瞄準中…` : !TK.alive(shown, me) ? ` 你被打倒了，看看誰會贏！（${nm(s)} 瞄準中）` : ` ${nm(s)} 瞄準中…`;
+    ctl.classList.toggle('waiting', !on && !!w.textContent);
   }
   function unlock() { pendingFire = false; timeoutSent = ''; paintCtl(); }
   /* 結算用：每個人的命中率、最遠的一砲、最痛的一擊 */
