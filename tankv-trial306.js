@@ -40,12 +40,13 @@
     const tail=effects?.tail||(effects?.spark?'spark':''),victory=effects?.victory||(effects?.ice?'ice':'');
     const valid=(id,slot,old)=>TankLooks.items[id]?.slot===slot&&(ver>=LOOK_ROOM||id===old)&&(ver>=11||!TankLooks.items[id].season)?TankLooks.items[id].code:'';
     const flags=valid(tail,'tail','spark')+valid(victory,'victory','ice');
-    return flags?sk+'~'+flags:sk;
+    const badge=window.TrialVault?.code();
+    return badge?sk+'~'+flags+'~'+badge:flags?sk+'~'+flags:sk;
   }
   function readLook(value,slot) {
     if(!loadoutSkin(value))return '';
     const parts=String(value).split('~');
-    return parts.length===2?TankLooks.decode(parts[1],slot):'';
+    return parts.length>=2?TankLooks.decode(parts[1],slot):'';
   }
   const ART = sk => ART_V[sk] || (V4[sk] ? 'v4' : 'v2'), bodyName = sk => winterBodies[sk]?winterBodies[sk].art+"-body":`tank-${sk}-body-${ART(sk)}`, barName = sk => winterBodies[sk]?winterBodies[sk].art+"-barrel":`tank-${sk}-barrel-${ART(sk)}`;
   /* 每款砲管圖量出來的砲口尖端 x（砲管圖座標） */
@@ -286,8 +287,9 @@
     img('boss-' + k); img('boss-' + k + '-rage'); img('boss-' + k + '-shot'); }); img('boss-shield'); img('ammo-heal'); img('boss-hell-meteor');
   ['boss-rock-boulder', 'boss-rock-wall', 'boss-rock-crack', 'boss-thunder-bolt', 'boss-thunder-cloud', 'boss-hell-flame-ball', 'boss-hell-scorch', 'boss-hell-ground-fire-1', 'boss-hell-ground-fire-2', 'boss-hell-ground-fire-3', 'boss-hell-ground-fire-4'].forEach(n => img(n));   // 2026-11-23 魔王技能特效圖（GPT 畫的，已去背）；還沒載好的時候用程式畫的備援
   const BLEND = 12;   // 畫面上的砲口差，飛幾步之內接回真正的彈道
+  const relicAt=(i,slot)=>i===host.me()?TrialVault.key(slot):TrialVault.remote(host.skins?.()[i],slot);
   const skinOf = i => {
-    const relic=i===host.me()&&TrialVault.key(3);
+    const relic=relicAt(i,3);
     if(relic){
       const sk='relic'+relic;
       if(ok(img(bodyName(sk)))&&ok(img(barName(sk))))return sk;
@@ -945,8 +947,8 @@
     /* 頭上：隊伍色條＋名字（換造型也分得出敵我）、血條 */
     const hp = t.hp, bw = 76, x0 = t.x - bw / 2, y0 = t.y - 74;
     t.hpShow = t.hpShow == null ? hp : lerp(t.hpShow, hp, .08);
-    const me = host.me() === i, label = (me&&TrialVault.item(0)?TrialVault.item(0)[0]+' · ':'') + nm(i) + (me ? '（我）' : '');
-    const medal=me&&TrialVault.key(0)?img('tank-relic'+TrialVault.key(0)+'-badge-v1'):null;
+    const me = host.me() === i, label = (relicAt(i,0)?TrialVault.name(relicAt(i,0))+' · ':'') + nm(i) + (me ? '（我）' : '');
+    const medal=relicAt(i,0)?img('tank-relic'+relicAt(i,0)+'-badge-v1'):null;
     const pad=ok(medal)?26:0;
     c.font = `900 20px ${FONT}`; const tw = Math.max(bw, c.measureText(label).width + 22+pad);
     const labelX=pad?Math.max(tw/2+3,Math.min(W-tw/2-3,t.x)):t.x;
@@ -1054,7 +1056,7 @@
       if (oi && ok(oi)) { const L2 = bossW ? (w === 'Q' || w === 'X' || w === 'Y' ? 30 : 38) : 30; c.save(); c.translate(X, Y); if (bossW) c.rotate(s.t / 12); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 5; c.drawImage(oi, -L2 / 2, -L2 / 2, L2, L2); c.restore(); continue; }
       const ask = anim && anim.sk, sk = (!w || w === 'n') && !s.sub && anim ? ask : null, si = sk && (mounts[sk]||SHELL_SK.includes(sk)) ? img(shellName(sk)) : null;
       /* 傳說三款：每顆砲彈後面接一條主題拖尾（亮尖接彈尾，往後淡出）；多顆時縮小、變淡 */
-      const trail=anim&&anim.side===host.me()&&!bossW&&!host.reduced?.()&&TrialVault.key(1);
+      const trail=anim&&!bossW&&!host.reduced?.()&&relicAt(anim.side,1);
       const sprite=trail&&img('tank-relic'+trail+'-trail-v1');
       if(ok(sprite)){
         const angle=Math.atan2(s.vy||0,s.vx||1),back=ok(si)?SHELL_L/2-4:r-1;
@@ -1426,7 +1428,8 @@
     return `<table class="tkst"><tr><th></th><th>命中率</th><th>最遠一砲</th><th>最痛一擊</th></tr>${S.T.map(row).join('')}</table>`;
   }
   function winDecoration(title, bridge, result, player, won, reason, looks = [], names = [], roundKey = '') {
-    TrialVault.victory(title,!!(won&&result?.over&&!result.draw));
+    const winner=result?.over&&!result.draw&&!result.boss?result.T.findIndex((t,i)=>!t.out&&TK.result(result.winner,i)===1):-1;
+    TrialVault.victory(title,winner>=0,winner===player?TrialVault.key(2):TrialVault.remote(looks[winner],2),winner===player?null:names[winner]||"勝方");
     const winners=[];
     if(result?.over&&!result.boss&&!result.draw){
       for(let i=0;i<result.n;i++){
@@ -1469,19 +1472,27 @@ window.TrialVault=(()=>{
  const art=(k,part='badge')=>'img/game/tank-relic'+k+'-'+part+'-v1.webp';
  const key=i=>wear[i]||'';
  const picture=(k,part)=>'<img src="'+art(k,part)+'" alt="" onerror="this.hidden=true">';
+ let sync,stamp=0;
+ const kinds=Object.keys(themes);
+ function code(){const s=levels.map((_,i)=>kinds.indexOf(key(i))+1).join('');return s==='0000'?'':s}
+ function remote(raw,i){const s=String(raw||'').split('~')[2];return /^[0-4]{4}$/.test(s)?kinds[+s[i]-1]||'':''}
  function read(){
    counts={rock:0,yeti:0,thunder:0,hell:0}; wear=[];
    try{
-    for(let i=0;i<localStorage.length;i++){
+    const r={},w={};for(let i=0;i<localStorage.length;i++){
      let k=localStorage.key(i);if(!k?.startsWith(prefix+'round:'))continue;
      const [b,v]=localStorage.getItem(k).split(':');
-     if(Object.prototype.hasOwnProperty.call(counts,b)&&Number.isInteger(+v)&&+v>0&&+v<=8)counts[b]+=+v;
+     r[k.slice(prefix.length+6)]=b+':'+v;
     }
-    levels.forEach((n,i)=>{const k=localStorage.getItem(prefix+'wear'+i);if(counts[k]>=n)wear[i]=k});
+    levels.forEach((n,i)=>{const k=localStorage.getItem(prefix+'wear'+i);if(k)w['s'+i]=[1,k]});
+    const data=sync({r,w});if(!data)return;
+    for(const v of Object.values(data.r)){const [b,num]=v.split(':');counts[b]+=+num}
+    levels.forEach((n,i)=>{const [at,k]=data.w['s'+i]||[0,''];stamp=Math.max(stamp,at);if(counts[k]>=n)wear[i]=k});
    }catch{}
  }
  const item=i=>themes[wear[i]];
  function mount(api,seat){
+   sync=patch=>api.relicSync(window,seat,patch);
    prefix='trial306_shards_'+seat+'_';valid=()=>api.tankTrial306(window)&&Number(api.seat())===seat;
    read();
    const b=document.createElement('button');b.className='btn';b.id='vaultOpen';
@@ -1548,12 +1559,12 @@ window.TrialVault=(()=>{
    panel.innerHTML='<header>魔王碎片收藏<button>關閉</button></header><nav>'+Object.keys(themes).map(j=>`<button aria-label="${TK.BOSS[j].n} ${counts[j]} 片" aria-pressed="${j===k}" data-kind="${j}">${picture(j,"badge")}${counts[j]} 片</button>`).join('')+
    `</nav><section><b>${TK.BOSS[k].n}</b> ${picture(k,"shard")} ${v} 片<div class="track"><i style="width:${Math.min(100,v)}%"></i></div>${next?'再集 '+(next-v)+' 片解鎖「'+t[levels.indexOf(next)]+'」':'四件收藏都已解鎖！'}</section>`+
    levels.map((n,i)=>`<article>${picture(k,["badge","trail","victory","preview"][i])}<strong><small>${types[i]} · ${n} 片</small>${t[i]}</strong><button data-slot="${i}" aria-pressed="${wear[i]===k}" ${v<n?'disabled':''}>${v<n?'差 '+(n-v)+' 片':wear[i]===k?'卸下':'裝備'}</button></article>`).join('')+
-   '<footer>一起打王可累積碎片，擊敗岩甲、雪怪、雷霆、暗焰各得 2、3、3、5 片。未擊敗按傷害比例取整。團隊每命中弱點 3 次加 1 片，最多加 2 片。連擊達 3 再加 1 片。<br>解鎖不扣碎片，可混搭。試玩只存這台裝置，只在自己畫面顯示，不增加戰力。</footer>';
+   '<footer>一起打王可累積碎片，擊敗岩甲、雪怪、雷霆、暗焰各得 2、3、3、5 片。未擊敗按傷害比例取整。團隊每命中弱點 3 次加 1 片，最多加 2 片。連擊達 3 再加 1 片。<br>解鎖不扣碎片，可混搭。有出手或支援隊友才計入。收藏隨測試帳號同步，換裝後下一局讓隊友看到，不增加戰力。</footer>';
    panel.querySelector('header button').onclick=()=>panel.close();
    panel.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>open(b.dataset.kind));
    panel.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{
     if(!valid())return;read();const i=+b.dataset.slot;if(counts[k]<levels[i])return;
-    try{localStorage.setItem(prefix+'wear'+i,wear[i]===k?'':k);open(k)}catch{panel.querySelector('footer').textContent='無法儲存，請檢查裝置空間。'}
+    try{const id=wear[i]===k?'':k;if(!sync({w:{['s'+i]:[Math.max(Date.now(),stamp+1),id]}}))throw Error();localStorage.setItem(prefix+'wear'+i,id);open(k)}catch{panel.querySelector('footer').textContent='無法儲存，請檢查裝置空間。'}
    });
    if(!panel.open){
      if(panel.showModal)panel.showModal();
@@ -1562,6 +1573,8 @@ window.TrialVault=(()=>{
  }
  function award(r,id,me,box){
    if(!valid()||!r?.over||!r.boss||me<0||me===r.bi||!r.T[me]||r.T[me].out||!id)return;
+   const st=r.T[me].st;
+   if(!(st?.shots>0||st?.dmg>0||st?.heal>0||st?.weak>0)){box.append('沒有出手，本局不計碎片。');return}
    const f=TK.bossFragments(r),k=f.kind,key=prefix+'round:'+id;
    if(!themes[k])return;
    try{
@@ -1572,13 +1585,14 @@ window.TrialVault=(()=>{
     b.onclick=()=>open(k);box.append(b)
    }catch{box.append('碎片未能儲存，請檢查裝置空間。')}
  }
- function victory(title,win){
-   const el=title.parentElement.querySelector('.vaultWin'),t=item(2);
+ function victory(title,win,kind=key(2),who=null){
+   const el=title.parentElement.querySelector('.vaultWin'),t=themes[kind];
    if(!win||!t){el?.remove();return}
-   if(el)return;
-   const v=document.createElement('div');v.className='vaultWin';v.style.setProperty('--dark',t[5]);
-   v.innerHTML=picture(wear[2],'victory')+t[2]+' · 勝利！';title.after(v);
+   if(el?.dataset.kind===kind)return;
+   el?.remove();
+   const v=document.createElement('div');v.dataset.kind=kind;v.className='vaultWin';v.style.setProperty('--dark',t[5]);
+   v.innerHTML=picture(kind,'victory');v.append(who?who+' · '+t[2]:t[2]+' · 勝利！');title.after(v);
    if(!window.parent.__learn601?.gameReducedMotion?.()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)v.style.animation='vaultPop .55s ease-out';
  }
- return {mount,open,award,victory,item,key};
+ return {mount,open,award,victory,item,key,code,remote,name:k=>themes[k]?.[0]||''};
 })();

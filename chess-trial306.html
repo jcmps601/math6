@@ -43,6 +43,14 @@ button{font-family:inherit;cursor:pointer}
 /* 結束 */
 #over{position:fixed;inset:0;background:rgba(40,25,10,.45);display:none;align-items:center;justify-content:center;z-index:9}
 #over.on{display:flex}
+#over .box{max-height:96vh;max-height:96dvh;overflow:auto;box-sizing:border-box}
+@media(max-height:480px){
+ #over.on .box{gap:4px;padding:8px 14px;border-radius:16px;min-width:min(420px,94vw)}
+ #over.on .t{font-size:22px}#over.on .s{font-size:15px}
+ #over.on .vaultWin{font-size:15px;padding:3px}#over.on .vaultWin img{height:52px;width:32%}
+ #over.on .row .btn{padding:5px 14px;font-size:16px;min-height:39px}
+ #over.on .s:empty{display:none}#over.on #ovSt .tkst td,#over.on #ovSt .tkst th{padding:2px 5px;font-size:14px}#over.on .row{position:sticky;bottom:0;background:#fffaf0}#over.on #ovSt{min-height:0;overflow:auto;flex:0 1 auto}#over.on .row,#over.on .vaultWin{flex-shrink:0}
+}
 #over .box{background:#fffaf0;border-radius:28px;padding:1.6rem 2.2rem;text-align:center;display:flex;flex-direction:column;gap:.8rem;animation:pop .3s;max-width:92vw}
 #over .t{font-size:2.6rem;font-weight:900}#over .s{font-size:1.3rem;font-weight:800;color:#9a7a52}
 #ovN{color:#e8590c!important;font-size:1.15rem!important}#ovN:empty{display:none}#bAgain:disabled{opacity:.38;filter:grayscale(1);cursor:not-allowed;box-shadow:none}
@@ -250,7 +258,7 @@ button{font-family:inherit;cursor:pointer}
      invite:(to,pin,g)=>api.trialInvite306(window,to,pin,g),
      uninvite:to=>{if(to===other306&&api.tankTrial306(window))api.uninvite(to)}
    }:{}),seat:()=>seat306,seatName:s=>'測試 '+s,isTest:()=>true,tickets:()=>0,useTicket:()=>true,
-   tankSkin:()=>api.tankSkin(),tankEffects:()=>api.tankEffects?.(),gameReducedMotion:()=>api.gameReducedMotion?.()};
+   garage:()=>api.trialGarage(window),tankSkin:()=>api.tankSkin(),tankEffects:()=>api.tankEffects?.(),gameReducedMotion:()=>api.gameReducedMotion?.()};
 
 /* ═════════════ 601 象棋對戰 ═════════════
    兩台平板連線對下：建立房間的人拿紅方先下，另一人輸入 4 位數房號加入。
@@ -489,7 +497,9 @@ function onState(){
     const cw=G.type==='aq'&&!draw?(R.col&&R.col[w])||w:w,side=x=>G.type==='pd'?sideName(x):x==='r'?'紅方':'黑方';
     $('#ovT').textContent=draw?'和局':G.mode==='net'?(mine?'你贏了！':'再接再厲！'):(G.type==='pd'?(cw==='r'?'紅隊勝！':'藍隊勝！'):cw==='r'?'紅方勝！':'黑方勝！');
     $('#ovT').style.color=draw?'#7a5a32':cw==='r'?'#c0392b':G.type==='pd'?'#2563eb':'#222';
-    TKV.winDecoration($('#ovT'),P,R,pIdx(G.me),G.type==='pd'&&mine,st.reason,G.type==='pd'?pdHost.skins():[],G.type==='pd'?pdHost.names():[],gameKey());
+    // 認輸或離開時棋譜未必打完。只在勝利展示讀取房間結算結果，不改棋譜或計分。
+    const pdDisplay=G.type==='pd'&&R&&['r','b'].includes(w)?{...R,over:true,draw:false,winner:String(pIdx(w))}:R;
+    TKV.winDecoration($('#ovT'),P,pdDisplay,pIdx(G.me),G.type==='pd'&&mine,st.reason,G.type==='pd'?pdHost.skins():[],G.type==='pd'?pdHost.names():[],gameKey());
     $('#ovSt').innerHTML=G.type==='pd'?TKV.statsHTML(R,pdHost.names()):'';
     $('#ovS').textContent=(G.mode==='net'&&!draw?side(cw)+'勝・':'')+(st.reason||'')+(G.mode==='net'&&inPlat()&&!draw&&!mine&&!(P.isTest&&P.isTest())?'（用掉 1 張遊戲券）':'');
     if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(mine||G.mode==='solo')sfx.win()}paintAgain()}

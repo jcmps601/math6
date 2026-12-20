@@ -310,7 +310,7 @@ button{font-family:inherit;cursor:pointer}
      invite:(to,pin,g)=>api.trialInvite306(window,to,pin,g),
      uninvite:to=>{if(to===other306&&api.tankTrial306(window))api.uninvite(to)}
    }:{}),seat:()=>seat306,seatName:s=>'測試 '+s,isTest:()=>true,tickets:()=>0,useTicket:()=>true,
-   tankSkin:()=>api.tankSkin(),tankEffects:()=>api.tankEffects?.(),gameReducedMotion:()=>api.gameReducedMotion?.()};
+   garage:()=>api.trialGarage(window),tankSkin:()=>api.tankSkin(),tankEffects:()=>api.tankEffects?.(),gameReducedMotion:()=>api.gameReducedMotion?.()};
 
 /* ═════════════ 601 坦克競技場＋一起打王（v13） ═════════════
    競技場（原雙人對轟＋多人混戰合併）：1v1 或 2～4 人（2 對 2 要 4 人），每回合抽 3 張武器卡選 1，
@@ -461,7 +461,7 @@ const pmHost={
   send:tok=>sendMove(tok), live:v=>{if(G.mode==='net')Net.set(`rooms/${G.pin}/live`,v).catch(()=>{})}, idle:()=>onState()
 };
 let mounted=false;
-function showGame(){if(!mounted){TKV.mount({cv:$('#pdCv'),ctl:$('#pdCtl'),host:pmHost});mounted=true}
+function showGame(){if(!mounted&&isArenaSt()&&Q.has('join'))LS.set('pm_tut',1);if(!mounted){TKV.mount({cv:$('#pdCv'),ctl:$('#pdCtl'),host:pmHost});mounted=true}
   if(!$('#game').classList.contains('on')){show('game');TKV.start();requestAnimationFrame(()=>TKV.fit())}}
 const winterMusic=window.XMAS_GAMES?.music(()=>$('#game').classList.contains('on'));
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id!=='game'){TKV.stop();winterMusic?.stop()}else winterMusic?.start()}
@@ -494,6 +494,9 @@ function onState(){
   /* 結束 */
   armLobby();TKV.update();paintLeave();hideUpg();
   if(G.mode==='net')record();
+  // 收到終局先入帳，動畫播完再用同一個局號顯示收藏。中途離開、觀戰和未結束的棋譜由 award 排除。
+  if(st.phase==='end'&&isBossSt()&&G.mode==='net'&&window.TrialVault)
+    TrialVault.award(R(),gameKey(),myIdx(),document.createDocumentFragment());
   if(TKV.busy()){$('#over').classList.remove('on');return}   // 等砲彈、爆炸播完
   paintOver()}
 function paintLeave(){$('#bLeave').textContent=G.mode==='net'&&myIdx()>=0&&G.st&&G.st.phase==='play'&&!isBossSt()?'離開（算輸）':'離開'}
@@ -524,7 +527,7 @@ function paintOverBoss(r){const st=G.st,me=myIdx(),nm=names(),B=TK.BOSS[r.boss],
   if(window.TrialVault&&st.phase==='end'&&(G.mode==='solo'||G.mode==='net')){
     const id=G.mode==='solo'?'solo_'+st.seed+'_'+st.g:gameKey();
     TrialVault.award(r,id,me,$('#ovCoin'));
-    TrialVault.victory(t,win&&me>=0&&!r.T[me]?.out);
+    if(r.boss)TrialVault.victory(t,win&&me>=0&&!r.T[me]?.out);
   }
   $('#bBack').hidden=G.mode!=='net';$('#bAgain').hidden=G.mode!=='solo';paintNext();
   if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(win)sfx.win()}}
@@ -1062,7 +1065,7 @@ window.addEventListener('pagehide',()=>{if(G.inv.size&&inPlat()&&P.uninvite)G.in
 function tutShow(){$('#tut').classList.add('on')}
 $('#bTut').onclick=tutShow;
 $('#tutGo').onclick=()=>{LS.set('pm_tut',1);$('#tut').classList.remove('on')};
-$('#tutLater').onclick=()=>$('#tut').classList.remove('on');
+$('#tutLater').onclick=()=>{LS.set('pm_tut',1);$('#tut').classList.remove('on')};
 document.querySelectorAll('.tu').forEach(t=>{const sp=t.querySelector('span');sp.dataset.t=t.querySelector('b').textContent.replace(/^\d/,m=>m+'. ')});
 
 /* ═════════════ 開始 ═════════════ */
@@ -1073,7 +1076,7 @@ addEventListener('resize',()=>{if($('#game').classList.contains('on'))TKV.fit()}
   if(Net.mode==='local'){$('#mode').hidden=false;$('#mode').textContent=' 連不上雲端：現在是本機模式，只能在同一台電腦的不同分頁之間一起玩。'}
   if(Q.get('join')){$('#pinIn').value=Q.get('join');join(Q.get('join'))}
   else if(Q.has('pick')&&inPlat())$('#bInv').onclick();
-  else if(!LS.get('pm_tut',0)&&$('#home').classList.contains('on'))tutShow()})();   // 只在首頁（還沒進房間、沒在打）時跳出來
+  else if(!bossPage()&&!LS.get('pm_tut',0)&&$('#home').classList.contains('on'))tutShow()})();   // 只在首頁（還沒進房間、沒在打）時跳出來
 window.__pm=G;
 
 })();

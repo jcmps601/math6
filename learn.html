@@ -2050,12 +2050,17 @@ let db=null,fauth=null,online=false,flushing=false,boundKey='';
 /* 雲端時間：每台平板的時鐘可能差幾分鐘，「誰在線上」「邀請還有沒有效」都用雲端時間比，才不會看不到同學 */
 let SRV_O=0,presBeat=null;const srvNow=()=>Math.round(Date.now()+SRV_O);
 const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+let trialAuth306=null,trialBind306=null;
+function trialSignIn306(){
+  if(!trialAuth306)trialAuth306=fauth.signInAnonymously().catch(()=>null).finally(()=>{trialAuth306=null});
+  return trialAuth306
+}
 const fbReady=(async()=>{try{
   await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),15000);
   await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),15000);
   await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),15000);
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();fauth=firebase.auth();
-  fauth.signInAnonymously().catch(()=>{});
+  if(testEntrance)trialSignIn306();else fauth.signInAnonymously().catch(()=>{});
   db.ref('.info/connected').on('value',s=>{online=!!s.val();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
   db.ref('.info/serverTimeOffset').on('value',s=>{const o=+s.val();if(isFinite(o))SRV_O=o;if(online&&isFinite(o)&&window.__timeFix)__timeFix(o)});
  }catch(e){db=null}paintSync();return !!db})();
@@ -2114,7 +2119,27 @@ function qfObsolete(it){if(!it.rp)return;const a=qItAcct(it)||qCur();const L=qfG
 /* 錯誤分類：perm＝權限被拒（密碼改了、身分不對）；data＝資料格式有問題；其他（離線、逾時、網路）＝之後再試 */
 function qKind(em){if(/permission/i.test(em))return 'perm';if(/first argument|contains|invalid|undefined|nan/i.test(em)&&!/timeout/i.test(em))return 'data';return ''}
 /* 排行榜防改成績:用 Firebase 匿名登入,讓雲端知道「這台平板＝幾號」(用生日密碼證明),排行榜只准寫自己那一格 */
-async function ensureBind(){if(!user||!db||!fauth)return false;
+async function ensureBind(){
+  if(!user||!db||!fauth)return false;
+  if(!testEntrance||!isTest(user.seat))return bindCurrent306();
+  const owner=user;
+  if(trialBind306?.owner===owner)return trialBind306.promise;
+  const op={owner};trialBind306=op;
+  op.promise=(async()=>{
+    if(trialAuth306||!fauth.currentUser)await timeout(trialSignIn306(),10000);
+    const u=fauth.currentUser;
+    if(!u||user!==owner)return false;
+    await timeout(u.getIdToken(),10000);
+    if(fauth.currentUser?.uid!==u.uid||user!==owner)return false;
+    const k=u.uid+'|'+owner.seat+'|'+owner.pin;
+    if(boundKey===k)return true;
+    await timeout(db.ref(ROOT+'/bind/'+u.uid).set({s:String(owner.seat),p:String(owner.pin)}),10000);
+    if(fauth.currentUser?.uid!==u.uid||user!==owner)return false;
+    boundKey=k;return true
+  })().catch(()=>false).finally(()=>{if(trialBind306===op)trialBind306=null});
+  return op.promise
+}
+async function bindCurrent306(){if(!user||!db||!fauth)return false;
   try{if(!fauth.currentUser)await timeout(fauth.signInAnonymously(),10000);const u=fauth.currentUser;if(!u)return false;
     const k=u.uid+'|'+user.seat+'|'+user.pin;if(boundKey===k)return true;
     await timeout(db.ref(`${ROOT}/bind/${u.uid}`).set({s:String(user.seat),p:String(user.pin)}),10000);boundKey=k;return true}catch(e){return false}}
@@ -2408,8 +2433,30 @@ window.XMAS_EGG?.connect({
  markSeen:xmEggMarkSeen
 });
 
+// 98、99 試玩。每局一筆，裝備各欄保留時間，卸下也有時間。
+function relicMerge(...parts){
+ const r={},w={},ok=k=>['rock','yeti','thunder','hell'].includes(k);
+ for(const a of parts){
+  for(const [id,v] of Object.entries(a?.r||{})){
+   if(!/^(pb\d{4}_\d+_|solo_-?\d+_)\d+$/.test(id)||id.length>60||typeof v!=='string'||!/^(rock|yeti|thunder|hell):[1-8]$/.test(v))continue;
+   if(!r[id]||v>r[id])r[id]=v;
+  }
+  for(let i=0;i<4;i++){
+   const k='s'+i,b=a?.w?.[k],t=b?.[0],v=b?.[1],x=w[k];
+   if(Number.isSafeInteger(t)&&t>0&&t<8640000000000000&&(v===''||ok(v))&&(!x||t>x[0]||t===x[0]&&v>x[1]))w[k]=[t,v];
+  }
+ }
+ return {r,w};
+}
+function relicSync(win,seat,patch){
+ if(!window.__learn601.tankTrial306(win)||+user.seat!==seat||!sum||verForce||qVerHold)return null;
+ const prev=relicMerge(sum.trialRelic),next=relicMerge(prev,patch);
+ if(JSON.stringify(prev)!==JSON.stringify(next)){sum.trialRelic=next;saveSum(true)}
+ return relicMerge(next)
+}
 function mergeSum(r,opt){if(!r)return;const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
   for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);tdMerge(r);
+  if(r.trialRelic)sum.trialRelic=relicMerge(sum.trialRelic,r.trialRelic);
   if(r.run296&&window.Run296)sum.run296=Run296.merge(sum.run296,r.run296);
   for(const k in r.tv||{})sum.tv[k]=mx(sum.tv[k],r.tv[k]);sum.total=mx(sum.total,r.total);sum.first=mx(sum.first,r.first);
   /* 2026-11 做題數改成「每台各記各的再加起來」：同一個人用兩台平板（或 iPad 的主畫面＋Safari）輪流做題，兩邊的題數都算（以前取大的，會少算一邊） */
@@ -2699,7 +2746,7 @@ function acctSync(){const account=user;if(!account||acctSync.busy===account||acc
 const LEARNNAV={key:'learn',img:'pr-pen',nav:'學習',c:'#1c7ed6',cb:'#e7f5ff'};
 const NAVMAIN=()=>[{key:'home',img:'nav-home',nav:'首頁',c:'#495057',cb:'#f1f3f5'},LEARNNAV,PETNAV,FARMNAV,...(aqAvailable()?[AQUNAV]:[]),GM,...(xmasAvailable()?[{key:'xmas',img:'xmas-tab-tree',nav:'聖誕樂園',c:'#b04334',cb:'#fce9dc'}]:[])];
 const navKey=v=>['home','pet','farm','aqua','game','wb','xmas'].includes(v)?v:'learn';
-function goView(k){view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
+function goView(k){if(k==='game')trialInvResume();view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
 function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';const cur=navKey(view),wbn=wbLive().length;
   const mk=(u,cls)=>{const b=el('button','nv'+(cls?' '+cls:'')+(u.key==='xmas'?' xm-nav':'')+(cur===u.key?' on':''),`<b class="im">${ico(xmasNavImg(u.key,u.img==='unit-wb'?'nav-wb':u.img))}</b><span>${u.nav}</span>`);b.style.setProperty('--c',u.c);b.style.setProperty('--cb',u.cb||'#f1f3f5');tap(b,()=>goView(u.key));return b};
   NAVMAIN().forEach(u=>N2.appendChild(mk(u)));
@@ -4258,8 +4305,9 @@ async function resolveXqPending(){const p=user&&LS.get(xqpKey(),null);if(!p||!p.
   }finally{xqpBusy=false}}
 /* 收邀請 */
 let invRef=null,invCb=null,invNow=null;
-async function listenInv(){if(invRef&&invCb)invRef.off('value',invCb);invRef=null;if(!user||!db)return;const s=user.seat;
-  for(let i=0;i<20&&!(await ensureBind());i++)await new Promise(r=>setTimeout(r,3000));if(!user||user.seat!==s)return;
+let trialInvGeneration=0;
+async function listenInv(){const generation=++trialInvGeneration;if(invRef&&invCb)invRef.off('value',invCb);invRef=null;if(!user||!db)return;const s=user.seat;
+  for(let i=0;i<20&&!(await ensureBind());i++)await new Promise(r=>setTimeout(r,3000));if(!user||user.seat!==s||generation!==trialInvGeneration)return;
   invRef=db.ref(`${ROOT}/inv/${s}`);invCb=snap=>{const v=snap.val()||{},now=srvNow();
     if(invNow){if(v[invNow.f]&&v[invNow.f].p===invNow.p)return;hideInv()}   // 正在看的邀請還在：不要被別人的邀請蓋掉，等這一個處理完再換下一個
     const list=Object.entries(v).filter(([f,x])=>x&&x.p&&Math.abs(now-x.t)<INV_MS).sort((a,b)=>b[1].t-a[1].t);
@@ -4285,7 +4333,16 @@ async function listenInv(){if(invRef&&invCb)invRef.off('value',invCb);invRef=nul
     }
     if(iv.g==='pm'){invNow=iv;db.ref(`rooms/${iv.p}/meta/game`).get().then(s=>{if(s.val()==='co')iv.co=1;if(s.val()==='bk')iv.g='bk';if(s.val()==='dr')iv.g='dr';if(s.val()==='sr')iv.g='sr';if(s.val()==='pm')return db.ref(`rooms/${iv.p}/state/mode`).get().then(m=>{if(m.val()==='boss')iv.g='pb'})}).catch(()=>{}).then(()=>{if(invNow===iv)showInv(iv)}).catch(()=>{if(invNow===iv)showInv(iv)});return}   // 雙人合作過關也用 pm 的邀請
     showInv(iv)};
-  invRef.on('value',invCb)}
+  if(!testEntrance||!isTest(s)){invRef.on('value',invCb);return}
+  const ref=invRef,cb=invCb,owner=user;
+  let seen=false;
+  invCb=snap=>{if(owner!==user||generation!==trialInvGeneration)return;seen=true;cb(snap)};
+  const retry=()=>{if(owner===user&&generation===trialInvGeneration&&ref===invRef&&!document.hidden)listenInv()};
+  ref.on('value',invCb,()=>setTimeout(retry,5000));
+  setTimeout(()=>{if(!seen)retry()},6000)
+}
+function trialInvResume(){if(testEntrance&&user&&isTest(user.seat)&&!document.hidden){listenInv();const beat=presBeat;for(const ms of [1200,5000])setTimeout(()=>{if(beat&&beat===presBeat&&!document.hidden)beat()},ms)}}
+if(testEntrance)document.addEventListener('visibilitychange',trialInvResume);
 function invDnd(){return user?Math.max(0,LS.get(dndKey(),0)-Date.now()):0}
 function invSetDnd(on){if(on)LS.set(dndKey(),Date.now()+INV_DND);else LS.del(dndKey())}
 function invMuteSave(f,fn){const M=LS.get(invmKey(),{}),now=Date.now();for(const k in M)if(M[k].u<now&&!(M[k].h||[]).some(t=>t>now-INV_WIN))delete M[k];const m=M[f]||{u:0,h:[]};m.h=(m.h||[]).filter(t=>t>now-INV_WIN);fn(m,now);M[f]=m;LS.set(invmKey(),M)}
@@ -4686,7 +4743,7 @@ function lookCard(){const c=el('div','cd');c.id='lkcard';const L=lkOf(user.seat)
   const g=el('button','go','裝扮名片 ▶');tap(g,lkShop);c.appendChild(g);return c}
 tap(document.getElementById('me'),()=>{if(user&&sum)lkShop()});   // 點左上角自己的頭像也能打開名片商店
 const gIco=n=>`<img class="gi" src="img/game/tank-ui-${n}-v2.webp" alt="" draggable="false">`;
-function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Promise.resolve()}return new Promise(done=>{
+function garage(trialWin){if(economyPaused){failedModuleModal('坦克車庫');return Promise.resolve()}return new Promise(done=>{
   if(!user||!sum){done();return}
   document.getElementById('garage')?.remove();
   const owner=user,box=el('div');box.id='garage';document.body.appendChild(box);
@@ -4739,6 +4796,11 @@ function garage(){if(economyPaused){failedModuleModal('坦克車庫');return Pro
     const reset=box.querySelector('[data-reset]');if(reset&&!seasonal)tap(reset,()=>choose(section,def));
     box.querySelectorAll('[data-preview],[data-buy]').forEach(b=>tap(b,()=>preview(b.dataset.preview||b.dataset.buy)));
     tap(box.querySelector('.gx'),close);tap(box.querySelector('.shop-close'),close);
+    if(trialWin&&window.__learn601.tankTrial306(trialWin)){
+      const b=el('button');b.className='gsection';b.textContent='碎片收藏';b.id='relicGarage';
+      box.querySelector('.shop-close').before(b);
+      tap(b,()=>{if(owner===user&&window.__learn601.tankTrial306(trialWin)){close();trialWin.TrialVault.open()}});
+    }
   }
   // Shared art coordinates from tankv: body socket, barrel pivot and relative scale.
   const previewPorts={
@@ -4940,6 +5002,7 @@ window.__learn601={
     if(!window.__learn601.tankTrial306(win)||to!==197-Number(user.seat)||!['pd','pm','pb'].includes(g)||!/^\d{4}$/.test(pin))throw Error('trial');
     return sendInv(to,pin,g);
   },
+  relicSync,trialGarage:win=>window.__learn601.tankTrial306(win)&&garage(win),
   tankTrial306:win=>!!(testEntrance&&user&&isTest(user.seat)&&vt?.trial306&&document.getElementById('vframe')?.contentWindow===win),
   xmasOn:()=>xmasOn(),
   seat:()=>user?user.seat:null,
@@ -5030,6 +5093,18 @@ const old=document.getElementById('vframe'),fr=document.createElement('iframe');
 let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElementById('vload');if(!u){if(m)m.remove();return}
   if(!m){m=document.createElement('div');m.id='vload';m.setAttribute('role','status');document.getElementById('viewer').appendChild(m)}
   m.innerHTML='<span class="vls"></span><i class="xmp-load" aria-hidden="true"></i><span data-xmp-key="loading" data-xmp-default="正在載入…">正在載入…</span>';fr.addEventListener('load',()=>{if(document.getElementById('vframe')===fr){clearTimeout(vLoadT);m.remove()}},{once:true});
+  // 試玩房間已能操作時，不讓背景圖片的網路等待遮住「準備」。
+  if(testEntrance&&user&&isTest(user.seat)&&vt?.trial306){
+    const started=Date.now();
+    const ready=setInterval(()=>{
+      if(!m.isConnected||document.getElementById('vframe')!==fr||Date.now()-started>60000){clearInterval(ready);return}
+      try{
+        const w=fr.contentWindow,d=fr.contentDocument;
+        if(d?.readyState==='loading'||!(w.__pm||w.__xq)||!w.__xqBusy||!d?.querySelector('#home.on,#lobby.on,#game.on'))return;
+        clearTimeout(vLoadT);clearInterval(ready);m.remove()
+      }catch{clearInterval(ready)}
+    },250)
+  }
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
 function openTool(t,from){document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
@@ -6278,7 +6353,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v306';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v307';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
