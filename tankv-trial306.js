@@ -53,6 +53,9 @@
   const BODY_W = 256, BODY_BOTTOM = 182, BAR_PIV = [28, 37.5], BAR_W = 200, BAR_H = 72;
   const TANK_WW = 66, BAR_K = .62;
   const FUEL_MIN = 6;   // 剩下的油少於這些（平地按一下「移動」走 3 小步的量，約 3%）就算沒油：顯示 0%、不能再開，免得顯示 1～3% 卻幾乎開不動   // 車身在場地上 66 寬；砲管縮到跟砲塔接口一樣粗
+  // Only the local trial renderer sees these keys. Never serialize them into a room.
+  const mounts={"relicrock":{"p":[203.616,70.702],"bot":179,"piv":[18.792,30.337],"w":200,"h":60,"k":0.79,"muz":188.255},"relicyeti":{"p":[187.243,66.13],"bot":166,"piv":[16.911,26.349],"w":200,"h":54,"k":0.79,"muz":188.618},"relicthunder":{"p":[204.8,77.304],"bot":185,"piv":[21.429,29.962],"w":200,"h":56,"k":0.79,"muz":191.071},"relichell":{"p":[204.185,67.29],"bot":176,"piv":[20.619,33.584],"w":200,"h":61,"k":0.79,"muz":190.034}};
+  for(const [sk,g] of Object.entries(mounts)){V4[sk]=g;ART_V[sk]='v1';MUZ_X[sk]=g.muz}
   const IMGC = {};
   const img = n => { let i = IMGC[n]; if (!i) { i = IMGC[n] = new Image(); i.src = 'img/game/' + n + '.webp'; } return i; };
   const ok = i => i && i.complete && i.naturalWidth > 0;
@@ -283,7 +286,13 @@
     img('boss-' + k); img('boss-' + k + '-rage'); img('boss-' + k + '-shot'); }); img('boss-shield'); img('ammo-heal'); img('boss-hell-meteor');
   ['boss-rock-boulder', 'boss-rock-wall', 'boss-rock-crack', 'boss-thunder-bolt', 'boss-thunder-cloud', 'boss-hell-flame-ball', 'boss-hell-scorch', 'boss-hell-ground-fire-1', 'boss-hell-ground-fire-2', 'boss-hell-ground-fire-3', 'boss-hell-ground-fire-4'].forEach(n => img(n));   // 2026-11-23 魔王技能特效圖（GPT 畫的，已去背）；還沒載好的時候用程式畫的備援
   const BLEND = 12;   // 畫面上的砲口差，飛幾步之內接回真正的彈道
-  const skinOf = i => { const s = host.skins && host.skins()[i]; return loadoutSkin(s) || SKINS[i % 2 ? 2 : 0]; };
+  const skinOf = i => {
+    const relic=i===host.me()&&TrialVault.key(3);
+    if(relic){
+      const sk='relic'+relic;
+      if(ok(img(bodyName(sk)))&&ok(img(barName(sk))))return sk;
+    }
+    const s = host.skins && host.skins()[i]; return loadoutSkin(s) || SKINS[i % 2 ? 2 : 0]; };
   const L = () => LOOK[shown && shown.site] || LOOK.grass;
 
   /* ───────── 音效 ───────── */
@@ -936,11 +945,14 @@
     /* 頭上：隊伍色條＋名字（換造型也分得出敵我）、血條 */
     const hp = t.hp, bw = 76, x0 = t.x - bw / 2, y0 = t.y - 74;
     t.hpShow = t.hpShow == null ? hp : lerp(t.hpShow, hp, .08);
-    const me = host.me() === i, label = nm(i) + (me ? '（我）' : '');
-    c.font = `900 20px ${FONT}`; const tw = Math.max(bw, c.measureText(label).width + 22);
-    c.fillStyle = dead ? '#9ca3af' : C.main; rr(c, t.x - tw / 2, y0 - 34, tw, 27, 13.5); c.fill();
+    const me = host.me() === i, label = (me&&TrialVault.item(0)?TrialVault.item(0)[0]+' · ':'') + nm(i) + (me ? '（我）' : '');
+    const medal=me&&TrialVault.key(0)?img('tank-relic'+TrialVault.key(0)+'-badge-v1'):null;
+    const pad=ok(medal)?26:0;
+    c.font = `900 20px ${FONT}`; const tw = Math.max(bw, c.measureText(label).width + 22+pad);
+    const labelX=pad?Math.max(tw/2+3,Math.min(W-tw/2-3,t.x)):t.x;
+    c.fillStyle = dead ? '#9ca3af' : C.main; rr(c, labelX - tw / 2, y0 - 34, tw, 27, 13.5); c.fill();
     if (me) { c.strokeStyle = '#fff3bf'; c.lineWidth = 3; c.stroke(); }
-    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, t.x, y0 - 20); c.textBaseline = 'alphabetic';
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; if(pad)c.drawImage(medal,labelX-tw/2+3,y0-34,27,27); c.fillText(label, labelX+pad/2, y0 - 20); c.textBaseline = 'alphabetic';
     c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, x0 - 3, y0 - 3, bw + 6, 15, 7); c.fill();
     c.fillStyle = '#e5e7eb'; rr(c, x0, y0, bw, 9, 4.5); c.fill();
     c.fillStyle = '#fca5a5'; rr(c, x0, y0, bw * Math.min(1, t.hpShow / 100), 9, 4.5); c.fill();
@@ -1040,15 +1052,20 @@
       if (bossW && w === 'F') { const mi = img('boss-hell-meteor'); if (ok(mi)) { const L = 124; c.save(); c.translate(X, Y); c.rotate(Math.atan2(s.vy || 0, s.vx || 0) - Math.PI * .75); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 6; c.drawImage(mi, -L * .3, -L * .7, L, L); c.restore(); continue; } }   // 隕石：圖的石頭在左下、火焰尾巴往右上，轉到跟飛的方向一樣
       const oi = bossW && shown.boss !== 'yeti' ? img('boss-' + shown.boss + '-shot') : w === 'h' ? img('ammo-heal') : null;
       if (oi && ok(oi)) { const L2 = bossW ? (w === 'Q' || w === 'X' || w === 'Y' ? 30 : 38) : 30; c.save(); c.translate(X, Y); if (bossW) c.rotate(s.t / 12); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 5; c.drawImage(oi, -L2 / 2, -L2 / 2, L2, L2); c.restore(); continue; }
-      const ask = anim && anim.sk, sk = (!w || w === 'n') && !s.sub && anim ? ask : null, si = sk && SHELL_SK.includes(sk) ? img(shellName(sk)) : null;
+      const ask = anim && anim.sk, sk = (!w || w === 'n') && !s.sub && anim ? ask : null, si = sk && (mounts[sk]||SHELL_SK.includes(sk)) ? img(shellName(sk)) : null;
       /* 傳說三款：每顆砲彈後面接一條主題拖尾（亮尖接彈尾，往後淡出）；多顆時縮小、變淡 */
-      if(tail){
+      const trail=anim&&anim.side===host.me()&&!bossW&&!host.reduced?.()&&TrialVault.key(1);
+      const sprite=trail&&img('tank-relic'+trail+'-trail-v1');
+      if(ok(sprite)){
+        const angle=Math.atan2(s.vy||0,s.vx||1),back=ok(si)?SHELL_L/2-4:r-1;
+        fxDraw(c,sprite,X-Math.cos(angle)*back,Y-Math.sin(angle)*back,angle,shells.length>1?86:126,.98,.5,.97);
+      }else if(tail){
         const angle=Math.atan2(s.vy||0,s.vx||1),back=ok(si)?SHELL_L/2-3:r-1;
         const width=TANK_WW*tail.width*(shells.length>1?.66:1);
         s.tailLast=[X-Math.cos(angle)*back,Y-Math.sin(angle)*back,angle,width];
         drawTrail(c,tail,s.tailLast,1);
       }
-      const ti = tail ? null : fxImg(ask, 'trail');
+      const ti = tail||ok(sprite) ? null : fxImg(ask, 'trail');
       if (ti) { const ang = Math.atan2(s.vy || 0, s.vx || 1), many = shells.length > 1, back = si && ok(si) ? SHELL_L / 2 - 4 : r, m = FXM[ask + '-trail'];
         fxDraw(c, ti, X - Math.cos(ang) * back, Y - Math.sin(ang) * back, ang, TANK_WW * (many ? .5 : .75), m.ax, m.ay, many ? .45 : .7); s.fxLast = [X, Y, ang, back, many]; }
       if (si && ok(si)) {
@@ -1189,9 +1206,9 @@
   let badgeDoneKey = '';
   function badgeToast(list) {
     try {
-      const hostEl = ctl && ctl.parentElement; if (!hostEl || !list.length) return;
-      let el = hostEl.querySelector('#pdBadgeToast');
-      if (!el) { el = document.createElement('div'); el.id = 'pdBadgeToast'; hostEl.style.position = hostEl.style.position || 'relative'; hostEl.appendChild(el); }
+      const title=document.getElementById('ovT');if(!title||!list.length)return;
+      let el=title.parentElement.querySelector('.vaultNote');
+      if(!el){el=document.createElement('div');el.className='vaultNote';title.after(el)}
       el.textContent = '新徽章：' + list.join('、'); el.style.display = '';
       clearTimeout(badgeToast.t); badgeToast.t = setTimeout(() => { el.style.display = 'none'; }, 4200);
     } catch (e) { }
@@ -1403,12 +1420,13 @@
         return `<tr${isM ? ' style="background:#fff3bf"' : ''}><td><i style="background:${TEAMC.ffa[i].main}"></i>${isM ? ' ' : ''}${escN(n[i] || '玩家' + (i + 1))}${isM ? '<small>MVP</small>' : ''}</td><td>${st.dmg}${dm && st.dmg === dm ? '<small>傷害王</small>' : ''}</td><td>${st.weak || 0}${wk && (st.weak || 0) === wk ? '<small>弱點王</small>' : ''}</td><td>${st.heal ? '+' + st.heal : '—'}${hl && st.heal === hl ? '<small>補血王</small>' : ''}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.taken || 0}</td><td>${score(i)}</td></tr>`; };
       const mvpLine = mvp != null && score(mvp) > 0 ? `<div style="font-weight:900;color:#b45309;font-size:1.05rem;margin:.2rem 0"> 本場 MVP：${n[mvp] || '玩家' + (mvp + 1)}（${score(mvp)} 分）　全隊共打魔王 ${total} 點傷害</div>` : '';
       const fr = TK.bossFragments ? TK.bossFragments(S) : null, frLine = fr ? `<div style="font-weight:900;color:#7c3aed;margin:.2rem 0"> ${fr.name} +${fr.shards}（打掉 ${fr.dealtPct}% 血・弱點 ${fr.weak} 次・最高連擊 ×${fr.comboBest}）</div>` : '';
-      return `${mvpLine}${frLine}<table class="tkst"><tr><th></th><th>打魔王</th><th>弱點命中</th><th>補血</th><th>命中率</th><th>承受傷害</th><th>總分</th></tr>${sorted.map(row).join('')}</table><div style="font-size:.78rem;color:#b89a6a;font-weight:800;margin-top:.25rem">總分＝打魔王＋補血＋弱點命中×10</div>`;
+      return `${mvpLine}${frLine}<table class="tkst bossScores"><tr><th></th><th>打魔王</th><th>弱點命中</th><th>補血</th><th>命中率</th><th>承受傷害</th><th>總分</th></tr>${sorted.map(row).join('')}</table><div style="font-size:.78rem;color:#b89a6a;font-weight:800;margin-top:.25rem">總分＝打魔王＋補血＋弱點命中×10</div>`;
     }
     const n = names || [], escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), row = (t, i) => { const st = t.st; return `<tr><td><i style="background:${(TEAMC[S.mode === 'team' ? 'team' : 'ffa'][i] || TEAMC.ffa[0]).main}"></i>${escN(n[i] || '玩家' + (i + 1))}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.far ? Math.round(st.far / 10) + ' 公尺' : '—'}</td><td>${st.best ? '-' + st.best : '—'}</td></tr>`; };
     return `<table class="tkst"><tr><th></th><th>命中率</th><th>最遠一砲</th><th>最痛一擊</th></tr>${S.T.map(row).join('')}</table>`;
   }
   function winDecoration(title, bridge, result, player, won, reason, looks = [], names = [], roundKey = '') {
+    TrialVault.victory(title,!!(won&&result?.over&&!result.draw));
     const winners=[];
     if(result?.over&&!result.boss&&!result.draw){
       for(let i=0;i<result.n;i++){
@@ -1439,3 +1457,128 @@
   }
   root.TKV = { winDecoration, packLook, loadoutSkin, mount, start, stop, update, setLive, busy, fit, unlock, turnAge, shown: () => shown, statsHTML, wIcon, SKINS, SKIN_N, bodyName, _age: ms => { turnAt -= ms; }, _tick: n => { for (let k = 0; k < n && running; k++) frame(tPrev + 1000 / 60); }, _left: () => turnLeftMs(), _dbg: () => ({ shownN, queue: queue.length, anim: anim && anim.ph, aim, drive, V, pendingFire }) };
 })(window);
+// 試玩專屬。本機依座號、魔王、對局各存一筆，不寫學習進度。
+window.TrialVault=(()=>{
+ const themes={
+ rock:['岩甲守衛','熔岩飛砂','岩峰凱旋','赤岩重甲','#ffae49','#9e431b'],
+ yeti:['雪原勇者','冰晶彗尾','極光雪夜','冰川戰車','#70eeff','#1664a7'],
+ thunder:['雷霆騎士','雷光裂痕','風暴之巔','雷神機甲','#fff274','#6044db'],
+ hell:['暗焰征服者','魔焰流星','闇火盛典','赤焰龍騎','#ff7878','#8d184a']};
+ const levels=[10,30,60,100],types=['稱號','砲彈尾跡','勝利展示','專屬戰車'];
+ let prefix,valid,counts={},wear=[],panel;
+ const art=(k,part='badge')=>'img/game/tank-relic'+k+'-'+part+'-v1.webp';
+ const key=i=>wear[i]||'';
+ const picture=(k,part)=>'<img src="'+art(k,part)+'" alt="" onerror="this.hidden=true">';
+ function read(){
+   counts={rock:0,yeti:0,thunder:0,hell:0}; wear=[];
+   try{
+    for(let i=0;i<localStorage.length;i++){
+     let k=localStorage.key(i);if(!k?.startsWith(prefix+'round:'))continue;
+     const [b,v]=localStorage.getItem(k).split(':');
+     if(Object.prototype.hasOwnProperty.call(counts,b)&&Number.isInteger(+v)&&+v>0&&+v<=8)counts[b]+=+v;
+    }
+    levels.forEach((n,i)=>{const k=localStorage.getItem(prefix+'wear'+i);if(counts[k]>=n)wear[i]=k});
+   }catch{}
+ }
+ const item=i=>themes[wear[i]];
+ function mount(api,seat){
+   prefix='trial306_shards_'+seat+'_';valid=()=>api.tankTrial306(window)&&Number(api.seat())===seat;
+   read();
+   const b=document.createElement('button');b.className='btn';b.id='vaultOpen';
+   b.innerHTML='<img class="ti" src="img/ui/rw-trophy.webp" alt="">魔王碎片收藏';
+   document.getElementById('bGarage').before(b);b.onclick=()=>open();
+   const style=document.createElement('style');style.textContent=`
+   .vaultNote{font-size:15px;color:#914f16;font-weight:bold}
+   #over .box>*{flex-shrink:0}
+   #over .box .row{position:static}
+   #ovCoin button.btn{display:block}
+   @media(max-width:600px){
+   #over .box{width:100%;padding:10px;gap:6px}
+   #over .box #ovList .rk{padding:4px 8px;font-size:15px;min-height:30px}
+   #over .box #ovSt>div{font-size:14px!important}
+   #over .box #ovCoin{font-size:14px}
+   #ovSt table.bossScores,#ovSt .bossScores tbody{display:block;width:100%}
+   #ovSt .bossScores tr:first-child{display:none}
+   #ovSt .bossScores tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 1px}
+   #ovSt .bossScores td{padding:2px 0;border:none;font-size:14px}
+   #ovSt .bossScores td:first-child{grid-column:1/-1;padding-left:8px}
+   #ovSt .bossScores small{display:inline-block;padding-left:2px;font-size:11px;color:#86550e}
+   #ovSt .bossScores td:not(:first-child) small{display:block}
+   #ovSt .bossScores td:before{display:block;font-size:12px;color:#835423}
+   #ovSt .bossScores td:nth-child(2):before{content:'傷害'}
+   #ovSt .bossScores td:nth-child(3):before{content:'弱點'}
+   #ovSt .bossScores td:nth-child(4):before{content:'補血'}
+   #ovSt .bossScores td:nth-child(5):before{content:'命中率'}
+   #ovSt .bossScores td:nth-child(6):before{content:'承傷'}
+   #ovSt .bossScores td:nth-child(7):before{content:'總分'}
+   }
+   #shards{width:min(540px,96vw);max-height:94vh;max-height:94dvh;padding:0;border:none;background:#fffaf0;color:#342c49;border-radius:22px;overflow:auto;box-shadow:0 16px 60px #13223455}
+   #shards::backdrop{background:#111936a6}
+   #shards header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;padding:12px 16px;background:#242342;color:white;font-size:21px;font-weight:900}
+   #shards button{appearance:none;font:inherit;font-weight:800;cursor:pointer;padding:7px;border:0;border-radius:12px;color:#36344d;background:#eee9df;box-shadow:none;height:auto;min-height:42px;line-height:1.3}
+   #shards nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px}
+   #shards nav button{font-size:15px;border:2px solid transparent;background:#f2ecdf}
+   #shards nav img{width:100%;height:clamp(42px,12vw,74px);object-fit:contain;display:block}
+   #shards button[aria-pressed=true]{background:#292949;color:#fff;border-color:var(--tone)}
+   #shards section{margin:0 12px 10px;background:linear-gradient(110deg,#242342,var(--dark));border-radius:16px;color:white;padding:15px;text-align:left;font-weight:bold}
+   #shards section b{font-size:20px;color:var(--tone)}
+   #shards .track{margin:9px 0;height:9px;border-radius:8px;background:#ffffff38;overflow:hidden}
+   #shards .track i{display:block;background:var(--tone);height:100%}
+   #shards article{display:flex;align-items:center;gap:10px;margin:6px 12px;background:white;border:1px solid #e8dfd0;border-radius:14px;padding:9px;text-align:left}
+   #shards article img{width:clamp(58px,19vw,90px);height:52px;object-fit:contain}
+   #shards article:nth-of-type(2) img{background:#242342;border-radius:10px}
+   #shards section img{width:29px;height:29px;object-fit:contain;vertical-align:middle}
+   #shards article button{white-space:nowrap}
+   @media(max-width:400px){#shards article{padding:6px;gap:6px}#shards article small{font-size:12px}#shards article strong{font-size:16px}#shards article button{font-size:14px;padding:6px;min-width:54px}}
+   @media(max-width:345px){#shards article img{width:42px}#shards article strong{font-size:14px}#shards article{margin:5px}}
+   #shards article strong{flex:1;font-size:17px}#shards small{display:block;color:#655877;font-size:14px}
+   #shards article button{font-size:16px;min-width:68px;background:#19705b;color:white}
+   #shards article button:disabled{background:#eee9df;color:#695d53;opacity:1}
+   #shards footer{padding:8px 16px 16px;font-size:14px;line-height:1.55;text-align:left}
+   .vaultWin{background:linear-gradient(110deg,#232442,var(--dark));color:white;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:12px;overflow:hidden;font-size:18px;font-weight:bold;padding:6px}
+   .vaultWin img{width:42%;height:94px;object-fit:contain}
+   @keyframes vaultPop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+   `;document.head.append(style);
+ }
+ function open(k='rock'){
+   if(!valid())return;read();
+   if(!panel){panel=document.createElement('dialog');panel.id='shards';document.body.append(panel)}
+   const t=themes[k],v=counts[k],next=levels.find(n=>n>v);
+   panel.style.setProperty('--tone',t[4]);panel.style.setProperty('--dark',t[5]);
+   panel.innerHTML='<header>魔王碎片收藏<button>關閉</button></header><nav>'+Object.keys(themes).map(j=>`<button aria-label="${TK.BOSS[j].n} ${counts[j]} 片" aria-pressed="${j===k}" data-kind="${j}">${picture(j,"badge")}${counts[j]} 片</button>`).join('')+
+   `</nav><section><b>${TK.BOSS[k].n}</b> ${picture(k,"shard")} ${v} 片<div class="track"><i style="width:${Math.min(100,v)}%"></i></div>${next?'再集 '+(next-v)+' 片解鎖「'+t[levels.indexOf(next)]+'」':'四件收藏都已解鎖！'}</section>`+
+   levels.map((n,i)=>`<article>${picture(k,["badge","trail","victory","preview"][i])}<strong><small>${types[i]} · ${n} 片</small>${t[i]}</strong><button data-slot="${i}" aria-pressed="${wear[i]===k}" ${v<n?'disabled':''}>${v<n?'差 '+(n-v)+' 片':wear[i]===k?'卸下':'裝備'}</button></article>`).join('')+
+   '<footer>一起打王可累積碎片，擊敗岩甲、雪怪、雷霆、暗焰各得 2、3、3、5 片。未擊敗按傷害比例取整。團隊每命中弱點 3 次加 1 片，最多加 2 片。連擊達 3 再加 1 片。<br>解鎖不扣碎片，可混搭。試玩只存這台裝置，只在自己畫面顯示，不增加戰力。</footer>';
+   panel.querySelector('header button').onclick=()=>panel.close();
+   panel.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>open(b.dataset.kind));
+   panel.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{
+    if(!valid())return;read();const i=+b.dataset.slot;if(counts[k]<levels[i])return;
+    try{localStorage.setItem(prefix+'wear'+i,wear[i]===k?'':k);open(k)}catch{panel.querySelector('footer').textContent='無法儲存，請檢查裝置空間。'}
+   });
+   if(!panel.open){
+     if(panel.showModal)panel.showModal();
+     else{panel.setAttribute('open','');panel.style.cssText+=';display:block;position:fixed;inset:0;z-index:200;margin:auto;overflow:auto';panel.close=()=>{panel.remove();panel=null}}
+   }
+ }
+ function award(r,id,me,box){
+   if(!valid()||!r?.over||!r.boss||me<0||me===r.bi||!r.T[me]||r.T[me].out||!id)return;
+   const f=TK.bossFragments(r),k=f.kind,key=prefix+'round:'+id;
+   if(!themes[k])return;
+   try{
+    if(f.shards>0&&!localStorage.getItem(key))localStorage.setItem(key,k+':'+f.shards);
+    read();
+    const b=document.createElement('button');b.className='btn';b.style.cssText='margin:4px auto;font-size:16px;padding:6px 12px;min-height:42px';
+    b.textContent='查看收藏 · '+counts[k]+' 片'+(levels.some(n=>counts[k]>=n&&counts[k]-f.shards<n)?' · 新解鎖！':'');
+    b.onclick=()=>open(k);box.append(b)
+   }catch{box.append('碎片未能儲存，請檢查裝置空間。')}
+ }
+ function victory(title,win){
+   const el=title.parentElement.querySelector('.vaultWin'),t=item(2);
+   if(!win||!t){el?.remove();return}
+   if(el)return;
+   const v=document.createElement('div');v.className='vaultWin';v.style.setProperty('--dark',t[5]);
+   v.innerHTML=picture(wear[2],'victory')+t[2]+' · 勝利！';title.after(v);
+   if(!window.parent.__learn601?.gameReducedMotion?.()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)v.style.animation='vaultPop .55s ease-out';
+ }
+ return {mount,open,award,victory,item,key};
+})();

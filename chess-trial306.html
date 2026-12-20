@@ -52,7 +52,7 @@ button{font-family:inherit;cursor:pointer}
 @media (orientation:portrait),(max-width:760px){#game{flex-direction:column;padding:.5rem;gap:.5rem}#side{width:100%;flex-direction:row;flex-wrap:wrap;gap:.5rem}
  .pl{flex:1 1 40%}#status{flex:1 1 100%;order:3;font-size:1.3rem;min-height:2.6rem}#acts{flex:1 1 100%;flex-direction:row;order:4}#acts .btn{flex:1}#side .code{order:5;flex:1 1 100%}}
 
-/* 邀請同學、戰績 */
+/* 邀請測試帳號、戰績 */
 #pick{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:1rem}
 #pick.on{display:flex}
 #pick .box{background:#fffaf0;border-radius:24px;padding:1rem 1.2rem;width:min(40rem,100%);max-height:100%;overflow:auto;text-align:center;border:5px solid #d9b97f}
@@ -201,7 +201,7 @@ button{font-family:inherit;cursor:pointer}
     <button class="btn" id="bNew">🏠 建立房間（我先下・紅方）</button>
     <div class="join"><input id="pinIn" inputmode="numeric" maxlength="4" placeholder="房號"><button class="btn b" id="bJoin"><img class="ti" src="img/ui/ic-room-join.webp" alt="" draggable="false">加入</button></div>
     <button class="btn g" id="bLocal" hidden style="display:none">👥 同一台平板兩人輪流下</button><!-- 學生喜歡各自用自己的平板：拿掉同一台輪流下 -->
-    <button class="btn" id="bInv" hidden><img class="ti" src="img/ui/vs-inv.webp" alt="">邀請同學對戰</button>
+    <button class="btn" id="bInv" hidden><img class="ti" src="img/ui/vs-inv.webp" alt="">邀請測試帳號對戰</button>
   </div>
   <div id="msg"></div>
   <div class="note" id="mode"></div>
@@ -232,7 +232,7 @@ button{font-family:inherit;cursor:pointer}
 
 <div id="over"><div class="box"><div class="t" id="ovT"></div><div class="s" id="ovS"></div><div id="ovSt"></div><div class="s" id="ovN"></div><div class="row"><button class="btn" id="bAgain">🏠 回房間</button><button class="btn g" id="bOut">離開</button></div></div></div>
 
-<div id="pick"><div class="box"><div class="t"><img class="ti big" src="img/ui/vs-inv.webp" alt="" draggable="false">邀請誰一起下<span id="pickG">軍棋</span>？</div><div id="pickT" class="types"><button data-t="pd"><img class="ti" src="img/ui/vs-pd.webp" alt="" draggable="false">大砲對轟</button></div><div class="s">綠色的同學現在在平台上，按一下就會邀請他</div><div id="pickList"></div><button class="btn g" id="pickX">取消</button></div></div>
+<div id="pick"><div class="box"><div class="t"><img class="ti big" src="img/ui/vs-inv.webp" alt="" draggable="false">邀請誰一起玩<span id="pickG">軍棋</span>？</div><div id="pickT" class="types"><button data-t="pd"><img class="ti" src="img/ui/vs-pd.webp" alt="" draggable="false">大砲對轟</button></div><div class="s">只會列出另一個測試帳號，在線上時就能邀請</div><div id="pickList"></div><button class="btn g" id="pickX">取消</button></div></div>
 <script data-games src="ico.js"></script><script src="xq.js"></script><script src="aq.js"></script><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-games.css"><link rel="stylesheet" href="tank-look.css"><script src="tank-trial306.js"></script><script src="tank-look.js"></script><script src="tankv-trial306.js"></script>
 <script>
 (()=>{
@@ -241,7 +241,15 @@ button{font-family:inherit;cursor:pointer}
    document.body.textContent='請由測試帳號的挑戰樂園進入戰車試玩。';return;
  }
  const seat306=Number(api.seat());
- const trialApi={seat:()=>seat306,seatName:s=>'測試 '+s,isTest:()=>true,tickets:()=>0,useTicket:()=>true,
+ const other306=197-seat306;
+ if(window.TrialVault)TrialVault.mount(api,seat306);
+ const trialApi={
+   ...(api.trialInvite306?{
+     seats:()=>[other306],online:async()=>({[other306]:(await api.online())[other306]}),
+     invCool:()=>0,invNote:()=>{},decText:api.decText,invErr:api.invErr,
+     invite:(to,pin,g)=>api.trialInvite306(window,to,pin,g),
+     uninvite:to=>{if(to===other306&&api.tankTrial306(window))api.uninvite(to)}
+   }:{}),seat:()=>seat306,seatName:s=>'測試 '+s,isTest:()=>true,tickets:()=>0,useTicket:()=>true,
    tankSkin:()=>api.tankSkin(),tankEffects:()=>api.tankEffects?.(),gameReducedMotion:()=>api.gameReducedMotion?.()};
 
 /* ═════════════ 601 象棋對戰 ═════════════
@@ -495,7 +503,7 @@ function record(win,reason,n){if(G.mode!=='net'||!inPlat()||!P.xqResult||!G.st)r
   sendTk();
   if(P.xqPending)P.xqPending(null);paintRec()}
 async function paintRec(){const e=$('#rec');if(!e)return;if(!inPlat()||!P.xqStats){e.textContent='';return}
-  try{const s=await P.xqStats(G.type);e.innerHTML=s.n?`我的${GNAME[G.type]}戰績：<b>${s.w}</b> 勝 ${s.l} 敗${s.d?` ${s.d} 和`:''}（共 ${s.n} 局）`:`還沒有下過${GNAME[G.type]}對戰，快邀請同學吧！`}catch(x){}}
+  try{const s=await P.xqStats(G.type);e.innerHTML=s.n?`我的${GNAME[G.type]}戰績：<b>${s.w}</b> 勝 ${s.l} 敗${s.d?` ${s.d} 和`:''}（共 ${s.n} 局）`:`還沒有下過${GNAME[G.type]}對戰，快邀請測試帳號吧！`}catch(x){}}
 
 /* ═════════════ 中途跑掉怎麼辦 ═════════════
    ・對局中每個人在雲端都有「斷線就自動寫離線時間」(players/我/off)；按上一頁、關掉、平板睡著都算斷線。
@@ -643,7 +651,7 @@ $('#bOut').onclick=leave;
 /* 結束畫面的「回房間」：回房間按準備，房主再按開始（軍棋、暗棋每局紅黑交換） */
 $('#bAgain').onclick=()=>{if(G.mode==='net')return showLobby();$('#over').classList.remove('on');G.st={phase:'play',moves:'',g:(G.st.g||1)+1,...fresh((G.st.g||1)+1)};G.lastLen=-1;onState()};
 
-/* ═════════════ 邀請同學（在學習平台裡） ═════════════
+/* ═════════════ 邀請測試帳號（在學習平台裡） ═════════════
    選同學 → 先開好房間 → 平台送出邀請；對方在平台按「接受」就會自動加入（chess.html?join=房號）。
    對方按「下次再說」或遊戲券不夠時，會在 rooms/房號/dec 留話，這邊的等待畫面看得到。 */
 G.inv=0;
@@ -655,7 +663,7 @@ async function openPick(again){clearTimeout(pickT);if(!inPlat()||!P.seats)return
   let on={};try{on=await P.online()}catch(e){}
   if(again&&!$('#pick').classList.contains('on'))return;
   L.innerHTML='';P.seats().filter(s=>s!==P.seat()).forEach(s=>{const b=document.createElement('button');const live=!!on[s];
-    b.className=live?'on':'';b.textContent=s>=98?'🧪 測試'+(s===99?1:2):P.seatName(s);b.dataset.s=s;b.disabled=!live;b.title=live?'在線上':'不在線上';const cd=P.invCool(s);if(cd&&live&&!false){b.disabled=true;b.className='';b.textContent+='⏳';b.dataset.cd=cd;b.title='剛邀請過，等一下才能再邀請'}b.onclick=()=>invite(s);L.appendChild(b)});
+    b.className=live?'on':'';b.textContent=P.seatName(s);b.dataset.s=s;b.disabled=!live;b.title=live?'在線上':'不在線上';const cd=P.invCool(s);if(cd&&live&&!false){b.disabled=true;b.className='';b.textContent+='⏳';b.dataset.cd=cd;b.title='剛邀請過，等一下才能再邀請'}b.onclick=()=>invite(s);L.appendChild(b)});
   P.invNote(L);if(!L.children.length)L.textContent='現在沒有其他同學';pickT=setTimeout(()=>openPick(true),5000)}
 $('#pickX').onclick=()=>$('#pick').classList.remove('on');
 $('#bInv').onclick=()=>openPick();

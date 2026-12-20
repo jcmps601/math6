@@ -4076,7 +4076,7 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
   [xv,xb,xa,xp,xm,...(pbOK?[xb2]:[]),...(bkOK?[xk]:[]),...(drOK?[xr]:[]),xg,xd].forEach(b=>xw.appendChild(b));x.appendChild(xw);P.appendChild(x);
   if(testEntrance && isTest(user.seat)){
     const trial=el('section','cd');trial.id='tankTrial306';
-    trial.innerHTML='<div class="xi"><div class="t">戰車試玩</div><div class="s"><span>限測試帳號 98、99</span> · <span>免券、不發獎、不計戰績</span><br>兩台都從這裡選同一款遊戲，用房號加入。</div></div>';
+    trial.innerHTML='<div class="xi"><div class="t">戰車試玩</div><div class="s"><span>限測試帳號 98、99</span> · <span>免券、不發獎、不計戰績</span><br>可互邀或用房號加入。魔王碎片只存這台裝置。</div></div>';
     const buttons=el('div','xbtns');
     for(const [label,path,icon] of [['大砲對轟','chess-trial306.html?g=pd','vs-pd'],['大砲混戰','party-trial306.html','vs-pd'],['一起打王','party-trial306.html?boss=1','vs-boss']]){
       const b=el('button','go xparty',ico(icon,'bi')+label);
@@ -4267,6 +4267,22 @@ async function listenInv(){if(invRef&&invCb)invRef.off('value',invCb);invRef=nul
     const [f,x]=list[0],iv={f:+f,p:x.p,t:x.t,g:GK(x.g)};
     const why=chessBusy()?'busy':invGate(+f);if(why)return bounceInv(iv,why);   // 不跳出來，自動回覆（刪掉之後會再通知一次，換下一個邀請）
     invPop(+f);
+    if(testEntrance&&isTest(s)&&iv.f===197-Number(s)&&['pm','pd'].includes(iv.g)&&/^\d{4}$/.test(iv.p)){
+      invNow=iv;
+      db.ref('rooms/'+iv.p+'/meta').get().then(async snap=>{
+        const meta=snap.val();
+        if(meta?.ver===14&&meta.game===iv.g){
+          iv.trial306=true;
+          if(iv.g==='pm'&&(await db.ref('rooms/'+iv.p+'/state/mode').get()).val()==='boss')iv.g='pb';
+        }else if(iv.g==='pm'){
+          if(['bk','dr','sr'].includes(meta?.game))iv.g=meta.game;
+          if(meta?.game==='co')iv.co=1;
+          if(meta?.game==='pm'&&(await db.ref('rooms/'+iv.p+'/state/mode').get()).val()==='boss')iv.g='pb';
+        }
+        if(invNow===iv&&user?.seat===s)showInv(iv);
+      }).catch(()=>{if(invNow===iv){hideInv();toast('無法確認房間，請用房號加入')}});
+      return
+    }
     if(iv.g==='pm'){invNow=iv;db.ref(`rooms/${iv.p}/meta/game`).get().then(s=>{if(s.val()==='co')iv.co=1;if(s.val()==='bk')iv.g='bk';if(s.val()==='dr')iv.g='dr';if(s.val()==='sr')iv.g='sr';if(s.val()==='pm')return db.ref(`rooms/${iv.p}/state/mode`).get().then(m=>{if(m.val()==='boss')iv.g='pb'})}).catch(()=>{}).then(()=>{if(invNow===iv)showInv(iv)}).catch(()=>{if(invNow===iv)showInv(iv)});return}   // 雙人合作過關也用 pm 的邀請
     showInv(iv)};
   invRef.on('value',invCb)}
@@ -4283,7 +4299,12 @@ function invBox(){let b=document.getElementById('xqinv');if(b)return b;b=el('div
   tap(b.querySelector('#invYes'),()=>acceptInv());tap(b.querySelector('#invNo'),()=>{if(invNow)invNoMore(invNow.f);declineInv('no')});
   tap(b.querySelector('#invDnd'),()=>{invSetDnd(true);declineInv('dnd');toast('🔕 接下來 40 分鐘不會收到邀請，可以到「遊戲」頁打開');if(view==='game')render()});return b}
 function showInv(x){invNow=x;const b=invBox();b.querySelector('.xit').textContent=x.co?`🤝 ${seatName(x.f)} 邀請你一起玩雙人合作過關！`:`${GAMES[x.g].i} ${seatName(x.f)} 邀請你${GAMES[x.g].v}${GAMES[x.g].n}！`;
-  b.querySelector('.xis').textContent=x.co?'接受就會直接進到房間（開始時兩個人各用 1 張遊戲券）':(GAMES[x.g].many?'接受就會直接進到房間，大家都按「準備好了」，房主按開始就開打':GAMES[x.g].room?'接受就會直接進到房間，兩個人都按「準備好了」就開打':'接受就會直接進到棋盤')+(GAMES[x.g].coop?'（每個人用 1 張遊戲券，打贏有金幣）':GAMES[x.g].topk?'（每個人用 1 張遊戲券，前幾名退回）':GAMES[x.g].top1?'（只有第一名不用遊戲券，其他人用 1 張）':'（輸的人用掉 1 張遊戲券，贏了不用）');b.classList.add('on');try{sfx.ok()}catch(e){}
+  b.querySelector('.xis').textContent=x.co?'接受就會直接進到房間（開始時兩個人各用 1 張遊戲券）':(GAMES[x.g].many?'接受就會直接進到房間，大家都按「準備好了」，房主按開始就開打':GAMES[x.g].room?'接受就會直接進到房間，兩個人都按「準備好了」就開打':'接受就會直接進到棋盤')+(GAMES[x.g].coop?'（每個人用 1 張遊戲券，打贏有金幣）':GAMES[x.g].topk?'（每個人用 1 張遊戲券，前幾名退回）':GAMES[x.g].top1?'（只有第一名不用遊戲券，其他人用 1 張）':'（輸的人用掉 1 張遊戲券，贏了不用）');if(x.trial306){
+    b.querySelector('.xit').textContent='測試 '+x.f+' 邀請你試玩'+GAMES[x.g].n;
+    b.querySelector('.xis').textContent='只限測試帳號，不扣券、不記戰績';
+    b.querySelector('#invYes').textContent='接受';b.querySelector('#invDnd').textContent='這節課先不要邀請我'
+  }
+  b.classList.add('on');try{sfx.ok()}catch(e){}
   clearTimeout(showInv.t);showInv.t=setTimeout(()=>{if(invNow===x){hideInv();dropInv(x)}},Math.max(5000,INV_MS-(Date.now()-x.t)))}
 function hideInv(){invNow=null;const b=document.getElementById('xqinv');if(b)b.classList.remove('on')}
 function dropInv(x){try{db.ref(`${ROOT}/inv/${user.seat}/${x.f}`).remove()}catch(e){}}
@@ -4296,6 +4317,11 @@ function acceptInv(){const x=invNow;if(!x)return;
   /* 接受了：告訴邀請的人（他不用等冷卻），這個同學之前跳過幾次也歸零（以前接受 3 次後，第 4 次邀請會被自動擋掉） */
   try{db.ref(`rooms/${x.p}/acc/${user.seat}`).set(Date.now())}catch(e){}invMuteSave(x.f,m=>{m.h=[];m.u=0});
   if($('#prac').classList.contains('on'))leavePractice();
+  if(x.trial306){
+    if(!testEntrance||!user||!isTest(user.seat)||x.f!==197-Number(user.seat))return;
+    const t={...XQ_TOOL,trial306:true,n:'試玩・'+GAMES[x.g].n,f:(x.g==='pd'?'chess-trial306.html?g=pd&':x.g==='pb'?'party-trial306.html?boss=1&':'party-trial306.html?')+'join='+x.p};
+    if(vt){vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);return
+  }
   if(x.g==='sr'){const t={...SKY_TOOL,f:'sky.html?join='+x.p};if(vt){vt=SKY_TOOL;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);return}   // 雲階競速：開無盡雲階
   const t={...XQ_TOOL,f:(x.co?'coop.html':x.g==='pm'?'party.html':x.g==='ps'?'sling.html':x.g==='bk'?'blocks.html':x.g==='dr'?'draw.html':x.g==='pb'?'party.html':'chess.html')+'?join='+x.p};
   if(vt){vt=XQ_TOOL;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t)}
@@ -4910,6 +4936,10 @@ function fishPet(){try{const p=PET.P();return p?.st==='pet'?fishPetPath(p.sp,PET
 async function fishPeers(){try{if(!fishFrame()||!(await fbOnline()))return {peers:[],records:[]};const owner=user,w=FISH251.week(),v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{},records=Object.entries(v).filter(([k,x])=>+k>0&&!isTest(+k)&&+k!==+owner.seat&&x?.fw===w&&FISH251.FISH[x.fz?.f]?.r<4&&Number.isFinite(+x.fz.z)).map(([k,x])=>({seat:+k,fs:Math.max(0,+x.fs||0),fz:{f:x.fz.f,z:+x.fz.z}})),list=records.slice().sort((a,b)=>b.fs-a.fs||a.seat-b.seat).slice(0,3);const rows=await Promise.all(list.map(async x=>{let p=null;try{p=(await timeout(db.ref(ROOT+'/pet/'+x.seat).get(),6000)).val()}catch(e){}return {...x,art:p?fishPetPath(p.sp,p.lv,p.bt):'img/pet/egg-0.webp'}}));return user===owner&&fishFrame()?{peers:rows,records}:{peers:[],records:[]}}catch(e){return {peers:[],records:[]}}}
 /* game.html 在平台裡開啟時會呼叫這些(同一個網站,可以直接呼叫) */
 window.__learn601={
+  trialInvite306:async(win,to,pin,g)=>{
+    if(!window.__learn601.tankTrial306(win)||to!==197-Number(user.seat)||!['pd','pm','pb'].includes(g)||!/^\d{4}$/.test(pin))throw Error('trial');
+    return sendInv(to,pin,g);
+  },
   tankTrial306:win=>!!(testEntrance&&user&&isTest(user.seat)&&vt?.trial306&&document.getElementById('vframe')?.contentWindow===win),
   xmasOn:()=>xmasOn(),
   seat:()=>user?user.seat:null,
