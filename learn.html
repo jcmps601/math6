@@ -4192,9 +4192,9 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
   P.appendChild(skyCard());window.Run296?.cards(P);
   if(dragonAccess316()){
     const card=el('section','cd');card.id='dragonTrial316';
-    card.innerHTML='<img class="ski" alt="" src="img/ui/jump-entry.webp"><div class="xi"><div class="t">機械巨龍試玩</div><div class="s">節奏跳躍 · 第 15 關<br>限 98、99 試玩<br>免券，不計戰績</div></div>';
+    card.innerHTML='<img class="ski" alt="" src="img/ui/jump-entry.webp"><div class="xi"><div class="t">節奏跳躍・雙關試玩</div><div class="s">第一章魔王「機械巨龍」<br>第 11 關「熔岩逃亡」<br>免券，不計戰績</div></div>';
     const play=el('button','go','去試玩');
-    tap(play,()=>{if(dragonAccess316())openTool({id:'dragon316',n:'試玩・機械巨龍',f:'dragon-trial316.html'})});
+    tap(play,()=>{if(dragonAccess316())openTool({id:'dragon316',n:'試玩・節奏跳躍',f:'dragon-trial316.html'})});
     card.appendChild(play);P.appendChild(card);
   }
   aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});if(economyPaused)P.appendChild(failedModuleCard('601 釣魚'));
