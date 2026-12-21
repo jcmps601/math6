@@ -317,7 +317,7 @@
   <div id="toast"></div>
 
   <!-- 主選單 -->
-  <div class="overlay on" id="menu"><section id="deck15"><small>601 節奏跳躍　 /　 LV.15</small><h1>機械巨龍</h1><p>穿越逆重力工廠，突破巨龍的雙重封鎖。<br>三條命 · 練習可從水晶接續 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
+  <div class="overlay on" id="menu"><section id="deck15"><small>601 節奏跳躍　 /　 LV.15　 /　 熔核逃亡</small><h1>機械巨龍</h1><p>熔岩渡河 · 電網連閃 · 龍息逃亡<br>三條命 · 練習可從水晶接續 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
@@ -998,18 +998,62 @@ Builder.prototype = {
   }
 };
 
+// The shaft closes in distance space, so a retry never rolls a new phase.
+function shape15(r,px){
+  if(px-r.x>6*T&&r.raft)return r;
+  if(r.raft){
+    const f=Math.max(0,(px-r.x)/T-3.12);
+    return {...r,y:r.y-T*.67*f*f};
+  }
+  if(r.jaw==null)return r;
+  const t=(r.x-px)/T;
+  const reach=Math.min(1,Math.max(0,(t-1.35)/3.6,(-t-2.1)/1.65));
+  const dy=1.66*T*reach*reach*(3-2*reach);
+  return {...r,y:r.y-(r.jaw?dy:0),h:r.h+dy};
+}
 function buildLevel(idx) {
   var def = LEVELS[idx], b = new Builder(def), tier = idx + 1;
   var seed = 9871 + idx * 31337;
   function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
-  function breath(seq) {
-    const start=b.cx;
-    b.portal('wave',null,4.5); b.flat(7);
-    for(const v of seq){
-      b.block(b.cx,v<0?9+v:0,2,Math.abs(v));
-      b.coin(b.cx+1,v<0?9+v-1.65:v+1.65); b.flat(7.4);
+  function river(n){
+    const x=b.cx;
+    b.sign(x,6,'熔岩河 · 踩浮台連跳');
+    for(let i=0;i<n;i++){
+      const u=x+3+i*7.65,h=[1.35,1.9,1.3,2,1.55,2.1,1.4][i];
+      b.block(u,h-.74,3.55,.74);Object.assign(b.solids.at(-1),{raft:true});
+      b.coin(u+1.7,h+.8); b.coin(u+5.7,h+3.15);
     }
-    b.flat(2); b.portal('cube',null,4.5); b.ceilSegs.push([start*T,b.cx*T]); b.flat(8);
+    b.spikeRow(Math.ceil(n*7.65+1),0,1);
+    (b.rivers15 ||= []).push([x*T,b.cx*T]); b.flat(6);
+  }
+  function jaws(type,ys,dx,gap){
+    const start=b.cx;
+    b.sign(start,7.7,{ufo:'噴射升空 · 連點爬升，放手俯衝',wave:'龍息隧道 · 長按上升，放開下降',ship:'巨龍合牙 · 穩住飛行高度'}[type]);
+    b.portal(type,null,4.5);b.flat(7);
+    ys.forEach((cy,i)=>{
+      for(let k of [0,1]){
+        const y=k?cy+gap/2:0,h=k?9-y:cy-gap/2;
+        if(h>.05){b.block(b.cx,y,1.28,h); Object.assign(b.solids.at(-1),{jaw:k,cy});}
+      }
+      b.coin(b.cx+.64,cy);b.flat(dx);
+    });
+    b.flat(2);b.portal('cube',null,4.5);b.ceilSegs.push([start*T,b.cx*T]);b.flat(8);
+  }
+  function link(n){
+    let x=b.cx;
+    b.sign(x,7.8,'空中接力 · 每顆光核點一下');
+    for(let i=0;i<n;i++){
+      let u=x+2.8+6.8*i,y=[3,4.4,3.5,4.65,3.2][i];
+      b.orb(u,y,i%2?'pink':'yellow');b.coin(u+3.4,y+(i%2?1.6:2.6));
+    }
+    b.spikeRow(Math.round(n*6.8+1),0,1);b.flat(8);
+  }
+  function circuit(){
+    let x=b.cx;b.sign(x,5.8,'電網 · 每拍切換上下');b.portal('spider',null,1.2);b.flat(6);
+    for(let i=0;i<14;i++){
+      b.coin(b.cx+.45,i%2?.65:8.35);b.spikeRow(1,i%2?9:0,i%2?-1:1);b.flat(i===5?7.1:3.05);
+    }
+    b.portal('cube',null,1.2);b.ceilSegs.push([x*T,b.cx*T]);b.flat(6);
   }
   function jumpSeg() {
     var n = 1, r = rnd();
@@ -1098,14 +1142,16 @@ function buildLevel(idx) {
     },
     // Lv.10 地獄熔爐：全部機制總複習 Boss 戰
     function () {
-      b.rhythm(3); b.twinPlatform(3); b.sawHop(); b.orbSection(); b.gem();
-      b.flipSection(true); b.boostJump(); b.gem();
-      b.shipSection([3.3,-3.6,4,-3.9,3.7,-4.1,3.8].map(h=>({side:h>0?'b':'t',h:Math.abs(h)})),5.4); b.gem();
-      breath([3.2,-3.8,3.8,-3.4,3.6,-4.0]); b.padPlay('red'); b.gem();
-      b.spiderSection(); b.teleportSection('ceil'); b.gem();
-      b.dualSection(true); b.sawHop(); b.gem();
-      b.miniSection(true); b.dashSection(true); b.speedSection(1.28,def.rhythm*1.28,4); b.gem();
-      b.shipSection([3.8,-4,4.1,-3.7,4].map(h=>({side:h>0?'b':'t',h:Math.abs(h)})),5); breath([3.9,-4.0,-4.3,3.4,-3.7,4,4.3,-3.9]); b.jumpSpike(3); b.sawHop(); b.rhythm(3);
+      b.sawHop(); b.flat(1.7); b.jumpSpike(3); b.flat(1.1); b.pendulumSeg(); b.twinPlatform(3); b.sawHop(); b.gem();
+      river(7); b.padPlay('red'); b.gem();
+      jaws('ufo',[2.1,4.3,6.2,5.6,3.1,1.8,4.2,6.4,4.4,2.2],5.6,3.85); b.gem();
+      link(5); b.blueOrbSection(); b.gem();
+      circuit(); b.teleportSection('ceil'); b.gem();
+      b.robotSection(true); b.dashSection(true); b.gem();
+      jaws('wave',[2.4,5.1,5.6,3.4,2.5,5.5,3,5.8],6.4,3.65); b.gem();
+      b.dualSection(true); b.boostJump(); b.gem();
+      jaws('ship',[2.2,5.5,5.7,3.2,5.7,3.4,2.3],7,3.9); b.gem();
+      river(5); link(3); b.speedSection(1.28,def.rhythm*1.28,4); b.padPlay('red');
     }
   ];
   b.flat(9);
@@ -1113,7 +1159,7 @@ function buildLevel(idx) {
   b.gem();
   script[idx]();
   b.finish();
-  return { def: def, solids: b.solids, spikes: b.spikes, pads: b.pads, portals: b.portals,
+  return { rivers15:b.rivers15, def: def, solids: b.solids, spikes: b.spikes, pads: b.pads, portals: b.portals,
            gems: b.gems, ceilSegs: b.ceilSegs, finishX: b.finishX, coins: b.coins,
            orbs: b.orbs, saws: b.saws, pendulums: b.pendulums, movers: b.movers,
            fakes: b.fakes, boosts: b.boosts, signs: b.signs,
@@ -1124,7 +1170,7 @@ var FEATURES = [['orb','招牌：寶珠＋四色彈跳墊'], ['mirror','招牌�
                 ['robot','招牌：機器人長按跳高'], ['mini','招牌：迷你鑽洞窟'],
                 ['dash','招牌：衝刺寶珠＋速度門'], ['dual','招牌：雙人同步'],
                 ['wave','招牌：波浪＋翻轉墊'], ['teleport','招牌：傳送迷宮'],
-                ['swing','招牌：鞦韆直升機'], ['crown','三連跳，接雙平台']];
+                ['swing','招牌：鞦韆直升機'], ['crown','鋸齒起跳，擺錘下直走']];
 var bestPct = new Array(10).fill(0), cleared = new Array(10).fill(false);
 var unlockPct = new Array(10).fill(0), earnedStars = new Array(10).fill(0);
 var bestCoins = new Array(10).fill(0);
@@ -1829,7 +1875,7 @@ function stepPhysics(dt) {
     var colliders = level.movers && level.movers.length
       ? level.solids.concat(level.movers.map(moverRect)) : level.solids;
     for (var j = 0; j < colliders.length; j++) {
-      var r = colliders[j];
+      var r = colliders[j]; if(player.x + half <= r.x || player.x - half >= r.x + r.w)continue; r=shape15(r,player.x);
       if (player.x + half <= r.x || player.x - half >= r.x + r.w ||
           player.y + half <= r.y || player.y - half >= r.y + r.h) continue;
       var prevBottom = prevY - half, prevTop = prevY + half;
@@ -2210,8 +2256,22 @@ function draw() {
   ctx.save();
   ctx.globalAlpha=cover15?1:(player.mode==='ship'||player.mode==='wave'?0.59:0.83);
   const front15=cover15?0.737:0.81, bob15=Math.sin(elapsed*1.9);
-  dragon15(W*front15,H*(cover15?.44:.295)+bob15*10*ratio15,ratio15*(cover15?1.21:fierce15?.79:.64),elapsed,fierce15,cover15?.4+.28*bob15:pulse15, false);
+  if(!cover15&&[2,4,10].includes(stage15)){
+    const px=SX(player.x),dx=Math.max(0,px-165*ratio15);
+    const yy=SY(143)+bob15*12*ratio15;
+    ctx.translate(dx,yy);ctx.scale(-1,1);
+    dragon15(0,0,.61*ratio15,elapsed,true,.55+.45*pulse15,false);
+    ctx.restore();ctx.save();
+    const mouth=dx+87*ratio15;
+    ctx.fillStyle='#ff7d27';ctx.shadowColor='#ff3817';ctx.shadowBlur=14;
+    for(let i=0;i<10;i++){const u=(elapsed*2+i*.1)%1;ctx.globalAlpha=1-u;ctx.beginPath();ctx.arc(mouth+u*46*ratio15,yy+46*ratio15+u*15*Math.sin(i*41),ratio15*(10-u*8),0,7);ctx.fill()}
+  }else dragon15(W*front15,H*(cover15?.44:.295)+bob15*10*ratio15,ratio15*(cover15?1.21:fierce15?.79:.64),elapsed,fierce15,cover15?.4+.28*bob15:pulse15, false);
   ctx.restore();
+  if(!cover15&&stage15>0){
+    const title=['','齒輪工廠','熔岩渡河','連點升空','光核接力','電網連閃','蓄力衝刺','龍息隧道','雙重世界','合金巨顎','熔核逃亡'][stage15];
+    const chip=document.getElementById('chip-level');
+    if(chip.dataset.part!==title){chip.dataset.part=title;chip.textContent='Lv.15 · '+title}
+  }
   // 背景格線
   ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
   ctx.beginPath();
@@ -2256,6 +2316,20 @@ function draw() {
     ctx.moveTo(SX(fx), floorY + 4); ctx.lineTo(SX(fx + T * 0.55), Math.min(H, floorY + 34 * SCALE + 10));
   }
   ctx.stroke();
+  // Hot metal river. The entire surface is lethal, just like the spike rows underneath.
+  for(const seg of level.rivers15||[]){
+    const l=SX(seg[0]),r=SX(seg[1]); if(l>W||r<0)continue;
+    ctx.save();const y=SY(24),z=ctx.createLinearGradient(0,y,0,y+95*SCALE);
+    z.addColorStop(0,'#fff889');z.addColorStop(.12,'#ff922a');z.addColorStop(.48,'#e33517');z.addColorStop(1,'#630f2b');
+    ctx.fillStyle=z;ctx.fillRect(l,y,r-l,H-y);
+    ctx.beginPath();ctx.strokeStyle='#fffbb6';ctx.lineWidth=3;ctx.shadowColor='#ff5700';ctx.shadowBlur=12;
+    for(let u=Math.max(l,-12);u<=Math.min(r,W+8);u+=4)ctx.lineTo(u,y+2*Math.sin((u-l)*.085+elapsed*7));
+    ctx.stroke();ctx.fillStyle='#ffdf78';
+    for(let i=0;i<120;i++){
+      let xx=l+(r-l)*((i*37)%121)/121;if(xx<0||xx>W)continue;
+      const t=(elapsed*.68+i*.073)%1;ctx.globalAlpha=1-t;ctx.beginPath();ctx.arc(xx,y-48*t*t*SCALE,2+i%3,0,7);ctx.fill()
+    }ctx.restore()
+  }
   // 進度路牌
   ctx.textAlign = 'center';
   for (var pc = 10; pc < 100; pc += 10) {
@@ -2281,8 +2355,33 @@ function draw() {
 
   // 方塊
   level.solids.forEach(function (r) {
+    if(Math.abs(r.x-camX)>vw+500)return;
+    if(r.raft&&player.x-r.x>6*T)return;
+    r=shape15(r,player.x);
     if (r.x + r.w < camX - 20 || r.x > camX + vw + 20) return;
     var x = SX(r.x), y = SY(r.y + r.h), w = r.w * SCALE, h = r.h * SCALE;
+    if(r.raft){
+      if(y>H+20)return;
+      ctx.save();ctx.translate(x,y);
+      ctx.fillStyle='#421728';ctx.strokeStyle='#ffcc6e';ctx.lineWidth=2;
+      roundRect(0,0,w,h,h*.2);ctx.fill();ctx.stroke();
+      for(let j=0;j<5;j++){
+        ctx.fillStyle=j%2?'#bb5234':'#eb8a3e';ctx.fillRect(w*j/5+2,3,w/5-4,h*.55);
+        ctx.fillStyle='#ffda89';ctx.fillRect(w*j/5+2,1,w/5-4,3);
+      }
+      ctx.fillStyle='#7c8199';for(let k of [.12,.81])ctx.fillRect(w*k,0,w*.07,h);
+      ctx.fillStyle='#a5fff2';ctx.shadowColor='#00efde';ctx.shadowBlur=9;ctx.fillRect(0,-2,w,3);
+      ctx.restore();return;
+    }
+    if(r.jaw!=null){
+      ctx.save();ctx.translate(x+w/2,r.jaw?y+h:y);if(r.jaw)ctx.scale(1,-1);
+      const neon=stage15>=9?'#ff6540':stage15===7?'#21fff1':'#ffc354';
+      ctx.fillStyle='#112039';ctx.strokeStyle='#8093bb';ctx.lineWidth=2;ctx.fillRect(-w/2,0,w,h);ctx.strokeRect(-w/2,0,w,h);
+      ctx.fillStyle='#425274';ctx.fillRect(-w*.38,0,w*.24,h);
+      ctx.fillStyle=neon;ctx.shadowColor=neon;ctx.shadowBlur=10;ctx.fillRect(-w/2,0,w,4);
+      for(let z=10;z<h-6;z+=13){ctx.strokeStyle=neon;ctx.beginPath();ctx.moveTo(-w*.32,z+5);ctx.lineTo(0,z);ctx.lineTo(w*.32,z+5);ctx.stroke()}
+      ctx.restore();return;
+    }
     if(r.w===2*T && r.h>=3*T && (r.y===0||Math.abs(r.y+r.h-9*T)<.1)){
       ctx.save();ctx.translate(x+w/2,r.y===0?y:y+h);if(r.y!==0)ctx.scale(1,-1);
       const heat=stage15>=8?'#ff4464':stage15===4?'#43fbfa':'#ff9d37';
@@ -2328,6 +2427,7 @@ function draw() {
 
   // 尖刺
   level.spikes.forEach(function (sp) {
+    if(level.rivers15?.some(a=>sp.x>=a[0]-.01&&sp.x<a[1]-.01))return;
     if (sp.x + T < camX - 20 || sp.x > camX + vw + 20) return;
     var x = SX(sp.x), baseY = SY(sp.y), tipY = SY(sp.y + sp.dir * T * 0.92);
     ctx.beginPath();
@@ -2998,7 +3098,7 @@ function updateProgress() {
   if (endless) document.getElementById('chip-attempt').textContent =
     '速度 Lv.' + Math.min(10, 1 + Math.floor(totalTime / 14));
 }
-function updateHUD() {
+function updateHUD() {document.getElementById('chip-level').dataset.part='';
   document.getElementById('chip-level').innerHTML = endless
     ? icon('infinity') + ' 無盡模式'
     : 'Lv.15' + ' ' + level.def.name + '（' + level.def.diff + '）';
