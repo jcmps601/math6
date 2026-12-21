@@ -3323,6 +3323,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v309',d:'12/21',it:[['','601 節奏跳躍重新開放了！調整了彈跳墊、尖刺間距和金幣位置，高速翻轉時也有更多時間起跳。','img/ui/jump-entry.webp']]},
   {v:'v308',d:'12/21',it:[['','修正換平板後，答題拿到的水滴沒有加到農場的問題。','img/ui/ic-water-drop.webp']]},
   {v:'v301',d:'12/20',it:[
     ['','手機按登出後，會直接看到確認按鈕。','img/ui/nav-out.webp'],
@@ -4108,7 +4109,7 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
     tap(mi,()=>{sn--;upd()});tap(pl,()=>{sn++;upd()});tap(al,()=>{sn=tn;upd()});tap(go,()=>sellTk(sn));
     [mi,nv,pl].forEach(x=>st.appendChild(x));if(tn>1){st.appendChild(al);sr.appendChild(st)}sr.appendChild(go);upd();c.appendChild(sr)}
   P.appendChild(c);
-  P.appendChild(skyCard());window.Run296?.cards(P);P.querySelector('#jiezou296')?.remove();aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});if(economyPaused)P.appendChild(failedModuleCard('601 釣魚'));
+  P.appendChild(skyCard());window.Run296?.cards(P);aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});if(economyPaused)P.appendChild(failedModuleCard('601 釣魚'));
   const x=el('div','cd');x.id='xqcard';x.innerHTML='<div class="tkn">'+ico('vs-vs','tki')+'</div><div class="xi"><div class="t">雙人對戰</div><div class="s"><span>跟同學連線對戰</span><span>輸的人用 1 張遊戲券</span><span>中途離開算輸</span></div><div class="xr" id="xqrec"></div></div>';
   const xw=el('div');xw.className='xbtns';const xv=el('button','go',ico('vs-inv','bi')+'邀請同學');tap(xv,()=>openTool({...XQ_TOOL,f:'chess.html?pick=1'}));
   const xb=el('button','go gray',ico('vs-xq','bi')+'軍棋');tap(xb,()=>openTool({...XQ_TOOL,f:'chess.html?g=xq'}));
@@ -5108,7 +5109,7 @@ let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElement
   }
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
-function openTool(t,from){if(t.id==='jiezou'||/^jiezou[.]html(?:[?#]|$)/.test(t.f))return;document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
+function openTool(t,from){document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
   document.getElementById('viewer').classList.add('on');document.body.classList.add('vw');xmasVisualSync();history.pushState({v:1},'')}
 function fishExitReceipt(r){
  const old=document.getElementById('fish-exit-receipt');if(old)old.remove();
@@ -6354,7 +6355,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v308';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v309';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
