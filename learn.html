@@ -313,7 +313,7 @@ body.lite *,body.lite *::before,body.lite *::after{animation-iteration-count:1!i
 svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-linejoin:round}
 
 #seeTool{display:none;border:4px solid #ffd8a8;background:#fff4e6;color:#e8590c;border-radius:16px;font-size:1.25rem;font-weight:900;padding:.35rem}
-#ptk{font-size:1.5rem;font-weight:900;color:#e8590c;background:#fff4e6;border:3px solid #ffd8a8;border-radius:16px;padding:.35rem .5rem;text-align:center}
+#ptk{font-size:1.15rem;font-weight:900;color:#e8590c;background:#fff4e6;border:3px solid #ffd8a8;border-radius:16px;padding:.35rem .5rem;text-align:center}
 #ptk small{display:block;font-size:1rem;color:#c2410c}
 .tkc small{font-size:.95rem;color:#c2410c}
 #toast{position:fixed;left:50%;top:18%;transform:translate(-50%,0);z-index:8;background:#fff;border:5px solid #ffd8a8;color:#e8590c;font-size:2.2rem;font-weight:900;border-radius:24px;padding:.6rem 1.6rem;box-shadow:0 8px 0 rgba(0,0,0,.12);opacity:0;pointer-events:none}
@@ -422,7 +422,7 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
  #practice{flex-wrap:wrap}#practice .go{margin:0}#practice .bi{font-size:2.6rem}
  #pnav{flex-direction:row;border-right:0;border-bottom:3px solid var(--line);padding:.4rem;gap:.4rem;position:sticky;top:0;z-index:3;align-items:center}
  #ptk{font-size:1rem;padding:.2rem .4rem;flex:none}#ptk small{font-size:.75rem}#toast{font-size:1.5rem}
- #pback{font-size:1.05rem;padding:.4rem .6rem}#punit{flex:1;padding:.25rem .5rem;border-width:3px;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}#punit .a,#punit .b{font-size:1rem}#pbar{flex:1;min-width:4rem;margin:0}#pcnt{font-size:.85rem;margin:0}
+ #pback{font-size:1.05rem;padding:.4rem .6rem}#punit{flex:1;padding:.25rem .5rem;border-width:3px;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}#punit .a,#punit .b{font-size:1rem}#pbar{flex:1;min-width:4rem;margin:0}#pcnt{font-size:.85rem;margin:0}#punit{min-width:0}#pback{flex:none}
  main{padding:.5rem}
  #body{grid-template-columns:1fr;grid-template-rows:auto auto}#figc{min-height:0;overflow:visible}#bigc{min-height:7rem;padding:.6rem 0}#fig{height:min(42vh,22rem);flex:none}
  #pad{min-height:13.5rem}#opts{min-height:11rem}#q{font-size:1.4rem;padding:.4rem .7rem}#qno{font-size:1.1rem}#utag{font-size:.9rem}#dots i{width:.75rem;height:.75rem}
@@ -1136,7 +1136,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
  #fig{height:min(60vh,14rem)}#figc{min-height:0}#bigc{min-height:4rem;padding:.3rem 0}
  #pad{min-height:0}#opts{min-height:0}#opts button{font-size:1.15rem}#opts.row button{font-size:1.8rem;min-height:3rem}
  #q{font-size:1.05rem;padding:.25rem .7rem;line-height:1.4}
- #pnav{padding:.2rem .4rem!important}#pback{padding:.2rem .5rem!important;font-size:.95rem!important}#ptk{padding:.1rem .4rem!important}#ptk small{display:none}#ptk .ii{width:1.3rem;height:1.3rem}
+ #pnav{padding:.2rem .4rem!important}#pback{padding:.2rem .5rem!important;font-size:.95rem!important}#ptk{padding:.1rem .4rem!important}#ptk small{display:block}#ptk small br{display:none}#ptk small br+span{margin-left:.3em}#ptk .ii{width:1.3rem;height:1.3rem}
  main{padding:.3rem .5rem .4rem!important;gap:.3rem!important}#qno{font-size:.95rem!important;padding:.1rem .6rem}#utag{display:none}
  #figc{padding-top:2.9rem!important}#pens{padding:.15rem}#pens button{width:2.1rem;height:2.1rem}#pens button img{width:1.4rem;height:1.4rem}
  #ansc{padding:.45rem;gap:.35rem}#ansline{font-size:1.2rem}.ib{font-size:1.5rem;border-width:3px}#fbx .ib{font-size:1.1rem}#fbx .stk hr{margin:.15rem 0}#fb:empty{display:none}
@@ -3323,6 +3323,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v312',d:'12/21',it:[['','本次練習和遊戲券進度分開標示了！錯題再練時，就算很快選錯，也不會因此清空遊戲券進度。','img/ui/rw-ticket.webp']]},
   {v:'v311',d:'12/21',it:[['','第一次答錯就會收進錯題本，最多保留 100 題。從最近的錯題開始練，在「錯題再練」一次答對才會移除。','img/ui/nav-wb.webp']]},
   {v:'v309',d:'12/21',it:[['','601 節奏跳躍重新開放了！調整了彈跳墊、尖刺間距和金幣位置，高速翻轉時也有更多時間起跳。','img/ui/jump-entry.webp']]},
   {v:'v308',d:'12/21',it:[['','修正換平板後，答題拿到的水滴沒有加到農場的問題。','img/ui/ic-water-drop.webp']]},
@@ -5425,8 +5426,8 @@ function newRound(){let qs;
   round={qs,res:Array(N).fill(null),det:qs.map(q=>Object.assign({u:q.u,uk:q.uk,t:q.t,w:[],h:0,s:0},q.rt?{rt:q.rt}:{})),t0:Date.now(),logged:false,lgd:[],amr:pu==='am'?AMK:null,amp:pu==='am'?AM_PLAN:null};cur=0;
   if(unitRunKey()){round.runKey=unitRunKey();round.runDay=dkey();saveUnitRun()}
   amRunSave();if(pu==='am')saveSum(true);showQ()}
-function paintP(){const done=round.res.filter(x=>x).length;document.querySelector('#pbar i').style.width=done/N*100+'%';document.getElementById('pcnt').textContent=`${done} / ${N}`;
-  const t=document.getElementById('ptk');if(t)t.innerHTML=`${ico('rw-ticket','ii')}× ${tkN()}<small>這輪 ${sum.tc||0}/10・得 ${sum.tco||0} 分</small>`}
+function paintP(){const done=round.res.filter(x=>x).length;document.querySelector('#pbar i').style.width=done/N*100+'%';document.getElementById('pcnt').textContent=`本次練習 ${done}/${N}`;
+  const t=document.getElementById('ptk');if(t)t.innerHTML=`${ico('rw-ticket','ii')}遊戲券 × ${tkN()}<small>累積 ${sum.tc||0}/${TK_EVERY} 題<br><span>得 ${sum.tco||0} 分</span></small>`}
 const tkLeft=()=>TK_EVERY-(sum.tc||0);
 const tkInfo=()=>`這輪做了 ${sum.tc||0}/10 題，得 ${sum.tco||0} 分`;
 function toast(t){if(/🎟️ 答對/.test(t)){sfx.ticket();confetti(40)}const e=document.getElementById('toast');e.textContent=t;if(t.startsWith('買到「'))e.insertAdjacentHTML('afterbegin',ico('ic-party-popper'));e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}   // 減少動態時沒有淡出動畫，時間到收起來
@@ -5560,7 +5561,7 @@ function lockOpts(q,ms){const O=$('#opts'),tok=++lkTok,t0=Date.now();optOpen=Inf
   const iv=setInterval(()=>{const t=Date.now()-t0;if(tok!==lkTok||t>=9000||(t>=READ_MIN&&!busy())){clearInterval(iv);open()}},200)}
 function choose(b,o){if(solved||b.classList.contains('no')||$('#opts').classList.contains('wait'))return;const q=round.qs[cur];
   if(q.rt&&round.det[cur]&&round.det[cur].fa==null&&optOpen<Infinity)round.det[cur].fa=Math.max(0,Math.round((Date.now()-optOpen)/100)/10);   // 閱讀測驗：選項能按以後幾秒就作答（老師頁看有沒有亂猜）
-  if(tries===0&&o!==q.ans&&Date.now()-optOpen<RUSH_MS){sum.trs=(sum.trs||0)+1;sum.tct=Date.now()}   // 選項能按之後不到 1.5 秒就答錯：算一次「太快作答」
+  if(pu!=='wb'&&tries===0&&o!==q.ans&&Date.now()-optOpen<RUSH_MS){sum.trs=(sum.trs||0)+1;sum.tct=Date.now()}   // 選項能按之後不到 1.5 秒就答錯：算一次「太快作答」
   if(o===q.ans){b.classList.add('ok');right(q);return}
   b.classList.add('no');waSet(q,isImg(o)?'（圖片選項）':o);wrong(q.trapsMC&&q.trapsMC[o]);
   const left=[...$('#opts').children].filter(x=>!x.classList.contains('no')).length;if(!solved&&left<=1){round.res[cur]='no';finish(q,false)}
@@ -5600,7 +5601,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   const tkp=!ok||!rew?0:round.res[cur]==='ok'?1:q.type==='mc'?(q.opts.length>=3?0.5:0):q.type==='grp'?0.5:1;   // 這題的遊戲券分數
   let rushed=false;if(rew)sum.tc=(sum.tc||0)+1;sum.tco=(sum.tco||0)+tkp;sum.tct=Date.now();
   if(!rew){}
-  else if((sum.trs||0)>=RUSH_MAX){sum.tc=0;sum.tco=0;sum.trs=0;rushed=true;round.rushed=1;round.miss=0;hpNoteRush();logPush({k:'rush'})}
+  else if(pu!=='wb'&&(sum.trs||0)>=RUSH_MAX){sum.tc=0;sum.tco=0;sum.trs=0;rushed=true;round.rushed=1;round.miss=0;hpNoteRush();logPush({k:'rush'})}
   else if(sum.tc>=TK_EVERY){const n=sum.tco||0;sum.tc=0;sum.tco=0;sum.trs=0;round.last10=n;
     if(n>=TK_NEED){tkAdd(1);round.got=(round.got||0)+1;toast(`🎟️ 得 ${n} 分，拿到 1 張遊戲券！`);logPush({k:'t',ok:n})}
     else{round.miss=(round.miss||0)+1;toast(`這 10 題得 ${n} 分，要 ${TK_NEED} 分才有券`)}}
@@ -6378,7 +6379,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v311';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v312';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
