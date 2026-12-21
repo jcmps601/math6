@@ -299,6 +299,20 @@
 #deck15 button:active{transform:translateY(2px)}
 #menu{overflow:hidden}
 @media(orientation:portrait){#deck15{margin-top:22vh}}
+#menu.volcanic{background:linear-gradient(90deg,#06091be8,transparent 82%),url(img/game/jz317-volcano.webp) 72% 35% /cover no-repeat,#140c26}
+@media(orientation:portrait){#menu.volcanic{background:linear-gradient(0deg,#070a21ed 10%,transparent 70%),url(img/game/jz317-volcano.webp) 72% 35% /cover no-repeat,#140c26}}
+#atlasView{width:min(94vw,1120px);max-width:none;max-height:96vh;color:#fff;background:radial-gradient(ellipse at top,#23325e,#08071e);border:1px solid #7085cc;border-radius:18px;padding:1.8vh 2vw;font-weight:800}
+#atlasView::backdrop{background:#040718de}
+#atlasView header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.4vh;font-size:clamp(15px,3vh,24px)}
+#atlasView header button{border:1px solid #8493db;background:#192651;color:white;font:inherit;padding:.3em .85em;border-radius:24px}
+#isles317{display:grid;grid-template-columns:repeat(5,1fr);gap:min(1vw,1.5vh)}
+#isles317 button{font:inherit;font-size:clamp(12px,min(1.7vw,3.8vh),20px);background:#0a0a29;color:#d6defe;border:1px solid #485782;border-radius:12px;padding:0 0 .4em;overflow:hidden;position:relative}
+#isles317 button:first-child{border:2px solid #ffe59b;box-shadow:0 0 14px #ff902962;color:#ffe59b;cursor:pointer}
+#isles317 i{display:block;height:min(14vw,27vh);width:min(14vw,27vh);margin:auto;background:url(img/game/jz317-islands.webp) var(--pos)/500% 200%}
+#isles317 button:disabled{opacity:1}
+#isles317 button:disabled i{filter:saturate(.72);opacity:.77}
+#atlasView small{color:#c7d6ff;font-size:.83em}
+@media(orientation:portrait){#isles317{grid-template-columns:repeat(2,1fr)}#isles317 i{width:12vh;height:12vh}#deck15 #chapterTabs button{padding:.38em .52em}}
 </style>
 
 <div id="wrap">
@@ -326,7 +340,7 @@
   <div id="toast"></div>
 
   <!-- 主選單 -->
-  <div class="overlay on" id="menu"><section id="deck15"><nav id="chapterTabs"><button id="bossTab" aria-pressed="true">第一章魔王</button><button id="lavaTab" aria-pressed="false">第 11 關</button></nav><h1>機械巨龍</h1><p>閃避龍息，擊破巨龍的 11 片裝甲。<br>挑戰三條命 · 練習無限重生 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
+  <div class="overlay on" id="menu"><section id="deck15"><nav id="chapterTabs"><button id="bossTab" aria-pressed="true">第一章魔王</button><button id="lavaTab" aria-pressed="false">第 11 關</button><button id="atlas317">第二章地圖</button></nav><h1>機械巨龍</h1><p>閃避龍息，擊破巨龍的 11 片裝甲。<br>挑戰三條命 · 練習無限重生 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
@@ -1124,16 +1138,30 @@ function buildLevel(idx) {
       tunnel('wave',[2.2,5.2,5.7,2.8,4.5,6.1,3.4,5.7],6.4,3.85);b.gem();
       relay(5);b.portal('speed',1.23,1.3);b.flat(6);for(let i=0;i<5;i++)vent(1.55,9.95);b.portal('speed',1,1.3);b.flat(4);leap(7);
     }else{
-      bridge([1.25,1.35,1.35,1.25]);b.flat(3);bridge([1.2,1.85,1.3,1.65]);b.gem();
-      ramp([1,1.5,1.3]);b.flat(3);ramp([1.7,1.2,1.8,1.2]);b.gem();
-      bridge([1.35,1.7,1.25,1.75,1.3,1.75,1.4],7.5,true);leap(6);b.gem();
-      form('robot',()=>{for(let h of [1.6,2.8,3.2,1.35,2.9,3.2])vent(h,10.4)});b.gem();
-      relay(4);fork();b.gem();
-      tunnel('ufo',[2.3,4.8,6.2,4.1,2.1,3.4,5.6,6.2,3.3,2.5],6,4);b.gem();
+      function springs(powers){
+        for(const power of powers){
+          const x=b.cx,n=power===1250?7:4;
+          b.pads.push({x:x*T,y:0,dir:1,power,cool:0,type:power===1250?'red':'pink',geyser:true});
+          b.coinFlight(x,power,power===1250?[.18,.36,.54,.72]:[.14,.3,.46]);
+          b.flat(1.25);b.spikeRow(n,0,1);(b.rivers15||=[]).push([(x+1.25)*T,b.cx*T]);b.flat(5.25)
+        }
+      }
+      function arch(){
+        const x=b.cx;
+        b.block(x,1.6,3,6);b.solids.at(-1).basalt=true;
+        b.coinLine(x+.4,.56,3,1);b.flat(6.5);vent(1.3,9);
+      }
+      b.sign(b.cx,6,'藍泉自動噴高 · 橘柱要跳');b.flat(6);
+      springs([1250,840]);vent(1.25,9);bridge([1.25,1.6,1.3]);b.gem();
+      arch();springs([840]);arch();ramp([1.35,1,1.7]);b.gem();
+      bridge([1.35,1.7,1.25,1.75,1.3,1.75,1.4],7.5,true);springs([1250]);b.gem();
+      arch();fork();arch();b.gem();
+      springs([840,1250]);bridge([1.2,1.8,1.4,1.8],7.55,true);ramp([1,1.55,1.1]);b.gem();
+      b.sign(b.cx,6,'看到石簷先停手');b.flat(5);arch();arch();springs([1250]);arch();bridge([1.15,1.55,1.4,1.15]);b.gem();
       bridge([1.1,1.75,1.2,1.7,1.4,1.75],7.5,true);ramp([1.5,1.7,1.45]);b.gem();
-      tunnel('wave',[2.5,4.2,6.3,4.8,2.9,5.5,3.8,2.35],6.6,4.1);b.gem();
-      b.portal('speed',1.18,1.3);b.flat(6);for(let i=0;i<6;i++)vent(i%2?1.7:1.2,9.35);b.portal('speed',1,1.3);b.flat(6);leap(6);b.gem();
-      bridge([1.25,1.65,1.15,1.65,1.45,1.9,1.4],7.55,true);fork();leap(6);b.flat(4);
+      fork();springs([840]);arch();ramp([1.25,1.65,1.4,1.8]);b.gem();
+      b.portal('speed',1.18,1.3);b.flat(6);for(let i=0;i<6;i++)vent(i%2?1.7:1.2,9.35);b.portal('speed',1,1.3);b.flat(6);springs([1250]);b.gem();
+      bridge([1.25,1.65,1.15,1.65,1.45,1.9,1.4],7.55,true);arch();springs([840,1250]);bridge([1.3,1.5,1.2,1.8,1.3],7.5,true);b.flat(4);
     }
   }
   chapter();
@@ -1208,6 +1236,17 @@ var ARP = [0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 1, 2, 4, 3, 2, 1];
 var LEAD = [12,-1,-1,15,-1,12,-1,-1, 17,-1,15,-1,12,-1,-1,-1,
             12,-1,-1,15,-1,19,-1,17, 15,-1,12,-1,-1,-1,-1,-1];
 function scheduleStep(step, t) {
+  if(level.def.lava){
+    const bar=Math.floor(step/16)%8,i=step%16,r=[50,50,46,48,50,53,48,45][bar],d=15/music.bpm;
+    // 火山段用低鼓與木琴交替，後半加進高八度回聲
+    if([0,3,6,10,12].includes(i))tone(i===0?154:122,t,.21,'sine',.64,i===0?40:66);
+    if(i===4||i===12)noise(t,.11,.21,'bandpass',1150);
+    if(i%2)noise(t,.045,.074,'highpass',5800);
+    if([0,6,8,12].includes(i))tone(midiHz(r-12+(i===6?7:0)),t,d*3,'triangle',.32);
+    const note=[[0,3,7,12,10,7],[7,10,12,15,12,7],[0,7,12,14,12,7],[7,5,3,2,0,2]][bar%4][[0,3,6,8,11,14].indexOf(i)];
+    if(note!=null){let f=midiHz(r+12+note);tone(f,t,.23,'triangle',.22);tone(f*2.01,t,.08,'sine',.1);if(bar>=4)tone(f*1.5,t+d,.12,'sine',.06)}
+    return
+  }
   var bar = Math.floor(step / 16) % 4, s16 = step % 16;
   var chord = music.chords[bar], root = chord[0], major = chord[1];
   var tones = major ? [0, 4, 7, 12, 16] : [0, 3, 7, 12, 15];
@@ -1248,8 +1287,8 @@ function musicTick() {
 }
 function musicStop() { music.playing = false; }
 var sfx = {
-  jump: function () { if (AC && soundOn) tone(520, AC.currentTime, 0.07, 'square', 0.045, 760); },
-  pad: function () { if (AC && soundOn) tone(300, AC.currentTime, 0.22, 'sine', 0.3, 980); },
+  jump: function () { if(AC&&soundOn&&level.def.lava){tone(310,AC.currentTime,.12,'triangle',.16,620);return} if (AC && soundOn) tone(520, AC.currentTime, 0.07, 'square', 0.045, 760); },
+  pad: function () { if(AC&&soundOn&&level.def.lava){noise(AC.currentTime,.44,.24,'bandpass',2100);tone(155,AC.currentTime,.33,'sine',.32,1040);return} if (AC && soundOn) tone(300, AC.currentTime, 0.22, 'sine', 0.3, 980); },
   portal: function () { if (AC && soundOn) { noise(AC.currentTime, 0.3, 0.16, 'bandpass', 900); tone(660, AC.currentTime, 0.25, 'triangle', 0.14, 1320); } },
   coin: function () { if (AC && soundOn) { tone(1320, AC.currentTime, 0.09, 'square', 0.07); tone(1760, AC.currentTime + 0.06, 0.14, 'square', 0.07); } },
   orb: function (type) { if (AC && soundOn) { var f = type === 'blue' ? 520 : (type === 'pink' ? 880 : (type === 'dash' ? 240 : 700));
@@ -1476,7 +1515,7 @@ function startLevel(idx) {
   state = 'playing';
   showOverlay(null);
   document.getElementById('hud').classList.add('on');
-  showHint((level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '｜' + (level.def.lava?'踩上浮台後連跳':'看到紅色準星就準備跳'));
+  showHint((level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '｜' + (level.def.lava?'藍泉直跑 · 橘柱跳過':'看到紅色準星就準備跳'));
   showToast('第 1 次嘗試');
   musicStart(level.def, 0);
   updateHUD();
@@ -2152,6 +2191,7 @@ function dragon(x,y,z,t,angry,bite,flash){
  g.restore()
 }
 return dragon})(ctx);
+const vista317=new Image();vista317.src='img/game/jz317-volcano.webp';
 function draw() {
   var def = currentPalette();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2189,6 +2229,19 @@ function draw() {
   ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
   if(level.def.lava){
     ctx.save();
+    if(vista317.complete&&vista317.naturalWidth){
+      const scale=Math.max(W/vista317.naturalWidth,H/vista317.naturalHeight)*1.05;
+      const ww=scale*vista317.naturalWidth,hh=scale*vista317.naturalHeight;
+      ctx.drawImage(vista317,(W-ww)*.72+Math.sin(camX/2400)*.018*W,(H-hh)*.32,ww,hh);
+      const shade=ctx.createLinearGradient(0,0,0,H);
+      shade.addColorStop(0,'#17072730');shade.addColorStop(.38,'#17072755');shade.addColorStop(.85,'#100a26cb');
+      ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+      for(let k=0;k<40;k++){
+        const f=(k*.731+elapsed*(.13+.01*(k%5)))%1;
+        ctx.globalAlpha=.72*Math.sin(f*Math.PI);ctx.fillStyle=k%2?'#ffd97e':'#ff7636';
+        ctx.fillRect(((k*.618+2-(camX*.000035)%1+f*.1)%1)*W,H*(1-f),1+k%3,2+k%4);
+      }
+    }else{
     const unit=Math.min(W/980,H/480);
     const sunX=W*.76,sunY=H*.38;
     let halo=ctx.createRadialGradient(sunX,sunY,5,sunX,sunY,250*unit);
@@ -2205,6 +2258,7 @@ function draw() {
       }
       ctx.shadowBlur=0;
       for(let n=0;n<22;n++){let f=(n*.381+elapsed*.47)%1;ctx.fillStyle=n%2?'#ffcc48':'#ff6736';ctx.fillRect(xx+Math.sin(n*3.8)*110*f*u,yy-u*4*f*(1-f)*(65+n*2),4*u,5*u)}
+    }
     }
     ctx.restore();
   }else{
@@ -2303,7 +2357,7 @@ function draw() {
     ctx.restore()
   }
   if(!cover15&&stage15>0){
-    const title=finishing?(level.def.lava?'衝出火山':'核心擊破'):(level.def.lava?['','浮岩初渡','噴泉前奏','燒紅的橋','蓄力煉獄','黃金岔路','火山上升流','碎岩急跳','岩脈穿梭','熔流加速','最後渡口']:['','龍息掃射','鏡面追殺','蓄力破陣','振翼升空','電網裂隙','縮影暗道','雙生龍爪','反重力擺盪','巨顎俯衝','脈衝迷宮','核心反擊'])[stage15];
+    const title=finishing?(level.def.lava?'衝出火山':'核心擊破'):(level.def.lava?['','地熱噴泉','石簷下潛','燒紅的橋','黃金岔路','雙泉飛渡','屏息穿洞','碎岩急跳','礦脈捷徑','熔流加速','最後渡口']:['','龍息掃射','鏡面追殺','蓄力破陣','振翼升空','電網裂隙','縮影暗道','雙生龍爪','反重力擺盪','巨顎俯衝','脈衝迷宮','核心反擊'])[stage15];
     const chip=document.getElementById('chip-level');
     if(chip.dataset.part!==title){chip.dataset.part=title;chip.textContent=(level.def.lava?'11 · ':'龍甲 '+(finishing?0:12-stage15)+' · ')+title}
   }
@@ -2403,6 +2457,10 @@ function draw() {
     var x = SX(r.x), y = SY(r.y + r.h), w = r.w * SCALE, h = r.h * SCALE;
     if(r.vent){
       const a=(r.x-player.x)/T,hot=a<4, lava=level.def.lava;
+      if(lava&&state==='playing'&&a<6&&a>5&&r.cued317!==attempts){
+        r.cued317=attempts;
+        if(AC&&soundOn){noise(AC.currentTime,.21,.12,'bandpass',1450);tone(122,AC.currentTime,.14,'sine',.34,46)}
+      }
       ctx.save();ctx.translate(x+w/2,y+h);
       if(a>3&&a<10){
         ctx.strokeStyle='#ffef86';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.strokeRect(-w*.65,-r.h/Math.max(.06,Math.min(1,(6-Math.abs(a-.56))/3))*SCALE,w*1.3,r.h/Math.max(.06,Math.min(1,(6-Math.abs(a-.56))/3))*SCALE);ctx.setLineDash([]);
@@ -2414,6 +2472,13 @@ function draw() {
       else{ctx.beginPath();ctx.arc(0,-h,w*.38,0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(-3,-h-3,6,6)}
       ctx.restore();return;
     }
+    if(r.basalt){
+      ctx.save();const g=ctx.createLinearGradient(0,y,0,y+h);
+      g.addColorStop(0,'#35234d');g.addColorStop(.87,'#180f28');g.addColorStop(1,'#ba3929');
+      ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.strokeStyle='#ff9961';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+      for(let i=0;i<3;i++){ctx.strokeStyle='#ffe08a';ctx.beginPath();ctx.moveTo(x+w*.24,y+h-(.3+i*.14)*w);ctx.lineTo(x+w*.5,y+h-(.16+i*.14)*w);ctx.lineTo(x+w*.76,y+h-(.3+i*.14)*w);ctx.stroke()}
+      ctx.restore();return
+    }
     if(r.bonus){
       ctx.fillStyle='#915416';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#ffe479';ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);
       ctx.fillStyle='#ffed91';for(let u=6;u<w;u+=18)ctx.fillRect(x+u,y+3,4,4);return
@@ -2421,6 +2486,15 @@ function draw() {
     if(r.raft){
       if(y>H+20)return;
       ctx.save();ctx.translate(x,y);
+      if(level.def.lava){
+        const crack=Math.min(1,Math.max(0,(player.x-r.x)/(T*2.9)));
+        ctx.lineJoin='round';ctx.lineWidth=2;ctx.strokeStyle='#ffcb72';ctx.fillStyle='#2c1933';
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w,0);ctx.lineTo(w*.91,h*.76);ctx.lineTo(w*.6,h);ctx.lineTo(w*.15,h*.83);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.strokeStyle='#ff6d30';ctx.lineWidth=2+3*crack;
+        for(let i=1;i<5;i++){let u=w*i/5;ctx.beginPath();ctx.moveTo(u,1);ctx.lineTo(u-6,h*.38);ctx.lineTo(u+3,h*.68);ctx.stroke()}
+        ctx.shadowColor=crack>.6?'#ff5100':'#00e6ff';ctx.shadowBlur=10;ctx.fillStyle=crack>.6?'#ffbe67':'#8effff';ctx.fillRect(0,-2,w,4);
+        ctx.restore();return
+      }
       ctx.fillStyle='#421728';ctx.strokeStyle='#ffcc6e';ctx.lineWidth=2;
       roundRect(0,0,w,h,h*.2);ctx.fill();ctx.stroke();
       for(let j=0;j<5;j++){
@@ -2502,6 +2576,17 @@ function draw() {
   level.pads.forEach(function (pad) {
     if (pad.x + T < camX - 20 || pad.x > camX + vw + 20) return;
     var cxp = SX(pad.x + T / 2), by = SY(pad.y);
+    if(pad.geyser){
+      ctx.save();ctx.translate(cxp,by);ctx.scale(SCALE,SCALE);
+      const flow=Math.max(0,(pad.cool-totalTime)/.4);
+      ctx.fillStyle='#092840';ctx.strokeStyle='#7affff';ctx.lineWidth=3;
+      ctx.beginPath();ctx.ellipse(0,-4,29,10,0,0,7);ctx.fill();ctx.stroke();
+      const v=ctx.createLinearGradient(0,0,0,-65-170*flow);
+      v.addColorStop(0,'#48faff');v.addColorStop(1,'#42cdff00');ctx.fillStyle=v;ctx.fillRect(-20,-65-170*flow,40,65+170*flow);
+      ctx.shadowBlur=7;ctx.shadowColor='#00ffff';ctx.strokeStyle='white';ctx.lineWidth=4;
+      for(let i=0;i<(pad.power>900?2:1);i++){let y=-21-15*i-5*Math.sin(elapsed*9);ctx.beginPath();ctx.moveTo(-11,y);ctx.lineTo(0,y-8);ctx.lineTo(11,y);ctx.stroke()}
+      ctx.restore();return
+    }
     var pulse = 1 + 0.12 * Math.sin(elapsed * 7 + pad.x);
     var padCol = pad.type === 'pink' ? '#f472b6' : pad.type === 'blue' ? '#38bdf8' :
                  pad.type === 'red' ? '#ef4444' : '#facc15';
@@ -3129,7 +3214,7 @@ function frame(ts) {
     p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.y < 4) { p.y = 4; p.vy *= -0.45; }
   }
-  draw();
+  if(state!=='menu'||!level.def.lava)draw();
 }
 requestAnimationFrame(frame);
 
@@ -3374,16 +3459,30 @@ for (const id of ['start','other']) document.getElementById(id).onclick=()=>{
 };
 document.getElementById('sound').onclick=toggleSound;
 function selectChapter(lava){
+  document.getElementById('menu').classList.toggle('volcanic',lava);
   if(state!=='menu')return;
   level=LEVEL_DATA[9]=lava?lavaMap:bossMap;LEVELS[9]=level.def;levelIdx=9;
   document.querySelector('#deck15 h1').textContent=level.def.name;
-  document.querySelector('#deck15 p').innerHTML=(lava?'踩過崩塌浮台，選擇你的逃生路線。':'閃避龍息，擊破巨龍的 11 片裝甲。')+'<br>挑戰三條命 · 練習無限重生 · 試玩不扣券';
+  document.querySelector('#deck15 p').innerHTML=(lava?'藍泉放手飛，橘柱跳過，低簷下直跑。':'閃避龍息，擊破巨龍的 11 片裝甲。')+'<br>挑戰三條命 · 練習無限重生 · 試玩不扣券';
   document.getElementById('lavaTab').setAttribute('aria-pressed',String(lava));
   document.getElementById('bossTab').setAttribute('aria-pressed',String(!lava));
 }
 document.getElementById('bossTab').onclick=()=>selectChapter(false);
 document.getElementById('lavaTab').onclick=()=>selectChapter(true);
 selectChapter(false);
+const atlas=document.createElement('dialog');atlas.id='atlasView';
+atlas.innerHTML='<header>第二章 · 浮空群島 <small>目前開放第 11 關</small><button>返回</button></header><div id="isles317"></div>';
+document.body.append(atlas);
+atlas.querySelector('button').onclick=()=>atlas.close();
+['熔岩逃亡','潮汐巨浪','雷電工廠','時鐘之城','叢林遺跡','冰晶王宮','失重星環','日蝕之門','電音之都','次元裂隙'].forEach((name,i)=>{
+ const b=document.createElement('button');b.disabled=i>0;
+ b.style.setProperty('--pos',i%5*25+'% '+(i<5?0:100)+'%');
+ b.innerHTML='<i></i>'+(11+i)+' '+name;
+ b.onclick=()=>{atlas.close();selectChapter(true)};
+ atlas.querySelector('#isles317').append(b);
+});
+document.getElementById('atlas317').onclick=()=>atlas.showModal();
+
 syncPracticeButtons(); syncSoundButtons(); updateHUD();
 /* 平台還原進度（選用，見檔頭介面 4） */
 if (typeof window.JieZouLoadProgress === 'function') {

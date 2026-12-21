@@ -112,6 +112,7 @@ window.Run296=(()=>{
   if(!current||current.id!==id||current.key!==key)return null;
   return current.finish(result)
  }
+ const passes317=new Map();
  function attach(w,id){
   const owner=user,frame=document.getElementById('vframe'),pk=id==='paoku';
   const valid=()=>owner&&owner===user&&sum&&vt?.id===id&&frame.isConnected&&frame.contentWindow===w&&w.document===doc;
@@ -119,7 +120,13 @@ window.Run296=(()=>{
   if(!valid())return;
   let active=null,next=null,bank=total(merge(sum.run296));
   const used=new Set(),test=isTest(owner.seat);if(test)bank=50000;
-  const status=()=>({cost:cfg.cost,tickets:valid()?(test?'∞':num(sum.tk)):0,...(test?{message:'測試帳號免扣券'}:{})});
+  const passKey='learn601_jz317_'+owner.seat+'_'+DEV;
+  function passEnd(){
+   if(pk||test||!valid())return 0;
+   const end=Math.max(Number(LS.get(passKey,0))||0,passes317.get(passKey)||0),left=end-Date.now();
+   return left>0&&left<=300000?end:0
+  }
+  const status=()=>({levelUntil:passEnd(),cost:cfg.cost,tickets:valid()?(test?'∞':num(sum.tk)):0,...(test?{message:'測試帳號免扣券'}:{})});
   let trial=test?merge({pk:{e:{demo:50000}},coins:{demo:50000}}):null;
   const blocked=()=>!valid()||current?.key!==key||unitCommitting||verForce||qVerHold||num(sum.kv)>KV();
   const read=()=>merge(test?trial:sum.run296);
@@ -157,9 +164,14 @@ window.Run296=(()=>{
 
   function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||next)return {ok:false,message:'請回平台重新進入'};
-   if(!test&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
+   const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=10;
+   const reuse=timed&&passEnd();
+   if(!test&&!reuse&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
    const run={rid:uid(),ctx};
-   if(!test){tkUse(cfg.cost);saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
+   if(!test&&!reuse){
+    tkUse(cfg.cost);
+    if(timed){const until=Date.now()+300000;passes317.set(passKey,until);LS.set(passKey,until)}
+    saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
    if(pk){active=run;used.clear()}else next=run;
    return {ok:true,...status()}
   }
@@ -190,7 +202,7 @@ window.Run296=(()=>{
   const r=merge(sum.run296);
   for(const [id,n,img,desc,record,label] of [
    ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
-   ['jiezou','601 節奏跳躍','jump-entry','跟著節奏闖十關，挑戰無盡模式！每局用 1 張遊戲券','<span>星星 <b>'+stars(r)+' / 30</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
+   ['jiezou','601 節奏跳躍','jump-entry','第 1～10 關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / 30</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);P.append(c)

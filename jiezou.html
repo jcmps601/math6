@@ -297,7 +297,7 @@ if(window.parent!==window){
       <button class="hud-btn" id="btn-sound" aria-label="音效開關"><span data-ic="sound"></span></button>
     </div>
     <div id="hud-info">
-      <span class="chip" id="lives296" role="img"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0) scale(0.5) rotate(0 24 24)"><path d="M24 44C-12 25 5 -6 24 11C43 -6 60 25 24 44Z" fill="#ff76bd" stroke="#882e6e" stroke-width="2.8"/><path d="M6 18Q12 34 24 36Q39 30 42 17Q43 28 24 41Q9 32 6 18" fill="#ea386d" stroke="none" stroke-width="0"/><path d="M10 19Q10 11 17 12" fill="none" stroke="#fffaf0" stroke-width="4"/><circle cx="12" cy="25" r="1.8" fill="#fffaf0" stroke="none" stroke-width="0"/></g></g></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0) scale(0.5) rotate(0 24 24)"><path d="M24 44C-12 25 5 -6 24 11C43 -6 60 25 24 44Z" fill="#ff76bd" stroke="#882e6e" stroke-width="2.8"/><path d="M6 18Q12 34 24 36Q39 30 42 17Q43 28 24 41Q9 32 6 18" fill="#ea386d" stroke="none" stroke-width="0"/><path d="M10 19Q10 11 17 12" fill="none" stroke="#fffaf0" stroke-width="4"/><circle cx="12" cy="25" r="1.8" fill="#fffaf0" stroke="none" stroke-width="0"/></g></g></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0) scale(0.5) rotate(0 24 24)"><path d="M24 44C-12 25 5 -6 24 11C43 -6 60 25 24 44Z" fill="#ff76bd" stroke="#882e6e" stroke-width="2.8"/><path d="M6 18Q12 34 24 36Q39 30 42 17Q43 28 24 41Q9 32 6 18" fill="#ea386d" stroke="none" stroke-width="0"/><path d="M10 19Q10 11 17 12" fill="none" stroke="#fffaf0" stroke-width="4"/><circle cx="12" cy="25" r="1.8" fill="#fffaf0" stroke="none" stroke-width="0"/></g></g></svg></span>
+      <span class="chip" id="timer317" style="display:none;font-variant-numeric:tabular-nums"></span><span class="chip" id="lives296" role="img"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0) scale(0.5) rotate(0 24 24)"><path d="M24 44C-12 25 5 -6 24 11C43 -6 60 25 24 44Z" fill="#ff76bd" stroke="#882e6e" stroke-width="2.8"/><path d="M6 18Q12 34 24 36Q39 30 42 17Q43 28 24 41Q9 32 6 18" fill="#ea386d" stroke="none" stroke-width="0"/><path d="M10 19Q10 11 17 12" fill="none" stroke="#fffaf0" stroke-width="4"/><circle cx="12" cy="25" r="1.8" fill="#fffaf0" stroke="none" stroke-width="0"/></g></g></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0) scale(0.5) rotate(0 24 24)"><path d="M24 44C-12 25 5 -6 24 11C43 -6 60 25 24 44Z" fill="#ff76bd" stroke="#882e6e" stroke-width="2.8"/><path d="M6 18Q12 34 24 36Q39 30 42 17Q43 28 24 41Q9 32 6 18" fill="#ea386d" stroke="none" stroke-width="0"/><path d="M10 19Q10 11 17 12" fill="none" stroke="#fffaf0" stroke-width="4"/><circle cx="12" cy="25" r="1.8" fill="#fffaf0" stroke="none" stroke-width="0"/></g></g></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0) scale(0.5) rotate(0 24 24)"><path d="M24 44C-12 25 5 -6 24 11C43 -6 60 25 24 44Z" fill="#ff76bd" stroke="#882e6e" stroke-width="2.8"/><path d="M6 18Q12 34 24 36Q39 30 42 17Q43 28 24 41Q9 32 6 18" fill="#ea386d" stroke="none" stroke-width="0"/><path d="M10 19Q10 11 17 12" fill="none" stroke="#fffaf0" stroke-width="4"/><circle cx="12" cy="25" r="1.8" fill="#fffaf0" stroke="none" stroke-width="0"/></g></g></svg></span>
       <span class="chip" id="chip-level">第 1 關</span>
       <span class="chip" id="chip-attempt">第 1 次嘗試</span>
       <span class="chip" id="chip-coins"><span data-ic="coin"></span> 0</span>
@@ -334,7 +334,7 @@ if(window.parent!==window){
         <button class="mode-btn play" id="btn-continue">▶ 開始挑戰</button>
         <button class="mode-btn endless" id="btn-endless"><span data-ic="infinity"></span> 無盡模式</button>
       </div>
-      <div style="text-align:center;font-weight:800;margin:8px">每局 <span id="jzCost296">1</span> 張遊戲券，有 3 條命。練習模式也一樣。</div>
+      <div style="text-align:center;font-weight:800;margin:8px">闖關與練習共用 <span id="jzCost296">1</span> 張券玩 5 分鐘，暫停也計時。無盡另扣 1 張，有 3 條命。<strong id="passInfo317"></strong></div>
       <div class="menu-row" style="margin-top:12px">
         <button class="toggle-btn" id="btn-practice" aria-pressed="false"><span data-ic="gem"></span> 練習模式：關</button>
         <button class="toggle-btn" id="btn-menu-sound" aria-pressed="true"><span data-ic="sound"></span> 音樂音效：開</button>
@@ -372,7 +372,7 @@ if(window.parent!==window){
     <div class="panel-card">
       <h2 id="pause-title" style="font-size:clamp(30px,7vw,44px);margin:0 0 6px;font-weight:900"><span data-ic="pause"></span> 暫停</h2>
       <p class="subtitle" id="pause-sub" style="margin:0 0 8px"></p>
-      <button class="big-btn green" id="btn-resume">▶ 繼續玩</button>
+      <div id="pause317" style="font-weight:800"></div><button class="big-btn green" id="btn-resume">▶ 繼續玩</button>
       <button class="big-btn" id="btn-restart">↻ 重新開始這一關</button>
       <button class="big-btn gray" id="btn-pause-practice"><span data-ic="gem"></span> 練習模式：關</button>
       <button class="big-btn gray" id="btn-pause-sound"><span data-ic="sound"></span> 音樂音效：開</button>
@@ -1249,6 +1249,28 @@ var state = 'menu';            // menu | playing | dead | paused | complete
 var levelIdx = 0, level = LEVEL_DATA[0];
 var practice = false;
 var lives296=3, bestRun296=0, far296=0;
+var until317=0, last317='';
+function tick317(){
+ const left=Math.max(0,Math.ceil((until317-Date.now())/1000));
+ const active=['playing','paused','dead'].includes(state);
+ if(until317&&!left&&active&&!endless&&!runReported){
+   lives296=0;pausedFromDead=false;lostLife296();
+ }
+ const tag=left+'-'+state+'-'+endless+'-'+!!until317;
+ if(last317===tag)return;
+ last317=tag;
+ const clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ const t=document.getElementById('timer317');
+ t.style.display=until317&&!endless?'inline-flex':'none';
+ t.style.color=left<=30?'#ffb350':'#9cffe1';t.textContent=clock;
+ document.getElementById('lives296').style.display=until317&&!endless?'none':'inline-flex';
+ document.getElementById('passInfo317').textContent=left?' 闖關剩 '+clock:'';
+ document.getElementById('pause317').textContent=left&&!endless?'剩下 '+clock+'，暫停也會計時':'';
+ if(state==='complete'&&!endless&&until317&&!left){
+  document.getElementById('btn-again').textContent='再玩 5 分鐘（1 張券）';
+  if(document.getElementById('btn-next').style.display!=='none')document.getElementById('btn-next').textContent='下一關（1 張券）';
+ }
+}
 function life296(){
  const bar=document.getElementById('lives296');
  bar.setAttribute('aria-label','剩餘 '+lives296+' 條命');
@@ -1314,6 +1336,7 @@ function refreshTicketPill() {
   if (typeof window.JieZouTicketStatus !== 'function') { el.style.display = 'none'; return; }
   try {
     var st = window.JieZouTicketStatus();
+    if(state==='menu')until317=st?.levelUntil||0;
     if(st?.cost)document.getElementById('jzCost296').textContent=st.cost;
     var n = (st && typeof st === 'object') ? st.tickets : st;
     if (n == null || (n !== '∞' && isNaN(n))) { el.style.display = 'none'; return; }
@@ -1328,12 +1351,14 @@ function showTicketMessage(msg) {
 }
 function requestStart(kind, idx) {
   if (ticketPending) return;
+  if(until317&&!endless&&Date.now()>=until317&&['playing','paused','dead'].includes(state)){tick317();return}
   var context = { game: 'jie-zou-tiao-yue', mode: kind,
                   level: kind === 'endless' ? 0 : idx + 1,
                   levelName: kind === 'endless' ? '無盡模式' : LEVELS[idx].name,
                   practice: kind === 'level' && practice };
-  function go() {
+  function go(v) {
     if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
+    until317=v?.levelUntil||0;
     window.JieZouBegin296?.();
     fxId298=window.RunShop298?.inventory()?.fx.id||0;
     if (kind === 'endless') startEndless(); else startLevel(idx);
@@ -1346,7 +1371,7 @@ function requestStart(kind, idx) {
   function settle(v) {
     ticketPending = false;
     refreshTicketPill();
-    if (v === true || (v && v.ok === true)) go();
+    if (v === true || (v && v.ok === true)) go(v);
     else showTicketMessage(v && v.message ? v.message : null);
   }
   if (verdict && typeof verdict.then === 'function') {
@@ -1564,7 +1589,7 @@ function showEndlessOver() {
 }
 function die() {
   if (state !== 'playing') return;
-  lives296=Math.max(0,lives296-1);life296();
+  if(endless||!until317)lives296=Math.max(0,lives296-1);life296();
   bestRun296=Math.max(bestRun296,runPct);
   far296=Math.max(far296,Math.floor(player.x/T));
   state = 'dead'; deadTimer = endless ? 0.75 : 0.5; shake = 14;
@@ -1581,8 +1606,8 @@ function lostLife296(){
   reportGameEnd(false,0);
   const txt=(id,t)=>document.getElementById(id).textContent=t;
   document.getElementById('complete-stars').style.display='none';
-  txt('complete-title','這局結束了！');
-  txt('complete-sub','Lv.'+(levelIdx+1)+' '+level.def.name+' ・ 本局最遠 '+Math.floor(bestRun296)+'% ・ 剩餘 0 條命');
+  txt('complete-title',until317?'5 分鐘到了！':'這局結束了！');
+  txt('complete-sub','Lv.'+(levelIdx+1)+' '+level.def.name+' ・ 本局最遠 '+Math.floor(bestRun296)+'%'+(until317?' ・ 本次已結算':' ・ 剩餘 0 條命'));
   txt('k-attempts','嘗試次數');txt('st-attempts',attempts);
   txt('k-jumps','跳躍次數');txt('st-jumps',jumps);
   txt('k-coins','收集金幣');txt('st-coins',runCoins);
@@ -1656,6 +1681,7 @@ function pauseGame() {
   showOverlay('pause');
 }
 function resumeGame() {
+  tick317();
   if (state !== 'paused') return;
   showOverlay(null); initAudio();
   if (pausedFromDead) { pausedFromDead = false; lostLife296(); return; }
@@ -2813,6 +2839,7 @@ var lastTs = 0;
 function frame(ts) {
   requestAnimationFrame(frame);
   if(document.hidden)return;
+  tick317();
   if (!lastTs) lastTs = ts;
   var dt = Math.min(0.033, (ts - lastTs) / 1000);
   lastTs = ts; elapsed += dt;
