@@ -3323,6 +3323,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v314',d:'12/21',it:[['','農場「全部澆水」會先告訴你要用幾滴水。施肥後，可以一次澆到不口渴，也可以每塊只澆一次。','img/ui/nav-farm.webp']]},
   {v:'v313',d:'12/21',it:[['','水族箱可以養到 60 條魚了！第一缸擴建到 20 條後，就能加購兩座新魚缸。幫魚缸取名、布置，一次餵飽全館，還有三個新稱號等你收集！','img/ui/nav-aqua.webp']]},
   {v:'v312',d:'12/21',it:[['','本次練習和遊戲券進度分開標示了！錯題再練時，就算很快選錯，也不會因此清空遊戲券進度。','img/ui/rw-ticket.webp']]},
   {v:'v311',d:'12/21',it:[['','第一次答錯就會收進錯題本，最多保留 100 題。從最近的錯題開始練，在「錯題再練」一次答對才會移除。','img/ui/nav-wb.webp']]},
@@ -6383,7 +6384,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v313';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v314';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

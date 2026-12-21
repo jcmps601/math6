@@ -667,26 +667,43 @@
     if (night()) return;
     const f = F(), list = farmNeeds().thirsty;
     if (!list.length) return toast('現在沒有口渴的田');
-    const targets = new Map(list.map(k => [k, {t:f.p[k].t,c:f.p[k].c,w:f.p[k].w||0}]));
+    // 施肥後可能連續缺水。先用同一套生長判斷試算，只補目前需要的次數。
+    const targets = new Map(list.map(k => {
+      const p = f.p[k], w = p.w || 0;
+      let drops = 1;
+      while (stat({...p, w:w + drops}).thirsty) drops++;
+      return [k, {t:p.t, c:p.c, w, drops}];
+    }));
     const here = list.filter(k => zoneOf(k) === activeZone);
-    const option = (id, title, ks) => `<button class="fgo" data-water="${id}" ${!ks.length || ks.length > f.water ? 'disabled' : ''}>${title}・用 ${ks.length} 滴</button>`;
-    const m = modal(`<div class="pmh">全部澆水</div><p>目前有 ${f.water || 0} 滴水，每塊口渴的田需要 1 滴。</p><div class="fact">${option('here', '只澆本區', here)}${here.length === list.length ? '' : option('all', '澆所有區域', list)}</div><button class="pmx">取消</button>`);
+    const options = (id, title, ks) => {
+      if (!ks.length) return '';
+      const cost = ks.reduce((n,k) => n + targets.get(k).drops, 0);
+      const button = (mode, label, n) => `<button class="${mode === 'one' ? 'fgo2' : 'fgo'}" data-water="${id}" data-mode="${mode}" ${n > f.water ? 'disabled' : ''}>${label}・${n} 滴${n > f.water ? '（不足）' : ''}</button>`;
+      return `<div class="fact fwatering"><b>${title}（${ks.length} 塊）</b>${button('now','澆到不口渴',cost)}${cost > ks.length ? button('one','每塊只澆 1 次',ks.length) : ''}</div>`;
+    };
+    const extra = list.some(k => targets.get(k).drops > 1);
+    const m = modal(`<div class="pmh">全部澆水</div><p>目前有 ${f.water || 0} 滴水。${extra ? '施肥或等了一段時間後，有些田現在需要澆不只一次。' : '每塊口渴的田現在只需 1 滴。'}</p>${options('here','本區',here)}${here.length === list.length ? '' : options('all','所有區域',list)}<button class="pmx">取消</button>`);
     m.querySelectorAll('[data-water]:not([disabled])').forEach(b => tap(b, () => {
       if (!m.isConnected || night()) return;
       m.remove();
-      const current = farmNeeds().thirsty;
-      const now = F();
+      const current = farmNeeds().thirsty, now = F();
       const ks = (b.dataset.water === 'here' ? here : list).filter(k => {
         const p = now.p[k], old = targets.get(k);
         return current.includes(k) && p?.t === old.t && p.c === old.c && (p.w||0) === old.w;
       });
-      if (F().water < ks.length) return toast('水滴不夠，請重新選擇澆水範圍');
-      let n = 0;
-      for (const k of ks) if (water(k, true)) n++;
-      if (!n) { paint(); info(curK); return toast('田地狀態已更新，這次沒有扣水'); }
+      const count = k => b.dataset.mode === 'one' ? 1 : targets.get(k).drops;
+      if (now.water < ks.reduce((n,k) => n + count(k), 0)) return toast('水滴不夠，請重新選擇澆水範圍');
+      let plots = 0, used = 0, more = 0;
+      for (const k of ks) {
+        const before = used;
+        for (let i = 0; i < count(k) && water(k, true); i++) used++;
+        if (used > before) plots++;
+        if (stat(now.p[k]).thirsty) more++;
+      }
+      if (!used) { paint(); info(curK); return toast('田地狀態已更新，這次沒有扣水'); }
       save(); paint(); snd(600);
       const e = document.getElementById('finfo');
-      if (e) e.textContent = `已為 ${n} 塊田各澆 1 次，用了 ${n} 滴水，還剩 ${F().water} 滴`;
+      if (e) e.textContent = `已澆 ${plots} 塊田，用了 ${used} 滴水，剩 ${F().water} 滴。${more ? '還有 ' + more + ' 塊需要再澆水。' : ''}`;
     }));
     tap(m.querySelector('.pmx'), () => m.remove());
   }
@@ -1236,6 +1253,7 @@
   .fsel2{display:flex;gap:.6rem;align-items:center}.fsel2 .fsci{width:4.6rem;height:4.6rem;object-fit:contain;flex:none}
   .fchips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.2rem}.fchips i{font-style:normal;font-size:.9rem;font-weight:900;border-radius:10px;padding:.1rem .5rem;background:#f1f3f5;color:#657065}.fchips i.ok{background:#fff3bf;color:#e67700}.fchips i.wt{background:#e7f5ff;color:#397cab}.fchips i.bd{background:#fff0f0;color:#b44949}
   .fact{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem}.fact button{flex:1 1 8rem;min-height:3rem;border:0;border-radius:14px;font-size:1.15rem;font-weight:900;font-family:inherit}
+  .fwatering{flex-direction:column}.fwatering button{flex:auto;font-size:1rem}.fwatering button:disabled{opacity:.6}
   .fgo{background:#2e7554;color:#fff;box-shadow:0 4px 0 #1f5139}.fgo2{background:#fff;color:#2e7554;border:3px solid #cfe5c4!important}
   .farm [data-k].fsel{filter:drop-shadow(0 0 3px #2e7554) drop-shadow(0 0 3px #2e7554) drop-shadow(0 0 6px #9be37a)}
   .fbar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}.fbtn.big{white-space:nowrap}
