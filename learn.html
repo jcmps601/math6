@@ -376,9 +376,9 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
 #bgames,#bdiffs{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.6rem}
 .bgb,.bdb{border:3px solid #e9ecef;background:#fff;border-radius:14px;font-size:1.1rem;font-weight:900;color:#555;padding:.3rem .7rem}
 .bgb.on{border-color:#e8590c;background:#fff4e6;color:#e8590c}.bdb.on{border-color:#495057;background:#495057;color:#fff}
-:is(#skycard,#fishcard,#paoku296,#jiezou296){display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;flex-wrap:wrap;border-left:.6rem solid #5c7cfa}:is(#skycard,#fishcard,#paoku296,#jiezou296) .ski{width:4.6rem;height:4.6rem;flex:none}:is(#skycard,#fishcard,#paoku296,#jiezou296) .xi{flex:1;min-width:12rem}:is(#skycard,#fishcard,#paoku296,#jiezou296) .t{font-size:1.7rem;font-weight:900}:is(#skycard,#fishcard,#paoku296,#jiezou296) .s{font-size:1.15rem;color:#999;font-weight:800}:is(#skycard,#fishcard,#paoku296,#jiezou296) .s b{color:#4263eb}:is(#skycard,#fishcard,#paoku296,#jiezou296) .go{margin:0 0 0 auto}
+:is(#skycard,#fishcard,#paoku296,#jiezou296,#dragonTrial316){display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;flex-wrap:wrap;border-left:.6rem solid #5c7cfa}:is(#skycard,#fishcard,#paoku296,#jiezou296,#dragonTrial316) .ski{width:4.6rem;height:4.6rem;flex:none}:is(#skycard,#fishcard,#paoku296,#jiezou296,#dragonTrial316) .xi{flex:1;min-width:12rem}:is(#skycard,#fishcard,#paoku296,#jiezou296,#dragonTrial316) .t{font-size:1.7rem;font-weight:900}:is(#skycard,#fishcard,#paoku296,#jiezou296,#dragonTrial316) .s{font-size:1.15rem;color:#999;font-weight:800}:is(#skycard,#fishcard,#paoku296,#jiezou296,#dragonTrial316) .s b{color:#4263eb}:is(#skycard,#fishcard,#paoku296,#jiezou296,#dragonTrial316) .go{margin:0 0 0 auto}
 #fishcard{border-left-color:#28ac9b}#fishcard .s b{color:#188c73}
-#paoku296{border-left-color:#e77a2e}#jiezou296{border-left-color:#795bca}
+#dragonTrial316.cd{border-left-color:#e04e35}#dragonTrial316 .s{color:#59647b}#paoku296{border-left-color:#e77a2e}#jiezou296{border-left-color:#795bca}
 :is(#paoku296,#jiezou296) .s :is(span,b){white-space:nowrap}
 .runRanks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;align-items:start}
 .runRanks>.ld{grid-column:1/-1;background:#fff;border-radius:20px;padding:1rem}
@@ -2749,7 +2749,8 @@ const navKey=v=>['home','pet','farm','aqua','game','wb','xmas'].includes(v)?v:'l
 // Local practice and its automatic rewards never depend on this gate.
 function studyConnected(){return !!db&&online&&navigator.onLine!==false}
 function needConnection(){if(studyConnected())return true;toast('離線學習中，連上網路後才能使用這項功能');return false}
-function gameFile(f){return /^(?:[.][/])?(?:game|sky|paoku|jiezou|fish|chess|party|coop|draw|sling|blocks)(?:-trial\d+)?\.html(?:[?#]|$)/.test(f||'')}
+const dragonAccess316=()=>!!(testEntrance&&user&&[98,99].includes(+user.seat));
+function gameFile(f){return /^(?:[.][/])?(?:dragon-trial316|game|sky|paoku|jiezou|fish|chess|party|coop|draw|sling|blocks)(?:-trial\d+)?\.html(?:[?#]|$)/.test(f||'')}
 function studyView(P){
   const names={farm:'農場',game:'挑戰樂園',pet:'我的寵物',aqua:'水族箱'};
   if(!names[view]||studyConnected())return false;
@@ -4188,7 +4189,15 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
     tap(mi,()=>{sn--;upd()});tap(pl,()=>{sn++;upd()});tap(al,()=>{sn=tn;upd()});tap(go,()=>sellTk(sn));
     [mi,nv,pl].forEach(x=>st.appendChild(x));if(tn>1){st.appendChild(al);sr.appendChild(st)}sr.appendChild(go);upd();c.appendChild(sr)}
   P.appendChild(c);
-  P.appendChild(skyCard());window.Run296?.cards(P);aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});if(economyPaused)P.appendChild(failedModuleCard('601 釣魚'));
+  P.appendChild(skyCard());window.Run296?.cards(P);
+  if(dragonAccess316()){
+    const card=el('section','cd');card.id='dragonTrial316';
+    card.innerHTML='<img class="ski" alt="" src="img/ui/jump-entry.webp"><div class="xi"><div class="t">機械巨龍試玩</div><div class="s">節奏跳躍 · 第 15 關<br>限 98、99 試玩<br>免券，不計戰績</div></div>';
+    const play=el('button','go','去試玩');
+    tap(play,()=>{if(dragonAccess316())openTool({id:'dragon316',n:'試玩・機械巨龍',f:'dragon-trial316.html'})});
+    card.appendChild(play);P.appendChild(card);
+  }
+  aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});if(economyPaused)P.appendChild(failedModuleCard('601 釣魚'));
   const x=el('div','cd');x.id='xqcard';x.innerHTML='<div class="tkn">'+ico('vs-vs','tki')+'</div><div class="xi"><div class="t">雙人對戰</div><div class="s"><span>跟同學連線對戰</span><span>輸的人用 1 張遊戲券</span><span>中途離開算輸</span></div><div class="xr" id="xqrec"></div></div>';
   const xw=el('div');xw.className='xbtns';const xv=el('button','go',ico('vs-inv','bi')+'邀請同學');tap(xv,()=>openTool({...XQ_TOOL,f:'chess.html?pick=1'}));
   const xb=el('button','go gray',ico('vs-xq','bi')+'軍棋');tap(xb,()=>openTool({...XQ_TOOL,f:'chess.html?g=xq'}));
@@ -5089,6 +5098,7 @@ window.__learn601={
     return sendInv(to,pin,g);
   },
   relicSync,trialGarage:win=>window.__learn601.tankTrial306(win)&&garage(win),
+  dragonTrial316:win=>!!(dragonAccess316()&&studyConnected()&&vt?.id==='dragon316'&&vt.f==='dragon-trial316.html'&&document.getElementById('vframe')?.contentWindow===win),
   tankTrial306:win=>!!(testEntrance&&user&&isTest(user.seat)&&vt?.trial306&&document.getElementById('vframe')?.contentWindow===win),
   xmasOn:()=>xmasOn(),
   seat:()=>user?user.seat:null,
@@ -5193,7 +5203,7 @@ let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElement
   }
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
-function openTool(t,from){if(gameFile(t.f)&&!needConnection())return;document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
+function openTool(t,from){if(t.id==='dragon316'&&!dragonAccess316())return;if(gameFile(t.f)&&!needConnection())return;document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
   document.getElementById('viewer').classList.add('on');document.body.classList.add('vw');xmasVisualSync();history.pushState({v:1},'')}
 function fishExitReceipt(r){
  const old=document.getElementById('fish-exit-receipt');if(old)old.remove();
@@ -5227,7 +5237,7 @@ function closeToolNow(){if(!vt)return;
   if(vt.id==='jiezou')try{document.getElementById('vframe').contentWindow.toMenu?.()}catch{}
   window.Run296?.release();
   const fromFishing=vt.id==='fish',sec=Math.round((Date.now()-vtStart)/1000);
-  if(!vt.trial306){sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec})}vt=null;
+  if(!vt.trial306&&vt.id!=='dragon316'){sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec})}vt=null;
   document.getElementById('viewer').classList.remove('on');document.body.classList.remove('vw');frameGo('about:blank');xmasVisualSync();if(vtFrom==='home')render();else lkAch();if(fromFishing)lkAqNotify(true);setTimeout(resolveXqPending,2500)}
 tap(document.getElementById('vback'),()=>{if(!fishLeaving)history.back()});
 addEventListener('popstate',()=>{if(vt){
