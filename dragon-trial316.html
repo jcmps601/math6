@@ -301,6 +301,16 @@
 @media(orientation:portrait){#deck15{margin-top:22vh}}
 #menu.volcanic{background:linear-gradient(90deg,#06091be8,transparent 82%),url(img/game/jz317-volcano.webp) 72% 35% /cover no-repeat,#140c26}
 @media(orientation:portrait){#menu.volcanic{background:linear-gradient(0deg,#070a21ed 10%,transparent 70%),url(img/game/jz317-volcano.webp) 72% 35% /cover no-repeat,#140c26}}
+#gear317{color:#e3f6ff;background:radial-gradient(ellipse at 50% 35%,#233969,#0b1026 74%);border:2px solid #ebb961;border-radius:22px;width:min(92vw,440px);text-align:center;max-height:95vh;padding:2vh 15px;font-weight:800}
+#gear317::backdrop{background:#030619db}
+#gear317 h2{margin:0;color:#ffdd91;font-size:clamp(20px,5vh,32px)}
+#gear317 canvas{display:block;position:static;width:min(34vh,180px);height:min(34vh,180px);margin:0 auto}
+#gear317 p{margin:1vh 0 3vh;font-size:clamp(14px,2vh,18px)}
+#gear317 button{background:#ffe09b;color:#4b281a;border:0;border-radius:20px;font:inherit;padding:9px 19px;margin:3px}
+#gear317 button:last-child{background:#284373;color:#fff}
+#gear317 button[hidden]{display:none}
+#deck15 #chapterTabs #armor317{border-color:#ffd297;color:#ffe199}
+@media(max-width:570px){#chapterTabs{flex-wrap:wrap}}
 #atlasView{width:min(94vw,1120px);max-width:none;max-height:96vh;color:#fff;background:radial-gradient(ellipse at top,#23325e,#08071e);border:1px solid #7085cc;border-radius:18px;padding:1.8vh 2vw;font-weight:800}
 #atlasView::backdrop{background:#040718de}
 #atlasView header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.4vh;font-size:clamp(15px,3vh,24px)}
@@ -340,7 +350,7 @@
   <div id="toast"></div>
 
   <!-- 主選單 -->
-  <div class="overlay on" id="menu"><section id="deck15"><nav id="chapterTabs"><button id="bossTab" aria-pressed="true">第一章魔王</button><button id="lavaTab" aria-pressed="false">第 11 關</button><button id="atlas317">第二章地圖</button></nav><h1>機械巨龍</h1><p>閃避龍息，擊破巨龍的 11 片裝甲。<br>挑戰三條命 · 練習無限重生 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
+  <div class="overlay on" id="menu"><section id="deck15"><nav id="chapterTabs"><button id="bossTab" aria-pressed="true">第一章魔王</button><button id="lavaTab" aria-pressed="false">第 11 關</button><button id="atlas317">第二章地圖</button><button id="armor317">龍核裝甲</button></nav><h1>機械巨龍</h1><p>閃避龍息，擊破巨龍的 11 片裝甲。<br>挑戰三條命 · 練習無限重生 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
@@ -1316,6 +1326,7 @@ var SKINS = [
   { name:'國王陛下', color:'#a78bfa', face:'crown', cost:23, icon:'crown' },
   { name:'小惡魔',   color:'#ef4444', face:'devil', cost:28, icon:'devil' }
 ];
+var wear317=false,own317=false;
 var skinIdx = 0, cubeColor = SKINS[0].color;
 var endless = false, endlessCx = 9, endlessSpeed = 360, bestEndless = 0;
 var runCoins = 0, totalCoins = 0;
@@ -1695,6 +1706,8 @@ function win() {
   state = 'complete'; document.getElementById('toast').classList.remove('show');
   musicStop(); sfx.win();
   var formal = !isPractice() && !runUsedPractice;
+  const gained317=formal&&!level.def.lava&&!own317&&permitted15();
+  if(gained317){own317=wear317=true;saveGear317()}
   unlockPct[levelIdx] = 100;   // 練習完成也可以解鎖下一關
   if (formal) { cleared[levelIdx] = true; bestPct[levelIdx] = 100; }
   var coinPct = level.coins.length ? runCoins / level.coins.length : 0;
@@ -1731,6 +1744,7 @@ function win() {
   document.getElementById('btn-again').textContent = '↻ 再玩一次';
   document.getElementById('st-jumps').textContent = jumps;
   document.getElementById('st-time').textContent = Math.round(totalTime) + ' 秒';
+  if(gained317)document.getElementById('complete-sub').textContent='已獲得並穿上「龍核裝甲」！可在選關畫面換裝。';
   document.getElementById('btn-next').style.display = levelIdx < 9 ? '' : 'none';
   document.getElementById('btn-next').textContent = levelIdx < 9 ? '下一關 Lv.' + (levelIdx + 2) + ' ' + LEVELS[levelIdx + 1].name + ' →' : '';
   setTimeout(function () { if (state === 'complete') showOverlay('complete'); }, 650);
@@ -3051,7 +3065,33 @@ function drawPlayer(SX, SY) {
     ctx.restore();
   }
 }
+function dragonCore317(c,x,y,size,dir){
+ c.save();c.translate(x,y);c.scale(size/40,(dir===-1?-1:1)*size/40);
+ c.lineJoin='round';c.lineCap='round';
+ function plate(points,fill,line='#081026',w=1.4){
+   c.beginPath();for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+   c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=line;c.lineWidth=w;c.stroke()
+ }
+ const metal=c.createLinearGradient(0,-19,0,19);
+ for(const [p,v] of [[0,'#81a9cd'],[.3,'#273758'],[.65,'#0f1631'],[1,'#496b96']])metal.addColorStop(p,v);
+ c.shadowColor='#0dedff';c.shadowBlur=size*.19;
+ plate([-19,-12,-12,-19,12,-19,19,-12,19,12,12,19,-12,19,-19,12],metal,'#ffcd70',1.6);c.shadowBlur=0;
+ for(let sign of [-1,1]){
+  c.save();c.scale(sign,1);
+  plate([7,-13,13,-19,19,-21,16,-9,10,-4],'#e84e40');plate([12,-12,18,-20,16,-11],'#ffe58a','#ffbc56',.65);
+  plate([2,-6,12,-11,18,-6,15,6,4,8],'#11122f');
+  plate([3,1,15,-5,12,3,5,5],'#71ffff','#16eafa',.9);
+  plate([18,1,18,11,9,16,5,9,13,7],'#de4536');
+  plate([18,4,16,10,10,12,11,9],'#ffcb69','#ffbd45',.5);c.restore()
+ }
+ plate([0,-19,7,-12,0,-3,-7,-12],'#0bd3ed','#ffd473',1.5);
+ plate([0,-17,3,-12,0,-8,-2,-12],'#ecffff','#93ffff',.6);
+ plate([-6,8,0,5,6,8,4,15,0,18,-4,15],metal);
+ plate([0,8,3,11,0,15,-3,11],'#fffbd8','#ffa826',1);
+ c.restore()
+}
 function drawCubeFace(cx, cy, size, gdir, colorOverride) {
+  if(wear317&&!colorOverride)return dragonCore317(ctx,cx,cy,size,gdir);
   var h = size / 2;
   var faceColor = colorOverride || cubeColor;
   ctx.save(); ctx.translate(cx, cy);
@@ -3470,6 +3510,20 @@ function selectChapter(lava){
 document.getElementById('bossTab').onclick=()=>selectChapter(false);
 document.getElementById('lavaTab').onclick=()=>selectChapter(true);
 selectChapter(false);
+const key317='learn601_trial_dragon317_'+parent.__learn601?.seat?.();
+try{const v=localStorage.getItem(key317);own317=v==='on'||v==='off';wear317=v==='on'}catch{}
+function saveGear317(){try{localStorage.setItem(key317,wear317?'on':'off')}catch{}}
+const gear=document.createElement('dialog');gear.id='gear317';
+gear.innerHTML='<h2>龍核裝甲</h2><canvas width="360" height="360"></canvas><p></p><button>穿上</button><button>返回</button>';document.body.append(gear);
+const equip317=gear.querySelector('button');
+document.getElementById('armor317').onclick=()=>{
+ gear.querySelector('p').textContent=own317?'第一章魔王專屬 · '+(wear317?'已穿上':'已取得'):'用挑戰模式擊敗機械巨龍即可取得';
+ equip317.hidden=!own317;equip317.textContent=wear317?'換回原造型':'穿上裝甲';
+ const c=gear.querySelector('canvas').getContext('2d');c.clearRect(0,0,360,360);
+ dragonCore317(c,180,180,224,1);gear.showModal()
+};
+gear.lastElementChild.onclick=()=>gear.close();
+equip317.onclick=()=>{if(own317&&permitted15()){wear317=!wear317;saveGear317();gear.close()}};
 const atlas=document.createElement('dialog');atlas.id='atlasView';
 atlas.innerHTML='<header>第二章 · 浮空群島 <small>目前開放第 11 關</small><button>返回</button></header><div id="isles317"></div>';
 document.body.append(atlas);
