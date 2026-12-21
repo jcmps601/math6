@@ -1992,7 +1992,7 @@ const XQ_TOOL={id:'xq',i:'♟️',k:'對戰',n:'雙人對戰',f:'chess.html'};  
 const PU=[0,1,2,3];               // 有練習題的單元
 let N=10;                       // 一回的題數(錯題再練可能少於 10)
 const WB={key:'wb',no:'📕',ic:'📕',img:'unit-wb',name:'錯題再練',nav:'錯題',c:'#c92a2a',cb:'#fff5f5'};
-const WB_MAX=40,WB_TOMB_DAYS=120;
+const WB_MAX=100,WB_TOMB_DAYS=120;
 
 /* ===================== 小工具 ===================== */
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -3323,6 +3323,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v311',d:'12/21',it:[['','第一次答錯就會收進錯題本，最多保留 100 題。從最近的錯題開始練，在「錯題再練」一次答對才會移除。','img/ui/nav-wb.webp']]},
   {v:'v309',d:'12/21',it:[['','601 節奏跳躍重新開放了！調整了彈跳墊、尖刺間距和金幣位置，高速翻轉時也有更多時間起跳。','img/ui/jump-entry.webp']]},
   {v:'v308',d:'12/21',it:[['','修正換平板後，答題拿到的水滴沒有加到農場的問題。','img/ui/ic-water-drop.webp']]},
   {v:'v301',d:'12/20',it:[
@@ -3913,8 +3914,9 @@ function renderUnit(P,u,ui){const h=el('div','h1',`<span class="tag">${isMix(u)?
 const TX={};function toolExists(f){if(location.protocol==='file:')return Promise.resolve(true);if(!(f in TX))TX[f]=fetch(f,{method:'HEAD',cache:'no-store'}).then(r=>r.status!==404).catch(()=>true);return TX[f]}
 
 /* ===================== 錯題本 =====================
-   答錯(看解答)或第二次才答對的題目會存起來;在「錯題再練」一次就答對,才會從錯題本拿掉。 */
+   第一次答錯或看解答就存起來;在「錯題再練」一次就答對,才會從錯題本拿掉。 */
 const wbKey=()=>'learn601_wb_'+user.seat;
+const wbRecent=W=>W.slice().sort((a,b)=>wbWhen(a)-wbWhen(b)).reverse();
 function wbLoad(){return user?LS.get(wbKey(),[]):[]}
 /* 錯題本跨裝置同步（2026-11）：完整題目放在雲端 wbq/題目指紋 = {q 題目(JSON 字串), n 錯幾次, d 日期, m 最後修改時間}；
    練會、移出錯題本的題目記成 {x: 移出的時間}，別台平板合併時才會一起移掉（不會被舊的那台加回來）
@@ -4003,18 +4005,39 @@ function wbApply(cm){
 /* 錯題本「訂正成功」的紀錄：只有在錯題本裡真的答對、從錯題本拿掉那一刻才記（刪除、換範圍不算）。
    sum.wf = [[時間, 題目指紋], …]，留 35 天，跟著摘要同步；「我的進步」的「這週訂正幾題」就是數這個 */
 function wfLog(k){sum.wf=(sum.wf||[]).filter(x=>Array.isArray(x)&&x[0]>Date.now()-35*864e5);if(!sum.wf.some(x=>x[1]===k&&Date.now()-x[0]<6e4))sum.wf.push([Date.now(),k]);saveSum(true)}
-function wbUpdate(q,res,rew){if(!user)return;let W=wbLoad();const k=qKey(q),i=W.findIndex(x=>x.k===k);
+// 第一錯先收錄。還沒結算時，依本題未一次答對的情況預判原有獎勵限制。
+function wbFirstMiss(q){
+  const uk=ukeyOf(pu);
+  const eligible=!qdHas(q)&&(!uk||uqN(uk)<UNIT_CAP||[...(uqWin(uk)+'0').slice(-UQ_WIN)].filter(c=>c==='1').length>=UQ_NEED);
+  const m=wbUpdate(q,'no',eligible);
+  if(m)round.wbFirst={i:cur,k:qKey(q),m};
+}
+function wbFinish(q,res,rew){
+  const mark=round.wbFirst,k=qKey(q);
+  if(res!=='ok'&&mark?.i===cur&&mark.k===k){
+    // 同一題的第二次作答只補選項，不把別台已訂正的錯題加回來。
+    const W=wbLoad(),x=W.find(r=>r.k===k);
+    if(!x||x.m!==mark.m)return;
+    if(Array.isArray(q.wa)&&JSON.stringify(x.q.wa)!==JSON.stringify(q.wa)){
+      x.q.wa=q.wa.slice();x.m=Math.max(srvNow(),x.m+1);wbSave(W);
+    }
+    return;
+  }
+  if(res==='ok2'&&!round.det[cur].w?.length&&wbTomb()[k])return;
+  wbUpdate(q,res,rew);
+}
+function wbUpdate(q,res,rew){if(!user||res==='ok'&&pu!=='wb')return;let W=wbLoad();const k=qKey(q),i=W.findIndex(x=>x.k===k);
   if(res==='ok'){if(i<0){const old=hpArchivedWrong(k);if(old){if(pu==='wb'){aqTry(()=>AQUA.onCorrection(k,old));if(rew&&!round?.rushed)try{PET.wolfCorrection?.()}catch(e){}}const T=wbTomb();T[k]=Math.max(srvNow(),old+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W)}return}if(i>=0){const x=W.splice(i,1)[0];const T=wbTomb();T[k]=Math.max(srvNow(),(x.m||0)+1,T[k]||0);LS.set(wbxKey(),T);wbSave(W);if(!wbIsMid(x)&&!wbLive().length)eggCheck(true);if(pu==='wb')aqTry(()=>AQUA.onCorrection(k,x.m||0));if(!x.q.nr){wfLog(k);try{PET.note('wb');if(pu==='wb'&&rew&&!round?.rushed)PET.wolfCorrection?.()}catch(e){}try{window.XMAS_BRIDGE?.wrongChanged()}catch(e){}if(eggRepair()&&round)round.eggRepair=true}if(!q.rv)rvAdd(x.q,x.k);toast('這題學會了！過幾天會再複習一次，記得更牢。')}return}
   if(i>=0){const x=W.splice(i,1)[0];x.n++;if(rew&&pu!=='wb')delete x.q.nr;if(Array.isArray(q.wa))x.q.wa=q.wa.slice();x.d=dkey();x.m=Math.max(srvNow(),(x.m||0)+1);W.push(x)}
   else{const c=JSON.parse(JSON.stringify(q));delete c.rv;delete c.rvs;if(!rew&&pu!=='wb')c.nr=1;else delete c.nr;const T=wbTomb();W.push({k,q:c,n:1,d:dkey(),m:Math.max(srvNow(),(T[k]||0)+1)});if(T[k]){delete T[k];LS.set(wbxKey(),T)}}   // 複習題答錯：照原本的方式存進錯題本（rvk 留著，之後過關會接回同一筆複習）
-  if(W.length>WB_MAX)W=W.slice(-WB_MAX);wbSave(W)}
+  if(W.length>WB_MAX)W=W.slice(-WB_MAX);wbSave(W);return W[W.length-1].m}
 function renderWB(P){const h=el('div','h1',`<span class="tag">📕</span>錯題再練`);h.style.setProperty('--c',WB.c);P.appendChild(h);
   const W=wbLive();const c=el('div','cd');c.id='practice';c.style.setProperty('--c',WB.c);
-  c.innerHTML=W.length?`<div class="bi">${ico('nav-wb','wbi')}</div><div><div class="t">錯題本有 <b class="wbn">${W.length}</b> 題待練</div><div class="s">一次就答對，就會從錯題本拿掉</div></div>`:`<div class="bi">${ico('mascot-yay','wbm')}</div><div><div class="t" data-xmp-key="empty" data-xmp-default="錯題本是空的，太棒了！">錯題本是空的，太棒了！</div><div class="s">答錯的題目會自動存到這裡，之後可以再練一次</div></div>`;
+  c.innerHTML=W.length?`<div class="bi">${ico('nav-wb','wbi')}</div><div><div class="t">錯題本有 <b class="wbn">${W.length}</b> 題待練</div><div class="s">從最近的錯題開始，在「錯題再練」一次答對就會移除</div></div>`:`<div class="bi">${ico('mascot-yay','wbm')}</div><div><div class="t" data-xmp-key="empty" data-xmp-default="錯題本是空的，太棒了！">錯題本是空的，太棒了！</div><div class="s">答錯的題目會自動存到這裡，之後可以再練一次</div></div>`;
   if(W.length){const g=el('button','go',`再練 ${Math.min(10,W.length)} 題 ▶`);tap(g,()=>startPractice('wb'));c.appendChild(g)}
   else{c.classList.add('wbempty');const g=el('button','go','去練習 ▶');tap(g,()=>startPractice((mixOf(subj)||MIX).key));c.appendChild(g)}P.appendChild(c);
   if(!W.length)return;P.appendChild(el('div','sec','錯過的題目'));const L=el('div','cd');L.id='wblist';
-  W.slice().reverse().forEach(x=>{const U=UN[fixU(x.q,'wb')]||UN[x.q.u]||UN[0];L.appendChild(el('div','wbi',`<span class="wu" style="--c:${U.c}">${uLab(U)}</span><span class="wq">${x.q.text}</span><span class="wn">錯 ${x.n} 次</span>`))});P.appendChild(L)}
+  wbRecent(W).forEach(x=>{const U=UN[fixU(x.q,'wb')]||UN[x.q.u]||UN[0];L.appendChild(el('div','wbi',`<span class="wu" style="--c:${U.c}">${uLab(U)}</span><span class="wq">${x.q.text}</span><span class="wn">錯 ${x.n} 次</span>`))});P.appendChild(L)}
 
 /* ===================== 錯題延後複習 =====================
    錯題本一次答對（過關）後，不留在錯題本，另外排進「延後複習」：隔幾天在早自修用同單元、同題型的「不同題目」確認會不會自己做。
@@ -5263,7 +5286,7 @@ const qfHas=q=>!!q&&pu!=='wb'&&qfDay().k.includes(qdKey(q));
 function qfAdd(q){if(pu==='wb')return;const D=qfDay(),k=qdKey(q);if(!D.k.includes(k)){D.k.push(k);if(D.k.length>400)D.k=D.k.slice(-400);saveSum(true)}}
 /* 早自修中途離開：記住今天這 10 題和做到哪裡，下次「繼續」從下一題開始，不會回到第一題 */
 const amRunK=()=>'learn601_amrun_'+(user?user.seat:0);
-function amRunSave(){if(pu!=='am'||!round)return;LS.set(amRunK(),{d:dkey(),qs:round.qs,res:round.res,det:round.det,amr:round.amr,amp:round.amp,lgd:round.lgd||[],aqBonuses:round.aqBonuses||{},aqRew:round.aqRew||{},aqRushed:!!(round.rushed||round.aqRushed)})}
+function amRunSave(){if(pu!=='am'||!round)return;LS.set(amRunK(),{d:dkey(),wbFirst:round.wbFirst,qs:round.qs,res:round.res,det:round.det,amr:round.amr,amp:round.amp,lgd:round.lgd||[],aqBonuses:round.aqBonuses||{},aqRew:round.aqRew||{},aqRushed:!!(round.rushed||round.aqRushed)})}
 function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;let replaced=false;R.qs=R.qs.map((q,i)=>{q=rdUpgrade(q);const j=fixU(q,'am'),u=j==null?null:UN[j];if(R.res[i]||!isMidU(u))return q;
   // Retain already answered history; replace only unanswered, now-retired questions in a saved session.
   const next=amPick(amLive(u.s||'math'),1)[0];if(!next)return q;next.uk=UN[next.u]?.key;replaced=true;return next});if(replaced)LS.set(amRunK(),R);return R}
@@ -5321,7 +5344,7 @@ function saveUnitRun(){
   const old=LS.get(k,null);
   if(old?.rid&&old.rid!==rid)return false;
   if(old?.pending&&!pending)return false;
-  if(LS.set(k,{d:round.runDay,cur,qs,res,det,lgd,rf,got,rushed,miss,last10,aqBonuses,aqRew,aqRushed,aqSettled,ids,rid,pending,finishedAt,pc,fw,bd,afert,capped,rvd,elapsed:Date.now()-round.t0})){
+  if(LS.set(k,{d:round.runDay,wbFirst:round.wbFirst,cur,qs,res,det,lgd,rf,got,rushed,miss,last10,aqBonuses,aqRew,aqRushed,aqSettled,ids,rid,pending,finishedAt,pc,fw,bd,afert,capped,rvd,elapsed:Date.now()-round.t0})){
     round.saveFailed=false;return true
   }
   LS.del(k);round.saveFailed=true;unitWarning();return false
@@ -5392,9 +5415,9 @@ function newRound(){let qs;
     us.forEach((u,j)=>{const ts=shuf([...new Set(UN[u].types)]);for(let c=0;c<cnt[j];c++)items.push([u,ts[c%ts.length]])});
     items=shuf(items);for(let i=1;i<items.length;i++)if(items[i][0]===items[i-1][0]){const j=items.findIndex((x,k)=>k>i&&x[0]!==items[i-1][0]);if(j>0)[items[i],items[j]]=[items[j],items[i]]}
     qs=items.map(([u,t])=>fresh(u,t))}
-  else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr,amp:R.amp,aqBonuses:R.aqBonuses||{},aqRew:R.aqRew||{},aqRushed:!!R.aqRushed};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
+  else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={wbFirst:R.wbFirst,qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr,amp:R.amp,aqBonuses:R.aqBonuses||{},aqRew:R.aqRew||{},aqRushed:!!R.aqRushed};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
     qs=amQs()}
-  else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLive();if(HP_REPAIR&&!W.length){history.back();return}qs=W.slice(0,10).map(x=>{const q=rdUpgrade(JSON.parse(JSON.stringify(x.q))),j=fixU(q,'wb');if(j!=null)q.u=j;return q})}
+  else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLive();if(HP_REPAIR&&!W.length){history.back();return}qs=wbRecent(W).slice(0,10).map(x=>{const q=rdUpgrade(JSON.parse(JSON.stringify(x.q))),j=fixU(q,'wb');if(j!=null)q.u=j;return q})}
   else qs=listFor(UN[pu].types,10).map(t=>fresh(pu,t));
   if(dupN>=3&&!capOf(pu))setTimeout(()=>toast('💡 這個單元今天的新題目快做完了，重複的題目沒有獎勵，換個單元試試吧！'),600);
   N=qs.length;
@@ -5467,7 +5490,7 @@ tap($('#next'),()=>nextQ());
 const near=(a,b)=>Math.abs(a-b)<1e-6;
 function wrong(msg){tries++;if(tries===1)try{qfAdd(round.qs[cur])}catch(e){}round.det[cur].w.push(msg?String(msg).replace(/<[^>]+>/g,''):'');const q=round.qs[cur],fb=$('#fb');fb.className='bad';
   if(tries>=2){round.res[cur]='no';finish(q,false);return}
-  saveUnitRun();sfx.no();
+  wbFirstMiss(q);amRunSave();saveUnitRun();sfx.no();
   if(q.id){bankTry(q,msg);return}   // 國語、英語…:不用數學的「看一題例子」
   fb.innerHTML=`${ico('mascot-think','fbm')}<b>再想一想</b> `+(msg||pick(['差一點點！','沒關係，再試一次']));$('#hint').classList.add('pulse');showTeach(q,msg)}
 /* 題庫題答錯一次:錯的選項劃掉,依題型告訴學生該怎麼再試(聽力→再聽一次、短文→回去找線索、看圖→再看圖),順便給第一個提示 */
@@ -5588,7 +5611,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   else if(over&&!round.ovNote){round.ovNote=1;$('#fb').insertAdjacentHTML('beforeend',`<span class="bhit capn">超過 ${UNIT_CAP} 題了：保持最近 ${UQ_WIN} 題答對 ${UQ_NEED} 題，就一直有獎勵</span>`)}
   else if(uk&&uqN(uk)===UNIT_CAP)toast(`今天「${unitName(pu)}」練滿 ${UNIT_CAP} 題了！接下來要最近 ${UQ_WIN} 題答對 ${UQ_NEED} 題才有獎勵，也可以換個單元`);if(bh||pc||fw||tkp)$('#fb').insertAdjacentHTML('beforeend',`${tkp&&!rushed?`<span class="bhit tkp">🎟️ +${tkp} 分</span>`:''}${bh?`<span class="bhit">⚔️ +${bh}</span>`:''}${pc?`<span class="bhit coin">🪙 +${pc}</span>`:''}${fw?`<span class="bhit water">💧 +${fw}</span>`:''}`);
   if(pu==='am'&&amRoundComplete(round))amMarkComplete(round);   // 全部作答完畢即完成，不必再按看結果
-  saveSum(round.got>0||rushed);amRunSave();saveUnitRun();if(rushed)rushModal();wbUpdate(q,round.res[cur],rew);if(q.rv){const r=rvAnswer(q,round.res[cur],round.det[cur]);if(r!=null)(round.rvd=round.rvd||[]).push(r)}if(q.speak&&cfgGet().say!==false)setTimeout(()=>speak(q.speak),300);
+  saveSum(round.got>0||rushed);amRunSave();saveUnitRun();if(rushed)rushModal();wbFinish(q,round.res[cur],rew);if(q.rv){const r=rvAnswer(q,round.res[cur],round.det[cur]);if(r!=null)(round.rvd=round.rvd||[]).push(r)}if(q.speak&&cfgGet().say!==false)setTimeout(()=>speak(q.speak),300);
   solv(q);fitBig();[...$('#steps').querySelectorAll('.h')].forEach(e=>e.remove());q.sol.forEach(s=>addStep(s,'sol'));
   if(!ok){const fb=$('#fb');fb.className='bad';fb.textContent=q.type==='grp'?'綠色的是正確答案，看一下再下一題':q.id&&q.type==='mc'?(q.kind==='listen'?'綠色的是正確答案，再按 🔊 聽一次':'綠色的是正確答案，看一下再下一題'):'正確答案在這裡，看懂算式再下一題';
     if(q.type==='mc'){[...$('#opts').children].forEach(b=>{if(b.dataset.v===q.ans)b.classList.add('ok')})}
@@ -6355,7 +6378,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v310';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v311';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
