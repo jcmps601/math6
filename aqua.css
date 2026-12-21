@@ -76,3 +76,16 @@
 /* v273 decoration adjustment: stable 16:9 preview and touch controls. */
 .aq-adjust-dialog{width:min(720px,100%)}.aq-adjust-help{text-align:center;font-size:.9rem;line-height:1.45;margin:.35rem 0 .55rem}.aq-adjust-preview{touch-action:none;cursor:grab;width:min(100%,560px);max-height:none}.aq-adjust-preview:active{cursor:grabbing}.aq-adjust-preview:focus-visible{outline:3px solid #148e82}.aq-adjust-controls{display:grid;gap:.4rem;margin:.6rem auto 0;max-width:560px}.aq-adjust-row{display:grid;grid-template-columns:3rem minmax(0,1fr) 3.3rem;align-items:center;gap:.5rem;min-height:44px;font-weight:700}.aq-adjust-row input{width:100%;min-width:0;accent-color:#138e80;touch-action:pan-y}.aq-adjust-row output{text-align:right;font-variant-numeric:tabular-nums}.aq-adjust-buttons{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.aq-adjust-buttons button,.aq-adjust-actions button,.aq-deco-adjust-btn{min-height:44px}.aq-adjust-buttons button[aria-pressed=true]{background:#c8efdf;border-color:#118675}.aq-adjust-status{font-size:.83rem;margin:.4rem 0;text-align:center}.aq-adjust-actions button{flex:1;min-width:0}
 @media(orientation:landscape) and (max-height:560px){.aq-adjust-dialog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.3rem .7rem}.aq-adjust-dialog>.aq-head,.aq-adjust-dialog>.aq-adjust-help{grid-column:1/-1;margin:0}.aq-adjust-dialog>.aq-adjust-preview{grid-column:1;grid-row:3;align-self:center}.aq-adjust-dialog>.aq-adjust-controls{grid-column:2;grid-row:3;margin:0;width:100%}.aq-adjust-dialog>.aq-adjust-status{grid-column:1;grid-row:4;align-self:center}.aq-adjust-dialog>.aq-adjust-actions{grid-column:2;grid-row:4;position:static;margin:0;padding:.15rem 0}}
+
+/* 魚缸切換 */
+.aq-rooms{margin:.45rem 0}
+.aq-tank-tabs{display:flex;gap:.38rem}
+.aq-tank-tabs .aq-btn{flex:1;min-width:0;font-size:clamp(.86rem,3.8vw,1.12rem);padding:.38rem .15rem;min-height:44px;line-height:1.2}
+.aq-tank-tabs small{display:block;margin-top:.2rem;font-size:.85em}
+.aq-tank-tabs [aria-pressed=true]{background:#096987;border-color:#06526c;color:white;box-shadow:0 3px 0 #064d65}
+.aq-tank-tabs .aq-buy-tank{background:#fff4d6;color:#814605;border-color:#e7b65e}
+.aq-room-title{display:flex;justify-content:center;align-items:center;gap:.6rem;margin:.5rem 0;color:#135577}
+.aq-room-title strong{overflow-wrap:anywhere}
+.aq-room-title .aq-btn{font-size:.92rem;padding:.27rem .8rem;min-height:36px}
+.aq-name-input{padding:.7rem;border:2px solid #87bfd4;border-radius:12px;font:inherit;min-width:0;width:100%;box-sizing:border-box}
+.aq-house-row .aq-row b{white-space:nowrap}

@@ -3323,6 +3323,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v313',d:'12/21',it:[['','水族箱可以養到 60 條魚了！第一缸擴建到 20 條後，就能加購兩座新魚缸。幫魚缸取名、布置，一次餵飽全館，還有三個新稱號等你收集！','img/ui/nav-aqua.webp']]},
   {v:'v312',d:'12/21',it:[['','本次練習和遊戲券進度分開標示了！錯題再練時，就算很快選錯，也不會因此清空遊戲券進度。','img/ui/rw-ticket.webp']]},
   {v:'v311',d:'12/21',it:[['','第一次答錯就會收進錯題本，最多保留 100 題。從最近的錯題開始練，在「錯題再練」一次答對才會移除。','img/ui/nav-wb.webp']]},
   {v:'v309',d:'12/21',it:[['','601 節奏跳躍重新開放了！調整了彈跳墊、尖刺間距和金幣位置，高速翻轉時也有更多時間起跳。','img/ui/jump-entry.webp']]},
@@ -4529,6 +4530,9 @@ const LK_TT=[
   ['t-help','熱心好鄰居',1,'farm','幫同學整理農場 50 次（11/20 起算）',()=>lkA('fh')>=50,lkP(()=>lkA('fh'),50,'次'),'neighbor'],
   ['t-land','農場大地主',2,'farm','農場升到 Lv.10',()=>lkFarmLv()>=10,()=>`Lv.${lkFarmLv()} / 10`,'land'],
   ['t-harvest','豐收達人',2,'farm','農場收成 100 次',()=>lkA('hv')>=100,lkP(()=>lkA('hv'),100,'次'),'harvest'],
+  ['t-aq-rooms','水族館館長',2,'aqua','擁有三座魚缸',()=>lkAq('rooms')>=3,lkP(()=>lkAq('rooms'),3,'缸'),'aq-rooms'],
+  ['t-aq-forty','海洋收藏家',2,'aqua','全館同時養 40 條魚',()=>lkAq('housed')>=40,lkP(()=>lkAq('housed'),40,'條'),'aq-forty'],
+  ['t-aq-sixty','海底大亨',3,'aqua','全館同時養 60 條魚',()=>lkAq('housed')>=60,lkP(()=>lkAq('housed'),60,'條'),'aq-sixty'],
   ['t-aq-start','小小水族員',0,'aqua','水族箱裡同時有 5 條魚',()=>lkAq('tank')>=5,lkP(()=>lkAq('tank'),5,'條'),'aq-start'],
   ['t-aq-grow','細心飼育員',1,'aqua','有任一條魚長到大魚階段',()=>lkAq('growth')>=3,()=>`${lkAq('growth')} / 3 階段`,'aq-grow'],
   ['t-aq-shiny','閃亮魚缸',2,'aqua','收集同種魚 '+lkAqShiny()+' 條（含魚的家，泡泡需先打開）',()=>lkAq('shiny')>=lkAqShiny(),()=>`${Math.min(lkAq('shiny'),lkAqShiny())} / ${lkAqShiny()} 條（同種最多）`,'aq-shiny'],
@@ -6379,7 +6383,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v312';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v313';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
