@@ -89,7 +89,7 @@ function tile(id,onTap){
   b.dataset.letter=id;
   return b;
 }
-function gallery(){
+function gallery(showHints=false){
   const s=state(),rows=mine(),{node,panel}=modal('聖誕彩蛋圖鑑');
   const done=ids.filter(id=>found(rows,id)).length;
   panel.append(make('p','xe-count','已找到 '+done+'／11'));
@@ -112,7 +112,7 @@ function gallery(){
     const index=hintCount(s.day);
     const box=make('details','xe-hints'),title=make('summary','','彩蛋提示 '+index+'／10'),list=make('ol');
     hints.slice(0,index).forEach(h=>list.append(make('li','',h)));
-    box.append(title,list);if(index===10)box.append(make('p','','把收集到的 10 個字排好，投進聖誕樂園的許願信箱。'));panel.append(box);
+    box.append(title,list);if(index===10)box.append(make('p','','把收集到的 10 個字排好，投進聖誕樂園的許願信箱。'));panel.querySelector('h2').after(box);box.open=showHints===true;
   }
   modalButton(panel,'關閉',()=>node.close());
 }
@@ -223,11 +223,25 @@ function petVisit(host){
 function mountFarm(host){
   if(!host||host.querySelector('.xe-farm-snowman')||!avail('snowman'))return;
   const tip=make('span','xe-farm-line');tip.setAttribute('role','status');
-  const b=target('田邊的雪人',art('card-05'),()=>{
+  const talk=()=>{
+    if(!avail('snowman'))return;
     const i=Math.min(taps.snowman||0,5);taps.snowman=i+1;
     if(i<5)tip.textContent=snowmanLines[i];
     else if(earn('snowman')){tip.textContent=snowmanLines[5];b.disabled=true;setTimeout(()=>{b.remove();tip.remove()},2500)}
-  },'xe-farm-snowman');host.append(b,tip);
+  };
+  const b=target('田邊的雪人',art('card-05'),e=>{if(!e.detail)talk()},'xe-farm-snowman');
+  b.clickSnow=talk;host.append(b,tip);
+}
+// 同一段對話也可從雪景中畫好的雪人觸發，依 SVG 縮放換算座標。
+function snowAt(e){
+  const b=qs('#fbox .xe-farm-snowman'),svg=qs('#fsvg svg');
+  const art=svg?.querySelector('image.xm-farm-art')?.getAttribute('href')||'';
+  if(!b||!art.includes('xmas-bg-farm-')||art.includes('barn-cap'))return false;
+  const [x,y]=art.includes('backyard')?[338,548]:[410,398];
+  const m=svg.getScreenCTM();if(!m)return false;
+  const p=new DOMPoint(x,y).matrixTransform(m);
+  if(Math.abs(e.clientX-p.x)>Math.max(20,46*m.a)||Math.abs(e.clientY-p.y)>Math.max(22,59*m.d))return false;
+  b.clickSnow();return true;
 }
 function mountAqua(host){
   if(!host||host.querySelector('.xe-aqua-lights')||!avail('lights'))return;
@@ -252,6 +266,7 @@ function entry(host,inPark){
   const s=state();if(!s?.active&&!ids.some(id=>found(s?.rows,id)))return;
   const row=make('div','xe-entry');
   row.append(button('聖誕彩蛋圖鑑',gallery));
+  if(s.active)row.append(button('彩蛋提示',()=>gallery(true),'xe-btn xe-show-hints'));
   if(inPark&&s.active){
     const b=target('許願信箱',art('wish-mailbox'),mailbox,'xe-mailbox-link');b.append(make('span','','許願信箱'));row.append(b);
     row.append(make('span','xe-class-progress','讀取全班彩蛋進度中…'));
@@ -320,6 +335,6 @@ root.XMAS_EGG={connect:o=>{options=o},mount,receiveClass,park,
   harvest:()=>{if(scope==='farm'&&attempt('harvest'))earn('harvest')},
   fishOffer:spot=>fishingEligible(state()?.day,spot)&&attempt('chest'),
   fishClaim:spot=>fishingEligible(state()?.day,spot)&&earn('chest'),
-  parkClaim:()=>earn('park'),completed,model};
+  snowAt,parkClaim:()=>earn('park'),completed,model};
 })(typeof window==='undefined'?globalThis:window);
 

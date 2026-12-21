@@ -347,7 +347,8 @@
     }
     f.aqg||={};f.aqg.f=live;if(Object.keys(p).length)f.rl.gp=p;else delete f.rl.gp;delete f.rl.ga;
   }
-  function materialResource(f){const R=f.rl;f.water=Math.max(0,(+R.b.w||0)+pnSum(R,'w')+totalMap(f.aqg?.w));f.fert=Math.max(0,(+R.b.f||0)+pnSum(R,'f')+totalMap(guardAllF(f))+prefixGuardTotal(f))}
+  function waterRaw(f){return (+f.rl.b.w||0)+pnSum(f.rl,'w')+totalMap(f.aqg?.w)}
+  function materialResource(f){const R=f.rl;f.water=Math.max(0,waterRaw(f)+n0(R.wFloor));f.fert=Math.max(0,(+R.b.f||0)+pnSum(R,'f')+totalMap(guardAllF(f))+prefixGuardTotal(f))}
   const rankBase=(f,b)=>[n0(f.u),n0(f.xp)];
   const rankTuple=r=>Array.isArray(r)?r.slice(0,2):[n0(r?.[0]),n0(r?.[1])];
   const lex=(a,b)=>a===b?0:a>b?1:-1;
@@ -495,7 +496,12 @@
   function gain(res) {
     if (res !== 'ok' && res !== 'ok2') return 0; const f = F(); if (!f) return 0;
     if ((f.water || 0) >= WATER_MAX) return 0;   // 2026-11-23 起水滴沒有上限（WATER_MAX＝Infinity）
-    resChange(f,'w',1); if (round) round.fw = (round.fw || 0) + 1; return 1;
+    // 兩台離線用掉同一批水後，從畫面可用的 0 開始入帳。相同缺口合併取大，不重補。
+    const gap=-waterRaw(f);
+    if(gap>n0(f.rl.wFloor))f.rl.wFloor=gap;
+    const before=f.water;
+    if(!resChange(f,'w',1)||f.water<=before)return 0;
+    if (round) round.fw = (round.fw || 0) + 1; return 1;
   }
   /* 一輪練完：10 題答對 8 題送肥料 */
   function endRound(first, N) {
@@ -528,6 +534,8 @@
     tap(C.querySelector('#fstore'), storeModal); tap(C.querySelector('#fphelp'), () => petTap()); tap(C.querySelector('#fsm'), smToggle);
     WK = walker(C.querySelector('#fbox'), () => { const p = PET.P(); return p && p.st === 'pet' ? p : null; }, { own: 1, zoom: zoomOn, zone: () => activeZone, auto: () => autoHelp() }); paintPetInfo();
     tap(C.querySelector('#fbox'), e => {   // tap：用手指捲動畫面時不會按到田
+      if (e.target.closest('.xe-farm-snowman')) return e.target.closest('.xe-farm-snowman').clickSnow();
+      if (!e.target.closest('button,[data-k],#fbarn') && window.XMAS_EGG?.snowAt?.(e)) return;
       if (e.target.closest('#fbarn')) return lvOf(F().xp).lv >= 30 ? orderModal() : storeModal();
       const g = e.target.closest('[data-k]'); if (!g) return; tapPlot(+g.dataset.k);
     });
@@ -1438,7 +1446,9 @@
     const H=mergeHB(L.sl,R.sl);setReceipts(M.sl,receiptUnion(readActive(L.sl.h),readActive(R.sl.h)),farmDay(),H.ha,H.hb,false); // merge first, compact on the daily local pass
     for(let k=0;k<MAXP;k++){M.hk[k]=Math.max(M.hk[k],n0(M.sl.ha[k]));if(M.p[k]&&n0(M.p[k].t)<=M.hk[k])M.p[k]=0}
     const lr=originResource(L.rl),rr=originResource(R.rl),B=rankCmp(L.rl.m,R.rl.m,lr,rr)>=0?L.rl:R.rl;
-    const r0=B===L.rl?lr:rr;M.rl={b:r0,m:B.m,e:{},v:2};compactDev(M.rl,r0,mergedDev(L.rl,R.rl,['w','f']),['w','f']);
+    const r0=B===L.rl?lr:rr;M.rl={b:r0,m:B.m,e:{},v:2};
+    const floor=Math.max(n0(L.rl.wFloor),n0(R.rl.wFloor));if(floor)M.rl.wFloor=floor;
+    compactDev(M.rl,r0,mergedDev(L.rl,R.rl,['w','f']),['w','f']);
     if(L.aqg||R.aqg||L.rl.ga||R.rl.ga||L.rl.gp||R.rl.gp){M.aqg={w:guardianWater(maxMap(local.aqg?.w,remote.aqg?.w))};guardSplit(M,maxMap(guardAllF(L),guardAllF(R)),mergeGuardPrefix(L.rl.gp,R.rl.gp))}
     M.xl={b:local.xl&&!remote.xl?n0(L.xl.b):remote.xl&&!local.xl?n0(R.xl.b):Math.max(n0(L.xl.b),n0(R.xl.b)),e:maxMap(L.xl.e,R.xl.e)};M.xp=M.xl.b+totalMap(M.xl.e)+harvestXP(M);const oldXp=Math.max(local.xl?0:n0(local.xp),remote.xl?0:n0(remote.xp));if(oldXp>M.xp){M.xl.b+=oldXp-M.xp;M.xp=oldXp}
     M.orders={};for(const id of [...new Set([...Object.keys(L.orders||{}),...Object.keys(R.orders||{})])].sort()){const a=L.orders?.[id],b=R.orders?.[id];M.orders[id]=!a?b:!b?a:n0(a.at)!==n0(b.at)?(n0(a.at)>n0(b.at)?a:b):stableF(a)>stableF(b)?a:b}
