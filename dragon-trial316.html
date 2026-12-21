@@ -248,7 +248,25 @@
 #deck15 p,#deck15 h1{text-shadow:0 3px 4px #08091b}
 #deck15 h1{color:#fff1c3;text-shadow:0 .05em #cd3b34,0 .12em #420919}
 </style>
-</head>
+<style>
+#menu.volcanic.element12{background:radial-gradient(ellipse at 80% 50%,var(--b12),#100e26 82%)}
+#menu.element12::before{content:"";position:absolute;width:min(44vw,78vh);aspect-ratio:1;right:2%;top:50%;transform:translateY(-50%);background:url(img/game/jz317-islands.webp) var(--x12) var(--y12)/500% 200%;mask-image:radial-gradient(ellipse,#000 54%,transparent 71%);pointer-events:none}
+#menu.element12.monarch12::before{background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-180 -180 360 360'%3E%3Ccircle r='139' fill='%23251148' stroke='%23ffca58' stroke-width='3'/%3E%3Ccircle r='126' fill='%234f205f' stroke='%23f87bad' stroke-width='10' stroke-dasharray='8 16'/%3E%3Cpath d='M0 106L-72 41L-118 56L-91 9L-136 -49L-94 -22L-111 -94L0 -38L111 -94L94 -22L136 -49L91 9L118 56L72 41Z' fill='%23131130' stroke='%23ff9c42' stroke-width='4'/%3E%3Cpath d='M-69 -24L-88 -92L-35 -53L0 -137L35 -53L88 -92L69 -24L0 -2Z' fill='%23ffcc58'/%3E%3Cpath d='M-60 -18L-39 33L0 68L39 33L60 -18L0 12Z' fill='%23572a71'/%3E%3Cpath d='M0 -100L18 -52L0 -19L-18 -52Z' fill='%23ff5f89' stroke='%23fffacb' stroke-width='5'/%3E%3Cpath d='M-51 -2L-7 21L-31 24ZM51 -2L7 21L31 24Z' fill='%237fffff'/%3E%3C/svg%3E")}
+.voyage12 #toast{top:43%;pointer-events:none;left:68%;font-size:clamp(14px,3.8vh,24px);max-width:52%}
+@media(orientation:landscape) and (max-height:410px){
+ .voyage12 #hud{padding:4px 7px}
+ .voyage12 #hud-info{gap:3px;margin-top:2px}
+ .voyage12 #hud-info .chip{font-size:11px;padding:2px 5px}
+ .voyage12 #hint{bottom:4px;font-size:12px;padding:2px 8px;line-height:1.15;max-width:94%}
+}
+#menu.element12 #deck15{position:relative;z-index:1;text-shadow:0 2px 8px #070624}
+#menu.element12 #deck15 h1{color:#fff;text-shadow:0 4px 0 var(--b12),0 0 24px var(--a12)}
+#menu.element12 #deck15 p{color:white}
+#menu.element12 #chapterTabs #lavaTab{background:var(--a12);color:#0c112e}
+#atlasView.second #lord318{background:linear-gradient(115deg,#421a59,#8e2852,#431d58);border:2px solid #ffc463;color:#fff4c2}
+@media(orientation:portrait){#menu.element12::before{width:54vw;right:23vw;top:22%}}
+@media(max-height:400px){#menu.element12 #deck15 p{font-size:14px;max-width:67vw}}
+</style></head>
 <body>
 <style>
 #turn296{display:none}
@@ -317,7 +335,7 @@
 #atlasView header button{border:1px solid #8493db;background:#192651;color:white;font:inherit;padding:.3em .85em;border-radius:24px}
 #isles317{display:grid;grid-template-columns:repeat(5,1fr);gap:min(1vw,1.5vh)}
 #isles317 button{font:inherit;font-size:clamp(12px,min(1.7vw,3.8vh),20px);background:#0a0a29;color:#d6defe;border:1px solid #485782;border-radius:12px;padding:0 0 .4em;overflow:hidden;position:relative}
-#isles317 button:first-child{border:2px solid #ffe59b;box-shadow:0 0 14px #ff902962;color:#ffe59b;cursor:pointer}
+#isles317 button.selected12{border:2px solid #ffe59b;box-shadow:0 0 14px #ff902962;color:#ffe59b;cursor:pointer}
 #isles317 i{display:block;height:min(14vw,27vh);width:min(14vw,27vh);margin:auto;background:url(img/game/jz317-islands.webp) var(--pos)/500% 200%}
 #isles317 button:disabled{opacity:1}
 #isles317 button:disabled i{filter:saturate(.72);opacity:.77}
@@ -533,6 +551,7 @@ function resize() {
   // 視野：橫向至少看到約 620px 世界寬，縱向約 560px；直向手機優先保住前方視野
   SCALE = Math.min(H / 640, W / 560);
   SCALE = Math.max(0.42, Math.min(SCALE, 1.7));
+  if(level?.def.isle&&H<=410)SCALE=Math.min(SCALE,H/Math.max(644,396/(1-107/Math.max(H,200))));
 }
 window.addEventListener('resize', resize); resize();
 
@@ -1069,6 +1088,12 @@ function railY11(z,x){
   return 0
 }
 function shape15(r,px){
+  if(r.pulse){
+    // 倒數刻度以距離驅動，重生和低幀率仍在同一位置開合
+    let t=Math.max(0,Math.min(1,((r.x-px)/T-1.4)/5));
+    const dy=r.pulse*T*t*t*(3-2*t);
+    return {...r,h:r.h+dy,y:r.y-(r.roof11?dy:0)}
+  }
   if(r.lift11){
     const u=Math.min(1,Math.max(0,((px-r.x)/T+.2)/4.6));
     return {...r,h:r.h+r.lift11*T*u*u*(3-2*u)}
@@ -1173,8 +1198,216 @@ function buildLevel(idx) {
     for(let n of [2,1,3,1]){b.coin(b.cx+.8,6);b.spikeRow(n,9,-1);b.flat(8.1-n)}
     b.portal('normal',null,7.5);b.ceilSegs.push([x*T,b.cx*T]);b.flat(9);
   }
+
+  function islands(){
+    const id=def.isle,hard=(id-12)/9,unit=def.speed/490;
+    b.rivers15=[];b.wheels=[];def.sections=[];
+    const ridge=(h,w,roof=false,opt={})=>{
+      b.block(b.cx,roof?9-h:0,w,h);
+      Object.assign(b.solids.at(-1),{cliff11:true,roof11:roof},opt);
+    };
+    function peaks(arr,mode='cube'){
+      const robot=mode==='robot';
+      if(robot)b.portal('robot',null,1.5);
+      b.flat(7);
+      let prev=0;
+      for(let [i,h] of arr.entries()){
+        const next=arr[i+1]||0;
+        const w=(robot?8.9:7.65)*unit+(next>h&&prev>h?1.6:0);
+        ridge(h,w);b.coinLine(b.cx+1.6,h+.68,3,w*.28);
+        b.flat(w);prev=h;
+      }
+      b.flat(8);if(robot)b.portal('cube',null,2);b.flat(4)
+    }
+    function locks(type,arr,gap=4.45,step=7.65,mech=0){
+      const start=b.cx,flux=type==='flux';
+      b.portal(flux?'wave':type,null,3.5);if(flux)b.portals.at(-1).flux=true;
+      b.flat(9);
+      for(let [j,v] of arr.entries()){
+        const w=1.15+(j%3)*.38;
+        for(const roof of [false,true]){
+          const h=(roof?9-v:v)-gap/2;
+          if(h>.08)ridge(h,w,roof,{pulse:mech===1?1.65:0,gate:true,coil:flux});
+        }
+        b.coin(b.cx+w/2,v);
+        b.flat(step+[.55,0,1.25,0][j%4])
+      }
+      b.portal('cube',null,4);b.ceilSegs.push([start*T,b.cx*T]);b.flat(10)
+    }
+    function weave(type,seq){
+      form(type,()=>{
+        let j=0;for(const n of seq){
+          const roof=n<0,h=Math.abs(n);
+          ridge(h,1.25+j%3*.64,roof,{pulse:j%3===2?1.2:0});
+          b.coin(b.cx+.55,roof?.74:8.26);
+          b.flat((type==='ball'?8.9:5.15)+(j++%3)*.42-hard*.35)
+        }
+      })
+    }
+    function ferry(heights,span=7.35){
+      const start=b.cx;b.flat(2.6);
+      for(let [i,h] of heights.entries()){
+        const w=4.35-hard*.45;
+        b.block(b.cx,h-.62,w,.62);Object.assign(b.solids.at(-1),{raft:true});
+        b.coin(b.cx+1.35,h+.72);if(i<heights.length-1)b.coin(b.cx+w+.8,h+2.9);
+        b.flat(span*unit)
+      }
+      b.cx-=2.85;b.rivers15.push([start*T,b.cx*T]);b.flat(8)
+    }
+    function climb(arr){
+      b.flat(6);
+      for(const [h,dy] of arr){
+        const w=7.6*unit;
+        ridge(h,w,false,{lift11:dy});
+        b.coin(b.cx+1,h+dy*.16+.8);b.coin(b.cx+4.2,h+dy+.72);b.flat(w);
+      }
+      b.flat(9)
+    }
+    function rhythm(seq,speed=1,dual=false){
+      let x=b.cx;
+      if(dual)b.portal('dual',null,4.5);else if(speed!==1)b.portal('speed',speed,2);
+      b.flat(7);
+      for(let [i,n] of seq.entries()){
+        const k=Math.abs(n),u=b.cx;
+        if(n<0){ridge(7.25,2,true);b.coinLine(u+.5,.7,2,1.1);b.flat(2)}
+        else {
+          b.spikeRow(k,0,1);
+          if(dual){b.cx=u;b.spikeRow(k,9,-1)}
+          b.coin(u+k/2,dual&&i%2?6:3.04)
+        }
+        b.cx=u+(8.25+(i%4===2?1.45:0)+(n<0?-1:0))*unit*speed;
+      }
+      if(dual){b.portal('dualOff',null,4.5);b.ceilSegs.push([x*T,b.cx*T])}
+      else if(speed!==1)b.portal('speed',1,2);
+      b.flat(7)
+    }
+    function warp(count){
+      const start=b.cx;
+      for(let i=0;i<count;i++){
+        let flip=i%2===0,x=b.cx;
+        b.portals.push({x:x*T,type:'teleport',cy:(flip?1.45:7.55)*T,destX:(x+5)*T,destY:flip?9*T-19:19,flip});
+        b.flat(1.85);ridge(9,1.35,false,{gate:true});b.flat(3.15);b.portal('teleportExit',null,flip?7.5:1.5);b.flat(7);
+        for(let j=0;j<2;j++){b.coin(b.cx+1,flip?6:3);b.spikeRow(1+(i+j)%3,flip?9:0,flip?-1:1);b.flat(7.7)}
+      }
+      b.portal('normal',null,2);b.ceilSegs.push([start*T,b.cx*T]);b.flat(9)
+    }
+    function burstRail(gaps){
+      const z={start:b.cx*T,walls:[]};b.wheels.push(z);
+      for(const gap of gaps){
+        b.flat(gap);z.walls.push(b.cx*T);ridge(5.6,1.35,false,{seal:true});b.solids.at(-1).cliff11=false;
+        b.coinLine(b.cx-4.2,.65,3,1.3);b.flat(1.35)
+      }
+      b.flat(4);z.end=b.cx*T;b.flat(7)
+    }
+    function vines(count){
+      b.flat(6);
+      for(let i=0;i<count;i++){
+        let x=b.cx;b.orb(x+2.5,3.05,'yellow');b.coin(x+5.45,5.55);
+        b.flat(6.4);ridge(4.25,6.5);b.coinLine(b.cx+.85,5,3,1.65);b.flat(6.5);
+        ridge(2,4);b.flat(11.5)
+      }
+    }
+    function phase(name,fn){if(def.sections.length)b.gem();def.sections.push(name);fn();b.flat(2)}
+    const P=phase,F=ferry,L=locks,A=peaks,W=weave,R=rhythm,C=climb;
+    switch(id){
+
+    case 12:
+      P('潮間帶',()=>C([[1.2,1.65],[3.65,-1.5],[1.4,2.5],[4.3,-2.2],[1.35,0]]));
+      P('白浪跳島',()=>F([1.1,2.2,3.4,2.1,1.25,1.95,1.1]));
+      P('水母群',()=>L('ufo',[2.6,3.7,5.8,6.2,4,2.3,3.6,5.4],4.7));
+      P('逆流海溝',()=>L('ship',[3,5.5,4,2.4,3.3,5.4,6.1,3],4.95,8.8));
+      P('珍珠礁',()=>{C([[1,2],[4,0],[2.3,-1]]);F([1.2,2.6,1.6,2.25,1])});
+      P('潮汐漩渦',()=>L('wave',[2.55,5,6,3.5,2.3,4.3,6,3,4.2],4.3));
+      P('巨浪上岸',()=>{F([1.35,2.55,3.4,2.4,1.3]);C([[1.3,2.35],[4.8,-1.8],[2,-1]])});break;
+    case 13:
+      P('充電磁軌',()=>L('flux',[2,6.8,6.8,2,2,6.8,2],4.1,9));
+      P('電極換軌',()=>W('spider',[4,-5,6,-3,4,-6,3,-4,5,-3]));
+      P('高壓開關',()=>L('flux',[6,2.6,6.5,2,6.4,6.3,2.4,6],3.95,8.7,1));
+      P('發電機房',()=>{burstRail([18,14,12]);R([1,2,1],1.1)});
+      P('避雷鋸齒',()=>L('wave',[3,5.7,3,6.1,4.5,2.3,4.1,6,3],4.25,6.7,1));
+      P('熔絲連鎖',()=>{W('spider',[5,-4,6,-4,6,-2]);L('flux',[6,2,6,2,6],4,8.7)});
+      P('滿載放電',()=>{burstRail([15,11,14]);L('flux',[2,6.6,2.3,6.6,2.3],3.9,8.6,1)});break;
+    case 14:
+      P('長短拍',()=>R([1,1,2,-1,1,3,1,-1]));
+      P('鐘擺石階',()=>C([[1.5,2],[4.6,-2],[2.2,1.7],[4.4,-2.5],[1.1,2.7],[4.8,-2.4]]));
+      P('逆時針',()=>W('ball',[3,-5,2,-4,6,-4,3,-4]));
+      P('快轉',()=>{R([2,1,3,2],1.23);R([1,1,2],.86)});
+      P('齒輪咬合',()=>L('ship',[2.6,4.6,6.1,4,2.9,5.4,3.4,5.9],4.45,8.6,1));
+      P('雙擺鐘',()=>R([1,2,1,3,2,2,1,3],1,true));
+      P('分針追秒',()=>{W('spider',[6,-5,4,-3,6,-4,6,-5]);R([2,3,2,1],1.25)});break;
+    case 15:
+      P('藤蔓彈射',()=>vines(2));
+      P('樹冠廊道',()=>A([2.75,5.25,3.5,1.65,4.35,5.65,3,1.2],'robot'));
+      P('食人花谷',()=>{F([1.4,2.25,1.5,2.9,2.15]);vines(1)});
+      P('巨藤盪索',()=>L('swing',[2.5,5.1,6.2,4.4,2.75,5.75,3.3,5.4],4.65,9));
+      P('石像甦醒',()=>C([[1,2.3],[4.35,1],[4,-2.5],[1.45,2.7],[5.1,-1.3],[2.45,-1]]));
+      P('密林倒懸',()=>W('spider',[4,-6,3,-4,5,-4,6,-5,2,-5,6,-4]));
+      P('斷崖飛越',()=>{vines(1);L('ufo',[2.5,4.6,6,3,4.3,6.2,3],4.15,7.8,1)});
+      P('神殿出口',()=>{vines(1);A([2.8,5.5,3.7,1,3.7,1.6],'robot')});break;
+    case 16:
+      P('冰晶滑道',()=>burstRail([19,13,15,12]));
+      P('浮冰崩落',()=>F([1.05,2.4,3.8,3,1.65,3.1,2.5,1.4],7.15));
+      P('冰鏡反射',()=>{b.portal('mirror',null,2);A([1.55,3.25,4.65,3,1,2.65,1.3]);b.portal('mirrorOff',null,2)});
+      P('折光稜鏡',()=>L('wave',[2.7,5.7,2.7,5.6,3.9,6.3,3.5,5.9,3],3.85,6.8,1));
+      P('雙影冰刃',()=>R([2,1,3,3,1,2,3,1],1,true));
+      P('冰柱迷宮',()=>W('ball',[5,-6,3,-3,5,-4,4,-5,6,-4]));
+      P('碎鏡',()=>{b.portal('mirror',null,2);F([1,2.1,1.4,2.45,1.55]);b.portal('mirrorOff',null,2);burstRail([15,13])});
+      P('雪崩衝刺',()=>{burstRail([14,11,12]);R([3,2,3,1],1.25)});break;
+    case 17:
+      P('軌道偏移',()=>W('ball',[4,-5,3,-6,5,-3,4,-6]));
+      P('重力井',()=>L('swing',[3,6,4.5,2.65,5.2,6,3.4,5.9,3],4.35,8.25,1));
+      P('天頂跳躍',()=>warp(2));
+      P('衛星穿梭',()=>L('ship',[5.2,3,5.3,2.6,4,6,4.2,2.6,5.6],4.35,8.15,1));
+      P('磁極風暴',()=>L('flux',[6.3,2.2,6,2.75,2.5,6.3,2.6,6.4],3.8,8.4,1));
+      P('雙星共軌',()=>R([2,3,1,2,1,3,3,2,1],1,true));
+      P('引力翻轉',()=>{W('spider',[5,-5,6,-3,6,-5]);W('ball',[4,-6,5,-4])});
+      P('逃逸速度',()=>{L('swing',[5,2.6,5.25,3,6,3],4.2,8.5);R([2,3,2],1.25)});break;
+    case 18:
+      P('日影交界',()=>{b.portal('mirror',null,2);W('spider',[6,-4,5,-5,3,-5,6,-4]);b.portal('mirrorOff',null,2)});
+      P('光暗雙軌',()=>R([2,1,3,2,3,1,2,3,3],1,true));
+      P('蝕刻之門',()=>warp(2));
+      P('月影迷陣',()=>{b.portal('mirror',null,2);L('wave',[2.6,5.75,3,5.8,3.1,6.15,3.1,5.5],4,7,1);b.portal('mirrorOff',null,2)});
+      P('星芒階梯',()=>A([2.85,5.7,3,1.25,4.05,5.65,3.25,1.35],'robot'));
+      P('極夜反光',()=>{L('flux',[6,2.5,6.3,2.4,6],3.8,8.5);W('spider',[5,-5,6,-6,4,-5])});
+      P('光環碎片',()=>{F([1.6,3,1.75,3,1.5]);L('ufo',[5.1,3,5.7,3.3,5],4,7.3)});
+      P('日冕爆發',()=>{R([3,2,3,2,1],1,true);burstRail([16,12,11])});break;
+    case 19:
+      P('低音鼓',()=>R([1,2,3,-1,2,3,2,-1,3],1.08));
+      P('切分音',()=>W('spider',[6,-5,4,-5,2,-6,3,-5,6,-4,3,-6,5,-4]));
+      P('高音滑奏',()=>L('wave',[2.6,5.5,3,5.6,3,5.6,3.4,6.1,3,4.6],3.7,6.6,1));
+      P('重低音',()=>{R([1,2,1],.84);R([3,2,3,2,1],1.27)});
+      P('雙聲道',()=>R([3,3,2,3,1,2,3,2,3,3],1,true));
+      P('電音連擊',()=>L('flux',[6.2,2.4,6.3,2.4,6.1,2.4,6.2,2.3,6,2.5],3.75,8.1,1));
+      P('鼓點彈射',()=>{vines(1);L('ufo',[5.2,3,5.9,3.4,6.1,3.25],3.95,7.5,1)});
+      P('合成器',()=>{W('ball',[4,-6,4,-6]);L('wave',[2.7,5.7,3.1,5.8,3],3.8,6.65)});
+      P('終曲',()=>{R([1,3,2,3],1,true);W('spider',[6,-5,4,-6,5,-4,5,-6])});break;
+    case 20:
+      P('裂隙穿牆',()=>warp(2));
+      P('微縮空間',()=>{b.portal('mini',null,2);R([1,2,1,2,1,2,1],1.05);b.portal('big',null,2)});
+      P('折疊天梯',()=>{C([[1,2.65],[4.9,-2.5],[2.1,2]]);vines(1);F([1,2.5,1.3])});
+      P('折返次元',()=>{b.portal('mirror',null,2);L('swing',[5,3,6.2,3,5.6,3.5,5.1,3],4.05,8.6,1);b.portal('mirrorOff',null,2)});
+      P('空間壓縮',()=>{W('spider',[5,-6,4,-5,3,-4]);L('flux',[6.1,2.7,6,2.65,6.1],3.8,8.3,1)});
+      P('時空隧道',()=>warp(3));
+      P('重構之橋',()=>{F([1.3,2.7,4,2.95,1.45]);A([2.8,5.7,3.7,1.5],'robot')});
+      P('雙螺旋',()=>{R([3,2,3,2],1,true);L('wave',[2.8,5.85,3,6.1,3.1,5.75],3.65,6.8,1)});
+      P('超新星',()=>{burstRail([15,11,12]);L('ship',[5.5,3,5.9,3.2,5.5,3.3],4.1,8.25,1)});break;
+    case 21:
+      P('火核破甲',()=>{burstRail([15,12,11,12]);R([3,2,3],1.22)});
+      P('海嘯',()=>{C([[1,2.6],[4.75,-2.5],[1.3,1.4]]);F([1.4,2.8,1.75,3.1,2,1.35])});
+      P('雷光磁場',()=>L('flux',[6,2.7,6.4,2.4,6,2.7,6.3,2.4,6,2.6],3.75,8.1,1));
+      P('時間囚籠',()=>{W('ball',[5,-4,6,-3]);R([3,2,3,1],1,true)});
+      P('荊棘之心',()=>{vines(2);W('spider',[5,-6,4,-6,4,-5])});
+      P('冰鏡反擊',()=>{b.portal('mirror',null,2);L('wave',[3,5.8,3.1,6,3.1,5.9,3.1,5.7,3.1],3.75,6.85,1);b.portal('mirrorOff',null,2)});
+      P('星環墜落',()=>{L('swing',[5.65,3,6,3,5.75,3],4.2,8.3,1);W('ball',[5,-6,4,-5])});
+      P('日蝕雙生',()=>{R([3,2,3,2,1],1,true);W('spider',[6,-5,4,-6,5,-4,6,-5])});
+      P('終焉節拍',()=>{L('ufo',[5.6,3,5.9,3.1,5.6,3],4.05,7.65,1);R([2,3,2,3],1.2)});
+      P('次元崩解',()=>{warp(2);L('wave',[2.8,5.6,3.1,5.7,3.1],3.7,6.75,1)});
+      P('擊碎王冠',()=>{A([2.8,5.6,3,1.35],'robot');burstRail([16,11,12]);R([3,2,3],1.25)});break;
+    }
+  }
   function chapter(){
     b.flat(10);b.gem();
+    if(def.isle){islands();return}
     if(!def.lava){
       ramp([1.1,1.5,1.2]);b.sawHop();b.flat(2);relay(3);b.gem();
       form('mirror',()=>{ramp([1.4,1,1.6]);leap(6)});b.gem();
@@ -1271,6 +1504,21 @@ function buildLevel(idx) {
 }
 var bossDef=LEVELS[9],lavaDef={...bossDef,lava:true,name:'熔岩逃亡',speed:490,bpm:166,sky:['#170c28','#a93528','#fa9036'],accent:'#ff9543',accent2:'#fff382',chords:[[45,0],[41,1],[48,1],[43,1]]};
 LEVELS[9]=lavaDef;var lavaMap=buildLevel(9);LEVELS[9]=bossDef;var bossMap=buildLevel(9);
+const worlds12=[
+ ['潮汐巨浪','乘升降礁石，穿過深海暗流','#44f6ff','#bef4ff','#071d51','#078aab'],
+ ['雷電工廠','磁軌：按住吸向上軌，放開吸向下軌','#e0ff52','#75ffff','#141038','#67329b'],
+ ['時鐘之城','跟著快慢門，短跳後記得鑽過橫樑','#ffc95a','#fff4b7','#241432','#b04b3e'],
+ ['叢林遺跡','跳起後再點黃珠，彈上高台','#74ffb0','#fff299','#062936','#22946d'],
+ ['冰晶王宮','滑行蓄力，留意鏡面反轉','#86eaff','#ffcefa','#202960','#6faedb'],
+ ['失重星環','球落地再翻轉，鞦韆可在空中翻轉','#db9eff','#7cf8ff','#100c36','#5647aa'],
+ ['日蝕之門','留意鏡像，雙人同步閃避','#ffad67','#ffe690','#1c113c','#863254'],
+ ['電音之都','留意短拍與低樑，換軌時掌握節奏','#ff72eb','#6dfdff','#100f42','#5638a4'],
+ ['次元裂隙','穿門後看金幣方向，準備上下換面','#51ffe1','#ffa0fc','#160d38','#483485'],
+ ['混沌元素王','突破十道元素封印，最後衝破王冠','#ffcc52','#ff7eb9','#160925','#941b54']
+].map(([name,desc,accent,accent2,night,haze],i)=>{
+ LEVELS[9]={...lavaDef,isle:i+12,name,desc,accent,accent2,night,haze,speed:494+i*5,bpm:168+2*i,diff:i===9?'魔王':i<3?'進階':i<6?'困難':'極限'};
+ return buildLevel(9)
+});LEVELS[9]=bossDef;
 var LEVEL_DATA=Array(10).fill(bossMap);
 var classics=(()=>{var LEVELS = [
   { name:'霓虹起跑', diff:'入門', speed:340, bpm:112, gap:5.4, rhythm:5.5,
@@ -1909,6 +2157,22 @@ var ARP = [0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 1, 2, 4, 3, 2, 1];
 var LEAD = [12,-1,-1,15,-1,12,-1,-1, 17,-1,15,-1,12,-1,-1,-1,
             12,-1,-1,15,-1,19,-1,17, 15,-1,12,-1,-1,-1,-1,-1];
 function scheduleStep(step, t) {
+  if(level.def.isle){
+    const i=step%16,j=level.def.isle-12,bar=Math.floor(step/16),beat=15/music.bpm;
+    const root=[50,45,48,52,47,46,49,50,44,43][j]+[0,-4,3,-2,0,5,3,-2][bar%8];
+    const scale=[[0,2,4,7,9,12],[0,3,7,10,12,15],[0,2,5,7,10,14]][j%3];
+    const line=['02435312','00415243','02315432','04321452','52431023','05134203','05321240','00245343','05432135','05343120'][j];
+    if(i%4===0)tone(126,t,.19,'sine',.46,40);
+    if(i===4||i===12)noise(t,.1,.16,'bandpass',j%2?2300:1300);
+    if(i%4===2)noise(t,.04,.055,'highpass',6100);
+    if([0,6,10,12].includes(i))tone(midiHz(root-12+(i===10?7:0)),t,beat*3,'triangle',.3);
+    if(!(i%2)){
+      const pitch=midiHz(root+12+scale[+line[(i/2+(bar%2)*3)%8]]);
+      tone(pitch,t,beat*(j%3===0?3:1.55),j%2?'triangle':'sine',.19);
+      if(i%4===0)tone(pitch*1.998,t+beat,.15,'sine',.07)
+    }
+    return
+  }
   if(level.def.lava){
     const bar=Math.floor(step/16)%8,i=step%16,r=[50,50,46,48,50,53,48,45][bar],d=15/music.bpm;
     // 火山段用低鼓與木琴交替，後半加進高八度回聲
@@ -2041,6 +2305,7 @@ function updateModeChip() {
   var mc = document.getElementById('chip-mode');
   if (!mc) return;
   var extra = (player.mini ? '・迷你' : '') + (player.mirror ? '・鏡像' : '') + (player.dual ? '・雙人' : '');
+  if(player.flux){mc.textContent='磁軌形態';return}
   mc.innerHTML = modeChipHTML(player.mode) + extra;
 }
 player = newPlayer();
@@ -2177,7 +2442,10 @@ function resetRun(fromCheckpoint) {
 }
 function viewW() { return W / SCALE; }
 function viewH() { return H / SCALE; }
-function baseCamY() { return -Math.max(80, viewH() * 0.25); }
+function baseCamY() {
+ if(level.def.isle)return -(viewH()-CEIL)*(H<=410?.244:.32);
+ return -Math.max(80, viewH() * 0.25);
+}
 
 function startLevel(idx) {
   newLives296();
@@ -2191,7 +2459,7 @@ function startLevel(idx) {
   state = 'playing';
   showOverlay(null);
   document.getElementById('hud').classList.add('on');
-  showHint((level.def.classic?'Lv.'+level.def.classic:level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '｜' + (level.def.classic?level.def.desc:level.def.lava?'藍泉直跑 · 橘柱跳過':'看到紅色準星就準備跳'));
+  showHint((level.def.classic?'Lv.'+level.def.classic:level.def.isle?(level.def.isle===21?'第二章魔王':'Lv.'+level.def.isle):level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '｜' + (level.def.classic?level.def.desc:level.def.isle?level.def.desc:level.def.lava?'藍泉直跑 · 橘柱跳過':'看到紅色準星就準備跳'));
   showToast('第 1 次嘗試');
   musicStart(level.def, 0);
   updateHUD();
@@ -2350,7 +2618,7 @@ function lostLife296(){
   const txt=(id,t)=>document.getElementById(id).textContent=t;
   document.getElementById('complete-stars').style.display='none';
   txt('complete-title','這局結束了！');
-  txt('complete-sub',(level.def.classic?'Lv.'+level.def.classic:level.def.lava?'Lv.11':'第一章魔王')+' '+level.def.name+' ・ 本局最遠 '+Math.floor(bestRun296)+'% ・ 剩餘 0 條命');
+  txt('complete-sub',(level.def.classic?'Lv.'+level.def.classic:level.def.isle?(level.def.isle===21?'第二章魔王':'Lv.'+level.def.isle):level.def.lava?'Lv.11':'第一章魔王')+' '+level.def.name+' ・ 本局最遠 '+Math.floor(bestRun296)+'% ・ 剩餘 0 條命');
   txt('k-attempts','嘗試次數');txt('st-attempts',attempts);
   txt('k-jumps','跳躍次數');txt('st-jumps',jumps);
   txt('k-coins','收集金幣');txt('st-coins',runCoins);
@@ -2371,7 +2639,7 @@ function win() {
   state = 'complete'; document.getElementById('toast').classList.remove('show');
   musicStop(); sfx.win();
   var formal = !isPractice() && !runUsedPractice;
-  if(formal){try{const k=key317+'_stars_'+(level.def.classic|| (level===bossMap?'boss':11));localStorage.setItem(k,Math.max(Number(localStorage.getItem(k))||0,1+(runCoins>=level.coins.length*.6?1:0)+(runCoins>=level.coins.length*.9||attempts===1?1:0)))}catch{}}
+  if(formal){try{const k=key317+'_stars_'+(level.def.classic|| (level===bossMap?'boss':(level.def.isle||11)));localStorage.setItem(k,Math.max(Number(localStorage.getItem(k))||0,1+(runCoins>=level.coins.length*.6?1:0)+(runCoins>=level.coins.length*.9||attempts===1?1:0)))}catch{}}
   const gained317=formal&&level===bossMap&&!own317&&permitted15();
   if(gained317){own317=wear317=true;saveGear317()}
   unlockPct[levelIdx] = 100;   // 練習完成也可以解鎖下一關
@@ -2379,6 +2647,10 @@ function win() {
   var coinPct = level.coins.length ? runCoins / level.coins.length : 0;
   var starsGot = formal ? 1 + (coinPct >= 0.6 ? 1 : 0) + ((coinPct >= 0.9 || attempts === 1) ? 1 : 0) : 0;
   runPct = 100;
+  if(level.def.isle===21){
+    for(let n=0;n<4;n++)burst(player.x+(n-1)*60,150+n*48,worlds12[n*2].def.accent,14,360);
+    if(AC&&soundOn)[0,4,7,12].forEach((v,i)=>tone(midiHz(64+v),AC.currentTime+i*.09,.36,'triangle',.15))
+  }
   if (formal) {
     if (starsGot > earnedStars[levelIdx]) earnedStars[levelIdx] = starsGot;
     if (runCoins > bestCoins[levelIdx]) bestCoins[levelIdx] = runCoins;
@@ -2396,7 +2668,7 @@ function win() {
       vx: (Math.random() - 0.5) * 260, vy: 120 + Math.random() * 320, life: 1.4 + Math.random(),
       max: 2.2, size: 4 + Math.random() * 6, color: CUBE_COLORS[i % CUBE_COLORS.length], grav: -420, shape: 'rect' });
   }
-  document.getElementById('complete-title').textContent = formal ? (level.def.classic?'過關了！':level.def.lava?'逃出火山！':'裝甲全破！') : '練習完成！';
+  document.getElementById('complete-title').textContent = formal ? (level.def.classic?'過關了！':level.def.isle?(level.def.isle===21?'元素王擊破！':'突破'+level.def.name+'！'):level.def.lava?'逃出火山！':'裝甲全破！') : '練習完成！';
   document.getElementById('complete-sub').textContent = !formal
     ? '練習模式完成！關掉練習，挑戰正式模式拿星星吧！'
     : '「' + level.def.name + '」100% 完成，拿到 ' + starsGot + ' 顆星！' +
@@ -2424,7 +2696,7 @@ function pauseGame() {
   syncPracticeButtons();
   document.getElementById('pause-sub').textContent = endless
     ? '無盡模式・已跑 ' + Math.floor(player.x / T) + ' 公尺'
-    : (level.def.classic?'Lv.'+level.def.classic:level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '（' + level.def.diff + '）・進度 ' + Math.floor(runPct) + '%';
+    : (level.def.classic?'Lv.'+level.def.classic:level.def.isle?(level.def.isle===21?'第二章魔王':'Lv.'+level.def.isle):level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '（' + level.def.diff + '）・進度 ' + Math.floor(runPct) + '%';
   showOverlay('pause');
 }
 function resumeGame() {
@@ -2549,6 +2821,8 @@ function stepPhysics(dt) {
     } else if (player.mode === 'ship') {
       player.vy += (holding ? SHIP_ACC : -SHIP_ACC) * player.gdir * h;
       player.vy = Math.max(-SHIP_MAX, Math.min(SHIP_MAX, player.vy));
+    } else if (player.flux) {
+      player.vy=Math.max(-820,Math.min(820,player.vy+(holding?5100:-5100)*h));
     } else if (player.mode === 'wave') {
       var waveV = speed * 0.62 * player.gdir;
       player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
@@ -2735,6 +3009,7 @@ function stepPhysics(dt) {
         var gem = level.gems[g];
         if (!gem.taken && player.x >= gem.x) {
           gem.taken = true;
+          if(level.def.isle===21)gem.counter12=typeof attempts==='number'?attempts:0;
           checkpoint = {
             x: gem.x, mode: gem.mode, gdir: gem.gdir, speedF: gem.speedF,
             mini: gem.mini, mirror: gem.mirror, dual: gem.dual,
@@ -2772,6 +3047,7 @@ var MODE_LABELS = { cube:'方塊形態', ship:'飛行船', ball:'球形態', ufo
 function modeChipHTML(mode) { return icon(MODE_NAMES[mode] || 'cube') + ' ' + (MODE_LABELS[mode] || MODE_LABELS.cube); }
 function applyPortal(p) {
   if (p.type === 'teleportExit') return;
+  player.flux=!!p.flux;
   sfx.portal();
   burst(p.x, p.cy, '#ffffff', 14, 260);
   if (p.type === 'ship') { player.mode = 'ship'; player.vy = Math.max(-200, Math.min(200, player.vy)); showHint('飛行段：長按上升、放開下降'); }
@@ -2809,6 +3085,7 @@ function applyPortal(p) {
   }
   player.size = playerSize();
   updateModeChip();
+  if(player.flux){showHint('磁軌：按住吸上去，放開往下落');document.getElementById('chip-mode').textContent='磁軌形態'}
 }
 
 /* ---------------- 繪圖 ---------------- */
@@ -2834,6 +3111,7 @@ function mixPalette(pa, pb, t) {
 }
 function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
 function currentPalette() {
+  if(level.def.isle)return {...level.def,sky:[level.def.night,level.def.haze,level.def.night],block:level.def.night};
   var def = level.def;
   if (state === 'menu') return def;
   var base = { sky: def.sky, accent: def.accent, accent2: def.accent2, block: def.block };
@@ -2899,6 +3177,105 @@ function dragon(x,y,z,t,angry,bite,flash){
 }
 return dragon})(ctx);
 const vista317=new Image();vista317.src='img/game/jz317-volcano.webp';
+
+// 第二章用獨立的遠景和節拍層。遠景不加入碰撞清單。
+function horizon12(d){
+ const g=ctx,id=d.isle,t=elapsed,k=H/540,w=W/k,scroll=camX*.12;
+ const beat=Math.pow(.5+.5*Math.cos(totalTime*d.bpm*Math.PI/30),5);
+ const c=d.accent,q=d.accent2,ink=d.night;
+ const {sin,cos,PI}=Math;
+ function line(points,color,size=1,fill=false){
+   g.beginPath();for(let j=0;j<points.length;j+=2)g.lineTo(points[j],points[j+1]);
+   if(fill){g.closePath();g.fillStyle=color;g.fill()}else{g.strokeStyle=color;g.lineWidth=size;g.stroke()}
+ }
+ function oval(x,y,a,b,color,stroke=0){
+   g.beginPath();g.ellipse(x,y,a,b,0,0,7);
+   if(stroke){g.strokeStyle=color;g.lineWidth=stroke;g.stroke()}else{g.fillStyle=color;g.fill()}
+ }
+ function glow(x,y,r,color){const grad=g.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,color);grad.addColorStop(1,color.slice(0,7)+'00');oval(x,y,r,r,grad)}
+ function gear(x,y,r,n,z){
+   g.save();g.translate(x,y);g.rotate(z);oval(0,0,r,r,c+'50',5);
+   for(let j=0;j<n;j++){g.rotate(PI*2/n);g.fillStyle=c+'5e';g.fillRect(-4,-r-8,8,15);if(j%4===0)g.fillRect(-2,-r,4,r)}
+   oval(0,0,r*.21,r*.21,ink);oval(0,0,r*.2,r*.2,q+'a0',4);g.restore()
+ }
+ function repeat(sp,depth,fn){let start=scroll*depth;for(let j=-1;j<w/sp+2;j++)fn(j*sp-start%sp,j+Math.floor(start/sp))}
+ g.save();g.scale(k,k);g.lineJoin='round';
+ const sky=g.createLinearGradient(0,0,0,540);sky.addColorStop(0,ink);sky.addColorStop(.56,d.haze);sky.addColorStop(1,ink);g.fillStyle=sky;g.fillRect(0,0,w,540);
+ const cx=w*.71;
+ glow(cx,185,215,c+'53');
+ for(let i=0;i<68;i++){
+   let x=((i*149.8-scroll*.18)%(w+25)+w+25)%(w+25),y=35+(i*i*21.5)%329;
+   g.fillStyle=i%6?'#ffffff4f':q+'ab';g.fillRect(x,y,i%6?2:4,i%6?2:4)
+ }
+ if(id===12){
+   oval(cx,172,68,68,'#bdfdffb0');
+   for(let j=0;j<4;j++){
+    let a=[-5,550];for(let x=-5;x<w+12;x+=9)a.push(x,254+j*45+sin((x+scroll*(j+1)*.5)/76+t+j)*26+cos(x/29+t*2)*6);
+    line([...a,w+12,550],['#67e6e56b','#177da6','#105281','#0a305c'][j],1,true);line(a.slice(2),'#a3fff99e',3)
+   }
+   repeat(258,.45,(x,i)=>{const y=216+sin(i*4)*42;line([x-54,y,x+42,y,x+21,y+15,x-32,y+15],ink,1,true);line([x,y-72,x,y-4,x-46,y-5],q+'96',1,true);line([x+4,y-54,x+4,y-5,x+35,y-5],c+'ad',1,true)})
+ }else if(id===13||id===19){
+   repeat(47,.7,(x,i)=>{const y=235+sin(i*12.9)*86;g.fillStyle=ink+'bd';g.fillRect(x,y,42,530-y);g.fillStyle=q+'55';for(let a=0;a<6;a++)g.fillRect(x+5,y+10+16*a,25,4)});
+   if(id===13)repeat(310,1.1,(x,i)=>{
+      line([x-60,430,x,127,x+60,430,x-42,265,x+42,265,x-30,204,x+30,204,x-60,430],ink,6);
+      line([x-55,177,x+55,177],ink,8);
+      line([x+55,177,x+105,188+sin(t*4)*7,x+137,172,x+154,192,x+185,170,x+210,188,x+255,177],c+'96',2+beat*2)
+   });
+   else{
+     for(let j=0;j<5;j++)oval(cx,198,48+j*18+beat*10,48+j*18+beat*10,j%2?c+'93':q+'66',3);
+     for(let x=0;x<w;x+=21){let h=45*(1+sin(x/50+t*4))+beat*50;g.fillStyle=x%2?c+'95':q+'95';for(let y=0;y<h;y+=12)g.fillRect(x,412-y,16,7)}
+   }
+ }else if(id===14){
+   repeat(312,.68,(x,i)=>{gear(x,268,100,24,t*.35);gear(x+139,177,59,16,-t*.55);gear(x+150,360,68,20,-t*.51)});
+   oval(cx,186,94,94,ink);oval(cx,186,93,93,c,4);
+   for(let i=0;i<12;i++)oval(cx+sin(i*PI/6)*82,186+cos(i*PI/6)*82,3,5,q);
+   for(let a of [t*.38,t*1.4])line([cx,186,cx+sin(a)*66,186-cos(a)*66],c,5)
+ }else if(id===15){
+   repeat(300,.45,(x,i)=>{for(let j=0;j<9;j++){g.fillStyle='#052233a8';g.fillRect(x-12-j*10,144+j*29,24+20*j,31)}});
+   repeat(130,.87,(x,i)=>{let y=80+54*sin(i)+60;g.fillStyle='#02262599';g.fillRect(x-13,0,22,540);line([x,0,x+24,y*.5,x+16,y,x+42,y*.65],c+'70',4);
+   for(let j=0;j<7;j++){g.save();g.translate(x+j*18,y+12*sin(j*2));g.rotate(j%2?.6:-.7);oval(0,0,30,10,j%2?'#086054':'#0a4742');g.restore()}});
+   for(let j=0;j<19;j++)glow((j*113-scroll*.4+w*5)%w,280+90*sin(j+t),10,q+'92')
+ }else if(id===16){
+   for(let j=0;j<3;j++){let a=[];for(let x=0;x<w+15;x+=10)a.push(x,145+j*18+31*sin(t*.7+x/126+j*.4));line(a,j%2?'#88fff64a':'#ff95ef36',18)}
+   repeat(105,.82,(x,i)=>{let y=246+93*sin(i*3.4);line([x-69,470,x,y,x+99,470],'#4b72ba',1,true);line([x-50,417,x,y,x+11,y+116],'#acf3ff94',1,true);line([x,y,x+99,470,x+11,y+116],'#353773',1,true)})
+ }else if(id===17||id===18){
+   g.save();g.translate(cx,199);g.rotate(-.32);
+   glow(0,0,175,c+'a6');oval(0,0,83,83,id===17?'#c7afff':'#ffe28d');
+   if(id===17){for(let j=0;j<3;j++)oval(0,0,140+j*18,23+j*7,c+'bb',4);oval(17,-18,63,63,'#6052a9a8');oval(158*cos(t*.75),31*sin(t*.75),11,11,q)}
+   else{oval(sin(t*.4)*19,0,78,78,'#160e31');for(let j=0;j<26;j++){g.rotate(PI/13);line([0,-86,3,-102-13*beat],c+'61',2)}}
+   g.restore();
+   repeat(143,.93,(x,i)=>{const y=319+sin(i*9)*65;line([x-51,y,x-7,y-20,x+62,y,x,y+43],ink+'ba',1,true);line([x-51,y,x-7,y-20,x+62,y],c+'85',2)})
+ }else{
+   g.save();g.translate(cx,248);g.rotate(t*.13);
+   for(let j=0;j<10;j++){let a=[],r=24+((elapsed*33+j*33)%330);for(let z=0;z<=6;z++)a.push(r*sin(z*PI/3+j*.08),r*cos(z*PI/3+j*.08));line(a,j%2?q+'50':c+'40',2)}g.restore()
+ }
+ g.fillStyle='#050b2263';g.fillRect(0,0,w,540);
+ if(id===21&&state!=='complete'){
+   const stage=Math.max(0,level.gems.filter(a=>a.x<=player.x).length-1);
+   const age=(player.x-level.gems[stage].x)/T,hit=stage&&age>=3.1&&age<5&&level.gems[stage].counter12===attempts;
+   const power=1-player.x/level.finishX;
+   const z=Math.min(w/720,1)*(power<.015?Math.max(.04,power/.015):1);
+   g.save();g.translate(cx+(hit?sin(age*8)*7:0),210+sin(t*2)*11);g.scale(z,z);
+   glow(0,0,194,hit?'#fffff9cd':'#ff396cba');
+   for(let j=0;j<11;j++){let a=j*2*PI/11+t*.33;g.save();g.translate(155*cos(a),113*sin(a));g.rotate(a);line([-8,0,0,-15,8,0,0,15],j<stage?'#393354':worlds12[j%10].def.accent,1,true);g.restore()}
+   for(let side of [-1,1]){
+    g.save();g.scale(side,1);
+    line([18,38,108,69,83,36,141,14,106,-34,69,-5],'#291140',1,true);
+    line([64,-6,134,-76,110,-13,72,29],'#a22b54',1,true);
+    line([55,-14,104,-34,124,-100,119,-23,76,18],c,1,true);
+    g.restore()
+   }
+   line([-79,-47,0,-81,79,-47,63,37,0,98,-63,37],hit?'#faf3ce':'#240f38',1,true);
+   line([-66,-33,0,-66,66,-33,46,31,0,69,-46,31],'#522357',1,true);
+   line([-60,-20,0,6,60,-20,45,26,0,61,-45,26],'#100b2a',1,true);
+   for(let side of [-1,1]){g.save();g.scale(side,1);line([10,16,53,-7,39,19,19,23],stage>6?'#ff523f':'#80fff8',1,true);g.restore()}
+   line([-64,-41,-83,-97,-36,-69,0,-126,36,-69,83,-97,64,-41,0,-16],c,1,true);
+   line([-56,-49,0,-83,56,-49,0,-24],'#9d412d',1,true);
+   line([-14,-57,0,-93,14,-57,0,-34],q,1,true);
+   glow(0,-58,26+beat*12,'#fff8c7a6');g.restore()
+ }
+ g.restore()
+}
 function draw() {
   var def = currentPalette();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2934,7 +3311,7 @@ function draw() {
     ctx.lineTo(mx, SY(mh));
   }
   ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
-  if(level.def.lava){
+  if(level.def.isle)horizon12(level.def);else if(level.def.lava){
     ctx.save();
     if(vista317.complete&&vista317.naturalWidth){
       const scale=Math.max(W/vista317.naturalWidth,H/vista317.naturalHeight)*1.05;
@@ -3094,10 +3471,41 @@ function draw() {
     }
     ctx.restore()
   }
+  if(level.def.isle===21&&!cover15&&state!=='complete'){
+    // 王核鎖定下一個實體障礙物，光線只作預警，過封印後玩家自動反擊。
+    const bx=W*.71,by=H*(210+Math.sin(elapsed*2)*11)/540;
+    const target=level.solids.find(r=>r.x>player.x+T*4&&r.x<player.x+T*11);
+    if(target&&!finishing){
+      const r=shape15(target,player.x),tx=SX(r.x+r.w/2),ty=SY(r.roof11?r.y:r.y+r.h);
+      ctx.save();ctx.strokeStyle='#ff94ae';ctx.lineWidth=1.6;ctx.globalAlpha=.63;
+      ctx.setLineDash([4,7]);ctx.lineDashOffset=-elapsed*47;
+      ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo((bx+tx)/2,Math.min(ty,by)-H*.12,tx,ty);ctx.stroke();
+      ctx.setLineDash([]);ctx.beginPath();ctx.arc(tx,ty,6+pulse15*4,0,7);ctx.stroke();ctx.restore()
+    }
+    if(stage15>1&&state==='playing'&&level.gems[stage15-1].counter12===attempts){
+      const phase=(player.x-level.gems[stage15-1].x)/(T*6);
+      if(phase>=0&&phase<1){
+        const fx=Math.min(1,phase*1.8),px=SX(player.x),py=SY(player.y);
+        ctx.save();ctx.fillStyle='#fffccb';ctx.shadowColor=worlds12[stage15-2].def.accent;ctx.shadowBlur=12;
+        for(let a=0;a<9;a++){
+          const u=Math.max(0,fx-a*.027);ctx.globalAlpha=(1-a/9)*Math.min(1,(1-phase)*3);
+          ctx.beginPath();ctx.arc(px+(bx-px)*u,py+(by-py)*u-H*.16*Math.sin(u*Math.PI),6-a*.55,0,7);ctx.fill()
+        }
+        if(fx===1){ctx.strokeStyle='#ffefa4';ctx.lineWidth=3;ctx.globalAlpha=(1-phase)*2;ctx.beginPath();ctx.arc(bx,by,H*(phase-.52)*.45,0,7);ctx.stroke()}
+        ctx.restore()
+      }
+    }
+    ctx.save();const left=W*.5-54;
+    for(let i=0;i<11;i++){
+      ctx.fillStyle=finishing||i<stage15-1?'#ffffff33':worlds12[i%10].def.accent;
+      ctx.fillRect(left+i*10,Math.max(4,H*.012),8,3)
+    }
+    ctx.restore()
+  }
   if(!level.def.classic&&!cover15&&stage15>0){
-    const title=finishing?(level.def.lava?'衝出火山':'核心擊破'):(level.def.lava?['','火山入口','火輪山脊','升降斷橋','閃電裂谷','蜘蛛洞穴','熔岩飛渡','機甲攀峰','礦脈捷徑','熔岩追逐','最後逃亡']:['','龍息掃射','鏡面追殺','蓄力破陣','振翼升空','電網裂隙','縮影暗道','雙生龍爪','反重力擺盪','巨顎俯衝','脈衝迷宮','核心反擊'])[stage15];
+    const title=level.def.isle?level.def.sections[stage15-1]:finishing?(level.def.lava?'衝出火山':'核心擊破'):(level.def.lava?['','火山入口','火輪山脊','升降斷橋','閃電裂谷','蜘蛛洞穴','熔岩飛渡','機甲攀峰','礦脈捷徑','熔岩追逐','最後逃亡']:['','龍息掃射','鏡面追殺','蓄力破陣','振翼升空','電網裂隙','縮影暗道','雙生龍爪','反重力擺盪','巨顎俯衝','脈衝迷宮','核心反擊'])[stage15];
     const chip=document.getElementById('chip-level');
-    if(chip.dataset.part!==title){chip.dataset.part=title;chip.textContent=(level.def.lava?'11 · ':'龍甲 '+(finishing?0:12-stage15)+' · ')+title}
+    if(chip.dataset.part!==title){chip.dataset.part=title;chip.textContent=(level.def.isle?(level.def.isle===21?'王核 '+(finishing?0:12-stage15)+' · ':level.def.isle+' · '):level.def.lava?'11 · ':'龍甲 '+(finishing?0:12-stage15)+' · ')+title}
   }
   // 背景格線
   ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
@@ -3175,13 +3583,13 @@ function draw() {
     ctx.save();
     // 兩岸之間留出低於地面的空間，避免地板光條穿過河面。
     const z=ctx.createLinearGradient(0,y,0,y+104*SCALE);
-    z.addColorStop(0,'#ffed72');z.addColorStop(.13,'#ff8e1c');z.addColorStop(.4,'#eb3815');z.addColorStop(1,'#63112b');
+    if(level.def.isle){z.addColorStop(0,def.accent);z.addColorStop(.28,def.haze);z.addColorStop(1,def.night)}else{z.addColorStop(0,'#ffed72');z.addColorStop(.13,'#ff8e1c');z.addColorStop(.4,'#eb3815');z.addColorStop(1,'#63112b')}
     ctx.beginPath();
     for(let u=left;u<right;u+=3)ctx.lineTo(u,SY(moltenY(a+(u-l)/SCALE,totalTime)));
     ctx.lineTo(right,SY(moltenY(a+(right-l)/SCALE,totalTime)));
     ctx.save();ctx.lineTo(right,H);ctx.lineTo(left,H);ctx.closePath();ctx.fillStyle=z;ctx.fill();ctx.restore();
     ctx.save();ctx.beginPath();ctx.rect(left,floorY,right-left,45*SCALE);ctx.clip();
-    ctx.strokeStyle='#fff7ad';ctx.lineWidth=Math.max(1,2*SCALE);ctx.shadowBlur=8;ctx.shadowColor='#ff6000';
+    ctx.strokeStyle='#fff7ad';ctx.lineWidth=Math.max(1,2*SCALE);ctx.shadowBlur=8;ctx.shadowColor=level.def.isle?def.accent:'#ff6000';
     ctx.beginPath();for(let u=left;u<right;u+=3)ctx.lineTo(u,SY(moltenY(a+(u-l)/SCALE,totalTime)));
     ctx.lineTo(right,SY(moltenY(a+(right-l)/SCALE,totalTime)));ctx.stroke();ctx.restore();
     for(const [edge,side] of [[l,1],[r,-1]]){
@@ -3237,9 +3645,9 @@ function draw() {
     var x = SX(r.x), y = SY(r.y + r.h), w = r.w * SCALE, h = r.h * SCALE;
     if(r.cliff11){
       ctx.save();ctx.translate(x,r.roof11?y+h:y);if(r.roof11)ctx.scale(1,-1);
-      const c=r.lift11?'#73fff4':r.roof11?'#f8a3ff':'#ffbd65';
+      const c=level.def.isle?(r.roof11?def.accent2:def.accent):r.lift11?'#73fff4':r.roof11?'#f8a3ff':'#ffbd65';
       const g=ctx.createLinearGradient(0,0,0,h);
-      g.addColorStop(0,r.lift11?'#125165':'#633353');g.addColorStop(.42,'#2d1a42');g.addColorStop(1,'#100e25');
+      g.addColorStop(0,level.def.isle?def.haze:r.lift11?'#125165':'#633353');g.addColorStop(.42,'#2d1a42');g.addColorStop(1,'#100e25');
       ctx.fillStyle=g;ctx.fillRect(0,0,w+.45,h+1);
       const n=Math.ceil(w/(T*SCALE*1.2));
       for(let i=0;i<n;i++){
@@ -3250,6 +3658,11 @@ function draw() {
       }
       ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.strokeRect(.75,1,w-1.5,h);
       ctx.fillStyle=c;ctx.fillRect(0,-1,w,4);ctx.fillStyle='#fff4bb';ctx.fillRect(0,-1,w,1.4);
+      if(r.gate){
+        ctx.fillStyle=c;ctx.fillRect(w*.14,4,w*.72,4);
+        ctx.fillStyle=def.night;ctx.fillRect(w*.22,10,w*.56,Math.max(0,h-14));
+        for(let j=14;j<h-2;j+=13){ctx.fillStyle=j%2?c:'#ffffff84';ctx.fillRect(w*.28,j,w*.44,3)}
+      }
       if(r.lift11){
         ctx.strokeStyle=c;ctx.lineWidth=3;
         for(let k=0;k<3;k++){const q=h*.5+(k-1)*10;ctx.beginPath();ctx.moveTo(w/2-11,q+5);ctx.lineTo(w/2,q-2);ctx.lineTo(w/2+11,q+5);ctx.stroke()}
@@ -3442,7 +3855,7 @@ function draw() {
   };
   level.portals.forEach(function (p) {
     if (p.x < camX - 80 || p.x > camX + vw + 80) return;
-    var st = portalStyle[p.type] || portalStyle.cube;
+    var st = p.flux?['#c8ff51','磁']:(portalStyle[p.type] || portalStyle.cube);
     if (p.type === 'speed' && p.value < 1) st = ['#38bdf8', '«'];
     if (p.type === 'speed' && p.value === 1) st = ['#4ade80', '='];
     var cxp = SX(p.x), cyp = SY(p.cy);
@@ -3801,6 +4214,12 @@ function drawPlayer(SX, SY) {
       ctx.beginPath(); ctx.arc(ul * 16, 9, 3.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
     }
   } else if (player.mode === 'wave') {
+    if(player.flux){
+      ctx.strokeStyle=holding?'#fff964':'#6cffff';ctx.lineWidth=5;
+      ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#161435';ctx.fill();ctx.fillStyle=ctx.strokeStyle;ctx.scale(1,holding?1:-1);
+      ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(10,5);ctx.lineTo(-10,5);ctx.fill()
+    }else{
     var wAng = Math.atan2(-player.vy, 430);
     ctx.rotate(wAng);
     ctx.beginPath();
@@ -3808,7 +4227,7 @@ function drawPlayer(SX, SY) {
     ctx.fillStyle = cubeColor; ctx.shadowColor = cubeColor; ctx.shadowBlur = 19; ctx.fill();
     ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(15,23,42,0.9)'; ctx.lineWidth = 3; ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-8, -8); ctx.moveTo(15, 0); ctx.lineTo(-8, 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-8, -8); ctx.moveTo(15, 0); ctx.lineTo(-8, 8); ctx.stroke();}
     ctx.fillStyle = '#0f172a';
     ctx.beginPath(); ctx.arc(5, -3.4, 3, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff';
@@ -4078,7 +4497,7 @@ function frame(ts) {
     // 鏡頭跟隨
     var targetX = player.x - viewW() * 0.28;
     camX += (targetX - camX) * Math.min(1, dt * 14);
-    var targetY = Math.max(baseCamY(), Math.min(190, player.y - viewH() * 0.42));
+    var targetY = level.def.isle?baseCamY():Math.max(baseCamY(), Math.min(190, player.y - viewH() * 0.42));
     camY += (targetY - camY) * Math.min(1, dt * 5.5);
   } else if (state === 'dead') {
     deadTimer -= dt;
@@ -4126,7 +4545,7 @@ function updateProgress() {
 function updateHUD() {document.getElementById('chip-level').dataset.part='';
   document.getElementById('chip-level').innerHTML = endless
     ? icon('infinity') + ' 無盡模式'
-    : (level.def.classic?'Lv.'+level.def.classic:level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '（' + level.def.diff + '）';
+    : (level.def.classic?'Lv.'+level.def.classic:level.def.isle?(level.def.isle===21?'第二章魔王':'Lv.'+level.def.isle):level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '（' + level.def.diff + '）';
   document.getElementById('chip-attempt').textContent = '第 ' + attempts + ' 次嘗試';
   document.getElementById('chip-coins').innerHTML = icon('coin') + ' ' + runCoins;
   document.getElementById('chip-practice').style.display = isPractice() ? 'inline-block' : 'none';
@@ -4345,13 +4764,20 @@ function selectChapter(lava,classic){
   if(state!=='menu')return;
   player.wheel=false;
   level=LEVEL_DATA[9]=classic||(lava?lavaMap:bossMap);LEVELS[9]=level.def;levelIdx=9;
+  resize();const menu=document.getElementById('menu'),d=level.def;
+  menu.classList.toggle('element12',!!d.isle);
+  menu.classList.toggle('monarch12',d.isle===21);
+  document.body.classList.toggle('voyage12',!!d.isle);
+  menu.style.setProperty('--a12',d.accent);menu.style.setProperty('--b12',d.haze||'#371b51');
+  menu.style.setProperty('--x12',((d.isle-11)%5)*25+'%');menu.style.setProperty('--y12',d.isle>=16?'100%':'0%');
+  document.getElementById('lavaTab').textContent=d.isle?(d.isle===21?'第二章魔王':'第 '+d.isle+' 關'):'第 11 關';
   document.querySelector('#deck15 h1').textContent=level.def.name;
-  document.querySelector('#deck15 p').innerHTML=(classic?'第 '+classic.def.classic+' 關 · '+classic.def.desc:lava?'火焰輪 · 按住蓄力，踩上金線放開！':'閃避龍息，擊破巨龍的 11 片裝甲。')+'<br>挑戰三條命 · 練習無限重生 · 試玩不扣券';
+  document.querySelector('#deck15 p').innerHTML=(level.def.isle?level.def.desc:classic?'第 '+classic.def.classic+' 關 · '+classic.def.desc:lava?'火焰輪 · 按住蓄力，踩上金線放開！':'閃避龍息，擊破巨龍的 11 片裝甲。')+'<br>挑戰三條命 · 練習無限重生 · 試玩不扣券';
   document.getElementById('lavaTab').setAttribute('aria-pressed',String(lava));
   document.getElementById('bossTab').setAttribute('aria-pressed',String(!lava&&!classic));
 }
 document.getElementById('bossTab').onclick=()=>selectChapter(false);
-document.getElementById('lavaTab').onclick=()=>selectChapter(true);
+document.getElementById('lavaTab').onclick=()=>selectChapter(true,level.def.isle?level:null);
 selectChapter(false);
 const key317='learn601_trial_dragon317_'+parent.__learn601?.seat?.();
 try{const v=localStorage.getItem(key317);own317=v==='on'||v==='off';wear317=v==='on'}catch{}
@@ -4379,15 +4805,15 @@ function chart318(second){
  const names=second?['熔岩逃亡','潮汐巨浪','雷電工廠','時鐘之城','叢林遺跡','冰晶王宮','失重星環','日蝕之門','電音之都','次元裂隙']:classics.map(l=>l.def.name);
  const stars=k=>{try{return '★'.repeat(Math.min(3,Number(localStorage.getItem(key317+'_stars_'+k))||0))}catch{return ''}};
  names.forEach((name,i)=>{
-  const b=document.createElement('button'),n=i+(second?11:1);b.disabled=second&&i>0;
+  const b=document.createElement('button'),n=i+(second?11:1);b.disabled=false;b.classList.toggle('selected12',n===(level.def.classic||level.def.isle||(level===lavaMap?11:0)));
   b.style.setProperty('--pos',i%5*25+'% '+(i<5?0:100)+'%');
   b.style.setProperty('--hue',i*34+161);
   b.innerHTML='<i></i>'+n+' '+name+'<small>'+stars(n)+'</small>';
-  b.onclick=()=>{atlas.close();selectChapter(second,second?null:classics[i])};grid.append(b)
+  b.onclick=()=>{atlas.close();selectChapter(second,second?(i?worlds12[i-1]:null):classics[i])};grid.append(b)
  });
- lord318.disabled=second;
- lord318.textContent=second?'第二章魔王 · 混沌元素王　籌備中':'第一章魔王 · 機械巨龍　'+stars('boss');
- lord318.onclick=()=>{atlas.close();selectChapter(false)}
+ lord318.disabled=false;
+ lord318.textContent=second?'第二章魔王 · 混沌元素王　'+stars(21):'第一章魔王 · 機械巨龍　'+stars('boss');
+ lord318.onclick=()=>{atlas.close();selectChapter(second,second?worlds12[9]:null)}
 }
 first318.onclick=()=>chart318(false);second318.onclick=()=>chart318(true);
 document.getElementById('atlas317').onclick=()=>{chart318(!!level.def.lava);atlas.showModal()};
