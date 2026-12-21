@@ -3126,6 +3126,7 @@ window.addEventListener('keyup', function (e) {
     keyHolding = false; syncHolding();
   }
 });
+document.addEventListener('study-pause',()=>{if(state==='playing'||state==='dead')pauseGame()});
 document.addEventListener('visibilitychange', function () {
   if (document.hidden && (state === 'playing' || state === 'dead')) pauseGame();
 });

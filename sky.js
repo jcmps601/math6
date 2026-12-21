@@ -1126,6 +1126,7 @@ el('mus').onclick=()=>{bgmOff=!bgmOff;try{localStorage.setItem('sky_bgm_off',bgm
 musPaint();
 el('end').onclick=()=>{if(mode==='play')settle(false);};
 window.addEventListener('blur',clearInput);
+document.addEventListener('study-pause',()=>{clearInput();pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();pause();record(true);}else updatePass();});
 /* 關掉遊戲（回平台）時，爬到的最高高度一定要記下來 */
 let leftPausedPass=false;

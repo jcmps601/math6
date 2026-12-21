@@ -2061,7 +2061,7 @@ const fbReady=(async()=>{try{
   await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),15000);
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();fauth=firebase.auth();
   if(testEntrance)trialSignIn306();else fauth.signInAnonymously().catch(()=>{});
-  db.ref('.info/connected').on('value',s=>{online=!!s.val();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
+  db.ref('.info/connected').on('value',s=>{online=!!s.val();studyRefresh();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
   db.ref('.info/serverTimeOffset').on('value',s=>{const o=+s.val();if(isFinite(o))SRV_O=o;if(online&&isFinite(o)&&window.__timeFix)__timeFix(o)});
  }catch(e){db=null}paintSync();return !!db})();
 /* 要讀雲端時:等連上線(最多 ms 毫秒)。剛打開網頁時 SDK 載好了但還沒連上,直接讀會被當成「離線」 */
@@ -2382,7 +2382,7 @@ function xmEggMerge(a,b){
  if(Object.keys(seen).length)out.seen=seen;
  return out;
 }
-function xmEggAttempt(id){
+function xmEggAttempt(id){if(!studyConnected()&&!document.querySelector('#prac.on,#end.on'))return false;
  const cap=XM_EGG_ATTEMPTS[id];if(!cap||!user||!sum||economyPaused||!xmasOn())return 0;
  const d=xmasDay(),E=eggMe(),old=E.xm;const X=xmEggMerge(old);
  if(X[id])return 0;
@@ -2391,7 +2391,7 @@ function xmEggAttempt(id){
  if(!LS.set('learn601_sum_'+user.seat,sum)){E.xm=old;return 0}
  saveSum(true);return n;
 }
-function xmEggEarn(id){
+function xmEggEarn(id){if(!studyConnected()&&!document.querySelector('#prac.on,#end.on'))return false;
  if(!user||!sum||economyPaused||!xmasOn()||!XM_EGG_IDS.includes(id)||!xmEggCanPlay())return false;
  const E=eggMe(),old=E.xm,prior=xmEggMerge(old);
  if(prior[id]||id==='final'&&xmEggCount(prior)!==10)return false;
@@ -2407,7 +2407,7 @@ function xmEggEarn(id){
  if(!LS.set('learn601_sum_'+user.seat,sum)){E.xm=old;p.cl=priorCl;p.coin=priorCoin;p.u=priorU;sum.look=priorLook;return false}
  saveSum(true);STATC=null;statPush();if(id==='final')lkPub();return true;
 }
-function xmEggCanPlay(){
+function xmEggCanPlay(){if(!studyConnected()&&!document.querySelector('#prac.on,#end.on'))return false;
  return $('#home').classList.contains('on')||$('#prac').classList.contains('on')&&$('#end').classList.contains('on');
 }
 function xmEggMarkSeen(seats){
@@ -2746,6 +2746,57 @@ function acctSync(){const account=user;if(!account||acctSync.busy===account||acc
 const LEARNNAV={key:'learn',img:'pr-pen',nav:'學習',c:'#1c7ed6',cb:'#e7f5ff'};
 const NAVMAIN=()=>[{key:'home',img:'nav-home',nav:'首頁',c:'#495057',cb:'#f1f3f5'},LEARNNAV,PETNAV,FARMNAV,...(aqAvailable()?[AQUNAV]:[]),GM,...(xmasAvailable()?[{key:'xmas',img:'xmas-tab-tree',nav:'聖誕樂園',c:'#b04334',cb:'#fce9dc'}]:[])];
 const navKey=v=>['home','pet','farm','aqua','game','wb','xmas'].includes(v)?v:'learn';
+// Local practice and its automatic rewards never depend on this gate.
+function studyConnected(){return !!db&&online&&navigator.onLine!==false}
+function needConnection(){if(studyConnected())return true;toast('離線學習中，連上網路後才能使用這項功能');return false}
+function gameFile(f){return /^(?:[.][/])?(?:game|sky|paoku|jiezou|fish|chess|party|coop|draw|sling|blocks)(?:-trial\d+)?\.html(?:[?#]|$)/.test(f||'')}
+function studyView(P){
+  const names={farm:'農場',game:'挑戰樂園',pet:'我的寵物',aqua:'水族箱'};
+  if(!names[view]||studyConnected())return false;
+  const card=el('section','cd');card.id='studyOnly';card.setAttribute('role','status');
+  const detail={farm:'作物會繼續生長，連上網路後再回來照顧。',game:'連上網路後就能玩遊戲。離線練習也能累積遊戲券。',pet:'可以看自己的寵物，連線後再餵食、互動或換裝。',aqua:'可以看魚缸和圖鑑，連線後再照顧魚兒。'};
+  card.innerHTML='<h2>'+ico('st-offline','ii')+' 離線學習模式</h2><p>'+names[view]+(view==='farm'||view==='game'?'需要網路連線。':'暫時只能查看。')+detail[view]+'</p><p>答題進度和獎勵會先存在這台裝置，連線後自動上傳。</p>';
+  const b=el('button','go','去學習');tap(b,()=>goView('learn'));card.appendChild(b);P.appendChild(card);
+  if(view==='pet'&&!economyPaused){
+    const p=PET.homeCard();p.disabled=true;p.style.opacity='1';p.querySelector('.pgo')?.remove();
+    if(PET.P()?.st==='egg')p.querySelector('.pms').textContent='連線後可以照顧寵物蛋';
+    P.appendChild(p);
+  }
+  if(view==='aqua'&&!economyPaused){
+    const a=AQUA.homeCard();a.onclick=a.onkeydown=null;a.removeAttribute('role');a.removeAttribute('tabindex');
+    P.appendChild(a);const dex=el('button','go','查看圖鑑');tap(dex,()=>AQUA.openDex());P.appendChild(dex);
+  }
+  return true;
+}
+function studyRefresh(){
+  const ok=studyConnected();
+  if(studyRefresh.last===ok)return;
+  studyRefresh.last=ok;
+  if(!user||!sum)return;
+  if(!ok){
+    document.getElementById('garage')?.studyClose?.();
+    document.querySelectorAll('.netDialog,.fdtry,.aq-modal').forEach(m=>m.remove());
+    if(typeof vt!=='undefined'&&vt&&gameFile(vt.f)){
+      const fr=document.getElementById('vframe');
+      try{fr.contentDocument?.dispatchEvent(new Event('study-pause'))}catch(_){}
+      fr.blur();fr.inert=true;fr.style.pointerEvents='none';
+      if(!document.getElementById('studyHold')){
+        const cover=el('div','','連線中斷，請等候重新連線或返回平台。');
+        cover.id='studyHold';cover.setAttribute('role','alert');
+        fr.style.display='none';cover.style.cssText='flex:1;background:#fff9ed;display:grid;place-items:center;padding:20px;text-align:center;font-weight:700;z-index:30';
+        fr.parentElement.appendChild(cover);
+      }
+    }
+  }else studyRelease();
+  if(['farm','game','pet','aqua'].includes(view)&&document.getElementById('home')?.classList.contains('on')){
+    render0();xmasVisualSync();xmEggView()
+  }
+}
+function studyRelease(){
+  document.getElementById('studyHold')?.remove();
+  const fr=document.getElementById('vframe');if(fr){fr.inert=false;fr.style.pointerEvents='';fr.style.display=''}
+}
+addEventListener('offline',studyRefresh);addEventListener('online',studyRefresh);
 function goView(k){if(k==='game')trialInvResume();view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
 function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';const cur=navKey(view),wbn=wbLive().length;
   const mk=(u,cls)=>{const b=el('button','nv'+(cls?' '+cls:'')+(u.key==='xmas'?' xm-nav':'')+(cur===u.key?' on':''),`<b class="im">${ico(xmasNavImg(u.key,u.img==='unit-wb'?'nav-wb':u.img))}</b><span>${u.nav}</span>`);b.style.setProperty('--c',u.c);b.style.setProperty('--cb',u.cb||'#f1f3f5');tap(b,()=>goView(u.key));return b};
@@ -2807,7 +2858,7 @@ function offPrep(){const m=el('div','pmod','');m.id='offm';
   const paint=()=>{const net=navigator.onLine&&!!db&&online,ios=isIOS(),home=!ios||isStandalone(),r=LS.get(OFF_K,null),busy=!!OFFJ&&!OFFJ.res;
     const row=(ok,t,s)=>`<div class="offr ${ok?'ok':'no'}"><b>${ok?'✅':'❗'} ${t}</b>${s?`<small>${s}</small>`:''}</div>`;
     const d=r&&new Date(r.t);
-    m.innerHTML=`<div class="pmc offc"><div class="rmt">帶回家前準備</div><div class="rms">在學校有網路時先準備好，回家沒有網路也能練習。<br>做的題目會先存在 iPad 裡，回學校連上網路、打開平台就會自動上傳。</div>
+    m.innerHTML=`<div class="pmc offc"><div class="rmt">帶回家前準備</div><div class="rms">在學校有網路時先準備好，回家沒有網路也能練習。答題獎勵會照常累積，農場、遊戲和購買要等連線後才能使用。<br>做的題目會先存在 iPad 裡，回學校連上網路、打開平台就會自動上傳。</div>
       ${row(home,'從主畫面打開',home?'':'請先在 Safari 按「分享 → 加入主畫面」，再從主畫面的「601學習」打開、登入，然後回來這裡準備')}
       ${row(net,net?'現在有網路':'現在沒有網路',net?'':'要在學校有網路的地方準備')}
       ${(()=>{const {n,f}=qCounts();return row(!n&&!f,n?`還有 ${n} 筆進度等待上傳`:f?`有 ${f} 筆紀錄沒有同步`:'進度都同步了',n?'連上網路會自動上傳':f?'按右上角的紅色雲朵處理，或告訴老師':'')})()}
@@ -2978,6 +3029,7 @@ function render(){try{if(!online||acctSync.ok===user)fishRecoverPending()}catch(
     P.scrollTop=st;if(ws)scrollTo(0,ws)}}
 function render0(){try{xmasRenderedDay=xmasDay();window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.querySelector('.scr.on')?.id||'home')}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
   if(view==='xmas'){if(xmasAvailable())return xmasPage(P);view='home';paintNavs()}
+  if(studyView(P))return;
   if(view==='pet')return PET.page(P);
   if(view==='farm')return FARM.view(P);
   if(view==='aqua'){if(economyPaused&&actualAqua()){P.appendChild(failedModuleCard('我的水族箱'));return}if(aqTry(()=>{AQUA.view(P);return true},false))return;P.appendChild(failedModuleCard('水族箱暫時無法載入'));return}
@@ -3323,6 +3375,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v316',d:'12/21',it:[['','沒網路也能練習，進度和答題獎勵會先存在平板。農場、遊戲、購買和領獎要連上網路才能使用。','img/ui/st-offline.webp'],['','農場可以升到 200 等了！每一級都有機會種出巨大、黃金、彩虹或幻彩作物，收成後到變異圖鑑看看。滿 100 等還能拿到百級莊園主稱號！','img/ui/nav-farm.webp'],['','110 等開放花卉庭園，120 等可以做果醬、果汁和花束，出貨完成每週進階訂單！','img/ui/nav-farm.webp'],['','150 等登上天空農場！先種番茄、草莓或甜椒，155 等起陸續解鎖四種天空作物。160 等可用收成培育神祕種子，175 等融合幼苗，180 等挑戰傳說作物！','img/farm/farm100-pr-sun-star.webp']]},
   {v:'v314',d:'12/21',it:[['','農場「全部澆水」會先告訴你要用幾滴水。施肥後，可以一次澆到不口渴，也可以每塊只澆一次。','img/ui/nav-farm.webp']]},
   {v:'v313',d:'12/21',it:[['','水族箱可以養到 60 條魚了！第一缸擴建到 20 條後，就能加購兩座新魚缸。幫魚缸取名、布置，一次餵飽全館，還有三個新稱號等你收集！','img/ui/nav-aqua.webp']]},
   {v:'v312',d:'12/21',it:[['','本次練習和遊戲券進度分開標示了！錯題再練時，就算很快選錯，也不會因此清空遊戲券進度。','img/ui/rw-ticket.webp']]},
@@ -4119,7 +4172,7 @@ const DR_OPEN=true;      // 你畫我猜開放了沒（2026-11-20 開放）
 const BK_OPEN=true;      // 方塊對戰開放了沒（2026-11-15 開放）
 /* 寵物彈射對戰：2026-11-15 老師覺得不好玩，從平台拿掉（sling.html 還在，以前的戰績照樣保留） */
 const TK_SELL=10;
-function sellTk(n){const p=PET.P();n=Math.min(n,sum.tk||0);if(!p||n<=0)return;
+function sellTk(n){if(!needConnection())return;const p=PET.P();n=Math.min(n,sum.tk||0);if(!p||n<=0)return;
   if(!confirm(`要把 ${n} 張遊戲券賣掉，換 🪙${n*TK_SELL} 嗎？\n\n賣掉以後不能再用金幣買回來喔！`))return;
   tkUse(n);PET.coinAdd(p,n*TK_SELL);saveSum(true);logPush({k:'sell',n,c:n*TK_SELL});try{sfx.ticket()}catch(e){}
   toast(`🪙 賣掉 ${n} 張遊戲券，拿到 ${n*TK_SELL} 枚金幣！`);paintNavs();render()}
@@ -4529,6 +4582,8 @@ const LK_TT=[
   ['t-maxpet','寵物滿級冠軍',3,'pet','寵物養到 Lv.30',()=>lkPetLv()>=30,()=>`Lv.${lkPetLv()} / 30`,'maxpet'],
   ['t-farm','農場小主人',0,'farm','農場升到 Lv.5',()=>lkFarmLv()>=5,()=>`Lv.${lkFarmLv()} / 5`,'farmer'],
   ['t-help','熱心好鄰居',1,'farm','幫同學整理農場 50 次（11/20 起算）',()=>lkA('fh')>=50,lkP(()=>lkA('fh'),50,'次'),'neighbor'],
+  ...[[100,'百級莊園主','img/farm/farm100-farm-badge-lv100.webp'],[125,'豐收名家',FARM.produceSrc?.('starfruit')||'img/ui/nav-farm.webp'],[150,'夢幻莊園主',FARM.produceSrc?.('glass-grape')||'img/ui/nav-farm.webp']].map(([n,name,img])=>['t-estate-'+n,name,n===150?3:2,'farm','農場升到 Lv.'+n,()=>lkFarmLv()>=n,lkP(lkFarmLv,n,'級'),img]),
+  ['t-estate-200','雲海領主',3,'farm','農場升到 Lv.200',()=>lkFarmLv()>=200,lkP(lkFarmLv,200,'級'),'img/farm/sky316-manor.webp'],
   ['t-land','農場大地主',2,'farm','農場升到 Lv.10',()=>lkFarmLv()>=10,()=>`Lv.${lkFarmLv()} / 10`,'land'],
   ['t-harvest','豐收達人',2,'farm','農場收成 100 次',()=>lkA('hv')>=100,lkP(()=>lkA('hv'),100,'次'),'harvest'],
   ['t-aq-rooms','水族館館長',2,'aqua','擁有三座魚缸',()=>lkAq('rooms')>=3,lkP(()=>lkAq('rooms'),3,'缸'),'aq-rooms'],
@@ -4749,12 +4804,12 @@ function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!
       ${lkTab==='tt'?`<div class="lktt">🎖️ 稱號不能買，做到條件就會自動解鎖（已經拿到 <b>${LK_TT.filter(x=>lkVisible(x[0])&&lkHas(x[0])).length}</b> / ${LK_TT.filter(x=>lkVisible(x[0])).length} 個）</div>`+LK_CAT.filter(([c])=>c!=='xmas'||ids.some(id=>LK[id].cat==='xmas')).map(([c,n,ic])=>`<div class="lkcat"><img class="ico ii" src="img/ui/${ic}.webp" alt="">${n}</div><div class="lkg tt">${ids.filter(id=>LK[id].cat===c).map(card).join('')}</div>`).join(''):`<div class="lkg ${lkTab}">${ids.map(card).join('')}</div>`}
       <div class="lkfoot"><button class="lkx">好了</button></div></div></div>`;
     box.querySelector('.lkscroll').scrollTop=st;box.querySelectorAll('.lktabs button').forEach(b=>tap(b,()=>{lkTab=b.dataset.t;paint();box.querySelector('.lkscroll').scrollTop=0}));tap(box.querySelector('.lkx'),close);tap(box.querySelector('.shop-close'),close);
-    const set=(k,id)=>{const L=lkMe();L[k]=id;if(LK_FX_SLOTS.includes(k))L[k+'u']=srvNow();else L.u=Date.now();saveSum(true);lkPub();paintMeLook();try{sfx.ok()}catch(e){}paint()};
+    const set=(k,id)=>{if(!needConnection())return;const L=lkMe();L[k]=id;if(LK_FX_SLOTS.includes(k))L[k+'u']=srvNow();else L.u=Date.now();saveSum(true);lkPub();paintMeLook();try{sfx.ok()}catch(e){}paint()};
     box.querySelectorAll('[data-use]').forEach(b=>tap(b,()=>{const id=b.dataset.use;set(LK[id].slot||LK[id].k,id)}));
     box.querySelectorAll('[data-off]').forEach(b=>tap(b,()=>{const I=LK[b.dataset.off];set(I.slot||I.k,'')}));
-    box.querySelectorAll('[data-buy]').forEach(b=>tap(b,async()=>{const id=b.dataset.buy,I=LK[id],account=user;
+    box.querySelectorAll('[data-buy]').forEach(b=>tap(b,async()=>{if(!needConnection())return;const id=b.dataset.buy,I=LK[id],account=user;
       if(I.limited||document.querySelector('.lktry')||!PET.P()||(I.gate&&!eggN(I.gate)&&!isTest(account.seat)))return;
-      if(!(await lkTry(id))||user!==account||!box.isConnected)return;
+      if(!(await lkTry(id))||!needConnection()||user!==account||!box.isConnected)return;
       const p=PET.P();if(!p||(!isTest(account.seat)&&lkHas(id)))return;
       if(PET.coinOf(p)<I.p&&!isTest(account.seat))return;   // 2026-11-26 先看換上的樣子，按「買下」才買
       if(!PET.coinSpendOnce(p,'lk_'+id,I.p))return;const L=lkMe();L.own[id]=1;try{toast(`買到「${I.n}」了！`)}catch(e){}set(I.slot||I.k,id);paintNavs&&paintNavs()}))}
@@ -4774,11 +4829,11 @@ function lookCard(){const c=el('div','cd');c.id='lkcard';const L=lkOf(user.seat)
   const g=el('button','go','裝扮名片 ▶');tap(g,lkShop);c.appendChild(g);return c}
 tap(document.getElementById('me'),()=>{if(user&&sum)lkShop()});   // 點左上角自己的頭像也能打開名片商店
 const gIco=n=>`<img class="gi" src="img/game/tank-ui-${n}-v2.webp" alt="" draggable="false">`;
-function garage(trialWin){if(economyPaused){failedModuleModal('坦克車庫');return Promise.resolve()}return new Promise(done=>{
+function garage(trialWin){if(!needConnection())return Promise.resolve();if(economyPaused){failedModuleModal('坦克車庫');return Promise.resolve()}return new Promise(done=>{
   if(!user||!sum){done();return}
   document.getElementById('garage')?.remove();
   const owner=user,box=el('div');box.id='garage';document.body.appendChild(box);
-  const close=()=>{box.remove();done()};
+  const close=()=>{box.remove();done()};box.studyClose=close;
   const coins=()=>{const p=PET.P();return p?PET.coinOf(p):0};
   const sections={body:'車身造型',tail:'砲彈尾跡',victory:'勝利展示'};
   const catalog=window.XMAS_GAMES;
@@ -4988,12 +5043,12 @@ function fishFrame(frame){return !economyPaused&&fishOpen()&&!!user&&!!sum&&vt?.
 function fishInfo(){return aqTry(()=>{if(!user||!sum||!window.FISH251||!window.AQUA)return {error:'釣魚模組尚未載入，請重新進入平台'};const M=AQUA.model;if(FISH251.FISH_CFG.pity!==200||typeof M.mythPity!=='function')return {error:'釣魚版本尚未同步，請回平台更新後再進入'};const a=M.fishData(AQUA.me()),p=PET.P(),g=AQUA.guardOf(a),week=FISH251.week();const st=a.fstat?.fw===week?a.fstat:null;
  return {pityRule:'myth200',winter:!!window.XMAS_GAMES?.active(),keep:M.remainingFish(a,dkey()),market:M.marketTotal(a,dkey()),rod:a.gear.use.k,own:{...a.gear.rod},stock:Object.fromEntries(['worm','dough','shrimp','gold'].map(k=>[k,k==='worm'?999999:M.stock(a,k)])),fb:{...a.fb},fmiss:M.missTotals(a),fp:M.mythPity(a),week,weekSpot:FISH251.weekSpot(week),record:st,coins:PET.coinOf(p),tickets:tkN(),canStart:tkN()>0||isTest(user.seat),
  guard:g?.type==='fish'?{type:g.fishType,factor:g.factor,name:g.name}:null,guardText:g?g.type==='fish'?g.name+'・'+AQUA.guardText(g):'這條守護魚的技能在練習時發動':'尚未設定守護魚'}},{error:'釣魚模組尚未載入，請重新進入平台'})}
-function fishBuy(kind,k,n=1){return aqTry(()=>{if(!fishFrame()||fishSession&&!fishSession.settled)return {ok:false,error:'請先完成這場釣魚'};const C=FISH251.FISH_CFG,M=AQUA.model,a=M.fishData(AQUA.me()),p=PET.P();
+function fishBuy(kind,k,n=1){if(!studyConnected())return {ok:false,error:'連線後才能購買'};return aqTry(()=>{if(!fishFrame()||fishSession&&!fishSession.settled)return {ok:false,error:'請先完成這場釣魚'};const C=FISH251.FISH_CFG,M=AQUA.model,a=M.fishData(AQUA.me()),p=PET.P();
  if(kind==='rod'){const x=C.rods[k];if(!x)return {ok:false,error:'未知釣竿'};if(!a.gear.rod[k]){if(!isTest(user.seat)&&!PET.coinSpendOnce(p,'fish_rod_'+k,x.p)){if(!p.cl?.s?.['fish_rod_'+k])return {ok:false,error:'金幣不足'}}a.gear.rod[k]=1}a.gear.use={k,u:Math.max(Date.now(),a.gear.use.u+1)}}
  else if(kind==='bait'){const x=C.bait[k];n=Math.floor(+n||0);if(!x||k==='worm'||n<1||n>10)return {ok:false,error:'購買數量有誤'};if(!isTest(user.seat)&&!PET.coinSpendOnce(p,'fish_bait_'+DEV,x.p*n,true))return {ok:false,error:'金幣不足'};const b=a.gear.bb[DEV] ||= {};b[k]=(b[k]||0)+n}else return {ok:false,error:'未知商品'};
  a.b ||= Date.now();a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);paintRes();return {ok:true}}, {ok:false,error:'釣具店暫時無法使用'})}
 function fishEquip(kind,k){return aqTry(()=>{if(kind!=='rod'||!fishFrame())return {ok:false,error:'無法裝備'};const a=AQUA.model.fishData(AQUA.me());if(!a.gear.rod[k])return {ok:false,error:'尚未購買'};a.gear.use={k,u:Math.max(Date.now(),a.gear.use.u+1)};a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);return {ok:true}}, {ok:false,error:'目前無法裝備'})}
-function fishStart(bait,spot,frame,pityRule){return aqTry(()=>{if(pityRule!=='myth200'||FISH251?.FISH_CFG?.pity!==200||typeof AQUA.model.mythPity!=='function')return {ok:false,error:'釣魚版本尚未同步，請回平台更新後再進入（不扣遊戲券）'};if(!fishOpen())return {ok:false,error:'釣魚遊戲準備中，敬請期待！'};if(!fishFrame(frame)||!FISH251.FISH_CFG.spots[spot]||!FISH251.BAIT[bait])return {ok:false,error:'釣點或魚餌不正確'};if(fishSession&&!fishSession.settled)return {ok:false,error:'已有一場釣魚進行中'};fishRecoverPending();if(AQUA.model.pendingFishing(AQUA.me(),DEV))return {ok:false,error:'上一場漁獲尚未結算，請稍後再試'};
+function fishStart(bait,spot,frame,pityRule){if(!studyConnected())return {ok:false,error:'連線後才能釣魚'};return aqTry(()=>{if(pityRule!=='myth200'||FISH251?.FISH_CFG?.pity!==200||typeof AQUA.model.mythPity!=='function')return {ok:false,error:'釣魚版本尚未同步，請回平台更新後再進入（不扣遊戲券）'};if(!fishOpen())return {ok:false,error:'釣魚遊戲準備中，敬請期待！'};if(!fishFrame(frame)||!FISH251.FISH_CFG.spots[spot]||!FISH251.BAIT[bait])return {ok:false,error:'釣點或魚餌不正確'};if(fishSession&&!fishSession.settled)return {ok:false,error:'已有一場釣魚進行中'};fishRecoverPending();if(AQUA.model.pendingFishing(AQUA.me(),DEV))return {ok:false,error:'上一場漁獲尚未結算，請稍後再試'};
  const a=AQUA.model.fishData(AQUA.me()),M=AQUA.model;if(M.stock(a,bait)<=0)return {ok:false,error:'魚餌已用完'};
  const r=window.__learn601.startPlay('fish',spot);if(!r?.ok)return {ok:false,error:'遊戲券不足'};const left=r.ms||PLAY_MS;if(bait!=='worm'){const b=a.gear.bu[DEV] ||= {};b[bait]=(b[bait]||0)+1}
  a.b ||= Date.now();a.u=Math.max(Date.now(),(a.u||0)+1);saveSum(true);paintRes();const info=fishInfo();fishSession={id:DEV+'-'+Date.now()+'-'+(++fishSerial),owner:user,started:Date.now(),spot,bait,rod:info.rod,guard:info.guard,fp:info.fp,week:info.week,winter:info.winter,known:Object.keys(info.fb||{}),seconds:Math.min(FISH251.FISH_CFG.duration,left/1000),settled:false,frame:document.getElementById('vframe').contentWindow};return {ok:true,id:fishSession.id,rod:fishSession.rod,guard:fishSession.guard,fp:fishSession.fp,week:fishSession.week,seconds:fishSession.seconds,info}
@@ -5054,8 +5109,8 @@ window.__learn601={
   /* 無盡雲階暫停時，剩下的時間另外記在這台平板（2026-12-02）：
      自己按返回離開＝作廢（frameGo 會清掉）；iPad 在背景把畫面清掉（沒經過返回）＝下次打開雲階可以接回來（12 小時內、只限這台） */
   skyHold(ms){if(!user)return;if(ms>0)LS.set('learn601_skyhold_'+user.seat,{r:Math.round(ms),t:Date.now()});else LS.del('learn601_skyhold_'+user.seat)},
-  skyResume(){if(!user)return 0;const k='learn601_skyhold_'+user.seat,h=LS.get(k,null);LS.del(k);return h&&h.r>0&&Date.now()-h.t<12*3600e3?Math.min(h.r,PLAY_MS):0},
-  holdSkyPass(frame){
+  skyResume(){if(!studyConnected()||!user)return 0;const k='learn601_skyhold_'+user.seat,h=LS.get(k,null);LS.del(k);return h&&h.r>0&&Date.now()-h.t<12*3600e3?Math.min(h.r,PLAY_MS):0},
+  holdSkyPass(frame){if(!studyConnected())return 0;
     if(!user||!sum||vt?.id!=='sky'||document.getElementById('vframe')?.contentWindow!==frame)return 0;
     const left=playLeft();if(!left)return 0;
     // 剩餘時間交給這個雲階畫面，關掉 iframe 後無法再使用。
@@ -5064,7 +5119,7 @@ window.__learn601={
   },
   skyEgg(){if(!user||!sum||isTest(user.seat))return false;const E=eggMe();if(E.s601)return false;E.s601=1;E.u=Date.now();saveSum(true);lkAch();return true},   // 隱藏成就：站上 601 公尺
   /* 開一局:5 分鐘還沒用完就直接玩;用完了才扣 1 張券、重新給 5 分鐘 */
-  startPlay(g,d){if(!user||!sum)return {ok:false};const dedicated=g==='fish';if(!dedicated&&playLeft()>0)return {ok:true};
+  startPlay(g,d){if(!studyConnected()||!user||!sum)return {ok:false};const dedicated=g==='fish';if(!dedicated&&playLeft()>0)return {ok:true};
     // 釣魚獨立一場五分鐘，既有樂園剩餘時間不消耗或覆蓋。
     if(isTest(user.seat)){if(!dedicated)sum.se=Date.now()+PLAY_MS;saveSum(true);return {ok:true,ms:PLAY_MS}}
     if(!((sum.tk||0)>0))return {ok:false};tkUse(1);if(!dedicated)sum.se=Date.now()+PLAY_MS;saveSum(true);logPush({k:'g',game:g,diff:d});return {ok:true,fresh:true,ms:PLAY_MS}},
@@ -5098,7 +5153,7 @@ window.__learn601={
   bossSoloLeft(){if(!user||!sum)return 0;if(isTest(user.seat))return 99;const r=sum.bss&&sum.bss.d===dkey()?sum.bss:null;return Math.max(0,BOSS_SOLO_DAY-(r?r.n||0:0))},
   bossSoloUse(){if(!user||!sum||isTest(user.seat))return;const d=dkey(),r=sum.bss&&sum.bss.d===d?sum.bss:{d,n:0};r.n++;sum.bss=r;saveSum(true)},
   drLog(v){if(!user||!v)return;logPush({k:'dv',rk:String(v.rk||'').slice(0,60),dr:+v.dr||0,w:String(v.w||'').slice(0,20),by:String(v.by||'').slice(0,40),gn:+v.gn||0,me:v.me==='dr'?'dr':'rp'})},
-  useTicket(g){if(!user||!sum)return false;if(isTest(user.seat))return true;if(!((sum.tk||0)>0))return false;
+  useTicket(g){if(!studyConnected()||!user||!sum)return false;if(isTest(user.seat))return true;if(!((sum.tk||0)>0))return false;
     tkUse(1);saveSum(true);logPush({k:'g',game:g});return true},
   board:g=>g==='paoku'||g==='jiezou'?window.Run296?.standings():lbAll().catch(()=>null),
   async score(g,dk,s){
@@ -5116,7 +5171,7 @@ window.__learn601={
 /* ===================== 教具檢視 ===================== */
 let vt=null,vtStart=0,vtFrom='home';
 /* 每次換一個新的 iframe:這樣 iframe 裡換頁不會多出「上一頁」的紀錄(上一頁一定是回到平台) */
-function frameGo(u){fishSession=null;const sj=String(u||"").match(/^sky\.html\?[^#]*\bjoin=(\d{4})\b/);srJoinGrace=sj?{pin:sj[1],until:Date.now()+60000}:null;if(user&&!/^sky\.html/.test(u||''))LS.del('learn601_skyhold_'+user.seat);   // 離開無盡雲階（回平台、換別的遊戲）：暫停保留的時間作廢（老師的規則）
+function frameGo(u){if(gameFile(u)&&!needConnection())return;studyRelease();fishSession=null;const sj=String(u||"").match(/^sky\.html\?[^#]*\bjoin=(\d{4})\b/);srJoinGrace=sj?{pin:sj[1],until:Date.now()+60000}:null;if(user&&!/^sky\.html/.test(u||''))LS.del('learn601_skyhold_'+user.seat);   // 離開無盡雲階（回平台、換別的遊戲）：暫停保留的時間作廢（老師的規則）
 const back=document.getElementById('vback');if(!back.dataset.original)back.dataset.original=back.textContent;
 back.textContent=/^(paoku|jiezou)\.html$/.test(u)?'回學習平台':back.dataset.original;
 const old=document.getElementById('vframe'),fr=document.createElement('iframe');fr.id='vframe';fr.title='教具';if(u&&u!=='about:blank')fr.src=u;old.replaceWith(fr);vLoad(u&&u!=='about:blank'?u:'',fr)}
@@ -5138,7 +5193,7 @@ let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElement
   }
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
-function openTool(t,from){document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
+function openTool(t,from){if(gameFile(t.f)&&!needConnection())return;document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);
   document.getElementById('viewer').classList.add('on');document.body.classList.add('vw');xmasVisualSync();history.pushState({v:1},'')}
 function fishExitReceipt(r){
  const old=document.getElementById('fish-exit-receipt');if(old)old.remove();
@@ -5748,7 +5803,7 @@ async function bossLoad(wk){if(BOSSC&&BOSSC.wk===wk&&Date.now()-BOSSC.at<20000)r
   let tot=cls.reduce((a,r)=>a+r.s,0);if(user&&isTest(user.seat))tot+=myBoss(wk);   // 測試帳號:自己打的也看得到效果
   const R={wk,at:Date.now(),ok:!!v,denied,rows:cls,tests:rows.filter(r=>isTest(r.seat)),tot,hp:bossHP(wk)};if(v&&tot>=R.hp&&user)LS.set(bdeadK(wk),1);if(v){if(wk===bossWk())BOSSC=R;else BOSSL[wk]=R}return R}   // 沒讀到雲端的不要記(連上線後要重讀)
 const bossClaimed=wk=>!!(sum&&sum.bossR&&sum.bossR[wk]);
-function bossClaim(wk,R){if(economyPaused)return pausedNotice();if(!sum||bossClaimed(wk))return;
+function bossClaim(wk,R){if(!needConnection())return;if(economyPaused)return pausedNotice();if(!sum||bossClaimed(wk))return;
   if(wk>=BOSS_NEW){if(!R||!R.ok)return toast('📴 連上網路才能領（要看全班的名次）');const rk=bossRankOf(R,myBoss(wk)),c=bossPrize(rk);
     sum.bossR=sum.bossR||{};sum.bossR[wk]=1;const p=PET.P();p.cl.e=p.cl.e||{};p.cl.e['boss_'+wk]=c;p.coin=PET.coinOf(p);p.u=Date.now();saveSum(true);sfx.ticket();confetti(rk<=3?140:90);   // 寫成帳本裡固定的一格：兩台平板都領也只算一次
     toast(`🪙 ${bossOf(wk).n}被打倒了！${rk<=BOSS_TOP?`你是第 ${rk} 名，`:''}拿到 ${c} 金幣`);paintNavs();render();return}
@@ -5756,7 +5811,7 @@ function bossClaim(wk,R){if(economyPaused)return pausedNotice();if(!sum||bossCla
   if(!isTest(user.seat))tkGift('bw_'+wk,1);saveSum(true);logPush({k:'t',boss:wk});sfx.ticket();confetti(90);
   toast(`🎟️ ${bossOf(wk).n}被打倒了！拿到 1 張遊戲券`);paintNavs();render()}
 /* 自動發上週（和更早）沒領的魔王獎勵：一次領完，跳一個視窗告訴他拿到什麼（不會忘記領；兩台平板都領也只算一次，帳本記在同一格） */
-function bossAuto(list){if(economyPaused)return;const got=[];list.forEach(([w,X])=>{if(bossClaimed(w))return;const B=bossOf(w),m=myBoss(w);
+function bossAuto(list){if(!studyConnected())return;if(economyPaused)return;const got=[];list.forEach(([w,X])=>{if(bossClaimed(w))return;const B=bossOf(w),m=myBoss(w);
     if(w>=BOSS_NEW){const rk=bossRankOf(X,m),c=bossPrize(rk);bossClaim(w,X);if(bossClaimed(w))got.push(`${B.n}：${rk<=BOSS_TOP?`第 ${rk} 名，`:''}🪙 ${c} 金幣`)}
     else{bossClaim(w,X);if(bossClaimed(w))got.push(`${B.n}：🎟️ 遊戲券 1 張`)}});
   if(!got.length||document.getElementById('bossam'))return;
@@ -6384,7 +6439,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v315';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v316';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

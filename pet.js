@@ -668,6 +668,7 @@
   /* 平板上的和雲端的寵物資料合在一起：其他東西用比較新的那一份，金幣帳本兩邊合起來 */
   // 同一件名片商品在兩台裝置同時確認，合併時共用一次扣款。
   function coinSpendOnce(p, key, n, cumulative=false) {
+    if(typeof needConnection==='function'&&!needConnection())return false;
     p.cl ||= { b: p.coin || 0, e: {}, s: {} };
     p.cl.s ||= {};
     if ((!cumulative&&p.cl.s[key]) || coinOf(p) < n) return false;
@@ -1316,12 +1317,14 @@
   }
   /* 摸摸頭：只有動畫和表情，不加數值（免得上課一直點）；晚上不能餵、不能玩，摸摸頭也算陪過牠 */
   function patJoy() {
+    if(typeof needConnection==='function'&&!needConnection())return false;
     const p = P(); if (!p || p.st !== 'pet') return false;
     if (night() && !wishToday(p).care) { careMark(p); save(p); }
     return true;
   }
   const playLeft = p => { const today = dkey(); return p.pld && p.pld.d === today ? Math.max(0, PLAY_MAX - p.pld.n) : PLAY_MAX; };
   function act(k) {
+    if(typeof needConnection==='function'&&!needConnection())return false;
     const p = P(); if (p.st !== 'pet') return;
     if (night() && k !== 'pat') { say('😴 噓…牠在睡覺，明天早上再一起玩吧', 2500); return; }
     if (k === 'pat') {
@@ -1345,6 +1348,7 @@
   function paintPlay() { const p = P(), b = document.querySelector('.pact[data-k=play]'); if (!b) return; const left = PLAY_MS - (Date.now() - (p.pt || 0)), wait = left > 0 || playLeft(p) <= 0; b.classList.toggle('cool', wait); b.querySelector('span').textContent = wait ? '⏳' : '⚽'; }
   function tone2(f, d) { try { if (typeof tone === 'function' && sndOn) tone(f, d, 'triangle', .07); } catch (e) { } }
   function feed(F) {
+    if(typeof needConnection==='function'&&!needConnection())return '';
     const p = P(), f = fullNow(p);
     if (night()) { say('😴 牠睡著了，明天早上再吃吧', 2200); return; }
     if (f >= 100) { say('吃不下了啦～肚子好飽！', 2000); return; }
@@ -1358,19 +1362,26 @@
     say(pick2(['好好吃！', '謝謝你！', '嗯～最喜歡' + n + '了！']), 2300); tone2(520, .08); setTimeout(() => tone2(780, .1), 150);
   }
   /* 餵農場收成的菜：倉庫少 1 個（寵物頁、農場倉庫都會用） */
-  function feedCrop(id) {
+  async function feedStored(id){
+    let note='';
+    const msg=await FARM.trade(()=>{note=feedCrop(id,true);return note.startsWith('😋')?note:null});
+    if(msg){const p=P();careMark(p);save(p)}
+    return msg||note&&!note.startsWith('😋')&&note||'';
+  }
+  function feedCrop(id,stage=false) {
+    if(typeof needConnection==='function'&&!needConnection())return '';
     const p = P(), Fm = window.FARM && FARM.F(), V = cropFood(id); if (!p || p.st !== 'pet' || !Fm || !V) return '';
     if (night()) return '😴 寵物睡著了，明天早上再餵吧';
     if (!(Fm.store[id] > 0)) return '倉庫裡沒有了';
     const f = fullNow(p); if (f >= 100) return `${nameOf(p)}吃不下了，肚子好飽！`;
     if(!FARM.stockChange(Fm,id,-1))return '倉庫裡沒有了'; Fm.u = Date.now();
-    setFull(p, f + V.f); if (V.j) setJoy(p, joyNow(p) + V.j); careMark(p); save(p);
+    setFull(p, f + V.f); if (V.j) setJoy(p, joyNow(p) + V.j); if(stage)p.u=Date.now();else{careMark(p);save(p)}
     return `😋 ${nameOf(p)}吃了${FARM.CROPS[id].n}！🍙+${V.f}${V.j ? ` 💖+${V.j}` : ''}`;
   }
   /* 自己做的確認視窗（不用瀏覽器的 confirm） */
   function ask(html, yes, no) {
     return new Promise(res => {
-      const m = el('div', 'pmod pask', `<div class="pmc"><div class="pmh2">${html}</div><div class="pbtns"><button class="go" data-a="1">${yes || '好'}</button><button class="gray pmx" data-a="0">${no || '取消'}</button></div></div>`);
+      const m = el('div', 'netDialog pmod pask', `<div class="pmc"><div class="pmh2">${html}</div><div class="pbtns"><button class="go" data-a="1">${yes || '好'}</button><button class="gray pmx" data-a="0">${no || '取消'}</button></div></div>`);
       document.body.appendChild(m);
       m.querySelectorAll('[data-a]').forEach(b => tap(b, () => { m.remove(); res(b.dataset.a === '1'); }));
       tap(m, e => { if (e.target === m) { m.remove(); res(false); } });
@@ -1384,7 +1395,7 @@
       C.innerHTML = `<div class="pgrid">${FOODS.map((F, i) => `<button class="pitem${(p.coin || 0) < F.p ? ' poor' : ''}" data-f="${i}"><img class="fii" src="${IMG}food-${F.id}.webp" alt=""><b>${F.n}</b><small>🍙+${F.f}${F.j ? ` 💖+${F.j}` : ''}</small><em>🪙 ${F.p}</em></button>`).join('')}</div>
         <div class="psec">🌾 農場收成的菜 <small>便宜的菜餵牠划算，貴的菜賣掉划算</small></div>${crops.length ? `<div class="pgrid">${crops.map(id => { const V = cropFood(id); return `<button class="pitem" data-c="${id}"><img class="fci" src="${FARM.produceSrc(id)}" alt=""><b>${FARM.CROPS[id].n} ×${Fm.store[id]}</b><small>🍙+${V.f}${V.j ? ` 💖+${V.j}` : ''}</small><em>免費</em></button>`; }).join('')}</div>` : '<div class="pnone">倉庫裡還沒有菜。去「農場」種菜，收成以後可以拿來餵寵物！</div>'}`;
       C.querySelectorAll('[data-f]').forEach(b => tap(b, () => feed(FOODS[+b.dataset.f])));
-      C.querySelectorAll('[data-c]').forEach(b => tap(b, () => { const id = b.dataset.c, t = feedCrop(id); if (t.startsWith('😋')) { eatFx(`<img src="${FARM.produceSrc(id)}" alt="">`, FARM.CROPS[id].n); refresh(); paintTab(); } else say(t, 2200); }));
+      C.querySelectorAll('[data-c]').forEach(b => tap(b, async () => { const id = b.dataset.c, t = await feedStored(id);if(!t||!C.isConnected)return; if (t.startsWith('😋')) { eatFx(`<img src="${FARM.produceSrc(id)}" alt="">`, FARM.CROPS[id].n); refresh(); paintTab(); } else say(t, 2200); }));
     } else if (tab === 'wear') {
       const own = p.own, ML = maxLv(p), L = lvOf(p.xp || 0).lv; let h = '<div class="ptryh">👀 還沒買的點一下，可以先試穿看看</div>';
       SLOTS.forEach(([k, n]) => {
@@ -1418,7 +1429,7 @@
     const lack = !need && !TST() && c < price ? price - c : 0, ok = !need && !lack;
     const btn = need ? `🔒 寵物升到 Lv.${need} 才能買` : lack ? `金幣不夠，還差 🪙${lack}` : `🪙 ${price} ${verb}`;
     return new Promise(res => {
-      const m = el('div', 'pmod pask ptrym', `<div class="pmc"><div class="pmh2">👀 試穿看看：${nm}</div>
+      const m = el('div', 'netDialog pmod pask ptrym', `<div class="pmc"><div class="pmh2">👀 試穿看看：${nm}</div>
         <div class="pstage ptry${night() ? ' night' : ''}">${roomArt(rid)}${furLayer(p, rid)}<div class="ppet">${petArt(look(p, Object.assign({ mood: 'happy', cls: 'big' }, ex)))}</div></div>
         <div class="ptryi">${note}${ok ? '' : `<br><b>${need ? `現在 Lv.${kind === 'x' ? L : ML}，還要再升 ${need - (kind === 'x' ? L : ML)} 級` : `你現在有 🪙${c}`}</b>`}</div>
         <div class="pbtns"><button class="go" data-a="1"${ok ? '' : ' disabled'}>${btn}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
@@ -1434,7 +1445,7 @@
     const st = artStage(p.sp, lvOf(p.xp || 0).lv, p.bts?.[p.sp]), key = p.sp + '-' + st, ZERO = [0, 0, 1, 0, 0, 0];
     let U = ajClean(((p.ajm || {})[key] || {})[k]) || ZERO.slice();
     const slotN = { h: '帽子', g: '眼鏡', k: '腳下', b: '身邊' }[k] || '配件';
-    const m = el('div', 'pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整${slotN}：${I.n}</div>
+    const m = el('div', 'netDialog pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整${slotN}：${I.n}</div>
       <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(p.room || 'home')}<div class="ppet" id="padjpet"></div></div>
       <div class="padjc"><div class="ptryi">用手指在寵物身上<b>拖曳</b>，配件就會跟著移動</div>
       <label class="padjl"><span>大小</span><input type="range" id="padjS" min="50" max="180" step="1"><b id="padjSv"></b></label>
@@ -1537,7 +1548,7 @@
   function furAdj(id) {
     const p = P(), F = FU[id]; if (!F) return; const [n, , z] = F, rid = p.room || 'home', Z = FZ_ROOM[rid]; if (!Z || !Z[z]) return;
     const ZERO = [0, 0, 1, 0, 0]; let U = faClean((p.fa || {})[id]) || ZERO.slice();
-    const m = el('div', 'pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整擺設：${n}</div>
+    const m = el('div', 'netDialog pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整擺設：${n}</div>
       <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(rid)}${furLayer(p, rid)}<div class="ppet">${petArt(look(p, { mood: 'happy', cls: 'big' }))}</div></div>
       <div class="padjc"><div class="ptryi">用手指在房間裡<b>拖曳</b>，${n}就會跟著移動</div>
       <label class="padjl"><span>大小</span><input type="range" id="pfaS" min="50" max="180" step="1"><b id="pfaSv"></b></label>
@@ -1575,7 +1586,7 @@
     const fz = Object.assign({}, p.fz || {}); fz[rid] = Object.assign({}, fz[rid] || {}, { [z]: id });
     const tmp = Object.assign({}, p, { fz, fo: Object.assign({}, p.fo || {}, { [id]: 1 }) });
     return new Promise(res => {
-      const m = el('div', 'pmod pask ptrym', `<div class="pmc"><div class="pmh2">👀 擺擺看：${n}</div>
+      const m = el('div', 'netDialog pmod pask ptrym', `<div class="pmc"><div class="pmh2">👀 擺擺看：${n}</div>
         <div class="pstage ptry${night() ? ' night' : ''}">${roomArt(rid)}${furLayer(tmp, rid)}<div class="ppet">${petArt(look(p, { mood: 'happy', cls: 'big' }))}</div></div>
         <div class="ptryi">放在${FZ_ROOM[rid][z][0]}，每一隻寵物的房間都看得到${lack ? `<br><b>你現在有 🪙${c}</b>` : ''}</div>
         <div class="pbtns"><button class="go" data-a="1"${lack ? ' disabled' : ''}>${lack ? `金幣不夠，還差 🪙${lack}` : `🪙 ${pr} 買下並擺上去`}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
@@ -1711,7 +1722,7 @@
       pickSpecies(sp => pickName(sp, nm => { const p = P(); p.sp = sp; p.nm = nm; p.st = 'pet'; p.xp = 0; p.dex[sp] = 1; setFull(p, 80); setJoy(p, 80); try { sfx.win(); confetti(120); } catch (e) { } toast(`🐣 歡迎 ${NAMES[nm]}！以後要一起努力喔！`); save(p); closeModal(); render(); }));
     }, 1300);
   }
-  function modal(html) { closeModal(); mod = el('div', 'pmod', `<div class="pmc">${html}</div>`); document.body.appendChild(mod); return mod; }
+  function modal(html) { closeModal(); mod = el('div', 'netDialog pmod', `<div class="pmc">${html}</div>`); document.body.appendChild(mod); return mod; }
   function closeModal() { if (mod) mod.remove(); mod = null; }
   /* 選初始寵物（還沒有的才能選） */
   function pickSpecies(cb) {
@@ -1981,5 +1992,5 @@
   const S = document.createElement('style'); S.textContent = css + `
   @media (max-height:520px) and (min-width:600px){.pstage{height:min(22rem,80vh)}.pstage .ppet{height:calc(100% - 4.2rem)}.pbub{top:.9rem;font-size:1rem;max-width:min(20rem,44%)}}`; document.head.appendChild(S);
 
-  window.PET = { checkNewAquaPet,newPetLearningSkill,wolfCorrection,RARE_SKILL,nextEggs,guardCoin,guardXP,guardJoy,refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinSpendOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedCrop, cropFood, nameOf, showEvo, checkAch, publicPayload, _set: (k, v) => { if (k === 'night') night.f = v; } };
+  window.PET = { checkNewAquaPet,newPetLearningSkill,wolfCorrection,RARE_SKILL,nextEggs,guardCoin,guardXP,guardJoy,refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinSpendOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedStored, feedCrop, cropFood, nameOf, showEvo, checkAch, publicPayload, _set: (k, v) => { if (k === 'night') night.f = v; } };
 })();

@@ -130,7 +130,7 @@ window.Run296=(()=>{
    return {money:Math.max(0,balance(r,pk)),trial:test,price:pk?cfg.outfit.slice():cfg.fx.slice(),
     draw:cfg.draw,refund:cfg.refund,names:catalog[pk?'outfit':'fx'].slice(),trails:catalog.trail.slice(),...v}
   }
-  function shop(action,kind,id){
+  function shop(action,kind,id){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||active||next)return {ok:false,message:'請回平台重新進入'};
    const r=read(),v=pk?r.pk:r.jz,cash=balance(r,pk);
    const fail=message=>({ok:false,message});
@@ -155,7 +155,7 @@ window.Run296=(()=>{
   }
   w.RunShop298={inventory,buy:(k,i)=>shop('buy',k,i),equip:(k,i)=>shop('equip',k,i),draw:()=>shop('draw')};
 
-  function check(ctx){
+  function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||next)return {ok:false,message:'請回平台重新進入'};
    if(!test&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
    const run={rid:uid(),ctx};
