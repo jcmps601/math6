@@ -139,31 +139,105 @@ function mailbox(){
   }
   paint();
 }
+function seatStar(seat,own){
+  const star=make('span','xe-seat-star'+(own?' xe-mine':''));
+  star.append(make('b','',String(seat)));
+  star.title=seat+' 號聖誕小偵探';
+  return star;
+}
+function topNumber(seat){
+  const tag=seatStar(seat,true),label=tag.querySelector('b');
+  // Use ink bounds, not font side bearings or line height, to center the digits.
+  const cv=make('canvas','xe-seat-number'),ctx=cv.getContext('2d');
+  if(!ctx)return tag;
+  cv.width=192;cv.height=128;
+  const value=String(seat);
+  ctx.font='900 120px Arial,sans-serif';
+  const m=ctx.measureText(value);
+  const dx=(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
+  const dy=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+  if(!Number.isFinite(dx+dy))return tag;
+  ctx.fillStyle=ctx.strokeStyle='#642c00';ctx.lineWidth=2;ctx.lineJoin='round';
+  ctx.strokeText(value,96+dx,64+dy);ctx.fillText(value,96+dx,64+dy);
+  cv.setAttribute('aria-hidden','true');label.hidden=true;tag.append(cv);
+  tag.setAttribute('aria-label',tag.title);
+  return tag;
+}
+function skyShow(scene){
+  const canvas=make('canvas','xe-sky'),ctx=canvas.getContext('2d');
+  if(!ctx)return ()=>{};
+  scene.prepend(canvas);
+  const start=performance.now(),bursts=[[.18,.24,2.7,49,'#ffcf5c'],[.82,.19,3.1,51,'#ff92b6'],[.12,.46,3.7,44,'#81efff'],[.85,.41,4.1,58,'#ffdc77'],[.23,.16,4.8,62,'#ffb179'],[.77,.21,5.1,67,'#ffef98']];
+  const snow=Array.from({length:48},()=>[Math.random(),Math.random(),.6+Math.random()*1.5]);
+  let frame,last=-100;
+  function draw(now){
+    if(!scene.isConnected||now-start>6700)return;
+    frame=requestAnimationFrame(draw);
+    if(document.hidden||now-last<32)return;
+    last=now;
+    const w=scene.clientWidth,h=scene.clientHeight,t=(now-start)/1000;
+    if(canvas.width!==w*2||canvas.height!==h*2){canvas.width=w*2;canvas.height=h*2}
+    ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='#fff';
+    for(const [x,y,r] of snow){
+      ctx.globalAlpha=.55+.32*Math.sin(t*3+x*53);ctx.beginPath();ctx.arc(x*w+6*Math.sin(t+y*8),(y*h+t*r*15)%h,r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.lineCap='round';
+    for(const [x,y,delay,r,color] of bursts){
+      const age=t-delay;if(age<-.42||age>1.35)continue;
+      const px=x*w,py=y*h;
+      if(age<0){const ty=py-age*(h-py)/.42;ctx.globalAlpha=.9;ctx.strokeStyle='#fff4b9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,ty);ctx.lineTo(px,ty+19);ctx.stroke();continue}
+      for(let i=0;i<42;i++){
+        const a=i*2.4,rad=r*(1-Math.exp(-3.6*age))*(.52+.48*(i%3)/2)*w/340;
+        const dx=Math.cos(a)*rad,dy=Math.sin(a)*rad,fall=age*age*22;
+        ctx.globalAlpha=Math.min(1,(1.35-age)*1.35);
+        ctx.strokeStyle=i%3?color:'#fff6cf';ctx.lineWidth=i%2?1.6:2.3;
+        ctx.beginPath();ctx.moveTo(px+dx*.8,py+dy*.8+fall*.72);ctx.lineTo(px+dx,py+dy+fall);ctx.stroke();
+        ctx.fillStyle='#fff';ctx.fillRect(px+dx-1,py+dy+fall-1,2,2);
+      }
+    }
+  }
+  frame=requestAnimationFrame(draw);return ()=>cancelAnimationFrame(frame);
+}
 function celebrationCard(){
   const {node,panel}=modal('恭喜你找到全部的聖誕驚喜！');
-  panel.append(img(art('celebration'),'xe-hero'),
-    make('p','','你是 601 的聖誕小偵探！全班的聖誕樹掛上了你的星星。'),
-    make('p','xe-prize','稱號：聖誕小偵探'),make('p','xe-prize','+100 金幣'));
+  node.classList.add('xe-award');
+  const artBox=make('div','xe-award-art');
+  artBox.append(img(art('celebration'),'xe-hero'),seatStar(state().seat,true));
+  const prizes=make('div','xe-rewards');
+  prizes.append(make('p','xe-prize','稱號：聖誕小偵探'),make('p','xe-prize','+100 金幣'));
+  const congrats=make('p','xe-congrats','你是 601 的聖誕小偵探！');
+  congrats.append(make('br'),'全班的聖誕樹掛上了你的星星。');
+  panel.append(artBox,congrats,prizes);
   modalButton(panel,'太棒了！',()=>{node.close();paintClass()});
 }
 function celebrate(){
   const s=state();if(s?.sound)options.sound();
-  if(!s?.motion){celebrationCard();return}
+  if(!s?.motion||matchMedia('(prefers-reduced-motion: reduce)').matches){celebrationCard();return}
   const {node,panel}=modal('聖誕樹上的字卡');
   node.classList.add('xe-finale');
-  const scene=make('div','xe-finale-scene'),b=img('img/ui/xmas-tree-0.webp','xe-finale-tree');
-  scene.append(b,img(art('celebration'),'xe-fireworks'));
+  const scene=make('div','xe-finale-scene'),tree=make('div','xe-show-tree');
+  tree.append(img('img/ui/xmas-tree-0.webp','xe-finale-tree'),img('img/ui/xmas-tree-5-v2.webp','xe-bright'));
+  scene.append(tree);
   words.forEach((word,i)=>{
     const t=make('span','xe-flying-letter',word);t.style.backgroundImage='url('+art('letter-'+digits(i))+')';
-    t.style.setProperty('--i',i);t.style.setProperty('--x',((i%5)-2)*42+'px');t.style.setProperty('--y',i<5?'24%':'42%');scene.append(t);
+    const k=i%5-2;
+    t.style.setProperty('--i',i);t.style.setProperty('--x',50+k*(i<5?13:16)+'%');t.style.setProperty('--y',(i<5?38:55)-k*k*1.1+'%');t.style.setProperty('--angle',(-k*5)+'deg');tree.append(t);
   });
-  panel.append(scene);
-  const owner=s.owner;
-  const light=setTimeout(()=>{node.classList.add('xe-lit');b.src='img/ui/xmas-tree-5-v2.webp'},3000);
-  const finish=()=>{clearTimeout(light);clearTimeout(end);if(state()?.owner===owner&&state()?.canPlay)celebrationCard()};
-  const end=setTimeout(()=>node.close(),6000);
+  tree.append(seatStar(s.seat,true));panel.append(scene);
+  const stop=skyShow(scene),owner=s.owner;
+  const light=setTimeout(()=>node.classList.add('xe-lit'),2850);
+  const finish=()=>{stop();clearTimeout(light);clearTimeout(end);if(state()?.owner===owner&&state()?.canPlay)celebrationCard()};
+  const end=setTimeout(()=>node.close(),6500);
   node.addEventListener('close',finish,{once:true});
   modalButton(panel,'略過動畫',()=>node.close());
+}
+function detectives(){
+  const s=state();
+  if(!s?.active)return [];
+  const peers=noticeOwner===s.owner?classRows.filter(x=>x!==s.seat):[];
+  if(found(s.rows,'final'))peers.push(s.seat);
+  return peers;
 }
 function paintClass(){
   const tree=qs('.xm-treebox'),s=state();if(!tree||!s?.active)return;
@@ -173,15 +247,27 @@ function paintClass(){
     if(classSeats(s.seat))counts[s.seat]=Math.max(counts[s.seat]||0,ids.filter(id=>found(s.rows,id)).length);
     progress.textContent='全班已找到 '+Object.values(counts).reduce((a,n)=>a+n,0)+' 個彩蛋';
   }
-  const sig=classRows.join(',');
-  if(tree.dataset.xeStars!==sig){
-    tree.dataset.xeStars=sig;qs('.xe-stars',tree)?.remove();
-    const stars=make('div','xe-stars');
-    classRows.forEach((seat,i)=>{
-      const n=make('span','xe-seat-star',String(seat));
-      n.title=seat+' 號聖誕小偵探';n.style.setProperty('--offset',(i%7)*1.7+'deg');stars.append(n);
+  const seats=detectives(),scene=tree.closest('.xm-plaza-scene');
+  const sig=s.seat+'-'+seats.join(',');
+  if(scene&&tree.dataset.xeStars!==sig){
+    tree.dataset.xeStars=sig;qs('.xe-stars',tree)?.remove();qs('.xe-constellation',scene)?.remove();
+    if(seats.includes(s.seat)){
+      const stars=make('div','xe-stars');
+      stars.append(topNumber(s.seat));tree.append(stars);
+    }
+    const sky=make('div','xe-constellation');
+    sky.setAttribute('aria-hidden','true');
+    // Alternate between the two sides. Keep the label and the treetop clear.
+    seats.filter(n=>n!==s.seat).forEach((seat,i)=>{
+      const j=i>>1,left=i%2,k=(j*5)%14,col=k%4,row=Math.floor(k/4);
+      const dot=make('i','xe-sky-star');
+      dot.style.left=(left?4+col*8+row%2*3:95-col*8-row%2*3)+'%';
+      dot.style.top=((left?26:5)+row*(left?4.7:7)+[0,2,-1,1][col])+'%';
+      dot.style.setProperty('--size',(i%3===0?9:i%3===1?5:7)+'px');
+      sky.append(dot);
     });
-    tree.append(stars);
+    scene.append(sky);
+    scene.dispatchEvent(new Event('xe-roster'));
   }
   const others=classRows.filter(seat=>seat!==s.seat);
   if(!others.length||!s.canPlay)return;
@@ -331,7 +417,7 @@ function completed(){
   const b=target('滿分雪橇與流星',art('santa-sleigh'),()=>{if(earn('practice'))b.remove()},'xe-practice-egg');
   b.append(img(art('shooting-star'),'xe-shooting'));host.append(b);
 }
-root.XMAS_EGG={connect:o=>{options=o},mount,receiveClass,park,
+root.XMAS_EGG={detectives,connect:o=>{options=o},mount,receiveClass,park,
   harvest:()=>{if(scope==='farm'&&attempt('harvest'))earn('harvest')},
   fishOffer:spot=>fishingEligible(state()?.day,spot)&&attempt('chest'),
   fishClaim:spot=>fishingEligible(state()?.day,spot)&&earn('chest'),
