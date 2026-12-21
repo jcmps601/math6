@@ -148,6 +148,15 @@ button{font-family:inherit;cursor:pointer}
 #vback{border:0;border-radius:14px;background:var(--o);color:#fff;font-size:1.3rem;font-weight:900;padding:.35rem 1rem;box-shadow:0 3px 0 #e8590c}
 #vtitle{font-size:1.3rem;font-weight:900;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vframe{flex:1;border:0;width:100%}
+#viewer.on.dragonFit{min-height:0;height:100vh;height:var(--trialH,100dvh);bottom:auto;overflow:hidden}
+#viewer.dragonFit #vframe{min-height:0;flex:1 1 0;display:block}
+#viewer.dragonFit #vbar{flex:none}
+@media(orientation:landscape) and (max-height:490px){
+ #viewer.dragonFit #vbar{padding:3px 9px;border-bottom-width:1px}
+ #viewer.dragonFit #vback{font-size:16px;padding:4px 12px;min-height:34px}
+ #viewer.dragonFit #vtitle{font-size:16px}
+}
+
 #vload{position:absolute;inset:3.5rem 0 0 0;display:flex;align-items:center;justify-content:center;gap:.6rem;background:#fffaf0;font-weight:900;font-size:1.2rem;color:#7a5a32;z-index:2}#vload img{width:2.4rem;height:2.4rem}#vload button,.ldr,#auerr button,.imgph button{border:2px solid #f08c00;background:#fff;color:#d9480f;border-radius:999px;font-family:inherit;font-weight:900;font-size:1rem;padding:.2rem .9rem;min-height:2.75rem;min-width:2.75rem}
 .vls{width:1.6rem;height:1.6rem;border:4px solid #ffd8a8;border-top-color:#f08c00;border-radius:50%;animation:vsp 1s linear infinite}@keyframes vsp{to{transform:rotate(360deg)}}
 .ld .ldi{width:1.8rem;height:1.8rem;vertical-align:-.5rem;margin-right:.3rem}.ld .ldr{margin-left:.5rem}
@@ -5182,7 +5191,27 @@ window.__learn601={
 /* ===================== 教具檢視 ===================== */
 let vt=null,vtStart=0,vtFrom='home';
 /* 每次換一個新的 iframe:這樣 iframe 裡換頁不會多出「上一頁」的紀錄(上一頁一定是回到平台) */
+function fitDragonTrial(enabled){
+ const host=document.getElementById('viewer'),vv=window.visualViewport;
+ fitDragonTrial.release?.();
+ host.classList.toggle('dragonFit',enabled);
+ if(!enabled)return;
+ function fit(){
+   const h=Math.floor(Math.min(innerHeight,vv?.height||innerHeight));
+   if(h>0)host.style.setProperty('--trialH',h+'px');
+ }
+ let timer;
+ function settle(){fit();clearTimeout(timer);timer=setTimeout(fit,350)}
+ const events=[[window,'resize'],[window,'orientationchange'],[window,'pageshow'],[vv,'resize'],[vv,'scroll']];
+ events.forEach(([t,e])=>t?.addEventListener(e,settle));
+ settle();
+ fitDragonTrial.release=()=>{
+   clearTimeout(timer);events.forEach(([t,e])=>t?.removeEventListener(e,settle));
+   host.style.removeProperty('--trialH');fitDragonTrial.release=null;
+ };
+}
 function frameGo(u){if(gameFile(u)&&!needConnection())return;studyRelease();fishSession=null;const sj=String(u||"").match(/^sky\.html\?[^#]*\bjoin=(\d{4})\b/);srJoinGrace=sj?{pin:sj[1],until:Date.now()+60000}:null;if(user&&!/^sky\.html/.test(u||''))LS.del('learn601_skyhold_'+user.seat);   // 離開無盡雲階（回平台、換別的遊戲）：暫停保留的時間作廢（老師的規則）
+fitDragonTrial(/^dragon-trial316[.]html(?:[?#]|$)/.test(u||''));
 const back=document.getElementById('vback');if(!back.dataset.original)back.dataset.original=back.textContent;
 back.textContent=/^(paoku|jiezou)\.html$/.test(u)?'回學習平台':back.dataset.original;
 const old=document.getElementById('vframe'),fr=document.createElement('iframe');fr.id='vframe';fr.title='教具';if(u&&u!=='about:blank')fr.src=u;old.replaceWith(fr);vLoad(u&&u!=='about:blank'?u:'',fr)}
