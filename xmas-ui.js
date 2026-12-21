@@ -321,6 +321,21 @@ function mountEntry(parent,opt){
 }
 function mount(parent,opt){
  const model=root.XMAS_MODEL;if(!model||!parent)return;const phase=model.phase(opt.day);if(phase==='before'||phase==='closed')return;
+ if(phase==='active'){
+  const guide=node('details','xm-how'),summary=node('summary');
+  summary.append(picture('img/ui/xmas-gift-icon.webp'),node('strong','','聖誕樂園怎麼玩？'),node('span','','活動說明'));
+  guide.append(summary);
+  for(const [icon,title,copy] of [
+   ['gift','每天開一盒','先回首頁完成數學、今日弱點、自選三格，再到「每日禮物盒」開禮物。記得當天開！'],
+   ['tree','一起點亮聖誕樹','每做一題就能幫全班點燈，每人每天最多算 200 題。自己累積 30 題，就能到「限定獎勵」領取全班已點亮的每一層獎勵。'],
+   ['task','幫榮譽卡加點','到「聖誕任務」查看進度，最多拿 10 點。活動結束後，老師會幫你加到榮譽卡。'],
+   ['reward','當聖誕小偵探','點「彩蛋提示」找線索，每天多一則，12/27 全部公開。每找到一個彩蛋就有 30 金幣和一張字卡。集滿 10 張，到「許願信箱」排成一句話，再拿 100 金幣和限定稱號！']
+  ]){
+   const row=node('div'),text=node('p');text.append(node('b','',title),document.createTextNode(copy));row.append(picture('img/ui/xmas-tab-'+icon+'.webp'),text);guide.append(row);
+  }
+  guide.append(node('p','','12/20～1/3 做任務、開禮物、找彩蛋。1/4～1/10 只能補領聖誕樹獎勵。'));
+  parent.append(guide);
+ }
  const credit=model.contribution(opt.days,opt.day),section=node('section',phase==='claim'?'xm-summary':'xm-hero xm-plaza');
  if(phase==='claim')section.innerHTML='<b>聖誕活動已結束，謝謝大家！</b><p>全班聖誕樹獎勵領取期限：1/10</p><p class="xm-class">讀取全班進度中…</p>';
  else section.innerHTML='<div class="xm-plaza-scene"><div class="xm-plaza-label"><b>全班共同的聖誕樹</b><small>12/20～1/3</small></div><div class="xm-treebox" data-level="0"><img class="xm-star-fx" src="img/ui/xmas-fx-starglow.webp" hidden alt=""><img class="xm-tree" src="img/ui/xmas-tree-0.webp" alt="全班聖誕樹"><i class="xm-ribbon-fx" hidden></i><img class="xm-gift-fx" hidden alt=""></div></div><div class="xm-plaza-stats"><p class="xm-class">讀取全班進度中…</p><p class="xm-credit"></p><div class="xm-progress"><i></i></div></div>';

@@ -148,3 +148,15 @@ body>.xc-full .xc-title{top:max(24px,env(safe-area-inset-top))}
 @media (max-width:540px) and (orientation:portrait){
  .xc-full .xc-stage{top:max(74px,env(safe-area-inset-top));bottom:max(74px,env(safe-area-inset-bottom))}
 }
+
+.xm-how{background:#fffaf0;color:#244934;border:1px solid #c5a666;border-radius:14px;margin:.4rem 0;line-height:1.55}
+.xm-how summary,.xm-how>div{display:flex;align-items:center;gap:.55rem;padding:.45rem .75rem}
+.xm-how summary{min-height:44px;box-sizing:border-box;cursor:pointer;flex-wrap:wrap}
+.xm-how summary span{margin-left:auto;color:#8a3320;font-size:.9em;font-weight:700}
+.xm-how summary:after{content:"";width:.45rem;height:.45rem;border:solid #8a3320;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-.2rem .2rem 0 0}
+.xm-how[open] summary:after{transform:rotate(225deg);margin-top:.25rem}
+.xm-how img{width:1.75rem;height:1.75rem;object-fit:contain}
+.xm-how>div{align-items:flex-start;border-top:1px solid #eadfc6}
+.xm-how p{margin:0;text-align:left}
+.xm-how b{display:block;color:#84351f}
+.xm-how>p{padding:.6rem .8rem;background:#e6f3e5;border-radius:0 0 14px 14px;font-weight:700}
