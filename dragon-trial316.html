@@ -252,6 +252,7 @@
 <style>
 #lives296{display:inline-flex;gap:2px;align-items:center;flex:none}
 #lives296 svg{width:19px;height:19px;display:block}
+#lives296.infinite svg{display:none}#lives296.infinite::after{content:'∞';font-size:1.35em;line-height:.85;color:#8affda}
 #lives296 .spent{opacity:.32;filter:grayscale(1)}
 #toast{top:max(136px,28%);max-width:96%;white-space:normal;line-height:1.1}
 @media(orientation:landscape) and (max-height:540px){
@@ -317,7 +318,7 @@
   <div id="toast"></div>
 
   <!-- 主選單 -->
-  <div class="overlay on" id="menu"><section id="deck15"><small>601 節奏跳躍　 /　 LV.15　 /　 熔核逃亡</small><h1>機械巨龍</h1><p>熔岩渡河 · 電網連閃 · 龍息逃亡<br>三條命 · 練習可從水晶接續 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
+  <div class="overlay on" id="menu"><section id="deck15"><small>601 節奏跳躍　 /　 LV.15　 /　 熔核逃亡</small><h1>機械巨龍</h1><p>熔岩渡河 · 電網連閃 · 龍息逃亡<br>挑戰三條命 · 練習無限重生 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
@@ -1318,7 +1319,8 @@ var practice = false;
 var lives296=3, bestRun296=0, far296=0;
 function life296(){
  const bar=document.getElementById('lives296');
- bar.setAttribute('aria-label','剩餘 '+lives296+' 條命');
+ bar.classList.toggle('infinite',isPractice());
+ bar.setAttribute('aria-label',isPractice()?'練習無限重生':'剩餘 '+lives296+' 條命');
  Array.from(bar.children).forEach((e,i)=>e.classList.toggle('spent',i>=lives296));
 }
 function newLives296(){lives296=3;bestRun296=0;far296=0;life296()}
@@ -1632,7 +1634,8 @@ function showEndlessOver() {
 }
 function die() {
   if (state !== 'playing') return;
-  lives296=Math.max(0,lives296-1);life296();
+  if(!isPractice()) lives296=Math.max(0,lives296-1);
+  life296();
   bestRun296=Math.max(bestRun296,runPct);
   far296=Math.max(far296,Math.floor(player.x/T));
   state = 'dead'; deadTimer = endless ? 0.75 : 0.5; shake = 14;
@@ -3189,7 +3192,7 @@ function togglePractice() {
   }
   practice = !practice;
   if (practice && (state === 'paused' || state === 'playing')) runUsedPractice = true;
-  syncPracticeButtons(); updateHUD();
+  syncPracticeButtons(); life296(); updateHUD();
   if (!practice) checkpoint = null;
   if (state === 'paused') showToast(practice ? '練習模式開啟（本局不拿星星）' : '正式模式');
 }
