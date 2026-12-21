@@ -327,7 +327,7 @@
 
     const sky=area===3, hour=new Date(Date.now()+8*3600000).getUTCHours(), dark=sky&&(hour<6||hour>=18);
     const scene = sky ? '' : area === 1 ? 'backyard' : area === 2 ? 'greenhouse' : lv >= 100 ? 'century-estate' : lv >= 60 ? 'harvest-estate' : '';
-    const backdrop = sky ? IMG+'sky316-'+(dark?'night':'day')+'.webp' : o.mini && !area ? NEW + 'farm-bg-' + (scene || 'original') + '-mini.webp' :
+    const backdrop = sky ? IMG+'sky318-'+(dark?'night':'day')+'.webp' : o.mini && !area ? NEW + 'farm-bg-' + (scene || 'original') + '-mini.webp' :
       scene ? NEW + 'farm-bg-' + scene + '.webp' : IMG + 'bg.webp';
     out.push(`<image href="${backdrop}" x="0" y="${scene ? 80 : 0}" width="${BGW}" height="${scene ? 864 : BGH}" preserveAspectRatio="none"/>`);
     if(sky && lv>=190)out.push('<g pointer-events="none"'+(lv>=200?' style="filter:drop-shadow(0 0 16px #ffde78)"':'')+'>'+imgT(IMG+'sky316-manor.webp',529,12,390,295,'fdeco')+'</g>');
@@ -855,10 +855,15 @@
   function paint() {
     const box = document.getElementById('fsvg'); if (!box) return;
     if (lvOf(F().xp).lv < zones[activeZone].level) { activeZone = 0; curK = -1; paintZoom(); }
-    const old = document.getElementById('ffx'), kids = old ? [...old.childNodes] : [];   // 還在飛的小特效留下來（不然一重畫就不見）
-    box.innerHTML = farmSVG(F(), { zoom: zoomOn(), d: fdS(), zone: activeZone });
+    // 每 15 秒檢查成熟時間。圖面相同時沿用原節點，保留動畫、點選與季節裝飾。
+    const scene = farmSVG(F(), { zoom: zoomOn(), d: fdS(), zone: activeZone });
+    if (box._farmScene !== scene || !box.firstElementChild) {
+      const old = box.querySelector('#ffx'), kids = old ? [...old.childNodes] : [];
+      box.innerHTML = scene;
+      box._farmScene = scene;
+      const nf = box.querySelector('#ffx'); if (nf) kids.forEach(k => nf.appendChild(k));
+    }
     try{if(activeZone!==3)window.XMAS_THEME?.farm(box.querySelector('svg'))}catch(_){}
-    const nf = document.getElementById('ffx'); if (nf) kids.forEach(k => nf.appendChild(k));
     paintSum(); paintBarState();
     const door=document.getElementById('skyShow');
     if(door){
@@ -1813,7 +1818,7 @@
   .fsmall{font-size:.95rem;color:#999;font-weight:800}.flg{font-size:1rem;font-weight:800;color:#555;display:flex;justify-content:space-between;gap:.5rem}.flg small{color:#aaa;flex:none}
   #skyShow{grid-column:1/-1}
   #skyShow:empty{display:none}
-  .skyDoor,.skyHero{display:flex;align-items:center;gap:.7rem;border:2px solid #cfecfa;border-radius:18px;background:linear-gradient(100deg,#15265eeb,#254777bd),url(img/farm/sky316-night.webp) center 17%/cover;color:white;text-align:left;padding:.55rem .8rem;font:inherit;width:100%;box-sizing:border-box}
+  .skyDoor,.skyHero{display:flex;align-items:center;gap:.7rem;border:2px solid #cfecfa;border-radius:18px;background:linear-gradient(100deg,#15265eeb,#254777bd),url(img/farm/sky318-banner.webp) center 17%/cover;color:white;text-align:left;padding:.55rem .8rem;font:inherit;width:100%;box-sizing:border-box}
   .skyDoor{cursor:pointer}.skyDoor img{width:2.65rem;height:2.65rem;object-fit:contain}.skyDoor span{flex:1}.skyDoor b,.skyHero b{display:block;color:#fff1b3;font-size:1.15rem}
   .skyHero img{width:22%;max-width:6rem}.skyHero{line-height:1.55}.skyLab{color:#243e57;line-height:1.45}
   .skySteps,.skyShelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:.7rem 0}
