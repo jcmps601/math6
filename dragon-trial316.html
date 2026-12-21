@@ -247,6 +247,8 @@
 @media(max-height:360px){#deck15 button{font-size:15px}}
 #deck15 p,#deck15 h1{text-shadow:0 3px 4px #08091b}
 #deck15 h1{color:#fff1c3;text-shadow:0 .05em #cd3b34,0 .12em #420919}
+
+#atlasView #duelNow{border-color:#ffcd6b;color:#ffe49d;background:#591e39}#atlasView header button{white-space:nowrap}@media(max-width:585px){#atlasView header{gap:4px;flex-wrap:wrap}#atlasView header button{font-size:14px;padding:.4em .46em}}
 </style>
 <style>
 #menu.volcanic.element12{background:radial-gradient(ellipse at 80% 50%,var(--b12),#100e26 82%)}
@@ -388,7 +390,7 @@
   <div id="toast"></div>
 
   <!-- 主選單 -->
-  <div class="overlay on" id="menu"><section id="deck15"><nav id="chapterTabs"><button id="bossTab" aria-pressed="true">第一章魔王</button><button id="lavaTab" aria-pressed="false">第 11 關</button><button id="atlas317">世界地圖</button><button id="armor317">龍核裝甲</button></nav><h1>機械巨龍</h1><p>閃避龍息，擊破巨龍的 11 片裝甲。<br>挑戰三條命 · 練習無限重生 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
+  <div class="overlay on" id="menu"><section id="deck15"><nav id="chapterTabs"><button id="bossTab" aria-pressed="true">第一章魔王</button><button id="lavaTab" aria-pressed="false">第 11 關</button><button id="atlas317">世界地圖</button><button id="armor317">龍核裝甲</button></nav><h1>機械巨龍</h1><p>低攻跳、高攻不跳。青球進圈時空中再點反擊！<br>挑戰三條命 · 練習無限重生 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
@@ -2438,7 +2440,129 @@ function applyProgress(data) {
 }
 window.JieZouApplyProgress = applyProgress;
 
+// Dragon encounters pause scrolling, but keep the same input, life and checkpoint systems.
+const duelPatterns=[
+ ['beam'],['sky','missile'],['claw','sky','beam'],
+ ['missile','missile','sky','claw'],['beam','sky','missile','claw','beam']
+];
+const duelNames={beam:'低空雷射',sky:'高空掃射',claw:'巨爪震地',missile:'追蹤飛彈',orb:'反擊核心'};
+let duel=null,plates=5,training=false;
+function battleX(i){return i===4?bossMap.finishX-4*T:bossMap.gems[[1,3,6,8][i]].x}
+function duelTone(a,b,d=.18){
+ if(AC&&soundOn)tone(a,AC.currentTime,d,'triangle',.21,b)
+}
+function nextStrike(i,j=0,retry=false){
+ let type=duelPatterns[i][j]||'orb';
+ duel={i,j,type,retry,t:0,jump:-2,hit:0,charge:0,wind:(type==='orb'?1.6:1.38)-i*.085+(j===0?.36:0)};
+ clearHolding();pressTime=-9;
+ document.getElementById('toast').classList.remove('show');
+ document.getElementById('hint').style.opacity='0';
+ document.getElementById('chip-level').textContent='龍甲 '+plates+' · '+duelNames[type];
+ duelTone(type==='sky'?750:210,type==='orb'?1150:110);
+}
+function airD(d){let u=(d.t-d.jump)/.72;return Math.max(0,4*u*(1-u))}
+function strikeD(d){return d.t-d.wind}
+function canRebound(d){return d.type==='orb'&&airD(d)>.49&&Math.abs(strikeD(d))<.21}
+function duelStep(dt){
+ if(!duel){
+   if(!plates||(!training&&player.x<battleX(5-plates)))return false;
+   nextStrike(5-plates);
+ }
+ const d=duel,prev=strikeD(d);d.t+=dt;
+ const a=strikeD(d);
+ if(d.hit){
+   if(d.t-d.hit>.42&&!d.charge){
+     d.charge=1;plates--;shake=12;duelTone(550,80,.4);sfx.gem();
+     document.getElementById('chip-level').textContent=plates?'破甲成功 · 剩 '+plates+' 層':'核心擊破';
+   }
+   if(d.t-d.hit>(plates?1.25:1.85)){
+     duel=null;clearHolding();pressTime=-9;updateHUD();
+     if(training&&!plates){toMenu();showToast('特訓完成！');return true} if(plates&&!training)showHint('破甲成功！繼續前進')
+   }
+   return true
+ }
+ if(pressTime!==-9){
+   pressTime=-9;
+   if(canRebound(d)){
+     d.hit=d.t;duelTone(500,1860,.3);return true
+   }
+   if(d.t-d.jump>=.72){d.jump=d.t;sfx.jump();jumps++}
+ }
+ if(prev<-.48&&a>=-.48)duelTone(360,950,.1);
+ if(prev<0&&a>=0&&d.type!=='orb'){
+   duelTone(170,47,.28);
+   if(d.type==='claw')shake=8;
+ }
+ if(d.type==='orb'){
+   if(a>.45)nextStrike(d.i,0,true);
+ }else{
+   if(a>=0&&a<.12&&(d.type==='sky'?airD(d)>.32:airD(d)<.37)){
+     duel=null;die();showToast(d.type==='sky'?'高空雷射，留在地面！':'看到「跳！」再跳');return true
+   }
+   if(a>.49)nextStrike(d.i,d.j+1)
+ }
+ return true
+}
+function drawDuel(){
+ const d=duel,a=strikeD(d),u=Math.min(1,d.t/d.wind),hp=d.hit?d.t-d.hit:0;
+ const x=W*.235,f=H*.795,z=Math.min(W/980,H/510),rise=H*.285,y=f-19*SCALE-rise*airD(d);
+ const bx=W*.784,by=H*.48+Math.sin(d.t*4)*5,cyan='#55fff1',red='#ff4859',gold='#ffe479';
+ const sky=d.type==='sky',orb=d.type==='orb',claw=d.type==='claw',miss=d.type==='missile';
+ const g=ctx;
+ g.save();g.setTransform(DPR,0,0,DPR,0,0);
+ function stroke(points,c,w){g.beginPath();for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+ function circle(X,Y,R,c,b){g.beginPath();g.arc(X,Y,R,0,Math.PI*2);if(b){g.lineWidth=b;g.strokeStyle=c;g.stroke()}else{g.fillStyle=c;g.fill()}}
+ const fog=g.createLinearGradient(0,0,0,H);fog.addColorStop(0,'#090821');fog.addColorStop(.67,d.i>=3?'#931d42':'#392463');fog.addColorStop(1,'#170d23');g.fillStyle=fog;g.fillRect(0,0,W,H);
+ for(let i=0;i<44;i++){let X=i*93%W,Y=(H*2+i*49-d.t*31)%H;g.fillStyle='#ffc27691';g.fillRect(X,Y,2,4)}
+ for(let i=0;i<20;i++){g.fillStyle=i%2?'#160f2d':'#251738';g.fillRect(i*W/20,f-H*(.06+.16*Math.abs(Math.cos(i*46))),W/20+1,H)}
+ const punched=hp>.42,fall=plates?0:Math.pow(hp-.42,2)*H;
+ dragon15(bx+(punched?Math.sin(hp*27)*10:0),by+fall,z*1.05,elapsed,d.i>=3,.65+.32*Math.sin(d.t*12),punched&&hp<.68);
+ g.fillStyle='#0a142b';g.fillRect(0,f,W,H-f);
+ for(let i=-1;i<22;i++){const xx=i*W/20;stroke([xx,f,xx-W*.025,H],'#31426a',2)}
+ stroke([0,f,W,f],cyan,4);stroke([0,f+7,W,f+7],'#13899a',2);
+ const aim=f-rise*(sky?1.04:.24),r=Math.max(12,23*z);
+ let title='',sub='',color=gold;
+ if(d.hit){
+   const p=Math.min(1,hp/.42),X=x+(bx-x)*p,Y=f-rise+(by-f+rise)*p;
+   if(!punched){stroke([x,f-rise,X,Y],cyan,7);circle(X,Y,r,cyan);circle(X,Y,r*.65,'white')}
+   else for(let i=0;i<36;i++){const l=(hp-.42)*(120+i%8*37)*z;circle(bx+Math.cos(i*7)*l,by+Math.sin(i*7)*l+l*l/620,2+i%5,i%2?gold:cyan)}
+   title=punched?(plates?'裝甲擊碎！':'巨龍墜落！'):'反擊！';color=cyan;
+   sub=plates?'準備繼續跑':'最後衝刺'
+ }else if(orb){
+   const X=x+(bx-x)*Math.max(0,1-u),Y=f-rise*.96;
+   stroke([x,Y,bx,Y],'#54ffe14a',3);circle(x,Y,r*1.65,cyan,3);
+   circle(X,Y,r*1.48,'#5fffee44');circle(X,Y,r,cyan);circle(X,Y,r*.55,'#fff');
+   title=canRebound(d)?'再點！反擊':a<-.53?'準備反擊':a<-.18?'跳！':a>.21?'錯過了，再試一次':'空中再點！';
+   sub='先跳起，青球進圈時再點一下';color=cyan
+ }else{
+   g.fillStyle=sky?'#ff503c24':'#ff5e4a46';g.fillRect(claw?x-r*2:0,sky?aim-rise*.35:f-rise*.39,claw?r*4:W*.69,sky?rise*.82:rise*.39);
+   g.setLineDash([6,5]);stroke([0,aim,bx,aim],red,2);g.setLineDash([]);
+   const X=bx-(bx-x)*u;
+   if(miss){
+     stroke([X,aim,X+r*2,aim],gold,8);circle(X,aim,r*.8,red);circle(X-r*.26,aim,r*.4,'white')
+   }else if(claw){
+     const Y=f-(.58*H)*Math.max(0,1-Math.pow(u,5));
+     for(let i=-1;i<=1;i++){let xx=x+r*i;stroke([xx-8,Y-2.4*r,xx,Y-.6*r,xx-6,Y],red,r*.74);stroke([xx,Y-r,xx-6,Y],gold,4)}
+     if(a>=0)circle(x,f,r*(1+a*8),gold,3)
+   }else{
+     stroke([bx-90*z,by+24*z,bx-132*z,aim,a>=0?0:X,aim],red,a>=0?22*z:7*z);
+     stroke([bx-90*z,by+24*z,bx-132*z,aim,a>=0?0:X,aim],'#fff7b5',a>=0?9*z:3*z)
+   }
+   title=sky?'別跳！':a<-.53?(d.retry?'重新迎戰':duelNames[d.type]):a<-.1?'跳！':a<.12?'避開！':'漂亮！';
+   sub=sky?'高空掃射，留在地面':duelNames[d.type]+' · 看準時機跳過';color=sky?cyan:gold;
+ }
+ const yy=Math.max(H*.39,Math.min(115,H*.46)),size=Math.max(15,Math.min(31,H*.056));
+ g.textAlign='center';g.textBaseline='middle';g.font='900 '+size+'px system-ui';
+ g.fillStyle='#080d21ef';g.fillRect(W*.44-size*4.2,yy-size*.76,size*8.4,size*1.52);
+ g.fillStyle=color;g.fillText(title,W*.44,yy);
+ g.fillStyle='#ffffff';g.font='bold '+Math.max(12,Math.min(20,H*.038))+'px system-ui';g.fillText(sub,W/2,H*.93);
+ for(let i=0;i<5;i++){g.fillStyle=i<plates?gold:'#384565';g.fillRect(W*(.34+i*.065),H*.842,W*.057,6)}
+ drawPlayer(()=>x,()=>y);
+ g.restore()
+}
+
 function resetRun(fromCheckpoint) {
+  duel=null;if(level===bossMap&&(!fromCheckpoint||!checkpoint)&&(!training||attempts===1))plates=5;
   pressTime = -9;
   var cp = fromCheckpoint && checkpoint;
   player = newPlayer();updateModeChip();
@@ -2732,6 +2856,8 @@ function resumeGame() {
   musicStart(level.def, musicTime);
 }
 function toMenu() {
+ training=false;
+  duel=null;
   if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
   state = 'menu'; musicStop(); clearHolding();
   document.getElementById('hud').classList.remove('on');
@@ -3056,7 +3182,7 @@ function stepPhysics(dt) {
         player.rot += (target - player.rot) * Math.min(1, h * 22);
       } else player.rot -= player.gdir * h * 5.4;
     }
-    if (player.x >= level.finishX) { win(); return; }
+    if (player.x >= level.finishX) { if(level===bossMap&&plates)return;win();return; }
   }
 }
 function moverRect(m) {
@@ -3302,6 +3428,7 @@ function horizon12(d){
  g.restore()
 }
 function draw() {
+  if(duel){drawDuel();return}
   var def = currentPalette();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   var grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -3463,29 +3590,20 @@ function draw() {
   ctx.save();
   ctx.globalAlpha=cover15?1:(player.mode==='ship'||player.mode==='wave'?0.59:0.83);
   const front15=cover15?0.737:0.81, bob15=Math.sin(elapsed*1.9);
-  if(level!==bossMap){}else if(!cover15&&behind15&&!finishing){
+  if(level!==bossMap||(!plates&&!cover15)){}else if(!cover15&&behind15&&!finishing){
     const px=SX(player.x),dx=Math.max(0,px-165*ratio15);
     const yy=SY(143)+bob15*12*ratio15;
     ctx.translate(dx,yy);ctx.scale(-1,1);
-    dragon15(0,0,.61*ratio15,elapsed,true,.55+.45*pulse15,impact<2);
+    dragon15(0,0,.61*ratio15,elapsed,true,.55+.45*pulse15,false);
     ctx.restore();ctx.save();
     const mouth=dx+87*ratio15;
     ctx.fillStyle='#ff7d27';ctx.shadowColor='#ff3817';ctx.shadowBlur=14;
     for(let i=0;i<10;i++){const u=(elapsed*2+i*.1)%1;ctx.globalAlpha=1-u;ctx.beginPath();ctx.arc(mouth+u*46*ratio15,yy+46*ratio15+u*15*Math.sin(i*41),ratio15*(10-u*8),0,7);ctx.fill()}
-  }else dragon15(W*front15,H*(cover15?.44:.295)+bob15*10*ratio15,ratio15*(cover15?1.21:fierce15?.79:.64),elapsed,fierce15,cover15?.4+.28*bob15:pulse15, !cover15&&(impact<2||finishing));
+  }else dragon15(W*front15,H*(cover15?.44:.295)+bob15*10*ratio15,ratio15*(cover15?1.21:fierce15?.79:.64),elapsed,fierce15,cover15?.4+.28*bob15:pulse15, false);
   ctx.restore();
-  if(!cover15&&level===bossMap){
+  if(!cover15&&level===bossMap&&plates){
     const z=ratio15,tx=behind15&&!finishing?SX(player.x)-120*z:W*.81,ty=behind15&&!finishing?SY(143):H*.30;
     ctx.save();
-    if(impact<6||finishing){
-      const f=finishing?Math.min(1,1-(level.finishX-player.x)/(8*T)):impact/6;
-      ctx.globalAlpha=1-f*.78;ctx.shadowBlur=12;ctx.shadowColor='#26e5ff';ctx.strokeStyle='#baffff';ctx.lineWidth=4*z;
-      ctx.beginPath();ctx.moveTo(SX(player.x),SY(player.y));ctx.lineTo(tx,ty);ctx.stroke();
-      for(let i=0;i<22;i++){
-        const angle=i*2.4,rad=(finishing?270:133)*z*f*(.6+.18*(i%4));
-        ctx.fillStyle=i%2?'#fff3a8':'#4bfbff';ctx.fillRect(tx+Math.cos(angle)*rad,ty+Math.sin(angle)*rad,7*z,7*z)
-      }
-    }
     if(!behind15){
       const target=level.solids.find(r=>r.vent&&r.x-player.x<7*T&&r.x-player.x>-1.4*T);
       if(target){
@@ -3530,7 +3648,7 @@ function draw() {
   if(!level.def.classic&&!cover15&&stage15>0){
     const title=level.def.isle?level.def.sections[stage15-1]:finishing?(level.def.lava?'衝出火山':'核心擊破'):(level.def.lava?['','火山入口','火輪山脊','升降斷橋','閃電裂谷','蜘蛛洞穴','熔岩飛渡','機甲攀峰','礦脈捷徑','熔岩追逐','最後逃亡']:['','龍息掃射','鏡面追殺','蓄力破陣','振翼升空','電網裂隙','縮影暗道','雙生龍爪','反重力擺盪','巨顎俯衝','脈衝迷宮','核心反擊'])[stage15];
     const chip=document.getElementById('chip-level');
-    if(chip.dataset.part!==title){chip.dataset.part=title;chip.textContent=(level.def.isle?(level.def.isle===21?'王核 '+(finishing?0:12-stage15)+' · ':level.def.isle+' · '):level.def.lava?'11 · ':'龍甲 '+(finishing?0:12-stage15)+' · ')+title}
+    if(chip.dataset.part!==title){chip.dataset.part=title;chip.textContent=(level.def.isle?(level.def.isle===21?'王核 '+(finishing?0:12-stage15)+' · ':level.def.isle+' · '):level.def.lava?'11 · ':'龍甲 '+plates+' · ')+title}
   }
   // 背景格線
   ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
@@ -3633,9 +3751,9 @@ function draw() {
     ctx.restore()
   }
   if(!cover15 && level===bossMap){
-    let n=finishing?0:Math.min(11,12-stage15),w=Math.min(15,W/48);
-    ctx.save();ctx.translate(W*.5-5.5*w,H-14);
-    for(let j=0;j<11;j++){ctx.fillStyle=j<n?(n<=3?'#ff5e50':'#fff2a2'):'#331d39';ctx.fillRect(j*w,0,w-2,5)}
+    let n=plates,w=Math.min(24,W/20);
+    ctx.save();ctx.translate(W*.5-2.5*w,H-14);
+    for(let j=0;j<5;j++){ctx.fillStyle=j<n?(n<=3?'#ff5e50':'#fff2a2'):'#331d39';ctx.fillRect(j*w,0,w-2,5)}
     ctx.restore()
   }
   // 進度路牌
@@ -4510,6 +4628,7 @@ function frame(ts) {
     player.rot = Math.sin(elapsed * 3.2) * 0.35;
     player.mode = 'cube'; player.gdir = 1; player.mirror = false; player.dual = false; player.mini = false; player.size = 38;
   } else if (state === 'playing') {
+    if(level===bossMap&&duelStep(dt)){musicTime+=dt;draw();return}
     totalTime += dt; musicTime += dt;
     if (endless) { endlessSpeed = 360 + Math.min(185, totalTime * 1.7); ensureEndlessAhead(); }
     const oldWheel=player.wheel;
@@ -4663,6 +4782,7 @@ function syncSoundButtons() {
   if (master) master.gain.value = soundOn ? 0.55 : 0;
 }
 function togglePractice() {
+  if(training){showToast('特訓不限次數');return}
   if (endless && (state === 'paused' || state === 'playing')) {
     showToast('無盡模式沒有練習檢查點');
     return;
@@ -4808,7 +4928,7 @@ function selectChapter(lava,classic){
   menu.style.setProperty('--x12',((d.isle-11)%5)*25+'%');menu.style.setProperty('--y12',d.isle>=16?'100%':'0%');
   document.getElementById('lavaTab').textContent=d.isle?(d.isle===21?'第二章魔王':'第 '+d.isle+' 關'):'第 11 關';
   document.querySelector('#deck15 h1').textContent=level.def.name;
-  document.querySelector('#deck15 p').innerHTML=(level.def.isle?level.def.desc:classic?'第 '+classic.def.classic+' 關 · '+classic.def.desc:lava?'火焰輪 · 按住蓄力，踩上金線放開！':'閃避龍息，擊破巨龍的 11 片裝甲。')+'<br>挑戰三條命 · 練習無限重生 · 試玩不扣券';
+  document.querySelector('#deck15 p').innerHTML=(level.def.isle?level.def.desc:classic?'第 '+classic.def.classic+' 關 · '+classic.def.desc:lava?'火焰輪 · 按住蓄力，踩上金線放開！':'低攻跳，高攻不跳。青球進圈時空中再點反擊！')+'<br>挑戰三條命 · 練習無限重生 · 試玩不扣券';
   document.getElementById('lavaTab').setAttribute('aria-pressed',String(lava));
   document.getElementById('bossTab').setAttribute('aria-pressed',String(!lava&&!classic));
 }
@@ -4830,7 +4950,7 @@ document.getElementById('armor317').onclick=()=>{
 gear.lastElementChild.onclick=()=>gear.close();
 equip317.onclick=()=>{if(own317&&permitted15()){wear317=!wear317;saveGear317();gear.close()}};
 const atlas=document.createElement('dialog');atlas.id='atlasView';
-atlas.innerHTML='<header><button id="first318">機械世界</button><button id="second318">元素幻境</button><button id="close318">返回</button></header><div id="isles317"></div><button id="lord318"></button>';
+atlas.innerHTML='<header><button id="first318">機械世界</button><button id="second318">元素幻境</button><button id="duelNow">反擊特訓</button><button id="close318">返回</button></header><div id="isles317"></div><button id="lord318"></button>';
 document.body.append(atlas);
 const first318=atlas.querySelector('#first318'), second318=atlas.querySelector('#second318'), lord318=atlas.querySelector('#lord318');
 atlas.querySelector('#close318').onclick=()=>atlas.close();
@@ -4860,7 +4980,8 @@ atlas.addEventListener('touchend',e=>{
  const t=e.changedTouches[0],dx=t.clientX-swipe318.clientX,dy=t.clientY-swipe318.clientY;swipe318=null;
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();chart318(dx<0)}
 },{passive:false});
-chart318(true);atlas.showModal();
+atlas.querySelector('#duelNow').onclick=()=>{atlas.close();selectChapter(false);practice=true;syncPracticeButtons();training=true;requestStart('level',9)};
+chart318(false);atlas.showModal();
 syncPracticeButtons(); syncSoundButtons(); updateHUD();
 /* 平台還原進度（選用，見檔頭介面 4） */
 if (typeof window.JieZouLoadProgress === 'function') {
