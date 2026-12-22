@@ -1841,10 +1841,19 @@ if(window.parent!==window){
       });
     }
   }
+  // 以模型實際俯仰角跟隨滑行與起身，座標相對 player，跳躍和換道由父層帶動。
+  function alignShield() {
+    var t = clamp((bodyG.rotation.x - 0.1) / (1.12 - 0.1), 0, 1);
+    bubble.position.set(0, 1.15 - 0.66 * t, 1.28 * t);
+    return t;
+  }
   function fxShieldBreak() {
     fxFlash(0x5ec8ff, 10);
-    spawnShock(playerX, playerY + 1.2, 0, 0x5ec8ff, 2.6, 0.55, false, 0.75);
-    fxBurst(playerX, playerY + 1.2, 0, 0x5ec8ff, 20, sparkTex, 4);
+    alignShield();
+    var y = playerY + bubble.position.y, z = bubble.position.z;
+    burst(playerX, y, z - 0.5, 0x5ec8ff, 22);
+    spawnShock(playerX, y, z, 0x5ec8ff, 2.6, 0.55, false, 0.75);
+    fxBurst(playerX, y, z, 0x5ec8ff, 20, sparkTex, 4);
   }
   function fxRevive() {
     fxFlash(0xff9ecb, 11);
@@ -1890,7 +1899,8 @@ if(window.parent!==window){
 
     if (bubble.visible) {
       var bs = (1 + Math.sin(runTime * 5) * 0.04);
-      bubble.scale.set(bs, bs, bs);
+      var slidePose = alignShield();
+      bubble.scale.set(bs * (1 - 0.16 * slidePose), bs * (1 - 0.54 * slidePose), bs * (1 + 0.16 * slidePose));
       bubbleHex.rotation.y += dt * 0.7;
       bubbleHex.rotation.x = Math.sin(runTime * 0.9) * 0.22;
       shieldRingA.rotation.set(Math.PI / 2, 0, runTime * 1.5);
@@ -2143,7 +2153,9 @@ if(window.parent!==window){
         fxEmit(dt, 'shieldSpark', 6, function () {
           var a = rand(0, 6.28);
           spawnP(sparkTex, {
-            x: px + Math.cos(a) * 1.18, y: py + 1.15 + rand(-0.95, 0.95), z: Math.sin(a) * 0.72,
+            x: px + Math.cos(a) * 1.18 * bubble.scale.x,
+            y: py + bubble.position.y + rand(-0.95, 0.95) * bubble.scale.y,
+            z: bubble.position.z + Math.sin(a) * 0.72 * bubble.scale.z,
             vy: rand(0.2, 0.7), vz: moveSpeed * 0.35, life: 0.5,
             scale: rand(0.2, 0.34), color: pick([0x5ec8ff, 0xd8f4ff, 0xffffff])
           });
@@ -3152,7 +3164,6 @@ if(window.parent!==window){
     if (shieldOn) {
       shieldOn = false;
       ob.done = true; ob.mesh.visible = false;
-      burst(playerX, 1.2, -0.5, 0x5ec8ff, 22);
       fxShieldBreak();
       invincible = 1.8;
       shake = Math.max(shake, 0.35);
@@ -3792,7 +3803,7 @@ document.addEventListener('visibilitychange', function () {
 
     /* ---- camera ---- */
     var aspect = window.innerWidth / window.innerHeight;
-    var camDist = aspect < 0.75 ? Math.max(9.6,6.35/aspect) : aspect < 1.1 ? 8.4 : 7.4;
+    var camDist = aspect < 0.75 ? Math.max(9.6,6.35/aspect) : aspect < 1.1 ? 8.4 : 8.25; // 橫向保留滑行時帽沿和護盾下緣
     var camH = aspect < 0.75 ? 6.1 : 5.3;
     camX += ((aspect<.75?0:playerX * 0.48) - camX) * Math.min(1, dt * 6);
     shake = Math.max(0, shake - dt * 2.4);
