@@ -487,6 +487,14 @@ else document.body.style.visibility='visible';
 var T = 44;                 // 一格的像素
 var CEIL = 9 * T;           // 天花板高度
 var GRAV = 2800, JUMP_V = 860, SHIP_ACC = 2350, SHIP_MAX = 450;
+// 只放慢主動爬升，保留接住下墜、放手煞停與下降的反應。反重力用同一套相對速度。
+var SHIP_LIFT = 1900, SHIP_RISE_MAX = 370;
+function shipVelocity(vy, dir, held, dt) {
+  var v = vy * dir;
+  var a = held ? (v < 0 ? SHIP_ACC : SHIP_LIFT) : -SHIP_ACC;
+  return dir * Math.max(-SHIP_MAX, Math.min(SHIP_RISE_MAX, v + a * dt));
+}
+
 var canvas = document.getElementById('game');
 var ctx = canvas.getContext('2d');
 var W = 0, H = 0, DPR = 1, SCALE = 1;
@@ -2114,8 +2122,7 @@ function stepPhysics(dt) {
       const flow=level.currents.find(c=>player.x>=c.x&&player.x<c.x+c.w);
       player.vy=Math.max(-480,Math.min(480,player.vy+((holding?-2850:2550)+(flow?.force||0))*h));
     } else if (player.mode === 'ship') {
-      player.vy += (holding ? SHIP_ACC : -SHIP_ACC) * player.gdir * h;
-      player.vy = Math.max(-SHIP_MAX, Math.min(SHIP_MAX, player.vy));
+      player.vy = shipVelocity(player.vy, player.gdir, holding, h);
     } else if (player.flux) {
       player.vy=Math.max(-820,Math.min(820,player.vy+(holding?5100:-5100)*h));
     } else if (player.mode === 'wave') {
@@ -4574,8 +4581,7 @@ function stepPhysics(dt) {
     if (player.dashing) {
       /* 衝刺中不受重力 */
     } else if (player.mode === 'ship') {
-      player.vy += (holding ? SHIP_ACC : -SHIP_ACC) * player.gdir * h;
-      player.vy = Math.max(-SHIP_MAX, Math.min(SHIP_MAX, player.vy));
+      player.vy = shipVelocity(player.vy, player.gdir, holding, h);
     } else if (player.mode === 'wave') {
       var waveV = speed * 0.62 * player.gdir;
       player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
