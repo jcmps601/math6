@@ -121,12 +121,28 @@ window.Run296=(()=>{
   let active=null,next=null,bank=total(merge(sum.run296));
   const used=new Set(),test=isTest(owner.seat);if(test)bank=50000;
   const passKey='learn601_jz317_'+owner.seat+'_'+DEV;
-  function passEnd(){
+  // 舊票維持正的到期時間。暫停用負的剩餘毫秒，沿用同一座號與裝置的儲存鍵。
+  function readPass(){
    if(pk||test||!valid())return 0;
-   const end=Math.max(Number(LS.get(passKey,0))||0,passes317.get(passKey)||0),left=end-Date.now();
-   return left>0&&left<=300000?end:0
+   const v=LS.get(passKey,passes317.get(passKey)||0);
+   if(!Number.isSafeInteger(v))return 0;
+   const left=v<0?-v:v-Date.now();
+   return left>0&&left<=300000?v:0
   }
-  const status=()=>({levelUntil:passEnd(),cost:cfg.cost,tickets:valid()?(test?'∞':num(sum.tk)):0,...(test?{message:'測試帳號免扣券'}:{})});
+  function writePass(v){
+   if(LS.set(passKey,v))passes317.delete(passKey);
+   else{LS.del(passKey);passes317.set(passKey,v)}
+   return v
+  }
+  function resumePass(v){return v<0?writePass(Date.now()-v):v}
+  function pauseClock(hold,expected){
+   if(pk||test||!valid()||current?.key!==key||active?.ctx.mode!=='level')return 0;
+   const v=readPass();
+   if(!hold)return resumePass(v);
+   if(v<=0||v!==expected)return v;
+   return writePass(-Math.max(0,v-Date.now()))
+  }
+  const status=()=>{const v=readPass();return {levelUntil:Math.max(0,v),heldMs:Math.max(0,-v),cost:cfg.cost,tickets:valid()?(test?'∞':num(sum.tk)):0,...(test?{message:'測試帳號免扣券'}:{})}};
   let trial=test?merge({pk:{e:{demo:50000}},coins:{demo:50000}}):null;
   const blocked=()=>!valid()||current?.key!==key||unitCommitting||verForce||qVerHold||num(sum.kv)>KV();
   const read=()=>merge(test?trial:sum.run296);
@@ -165,12 +181,12 @@ window.Run296=(()=>{
   function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||next)return {ok:false,message:'請回平台重新進入'};
    const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=22;
-   const reuse=timed&&passEnd();
+   const reuse=timed&&resumePass(readPass());
    if(!test&&!reuse&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
    const run={rid:uid(),ctx};
    if(!test&&!reuse){
     tkUse(cfg.cost);
-    if(timed){const until=Date.now()+300000;passes317.set(passKey,until);LS.set(passKey,until)}
+    if(timed)writePass(Date.now()+300000);
     saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
    if(pk){active=run;used.clear()}else next=run;
    return {ok:true,...status()}
@@ -194,7 +210,7 @@ window.Run296=(()=>{
   }
   const key=uid();current={id,key,finish};const submit=v=>window.__learn601.score(id,key,v);
   if(pk)Object.assign(w,{ShenMiaoConfig:{...cfg},ShenMiaoQuestionProvider:o=>valid()&&active?question(o,used):null,ShenMiaoTicketCheck:check,ShenMiaoTicketStatus:status,ShenMiaoOnGameEnd:submit});
-  else Object.assign(w,{JieZouTicketCheck:check,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
+  else Object.assign(w,{JieZouTicketCheck:check,JieZouPauseClock:pauseClock,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
    JieZouBegin296:()=>{active=next;next=null},
    JieZouLoadProgress:()=>{if(!blocked()){const r=read();return {...r,totalCoins:total(r)}}}})
  }

@@ -260,6 +260,15 @@
 #armor321{margin-top:12px;padding-inline:16px}
 @media(max-width:1000px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#cards .card{padding:9px}#cards .lv-name{font-size:16px}#chapters small{font-size:12px}}
+</style><style>
+@media(max-height:470px) and (min-width:530px){
+ #pause{padding:6px}
+ #pause .panel-card{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px 14px;text-align:center;width:min(620px,100%)}
+ #pause-title,#pause-sub,#pause317,#btn-resume{grid-column:1/-1;margin:0!important}
+ #pause-title{font-size:24px!important}
+ #pause-sub,#pause317{font-size:16px}
+ #pause .big-btn{margin:0;width:100%;font-size:17px;padding:7px 3px;min-height:42px;letter-spacing:0}
+}
 </style></head>
 <body>
 <style>
@@ -354,7 +363,7 @@ if(window.parent!==window){
         <button class="mode-btn play" id="btn-continue">▶ 開始挑戰</button>
         <button class="mode-btn endless" id="btn-endless"><span data-ic="infinity"></span> 無盡模式</button>
       </div>
-      <div style="text-align:center;font-weight:800;margin:8px">闖關與練習共用 <span id="jzCost296">1</span> 張券玩 5 分鐘，暫停也計時。無盡另扣 1 張，有 3 條命。<strong id="passInfo317"></strong></div>
+      <div style="text-align:center;font-weight:800;margin:8px">闖關與練習共用 <span id="jzCost296">1</span> 張券玩 5 分鐘，暫停時不計時。無盡另扣 1 張，有 3 條命。<strong id="passInfo317"></strong></div>
       <div class="menu-row" style="margin-top:12px">
         <button class="toggle-btn" id="btn-practice" aria-pressed="false"><span data-ic="gem"></span> 練習模式：關</button>
         <button class="toggle-btn" id="btn-menu-sound" aria-pressed="true"><span data-ic="sound"></span> 音樂音效：開</button>
@@ -4008,9 +4017,9 @@ var state = 'menu';            // menu | playing | dead | paused | complete
 var levelIdx = 0, level = LEVEL_DATA[0];
 var practice = false;
 var lives296=3, bestRun296=0, far296=0;
-var until317=0, last317='';
+var until317=0, held322=0, last317='';
 function tick317(){
- const left=Math.max(0,Math.ceil((until317-Date.now())/1000));
+ const left=Math.max(0,Math.ceil((held322||until317-Date.now())/1000));
  const active=['playing','paused','dead'].includes(state);
  if(until317&&!left&&active&&!endless&&!runReported){
    lives296=0;pausedFromDead=false;lostLife296();
@@ -4024,7 +4033,7 @@ function tick317(){
  t.style.color=left<=30?'#ffb350':'#9cffe1';t.textContent=clock;
  document.getElementById('lives296').style.display=until317&&!endless?'none':'inline-flex';
  document.getElementById('passInfo317').textContent=left?' 闖關剩 '+clock:'';
- document.getElementById('pause317').textContent=left&&!endless?'剩下 '+clock+'，暫停也會計時':'';
+ document.getElementById('pause317').textContent=left&&!endless?'剩下 '+clock+(held322?'，已停止計時':''):'';
  if(state==='complete'&&!endless&&until317&&!left){
   document.getElementById('btn-again').textContent='再玩 5 分鐘（1 張券）';
   if(document.getElementById('btn-next').style.display!=='none')document.getElementById('btn-next').textContent='下一關（1 張券）';
@@ -4096,7 +4105,7 @@ function refreshTicketPill() {
   if (typeof window.JieZouTicketStatus !== 'function') { el.style.display = 'none'; return; }
   try {
     var st = window.JieZouTicketStatus();
-    if(state==='menu')until317=st?.levelUntil||0;
+    if(state==='menu'){until317=st?.levelUntil||0;held322=st?.heldMs||0}
     if(st?.cost)document.getElementById('jzCost296').textContent=st.cost;
     var n = (st && typeof st === 'object') ? st.tickets : st;
     if (n == null || (n !== '∞' && isNaN(n))) { el.style.display = 'none'; return; }
@@ -4112,14 +4121,14 @@ function showTicketMessage(msg) {
 function requestStart(kind, idx) {
   if(kind==='level'&&(!Number.isInteger(idx)||!LEVEL_DATA[idx]||!isUnlocked(idx)))return showToast('前一關跑到 50% 就能解鎖！');
   if (ticketPending) return;
-  if(until317&&!endless&&Date.now()>=until317&&['playing','paused','dead'].includes(state)){tick317();return}
+  if(!held322&&until317&&!endless&&Date.now()>=until317&&['playing','paused','dead'].includes(state)){tick317();return}
   var context = { game: 'jie-zou-tiao-yue', mode: kind,
                   level: kind === 'endless' ? 0 : idx + 1,
                   levelName: kind === 'endless' ? '無盡模式' : LEVELS[idx].name,
                   practice: kind === 'level' && practice };
   function go(v) {
     if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
-    until317=v?.levelUntil||0;
+    held322=0;until317=v?.levelUntil||0;
     window.JieZouBegin296?.();
     fxId298=window.RunShop298?.inventory()?.fx.id||0;
     if (kind === 'endless') startEndless(); else startLevel(idx);
@@ -4436,8 +4445,14 @@ function win() {
 var pausedFromDead = false;
 function pauseGame() {
   if (state !== 'playing' && state !== 'dead') return;
+  if(until317&&!endless&&window.JieZouPauseClock){
+    const pass=window.JieZouPauseClock(true,until317);
+    if(pass<0)held322=-pass;
+    else if(!pass){until317=1;tick317();return}
+  }
   pausedFromDead = state === 'dead';
-  state = 'paused'; musicStop(); clearHolding();
+  state = 'paused'; musicStop(); clearHolding();tick317();
+  document.getElementById('toast').classList.remove('show');
   syncPracticeButtons();
   document.getElementById('pause-sub').textContent = endless
     ? '無盡模式・已跑 ' + Math.floor(player.x / T) + ' 公尺'
@@ -4445,6 +4460,11 @@ function pauseGame() {
   showOverlay('pause');
 }
 function resumeGame() {
+  if(state!=='paused')return;
+  if(held322&&!endless){
+    until317=window.JieZouPauseClock(false,until317)||1;
+    held322=0;
+  }
   tick317();
   if (state !== 'paused') return;
   showOverlay(null); initAudio();
