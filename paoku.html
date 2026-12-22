@@ -1290,11 +1290,11 @@ if(window.parent!==window){
    const v=window.RunShop298?.inventory();if(!v)return;
    mode298=k;choice298=v[k].id;$('shop298').hidden=false;panel298()
   };
-  $('close298').onclick=()=>{mode298='';$('shop298').hidden=true;dress298(window.RunShop298?.inventory()?.outfit.id||0);cash298()};
-  $('action298').onclick=()=>{
+  $('close298').onclick=()=>{if(busy298)return;mode298='';$('shop298').hidden=true;dress298(window.RunShop298?.inventory()?.outfit.id||0);cash298()};
+  $('action298').onclick=async()=>{
    const a=window.RunShop298,v=a.inventory();if(!v||busy298)return;
-   if(mode298==='outfit'){panel298(a[!choice298||v.o[choice298]?'equip':'buy']('outfit',choice298).message);return}
-   const result=a.draw();if(!result.ok){panel298(result.message);return}
+   if(mode298==='outfit'){busy298=true;try{const r=await a[!choice298||v.o[choice298]?'equip':'buy']('outfit',choice298);busy298=false;if(mode298==='outfit')panel298(r.message)}finally{busy298=false}return}
+   busy298=true;let result;try{result=await a.draw()}finally{busy298=false}if(mode298!=='trail')return;if(!result.ok){panel298(result.message);return}
    choice298=result.id;busy298=true;
    const img=$('machine298');img.src='img/game/run-capsule.webp';img.className='pop';
    panel298(result.message);

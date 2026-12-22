@@ -165,14 +165,20 @@ window.Run296=(()=>{
    return {money:Math.max(0,balance(r,pk)-studioSpent),trial:test,price:pk?cfg.outfit.slice():cfg.fx.slice(),
     draw:cfg.draw,refund:cfg.refund,names:catalog[pk?'outfit':'fx'].slice(),trails:catalog.trail.slice(),...v}
   }
-  function shop(action,kind,id){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
+  function shop(action,kind,id){
+   if(test||action==='equip')return shopStep(action,kind,id);
+   const roll=action==='draw'?Math.random():0;
+   return pay330(()=>shopStep(action,kind,id,roll),()=>!blocked()&&!active&&!next)
+    .then(result=>result||{ok:false,message:'餘額或商品已變更，請重新確認'})
+  }
+  function shopStep(action,kind,id,roll){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||active||next)return {ok:false,message:'請回平台重新進入'};
    const r=read(),v=pk?r.pk:r.jz,cash=balance(r,pk)-studioSpent;
    const fail=message=>({ok:false,message});
    let message;
    if(action==='draw'&&pk){
     if(cash<cfg.draw)return fail('跑酷金幣不足');
-    id=lottery(Math.random());v.g[DEV]=num(v.g[DEV])+1;
+    id=lottery(roll??Math.random());v.g[DEV]=num(v.g[DEV])+1;
     if(v.d[id]){v.rf[DEV]=num(v.rf[DEV])+1;message='已經有了，退回 '+cfg.refund+' 枚'}
     else{v.d[id]=1;message='解鎖「'+catalog.trail[id]+'」'}
    }else{
@@ -186,7 +192,7 @@ window.Run296=(()=>{
     v[kind]={id,ts:Math.max(Date.now(),v[kind].ts+1)};
     message='已換上「'+catalog[kind][id]+'」'
    }
-   write(merge(r));return {ok:true,id,message}
+   if(!test&&action!=='equip')sum.run296=merge(r);else write(merge(r));return {ok:true,id,message}
   }
   if(studio){
    const slots=['hat','hat','hat','hat','hat','hat','hat','hat','ship','ship','ufo','robot','spider','wave','ball','swing'];
@@ -208,7 +214,7 @@ window.Run296=(()=>{
   }
   w.RunShop298={inventory,buy:(k,i)=>shop('buy',k,i),equip:(k,i)=>shop('equip',k,i),draw:()=>shop('draw')};
 
-  function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
+  async function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||next)return {ok:false,message:'請回平台重新進入'};
    const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=22;
    const reuse=timed&&readPass();
@@ -217,7 +223,7 @@ window.Run296=(()=>{
    if(!test&&!reuse&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
    const run={rid:uid(),ctx};
    if(!test&&!reuse){
-    tkUse(cfg.cost);
+    if(!await ticket330(cfg.cost,()=>!blocked()&&!next)||blocked())return {ok:false,message:'請確認遊戲券和連線'};
     if(timed){saveMasks({});writePass(ctx.playClock323?-300000:Date.now()+300000)}
     saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
    if(pk){active=run;used.clear()}else next=run;

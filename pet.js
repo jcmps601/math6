@@ -654,7 +654,7 @@
     p.cl.e = p.cl.e || {}; p.cl.s = p.cl.s || {}; const d = dev();
     if (n > 0) p.cl.e[d] = (p.cl.e[d] || 0) + n; else if (n < 0) p.cl.s[d] = (p.cl.s[d] || 0) - n;
     p.coin = coinOf(p); p.u = Date.now();
-    if (typeof window.paintRes === 'function') setTimeout(() => { try { window.paintRes(); } catch (e) { } }, 0);   // 上面的金幣跟著變
+    if ((typeof stage330==='undefined'||!stage330) && typeof window.paintRes === 'function') setTimeout(() => { try { window.paintRes(); } catch (e) { } }, 0);   // 上面的金幣跟著變
   }
   /* 一次性的獎勵（例如每週任務）：帳本記在「這個獎勵」自己的那一格，不記在裝置那格。
      兩台裝置斷線時都發了同一個獎勵，合併時同一格取大的，只算一次。 */
@@ -662,7 +662,7 @@
     if (!p.cl) p.cl = { b: p.coin || 0, e: {}, s: {} };
     p.cl.e = p.cl.e || {}; p.cl.s = p.cl.s || {}; if ((p.cl.e[key] || 0) >= n) return false;
     p.cl.e[key] = n; p.coin = coinOf(p); p.u = Date.now();
-    if (typeof window.paintRes === 'function') setTimeout(() => { try { window.paintRes(); } catch (e) { } }, 0);
+    if ((typeof stage330==='undefined'||!stage330) && typeof window.paintRes === 'function') setTimeout(() => { try { window.paintRes(); } catch (e) { } }, 0);
     return true;
   }
   /* 平板上的和雲端的寵物資料合在一起：其他東西用比較新的那一份，金幣帳本兩邊合起來 */
@@ -1200,7 +1200,7 @@
           pub(p);
           toast('寵物突破成功！');
         }
-        if (typeof window.paintRes === 'function') window.paintRes();
+        if ((typeof stage330==='undefined'||!stage330) && typeof window.paintRes === 'function') window.paintRes();
       } catch (e) {
         if (user === account) toast('暫時無法確認結果，請同步後再查看。');
       } finally {
@@ -1347,14 +1347,19 @@
   }
   function paintPlay() { const p = P(), b = document.querySelector('.pact[data-k=play]'); if (!b) return; const left = PLAY_MS - (Date.now() - (p.pt || 0)), wait = left > 0 || playLeft(p) <= 0; b.classList.toggle('cool', wait); b.querySelector('span').textContent = wait ? '⏳' : '⚽'; }
   function tone2(f, d) { try { if (typeof tone === 'function' && sndOn) tone(f, d, 'triangle', .07); } catch (e) { } }
-  function feed(F) {
+  async function feed(F) {
     if(typeof needConnection==='function'&&!needConnection())return '';
     const p = P(), f = fullNow(p);
     if (night()) { say('😴 牠睡著了，明天早上再吃吧', 2200); return; }
     if (f >= 100) { say('吃不下了啦～肚子好飽！', 2000); return; }
     if ((p.coin || 0) < F.p) { say(`金幣不夠…還差 ${F.p - (p.coin || 0)} 枚，去練習賺金幣吧！`, 2600); return; }
-    coinAdd(p, -F.p); setFull(p, f + F.f); if (F.j) setJoy(p, joyNow(p) + F.j); careMark(p);
-    eatFx(`<img src="${IMG}food-${F.id}.webp" alt="">`, F.n); save(p); refresh(); paintTab();
+    if(!await pay330(()=>{
+      const q=P(),now=fullNow(q);
+      if(night()||now>=100||coinOf(q)<F.p||q.sp!==p.sp)return false;
+      coinAdd(q,-F.p);setFull(q,now+F.f);if(F.j)setJoy(q,joyNow(q)+F.j);q.u=Math.max(q.u,Date.now()+1);return true
+    }))return;
+    careMark(P());
+    eatFx(`<img src="${IMG}food-${F.id}.webp" alt="">`, F.n); save(P()); refresh(); paintTab();
   }
   function eatFx(icon, n) {
     const S = document.getElementById('pstage'); if (S) { const e = el('div', 'pfood', icon); S.appendChild(e); setTimeout(() => e.remove(), 1100); }
@@ -1490,24 +1495,33 @@
     });
     draw();
   }
+  async function buyPet330(owner,field,id,price,sp){
+    return pay330(()=>{
+      const q=P();if(!q||q.sp!==sp)return false;
+      const owned=q[field] ||= {};
+      if(owned[id])return true;
+      if(!TST()&&!coinSpendOnce(q,'shop_'+field+'_'+(field==='xo'?sp+'_':'')+id,price))return false;
+      owned[id]=1;return true
+    },()=>user===owner)
+  }
   async function wear(id) {
-    const p = P(), I = ITEMS[id];
+    const owner=user;let p = P(), I = ITEMS[id];
     if (p[I.k] === id) { p[I.k] = ''; p.lu = Date.now(); save(p); refresh(); paintTab(); return; }   // 再點一次＝脫下來
     if (!p.own[id]) {
       if(I.xmas)return;
       if (!(await tryOn('i', id))) return;   // 先試穿，按「買下」才買
       if (!TST() && maxLv(p) < I.lv || (p.coin || 0) < I.p && !TST()) return;
-      coinAdd(p, -I.p); p.own[id] = 1; try { sfx.ticket(); } catch (e) { }
+      if(!await buyPet330(owner,'own',id,I.p,p.sp))return;p=P(); try { sfx.ticket(); } catch (e) { }
     }
     p[I.k] = id; p.lu = Date.now(); save(p); refresh(); paintTab(); bounce('spin', 'happy', 1000); fx('✨', 'star', 4); say(pick2(['好看嗎？', '我變漂亮了！', '酷吧！']), 2200);
   }
   async function shiny(i) {
-    const p = P(), x = XS[i], L = lvOf(p.xp || 0).lv; p.xo = p.xo || {};
+    const owner=user;let p = P(), x = XS[i], L = lvOf(p.xp || 0).lv; p.xo = p.xo || {};
     if ((p.x | 0) === i) return;
     if (i && !p.xo[i]) {
       if (!(await tryOn('x', i))) return;
       if (!TST() && (L < x.lv || (p.coin || 0) < x.p)) return;
-      coinAdd(p, -x.p); p.xo[i] = 1;
+      if(!await buyPet330(owner,'xo',i,x.p,p.sp))return;p=P();
     }
     p.x = i; p.lu = Date.now(); save(p); refresh(); paintTab(); bounce('spin', 'happy', 1000); fx(i === 4 ? '✨' : '🎨', 'star', 4);
   }
@@ -1520,9 +1534,8 @@
       if (!current) return;
       const paid = !!(current.rooms[id] || (id === 'observatory' && current.cl?.s?.room_observatory));
       if (!paid && !TST() && (maxLv(current) < r.lv || coinOf(current) < r.p)) return;
-      if (id === 'observatory' && !TST() && !paid && !coinSpendOnce(current, 'room_observatory', r.p)) return;
-      if (id !== 'observatory' && !current.rooms[id]) coinAdd(current, -r.p);
-      current.rooms[id] = 1;current.room = id;current.lu = Date.now();save(current);render();return;
+      if(!paid&&!await buyPet330(account,'rooms',id,r.p,p.sp))return;
+      const q=P();q.rooms[id]=1;q.room=id;q.lu=Date.now();save(q);render();return;
     }
     p.room = id; p.lu = Date.now(); save(p); render();
   }
@@ -1596,12 +1609,12 @@
     });
   }
   async function furPut(id) {
-    const p = P(), [, , z] = FU[id], rid = p.room || 'home', pr = fuPrice(id); p.fo = p.fo || {}; p.fz = p.fz || {}; p.fz[rid] = p.fz[rid] || {};
+    const owner=user;let p = P(), [, , z] = FU[id], rid = p.room || 'home', pr = fuPrice(id); p.fo = p.fo || {}; p.fz = p.fz || {}; p.fz[rid] = p.fz[rid] || {};
     if (p.fz[rid][z] === id) { delete p.fz[rid][z]; p.fzu = Date.now(); save(p); render(); return; }   // 再點一次＝收起來
     if (!TST() && !p.fo[id]) {
       if (!(await tryFur(id))) return;   // 2026-11-26 先看擺進房間的樣子，按「買下」才買（金幣不夠也能先看，按鈕會寫還差多少）
       if ((p.coin || 0) < pr) return;
-      coinAdd(p, -pr); p.fo[id] = 1; try { sfx.ticket(); } catch (e) { }
+      if(!await buyPet330(owner,'fo',id,pr,p.sp))return;p=P();p.fz||={};p.fz[rid]||={}; try { sfx.ticket(); } catch (e) { }
     }
     p.fz[rid][z] = id; p.fzu = Date.now(); save(p); render(); setTimeout(() => { bounce('spin', 'happy', 1000); fx('✨', 'star', 4); say(pick2(['好漂亮的房間！', '我好喜歡！', '謝謝你！']), 2200); }, 300);
   }

@@ -755,8 +755,11 @@
         if (!fdUnlocked(id) || document.querySelector('.fdtry')) return;
         if (!(await fdTry(id, slot)) || user !== account || !m.isConnected) return;
         const D = fdMe(); if (id==='fm-xmastree'||(fdHas(id) && !T)) return;
-        if (!T && !PET.coinSpendOnce(PET.P(), 'farm_' + id, pr)) return;
-        D.own[id] = 1; D.s[slot] = id; logAdd(`🏡 買了「${n}」裝飾農場`); try { sfx.ticket(); confetti(30); toast(`🎉 買到「${n}」了！`); } catch (e) { } set(); }));
+        if(!T&&!await pay330(()=>{
+          if(fdHas(id)||!PET.coinSpendOnce(PET.P(),'farm_'+id,pr))return false;
+          fdMe().own[id]=1;return true
+        },()=>user===account&&m.isConnected))return;
+        fdMe().own[id] = 1; fdMe().s[slot] = id; logAdd(`🏡 買了「${n}」裝飾農場`); try { sfx.ticket(); confetti(30); toast(`🎉 買到「${n}」了！`); } catch (e) { } set(); }));
       tap(m.querySelector('.pmx'), () => m.remove());
       if(typeof fixLongShop==='function')fixLongShop(m.querySelector('#fdm'),()=>m.remove(),['.pmh','.fdsl']);
     }

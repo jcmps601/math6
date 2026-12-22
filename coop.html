@@ -149,7 +149,7 @@ const myName=()=>{const s=inPlat()&&P.seat();if(s)return P.seatName?P.seatName(s
 const mySeat=()=>inPlat()?P.seat():0;
 const myPet=()=>{try{return inPlat()&&P.myPet?P.myPet():null}catch(e){return null}};
 const hasTicket=()=>!inPlat()||isTestMe()||(P.tickets()||0)>0;
-const payTicket=()=>!inPlat()||P.useTicket('co');
+const payTicket=order=>!inPlat()||P.useTicket('co',order);
 const TICKET_MS=Q.has('local')&&Q.get('tm')?+Q.get('tm')*1000:5*60*1000,GRACE_MS=Q.has('local')&&Q.get('gr')?+Q.get('gr')*1000:2*60*1000;   // 一張券玩 5 分鐘、時間到再給 2 分鐘收尾（?local 測試時可以用 tm、gr 改秒數）
 /* 付過的券記在平板上（房號＋開房時間＋第幾張＋座號），重新整理或重新加入同一個房間不會再扣一次 */
 const paidKey=pk=>pk+'_'+mySeat(),paidBefore=pk=>!!LS.get('co601_paid',{})[paidKey(pk)];
@@ -827,11 +827,14 @@ const touchy=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;$(
 $('#bRe').onclick=()=>{if(ME&&!ME.dead){spawnMe();sendLive(1)}};
 
 /* ═════════════ 房間狀態 ═════════════ */
-function onState(){const st=G.st;if(!st)return;
+async function onState(){const st=G.st;if(!st)return;
   if(st.phase==='wait'){show('lobby');paintLobby();$('#over').classList.remove('on');return}
   if(st.phase==='play'||st.phase==='clear'||st.phase==='done'||st.phase==='time'){
     /* 開始玩、續玩：每一張券（tn）付一次 */
-    const pk=G.pin+'_'+G.created+'_'+(st.tn||1);if(G.paid!==pk){G.paid=pk;if(!paidBefore(pk)){if(payTicket())paidMark(pk);else lmsg(NO_TK)}paintMe()}
+    const pk=G.pin+'_'+G.created+'_'+(st.tn||1);if(G.paid!==pk){if(G.paying330)return;
+    if(!paidBefore(pk)){G.paying330=true;let paid;try{paid=await payTicket('co_'+pk)}finally{G.paying330=false}
+    if(!paid){lmsg(NO_TK);return leave()}paidMark(pk)}
+    G.paid=pk;paintMe();if(G.st!==st)return onState()}
     if(!L||L.i!==st.lv||G.lvKey!==st.lvk){G.lvKey=st.lvk;L=build(st.lv);spawnMe();FX.length=0;sendLive(1)}
     show('game');armPlay();
     if(st.phase==='clear')paintClear();else if(st.phase==='time'){paintTimeUp();tryRenew()}else $('#over').classList.remove('on')}}

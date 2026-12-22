@@ -1106,12 +1106,12 @@ function updatePass(){
     el('start').disabled=busy||!canStart();
   }else el('start').disabled=busy;
 }
-el('start').onclick=()=>{
+el('start').onclick=async()=>{
   if(busy||!P)return;
   if(mode==='pause'&&resumeFresh){resumeFresh=false;runBest=myBest();acGet();SFX.go();restart();updatePass();return;}   // 接回上次被清掉的那一局：從起點重新爬
   if(mode==='pause'){play();updatePass();return;}
   if(!passLeft()){
-    busy=true;let r=null;try{r=P.startPlay('sky',0)}catch(e){}busy=false;
+    busy=true;let r=null;try{r=await P.startPlay('sky',0)}catch(e){}busy=false;
     if(!r||!r.ok){el('detail').textContent='遊戲券用完了！去練習題目可以拿到新的遊戲券。';updatePass();return;}
     soloPass=null;
   }

@@ -4219,7 +4219,7 @@ function buildFx298(){
   const owns=!i||v.o[i],btn=document.createElement('button');
   btn.className='skin-btn'+(v.fx.id===i?' equipped':'');
   btn.innerHTML='<div class="skin-cube" style="--fx:'+(paints298[i]||cubeColor)+'"></div><div class="skin-name">'+name+'</div><div class="skin-cost">'+(v.fx.id===i?'使用中':owns?'點我換上':icon('coin')+' '+v.price[i])+'</div>';
-  btn.onclick=()=>{const result=api[owns?'equip':'buy']('fx',i);syncResources();buildFx298();document.getElementById("fxMsg298").textContent=result.message};
+  btn.onclick=async()=>{if(btn.disabled)return;btn.disabled=true;const result=await api[owns?'equip':'buy']('fx',i);syncResources();buildFx298();document.getElementById("fxMsg298").textContent=result.message};
   box.append(btn)
  })
 }

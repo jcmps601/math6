@@ -255,7 +255,7 @@ function starDelta(place,n,mySlot){if(n<=2){if(place>1)return -2;const st=G.st||
   return (n===3?[2,0,-2]:[3,1,-1,-3])[Math.min(place,n)-1]||0}
 function myName(){const s=inPlat()&&P.seat();if(s)return P.seatName?P.seatName(s):s+' 號';return Q.get('name')||LS.get('xq_name','')}
 const hasTicket=()=>!inPlat()||isTestMe()||(P.tickets()||0)>0;
-const payTicket=()=>!inPlat()||P.useTicket('bk');
+const payTicket=order=>!inPlat()||P.useTicket('bk',order);
 const mySeat=()=>inPlat()?P.seat():0;
 const NO_TK='要有 1 張遊戲券才能玩（只有第一名不用，其他人各用 1 張）。回平台練習 10 題答對 8 題就能拿到！';
 function paintMe(){const n=myName();$('#me').innerHTML=(n?`我是 <b>${n}</b>`+(inPlat()?'':' <button id="bName">改名字</button>'):'<button id="bName">先輸入你的名字</button>')
@@ -551,8 +551,8 @@ function checkTestEnd(force){if(!RT||RT.over)return;const n=RT.bots.length+1,w=k
   setTimeout(()=>showOver({title:win?'🎉 你贏了！':'再接再厲！',sub:`單機測試・你 KO ${RT.myKO} 次，第 ${place} 名（共 ${n} 人）`,list:'',tk:'',test:true,win}),900)}
 /* ⏱ 40 排競速：一個人玩、一次用 1 張遊戲券（「再玩一次」也要再用 1 張），最快消完 40 排；方塊堆到最上面就失敗重來。最佳成績記在平台（排行榜比秒數） */
 const SPRINT_N=40;
-function startSprint(){if(!hasTicket()){$('#over').classList.remove('on');show('home');msg('🎟️ 40 排競速一次要用 1 張遊戲券。回平台練習 10 題答對 8 題就能拿到！');return}
-  if(!payTicket()){$('#over').classList.remove('on');show('home');msg('🎟️ 遊戲券扣不下來，請回平台看看還有沒有券');return}
+let starting330=false;async function startSprint(){if(starting330)return;if(!hasTicket()){$('#over').classList.remove('on');show('home');msg('🎟️ 40 排競速一次要用 1 張遊戲券。回平台練習 10 題答對 8 題就能拿到！');return}
+  starting330=true;let paid;try{paid=await payTicket()}finally{starting330=false}if(!paid){$('#over').classList.remove('on');show('home');msg('🎟️ 遊戲券扣不下來，請回平台看看還有沒有券');return}
   msg('');paintMe();if(MODE==='swipe')showTut();G.mode='sprint';G.st={g:1,order:''};startLocal((Math.random()*4294967296)>>>0,'sprint');show('game');layout()}
 function sprintDone(){if(!RT||RT.done)return;RT.done=true;RT.endAt=tNow();const ms=RT.endAt-RT.t0;sfx.win();
   const r=inPlat()&&P.bkSprint?P.bkSprint(ms):{best:false},sec=(ms/1000).toFixed(2);
@@ -617,7 +617,7 @@ function record(force){const st=G.st,me=myIdx();if(!inPlat()||me<0||!st)return;c
   G.rec=k;const w=place===1?1:0,pl=places(),seats=String(st.seats||'').split(',').map(Number),ord=order();
   const oK=w?(pl[1]&&pl[1].k):(pl[0]&&pl[0].k),o=oK?seats[ord.indexOf(oK)]||0:0;
   const fresh=P.xqResult({k,o,w,r:(force===0?'中途離開':`${ord.length}人方塊對戰第${place}名`).slice(0,20),n:RT&&RT.g===st.g?RT.P.pieces:0,g:'bk'})!==false;
-  if(fresh&&w===0&&!isTestMe())payTicket();   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
+  if(fresh&&w===0&&!isTestMe())payTicket(k);   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   G.starRes=P.bkStar?{d:starDelta(place,ord.length,G.slot),...(P.bkStar(starDelta(place,ord.length,G.slot))||{})}:null;
   if(P.xqPending)P.xqPending(null);sendTk();paintRec()}
 

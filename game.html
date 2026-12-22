@@ -2917,7 +2917,10 @@ $('#wGrid').addEventListener('pointerdown',e=>{ const el=e.target.closest('.wcel
   const _goHome=goHome; goHome=function(){ _goHome(); showHomeRanks(); };
   /* 開局：5 分鐘內直接玩；時間用完才扣 1 張券 */
   const _start=startGame;
-  startGame=function(){ const r=L.startPlay(curGame,curDiff);
+  let starting330=false;
+  startGame=async function(){if(starting330)return;starting330=true;const game=curGame,diff=curDiff;
+    let r;try{r=await L.startPlay(game,diff)}finally{starting330=false}
+    if(curGame!==game||curDiff!==diff)return;
     if(!r.ok){ goDiff(); showMsg('🎟️','遊戲券用完了'); return; }
     if(r.fresh){ toast.textContent='🎟️ 用 1 張券，可以玩 5 分鐘！'; toast.classList.remove('on'); void toast.offsetWidth; toast.classList.add('on'); }
     tick(); _start(); };

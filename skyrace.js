@@ -362,7 +362,7 @@ function raceRecord(force){const st=G.st,me=myIdx();if(!srIn()||me<0||!st)return
   const suffix=hasItems?'・道具賽':'';
   const label=force===0?'中途離開':`${ord.length}人${hasItems?'':'競速'}第${place0}名・${meters(peak)}m`;
   let fresh=true;try{fresh=P.xqResult({k,o,w,r:label.slice(0,20-suffix.length)+suffix,n:0,g:'sr'})!==false}catch(e){}
-  if(fresh&&!w&&!srTest()&&!(force!==0&&recoveredRound()))try{P.useTicket('sr')}catch(e){}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
+  if(fresh&&!w&&!srTest()&&!(force!==0&&recoveredRound()))try{P.useTicket('sr',k)}catch(e){}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
   try{if(P.xqPending)P.xqPending(null)}catch(e){}sendTk()}
 function paintResult(){const st=G.st;if(!st||st.phase!=='end'||G.ovHide===gameKey()||!G.pin)return;
   const R=String(st.rank||'').split(',').filter(Boolean),ord=order(),seats=seatsOf(),pets=petsOf(),D=deadMap(),pl=places();
