@@ -579,8 +579,24 @@ var canvas = document.getElementById('game');
 var ctx = canvas.getContext('2d');
 var W = 0, H = 0, DPR = 1, SCALE = 1;
 
+// Only the backing bitmap changes. Keep camera, collision and touch coordinates intact.
+var cap327=2, sample327=0, count327=0, slow327=0, frozen327=false;
+function tune327(ts){
+  if(state!=='playing'){sample327=count327=slow327=0;return}
+  if(!sample327){sample327=ts;return}
+  count327++;
+  if(ts-sample327<2000)return;
+  var fps=count327*1000/(ts-sample327);
+  sample327=ts;count327=0;
+  slow327=fps<40?slow327+1:0;
+  if(slow327<2)return;
+  if(DPR<=1){cap327=1;return}
+  slow327=0;cap327=DPR>1.5?1.5:1;
+  DPR=cap327;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+}
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  frozen327=false;
+  DPR = Math.min(window.devicePixelRatio || 1, cap327);
   W = window.innerWidth; H = window.innerHeight;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   // 視野：橫向至少看到約 620px 世界寬，縱向約 560px；直向手機優先保住前方視野
@@ -3529,7 +3545,7 @@ function draw() {
     ctx.setLineDash([]);
     var lampPulse = 0.75 + 0.45 * beatPulse + 0.2 * Math.sin(elapsed * 3 + ci2);
     ctx.fillStyle = def.accent2;
-    ctx.shadowColor = def.accent2; ctx.shadowBlur = 18 * lampPulse;
+    ctx.shadowColor = def.accent2; ctx.shadowBlur = cap327<2 ? 0 : 18 * lampPulse;
     ctx.beginPath(); ctx.arc(chX + sway, chLen + 9 * SCALE, 7.5 * SCALE * lampPulse, 0, 7); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = Math.max(1.2, 1.8 * SCALE);
@@ -3649,7 +3665,7 @@ function draw() {
   ctx.fillStyle = 'rgba(2,6,23,0.88)';
   ctx.fillRect(0, floorY, W, H - floorY);
   ctx.fillStyle = def.accent;
-  ctx.shadowColor = def.accent; ctx.shadowBlur = 14 + 22 * beatPulse;
+  ctx.shadowColor = def.accent; ctx.shadowBlur = cap327<2 ? 0 : 14 + 22 * beatPulse;
   ctx.fillRect(0, floorY - 2 - 2 * beatPulse, W, 4 + 4 * beatPulse);
   ctx.shadowBlur = 0;
   // 地板能量波紋（熔岩／電流感）
@@ -4037,7 +4053,7 @@ function draw() {
     // 頂部發光飾邊（節奏脈衝）
     ctx.fillStyle = def.accent2;
     ctx.globalAlpha = 0.55 + 0.45 * beatPulse;
-    ctx.shadowColor = def.accent2; ctx.shadowBlur = 8 + 12 * beatPulse;
+    ctx.shadowColor = def.accent2; ctx.shadowBlur = cap327<2 ? 0 : 8 + 12 * beatPulse;
     ctx.fillRect(x + 2, y, Math.max(0, w - 4), Math.max(2, 3.4 * SCALE));
     ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     ctx.strokeStyle = def.accent; ctx.lineWidth = Math.max(2, 3 * SCALE);
@@ -4188,7 +4204,7 @@ function draw() {
     var bobY = Math.sin(elapsed * 3 + coin.x * 0.015) * 4;
     ctx.save(); ctx.translate(SX(coin.x), SY(coinY21(coin) + bobY)); ctx.scale(SCALE, SCALE);
     ctx.beginPath(); ctx.ellipse(0, 0, 5 + 9 * spin, 14, 0, 0, 7);
-    ctx.fillStyle = '#facc15'; ctx.shadowColor = '#facc15'; ctx.shadowBlur = 13; ctx.fill();
+    ctx.fillStyle = '#facc15'; ctx.shadowColor = '#facc15'; ctx.shadowBlur = cap327<2 ? 0 : 13; ctx.fill();
     ctx.shadowBlur = 0; ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2.6; ctx.stroke();
     if (spin > 0.45) {
       ctx.fillStyle = '#a16207'; ctx.font = '900 15px sans-serif';
@@ -4248,7 +4264,7 @@ function draw() {
     for (var bi2 = 0; bi2 < 4; bi2++) {
       var bx2 = SX(bst.x + bi2 * T * 0.8) + ((elapsed * 260) % (T * 0.8 * SCALE));
       var by2 = SY(0);
-      ctx.fillStyle = '#fb923c'; ctx.shadowColor = '#f97316'; ctx.shadowBlur = 13;
+      ctx.fillStyle = '#fb923c'; ctx.shadowColor = '#f97316'; ctx.shadowBlur = cap327<2 ? 0 : 13;
       ctx.globalAlpha = 0.65 + 0.35 * Math.sin(elapsed * 9 - bi2 * 1.4);
       ctx.beginPath();
       ctx.moveTo(bx2, by2 - 26 * SCALE); ctx.lineTo(bx2 + 17 * SCALE, by2 - 13 * SCALE);
@@ -4423,7 +4439,8 @@ function draw() {
   }
 }
 function drawParticles(SX, SY) {
-  particles.forEach(function (p) {
+  particles.forEach(function (p,i) {
+    if(cap327<2 && particles.length>48 && i%2 && p.life<p.max*.7)return;
     ctx.globalAlpha = Math.max(0, p.life / p.max);
     ctx.fillStyle = p.color;
     var x = SX(p.x), y = SY(p.y), s = p.size * SCALE;
@@ -6172,7 +6189,7 @@ function draw() {
     ctx.setLineDash([]);
     var lampPulse = 0.75 + 0.45 * beatPulse + 0.2 * Math.sin(elapsed * 3 + ci2);
     ctx.fillStyle = def.accent2;
-    ctx.shadowColor = def.accent2; ctx.shadowBlur = 18 * lampPulse;
+    ctx.shadowColor = def.accent2; ctx.shadowBlur = cap327<2 ? 0 : 18 * lampPulse;
     ctx.beginPath(); ctx.arc(chX + sway, chLen + 9 * SCALE, 7.5 * SCALE * lampPulse, 0, 7); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = Math.max(1.2, 1.8 * SCALE);
@@ -6194,7 +6211,7 @@ function draw() {
   ctx.fillStyle = 'rgba(2,6,23,0.88)';
   ctx.fillRect(0, floorY, W, H - floorY);
   ctx.fillStyle = def.accent;
-  ctx.shadowColor = def.accent; ctx.shadowBlur = 14 + 22 * beatPulse;
+  ctx.shadowColor = def.accent; ctx.shadowBlur = cap327<2 ? 0 : 14 + 22 * beatPulse;
   ctx.fillRect(0, floorY - 2 - 2 * beatPulse, W, 4 + 4 * beatPulse);
   ctx.shadowBlur = 0;
   // 地板能量波紋（熔岩／電流感）
@@ -6257,7 +6274,7 @@ function draw() {
     // 頂部發光飾邊（節奏脈衝）
     ctx.fillStyle = def.accent2;
     ctx.globalAlpha = 0.55 + 0.45 * beatPulse;
-    ctx.shadowColor = def.accent2; ctx.shadowBlur = 8 + 12 * beatPulse;
+    ctx.shadowColor = def.accent2; ctx.shadowBlur = cap327<2 ? 0 : 8 + 12 * beatPulse;
     ctx.fillRect(x + 2, y, Math.max(0, w - 4), Math.max(2, 3.4 * SCALE));
     ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     ctx.strokeStyle = def.accent; ctx.lineWidth = Math.max(2, 3 * SCALE);
@@ -6391,7 +6408,7 @@ function draw() {
     var bobY = Math.sin(elapsed * 3 + coin.x * 0.015) * 4;
     ctx.save(); ctx.translate(SX(coin.x), SY(coin.y + bobY)); ctx.scale(SCALE, SCALE);
     ctx.beginPath(); ctx.ellipse(0, 0, 5 + 9 * spin, 14, 0, 0, 7);
-    ctx.fillStyle = '#facc15'; ctx.shadowColor = '#facc15'; ctx.shadowBlur = 13; ctx.fill();
+    ctx.fillStyle = '#facc15'; ctx.shadowColor = '#facc15'; ctx.shadowBlur = cap327<2 ? 0 : 13; ctx.fill();
     ctx.shadowBlur = 0; ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2.6; ctx.stroke();
     if (spin > 0.45) {
       ctx.fillStyle = '#a16207'; ctx.font = '900 15px sans-serif';
@@ -6451,7 +6468,7 @@ function draw() {
     for (var bi2 = 0; bi2 < 4; bi2++) {
       var bx2 = SX(bst.x + bi2 * T * 0.8) + ((elapsed * 260) % (T * 0.8 * SCALE));
       var by2 = SY(0);
-      ctx.fillStyle = '#fb923c'; ctx.shadowColor = '#f97316'; ctx.shadowBlur = 13;
+      ctx.fillStyle = '#fb923c'; ctx.shadowColor = '#f97316'; ctx.shadowBlur = cap327<2 ? 0 : 13;
       ctx.globalAlpha = 0.65 + 0.35 * Math.sin(elapsed * 9 - bi2 * 1.4);
       ctx.beginPath();
       ctx.moveTo(bx2, by2 - 26 * SCALE); ctx.lineTo(bx2 + 17 * SCALE, by2 - 13 * SCALE);
@@ -6596,7 +6613,8 @@ function draw() {
   }
 }
 function drawParticles(SX, SY) {
-  particles.forEach(function (p) {
+  particles.forEach(function (p,i) {
+    if(cap327<2 && particles.length>48 && i%2 && p.life<p.max*.7)return;
     ctx.globalAlpha = Math.max(0, p.life / p.max);
     ctx.fillStyle = p.color;
     var x = SX(p.x), y = SY(p.y), s = p.size * SCALE;
@@ -6845,8 +6863,11 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride) {
 var lastTs = 0;
 function frame(ts) {
   requestAnimationFrame(frame);
-  if(document.hidden||state==="menu"){lastTs=0;return}
+  if(document.hidden||window.covered327||state==="menu"){lastTs=sample327=count327=slow327=0;return}
   tick317();
+  if(state==='paused'&&frozen327){lastTs=0;return}
+  frozen327=state==='paused';
+  tune327(ts);
   if (!lastTs) lastTs = ts;
   var dt = Math.min(0.033, (ts - lastTs) / 1000);
   lastTs = ts; elapsed += dt;
@@ -6945,12 +6966,14 @@ function showHint(text) {
   hintTimer = 3.2;
 }
 function updateProgress() {
-  document.getElementById('progress-fill').style.width = runPct + '%';
-  document.getElementById('progress-label').textContent = endless
-    ? Math.floor(player.x / T) + ' m'
-    : Math.floor(runPct) + '%';
-  if (endless) document.getElementById('chip-attempt').textContent =
-    '速度 Lv.' + (endlessStage + 1);
+  const fill=document.getElementById('progress-fill'), label=document.getElementById('progress-label');
+  const pct=Math.floor(runPct*10)/10+'%',text=endless?Math.floor(player.x/T)+' m':Math.floor(runPct)+'%';
+  if(fill.style.width!==pct)fill.style.width=pct;
+  if(label.textContent!==text)label.textContent=text;
+  if(endless){
+    const el=document.getElementById('chip-attempt'),value='速度 Lv.'+(endlessStage+1);
+    if(el.textContent!==value)el.textContent=value;
+  }
 }
 function paintSave324(){
   const chip=document.getElementById('chip-save324');

@@ -815,7 +815,7 @@ if(window.parent!==window){
   var container = $('game');
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(window.innerWidth, window.innerHeight); frozen327=false;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -2316,20 +2316,39 @@ if(window.parent!==window){
   }
   var BUILDERS = { wall: buildLowWall, beam: buildBeam, block: buildBlock, fire: buildFire, spikes: buildSpikes, gap: buildGap };
 
-  function spawnObstacle(type, lane, z) {
-    var mesh = BUILDERS[type]();
+  // One immutable resource set per visual type. Clones share buffers and maps,
+ // never their transforms. Free lists only retain a bounded number of roots.
+ var models327=new Map(), free327=new Map();
+ function take327(key, build){
+   var list=free327.get(key);
+   if(!list){list=[];free327.set(key,list);models327.set(key,build())}
+   var mesh=list.pop()||models327.get(key).clone();
+   mesh.poolKey327=key;mesh.visible=true;mesh.rotation.set(0,0,0);
+   return mesh;
+ }
+ function release327(mesh){
+   if(mesh.parent!==scene)return;
+   scene.remove(mesh);
+   var list=free327.get(mesh.poolKey327);
+   if(list&&list.length<(mesh.poolKey327==='coin'?128:mesh.poolKey327.startsWith('chip:')?32:8))list.push(mesh);
+ }
+ function spawnObstacle(type, lane, z) {
+    var mesh = take327('ob:'+type,BUILDERS[type]);
     mesh.position.set(type === 'gap' ? 0 : LANES[lane], 0, z);
     scene.add(mesh);
     obstacles.push({ type: type, lane: lane, mesh: mesh, z: z, prevZ: z, done: false, len: type === 'gap' ? 6 : 1 });
   }
   function spawnCoin(x, y, z) {
+    var g = take327('coin',function(){
     var g = new THREE.Group();
     var c = new THREE.Mesh(coinGeo, MAT.gold);
     c.rotation.x = Math.PI / 2; c.castShadow = true; g.add(c);
     var inner = new THREE.Mesh(coinInnerGeo, new THREE.MeshStandardMaterial({
       color: 0xffe27a, roughness: 0.25, metalness: 0.7, emissive: 0xa87600, emissiveIntensity: 0.4 }));
     inner.rotation.x = Math.PI / 2; g.add(inner);
-    g.position.set(x, y, z);
+    return g;
+  });
+  g.position.set(x, y, z);
     scene.add(g);
     coins.push({ mesh: g, x: x, y: y, z: z, prevZ: z, taken: false, fly: false, spin: rand(0, 6) });
   }
@@ -2689,6 +2708,7 @@ if(window.parent!==window){
   }
   function spawnPowerup(kind, lane, z) {
     var def = POWER_DEFS[kind] || POWER_DEFS.magnet;
+    var g = take327('item:'+kind,function(){
     var g = new THREE.Group();
     // 發光底座：地面光圈標出道具位置
     var baseDisc = new THREE.Mesh(new THREE.CircleGeometry(0.85, 28),
@@ -2716,15 +2736,19 @@ if(window.parent!==window){
     label.position.y = 1.58; g.add(label);
     var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, depthWrite: false, transparent: true, opacity: 0.55 }));
     glow.scale.set(3.4, 3.4, 1); glow.position.z = -0.4; g.add(glow);
-    g.position.set(LANES[lane], 1.45, z);
+    return g;
+  });
+  g.position.set(LANES[lane], 1.45, z);
     scene.add(g);
     powerups.push({ kind: kind, lane: lane, mesh: g, z: z, prevZ: z, taken: false, bob: rand(0, 6) });
   }
   function burst(x, y, z, color, n) {
     if(quality296)n=Math.ceil(n/(1+quality296));
     for (var i = 0; i < (n || 14); i++) {
-      var m = new THREE.Mesh(new THREE.BoxGeometry(rand(0.09, 0.22), rand(0.09, 0.22), rand(0.09, 0.22)),
-        new THREE.MeshStandardMaterial({ color: color, roughness: 0.7 }));
+      var m=take327('chip:'+color,function(){
+        return new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:color,roughness:0.7}));
+      });
+      m.scale.set(rand(0.09,0.22),rand(0.09,0.22),rand(0.09,0.22));
       m.position.set(x, y, z);
       scene.add(m);
       debris.push({
@@ -2799,10 +2823,10 @@ if(window.parent!==window){
 
   function clearWorld() {
     [obstacles, coins, powerups].forEach(function (arr) {
-      arr.forEach(function (o) { scene.remove(o.mesh); });
+      arr.forEach(function (o) { release327(o.mesh); });
       arr.length = 0;
     });
-    debris.forEach(function (d) { scene.remove(d.mesh); });
+    debris.forEach(function (d) { release327(d.mesh); });
     debris.length = 0;
   }
   function resetRun() {
@@ -3493,21 +3517,24 @@ document.addEventListener('visibilitychange', function () {
   window.addEventListener('resize', function () {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(window.innerWidth, window.innerHeight); frozen327=false;
   });
 
   /* ================= main loop ================= */
+  var frozen327=false;
   var clock = new THREE.Clock();
   var camX = 0;
   // Only adjust rendering cost. Simulation time and collision code stay independent.
-  var overTimer296, quality296=0, sample296=0, count296=0;
+  var slow327=0, overTimer296, quality296=0, sample296=0, count296=0;
   function qualityFrame296(now){
     if(state!=='playing'||document.hidden){sample296=count296=0;return}
     if(!sample296){sample296=now;return}
     count296++;
     if(now-sample296<2000)return;
     var fps=count296*1000/(now-sample296);
-    if(quality296<2&&fps<24){
+    slow327=fps<35?slow327+1:0;
+    if(quality296<2&&(fps<24||slow327>=2)){
+      slow327=0;
       quality296++;
       renderer.shadowMap.enabled=false;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality296===1?1:.75));
@@ -3518,6 +3545,8 @@ document.addEventListener('visibilitychange', function () {
   function animate() {
     requestAnimationFrame(animate);
     if(document.hidden){clock.getDelta();sample296=count296=0;return}
+    if(state==='paused'&&frozen327){clock.getDelta();return}
+    frozen327=state==='paused';
     qualityFrame296(performance.now());
     var dt = Math.min(clock.getDelta(), 0.05);
     try { step(dt); } catch (err) {
@@ -3604,13 +3633,13 @@ document.addEventListener('visibilitychange', function () {
       powerups.forEach(function (p) { p.prevZ = p.z; p.z += dz; p.mesh.position.z = p.z; });
       // cleanup behind camera
       obstacles = obstacles.filter(function (o) {
-        if (o.z > 14) { scene.remove(o.mesh); return false; } return true;
+        if (o.z > 14) { release327(o.mesh); return false; } return true;
       });
       coins = coins.filter(function (c) {
-        if (c.z > 12 && !c.fly) { scene.remove(c.mesh); return false; } return true;
+        if (c.z > 12 && !c.fly) { release327(c.mesh); return false; } return true;
       });
       powerups = powerups.filter(function (p) {
-        if (p.z > 12) { scene.remove(p.mesh); return false; } return true;
+        if (p.z > 12) { release327(p.mesh); return false; } return true;
       });
     }
 
@@ -3697,10 +3726,10 @@ document.addEventListener('visibilitychange', function () {
       // powerups
       powerups.forEach(function (p) {
         if (p.taken) return;
-        if (!canTake(p.kind)) {p.taken=true;scene.remove(p.mesh);return}
+        if (!canTake(p.kind)) {p.taken=true;release327(p.mesh);return}
         if ((Math.abs(p.z) < 1.0 || (p.prevZ < 0 && p.z >= 0)) && Math.abs(playerX - LANES[p.lane]) < 1.05) {
           p.taken = true;
-          scene.remove(p.mesh);
+          release327(p.mesh);
           applyPowerup(p.kind);
         }
       });
@@ -3716,7 +3745,7 @@ document.addEventListener('visibilitychange', function () {
       d.mesh.position.z += d.vz * dt + moveSpeed * dt * 0.4;
       d.mesh.rotation.x += d.rx * dt;
       d.mesh.rotation.z += d.rz * dt;
-      if (d.life <= 0 || d.mesh.position.y < -3) { scene.remove(d.mesh); return false; }
+      if (d.life <= 0 || d.mesh.position.y < -3) { release327(d.mesh); return false; }
       return true;
     });
 
@@ -3831,17 +3860,16 @@ document.addEventListener('visibilitychange', function () {
     if (featherCount > 0) n++;
     return n;
   }
+  $('coinBox').addEventListener('animationend',function(e){if(e.animationName==='coinGlow')this.classList.remove('pulse')});
   function collectCoin(c) {
     c.taken = true;
-    scene.remove(c.mesh);
+    release327(c.mesh);
     var gain = doubleT > 0 ? 2 : 1;
     coinCount += gain;
     fxCoinSpark();
     if (scoreT > 0) bonusScore += 10 * gain; // 分數×2：金幣分加倍
     sfx.coin();
     var box = $('coinBox');
-    box.classList.remove('pulse');
-    void box.offsetWidth;
     box.classList.add('pulse');
     updateHUD();
   }
