@@ -113,11 +113,16 @@ window.Run296=(()=>{
   return current.finish(result)
  }
  const passes317=new Map();
+ const canStudio324=()=>!!(typeof testEntrance!=='undefined'&&testEntrance&&user&&[98,99].includes(+user.seat)&&isTest(user.seat));
+ const studioFile='jiezou-trial324.html';
  function attach(w,id){
   const owner=user,frame=document.getElementById('vframe'),pk=id==='paoku';
   const valid=()=>owner&&owner===user&&sum&&vt?.id===id&&frame.isConnected&&frame.contentWindow===w&&w.document===doc;
   const doc=w.document;
   if(!valid())return;
+  const studio=!pk&&w.location.pathname.endsWith('/'+studioFile);
+  if(studio&&(!canStudio324()||vt.f!==studioFile))return;
+  let studioSpent=0;
   let active=null,next=null,bank=total(merge(sum.run296));
   const used=new Set(),test=isTest(owner.seat);if(test)bank=50000;
   const passKey='learn601_jz317_'+owner.seat+'_'+DEV;
@@ -150,12 +155,12 @@ window.Run296=(()=>{
   function inventory(){
    if(blocked())return null;
    const r=read(),v=pk?r.pk:r.jz;
-   return {money:Math.max(0,balance(r,pk)),trial:test,price:pk?cfg.outfit.slice():cfg.fx.slice(),
+   return {money:Math.max(0,balance(r,pk)-studioSpent),trial:test,price:pk?cfg.outfit.slice():cfg.fx.slice(),
     draw:cfg.draw,refund:cfg.refund,names:catalog[pk?'outfit':'fx'].slice(),trails:catalog.trail.slice(),...v}
   }
   function shop(action,kind,id){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||active||next)return {ok:false,message:'請回平台重新進入'};
-   const r=read(),v=pk?r.pk:r.jz,cash=balance(r,pk);
+   const r=read(),v=pk?r.pk:r.jz,cash=balance(r,pk)-studioSpent;
    const fail=message=>({ok:false,message});
    let message;
    if(action==='draw'&&pk){
@@ -175,6 +180,24 @@ window.Run296=(()=>{
     message='已換上「'+catalog[kind][id]+'」'
    }
    write(merge(r));return {ok:true,id,message}
+  }
+  if(studio){
+   const slots=['hat','hat','hat','hat','hat','hat','hat','hat','ship','ship','ufo','robot','spider','wave','ball','swing'];
+   const costs=[300,500,800,1200,1500,2000,3000,5000,1500,3500,1800,2500,2500,2000,1800,3000];
+   const owned=new Set(),worn={};
+   w.Studio324=(action='read',i)=>{
+    if(!canStudio324()||blocked()||!test||active||next||vt.f!==studioFile)return null;
+    if(action!=='read'){
+     if(!Number.isInteger(i)||i<0||i>=slots.length)return null;
+     const slot=slots[i];
+     if(action==='buy'&&!owned.has(i)&&inventory().money>=costs[i]){
+      owned.add(i);studioSpent+=costs[i];worn[slot]=i
+     }else if(action==='equip'&&owned.has(i))worn[slot]=i;
+     else if(action==='off'&&worn[slot]===i)delete worn[slot];
+     else return null
+    }
+    return {money:inventory().money,owned:[...owned],worn:{...worn},costs:costs.slice(),slots:slots.slice()}
+   };
   }
   w.RunShop298={inventory,buy:(k,i)=>shop('buy',k,i),equip:(k,i)=>shop('equip',k,i),draw:()=>shop('draw')};
 
@@ -227,7 +250,7 @@ window.Run296=(()=>{
    ['jiezou','601 節奏跳躍','jump-entry','兩章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / 66</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
-   const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);P.append(c)
+   const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id==='jiezou'&&canStudio324()?studioFile:id+'.html'}));c.append(b);P.append(c)
   }
  }
  async function rankings(P){
