@@ -55,8 +55,11 @@ let wbOwner=null;
 function syncWB(){return safe(()=>{wbOwner=user;if(observe(true)){saveSum(true);return true}return false})}
 function record(kind){return safe(()=>{if(!usable()||phase()!=='active')return false;const a=state(),d=xmasDay(),map=a[kind]||={},row=map[DEV]||={};row[d]=(row[d]||0)+1;observe(wbOwner===user);return true})}
 function wrongChanged(){return safe(()=>{if(observe(wbOwner===user)){saveSum(true);return true}return false})}
-function roundDone(R,k){return safe(()=>{if(!usable()||phase()!=='active'||R.xmRecorded||R.rushed||R.part||(R.lgd?.some(Boolean)&&!(R.runKey&&R.rid))||!Array.isArray(R.res)||!R.res.length||R.res.some(x=>!x)||!hpUnits().some(u=>u.key===k))return false;
- R.xmRecorded=true;const a=state(),map=a.rh||={};const r={t:preview()?eventTime():R.finishedAt||eventTime(),f:R.res.filter(x=>x==='ok').length,n:R.res.length};map[k]=M().mergeRounds(map[k],[r]);return true})}
+function roundDone(R,k){return safe(()=>{if(!usable())return false;
+ // 待結算的單元以最後一題為準。預覽仍採模擬日，避免寫入真實日期。
+ const finished=preview()?eventTime():R.finishedAt||eventTime();
+ if(!Number.isFinite(finished)||!M().inEvent(M().taipeiDay(finished))||R.xmRecorded||R.rushed||R.part||(R.lgd?.some(Boolean)&&!(R.runKey&&R.rid))||!Array.isArray(R.res)||!R.res.length||R.res.some(x=>!x)||!hpUnits().some(u=>u.key===k))return false;
+ R.xmRecorded=true;const a=state(),map=a.rh||={};const r={t:finished,f:R.res.filter(x=>x==='ok').length,n:R.res.length};map[k]=M().mergeRounds(map[k],[r]);return true})}
 function merge(S,r){return safe(()=>{if(S.xm||r.xm)S.xm=M().mergeEvent(S.xm,r.xm);return true})}
 function contribution(S=sum,day=xmasDay()){return M().contribution(days(S),day<C().end?day:C().end)}
 function statMine(){return safe(()=>{if(!user||!sum||isTest(user.seat)||phase()==='before')return {};const c=contribution(),xh=M().honorCount(sum.xm);return {...(c?{xm:{c,u:Date.now()}}:{}),xh}},{})}

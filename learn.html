@@ -1433,14 +1433,14 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 <!-- 國語、英語、自然、社會的題庫(數學的題目在下面的程式裡自動出題) -->
 <script>
 /* 時間用雲端的為準（防止改平板日期重領每日任務、重打魔王、讓作物提早成熟）：
-   連上雲端時算出「平板時鐘差多少」（差 10 分鐘以內當成正常，不校正），存起來；沒連線時沿用上次的差距，而且時間不會倒退。 */
+   連上雲端時算出「平板時鐘差多少」（包含跨日的小幅誤差），存起來；沒連線時沿用上次的差距，而且時間不會倒退。 */
 (function(){const RD=Date,g=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},p=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
   let off=g('learn601_toff'),floor=g('learn601_tmax');
   const now=()=>Math.max(RD.now()+off,floor);
   class D extends RD{constructor(...a){if(a.length)super(...a);else super(now())}static now(){return now()}}
   window.Date=D;
   /* o＝雲端時間 − 目前（校正過的）時間，所以真正的差距要用雲端時間減平板原本的時鐘 */
-  window.__timeFix=o=>{let t=now()+o-RD.now();t=Math.abs(t)<600000?0:Math.round(t);off=t;floor=0;p('learn601_toff',t);p('learn601_tmax',RD.now()+t)};   // 雲端說的才算數，可以把跑到未來的時間拉回來
+  window.__timeFix=o=>{if(!Number.isFinite(o))return;const raw=RD.now();off=Math.round(Math.max(raw+off,floor)+o-raw);floor=0;p('learn601_toff',off);p('learn601_tmax',raw+off)};   // 雲端說的才算數，可以把跑到未來的時間拉回來
   setInterval(()=>p('learn601_tmax',now()),30000);
 })();
 </script>
@@ -2057,7 +2057,7 @@ function show$(id){if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(
 /* ===================== 雲端(Firebase)＋離線佇列 ===================== */
 let db=null,fauth=null,online=false,flushing=false,boundKey='';
 /* 雲端時間：每台平板的時鐘可能差幾分鐘，「誰在線上」「邀請還有沒有效」都用雲端時間比，才不會看不到同學 */
-let SRV_O=0,presBeat=null;const srvNow=()=>Math.round(Date.now()+SRV_O);
+let SRV_O=0,presBeat=null;const srvNow=()=>Date.now(); // Date 已套用校時，不能再加一次
 const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let trialAuth306=null,trialBind306=null;
 function trialSignIn306(){
@@ -2071,11 +2071,13 @@ const fbReady=(async()=>{try{
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();fauth=firebase.auth();
   if(testEntrance)trialSignIn306();else fauth.signInAnonymously().catch(()=>{});
   db.ref('.info/connected').on('value',s=>{online=!!s.val();studyRefresh();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
-  db.ref('.info/serverTimeOffset').on('value',s=>{const o=+s.val();if(isFinite(o))SRV_O=o;if(online&&isFinite(o)&&window.__timeFix)__timeFix(o)});
+  db.ref('.info/serverTimeOffset').on('value',s=>{const o=s.val();if(!Number.isFinite(o))return;SRV_O=o;if(online&&window.__timeFix)__timeFix(o)});
  }catch(e){db=null}paintSync();return !!db})();
 /* 要讀雲端時:等連上線(最多 ms 毫秒)。剛打開網頁時 SDK 載好了但還沒連上,直接讀會被當成「離線」 */
 async function fbOnline(ms=6000){if(!(await fbReady)||!db)return false;const t0=Date.now();while(!online&&Date.now()-t0<ms)await new Promise(r=>setTimeout(r,150));return online}
 let Q=LS.get('learn601_q',[]);
+for(const x of Q)if(x.p?.endsWith('/sum'))x.ib=1; // 主存檔也可能落後於佇列
+let qSeq=Number(Q[0]?.qr)||0,qWriting=0;
 /* 2026-12-04 同步防遺失：
    ・待傳佇列（learn601_q）的每一筆都記下是哪個帳號的（a）；換帳號時，別的帳號的紀錄留在這台裝置等本人登入，不替他上傳
    ・只有雲端回覆「寫入成功」才從佇列移除；離線、逾時就留著，之後自動再傳
@@ -2098,17 +2100,53 @@ function qIdb(op,key,val){const run=()=>new Promise((ok,no)=>{let r;try{r=indexe
     if(op==='get')q=st.get(key);else if(op==='put')q=st.put(val,key);else q=st.delete(key);
     t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}catch(e){d.close();no(e)}}});
   const p=qIdbChain.then(run,run);qIdbChain=p.catch(()=>{});return p}
-function qSave(){if(LS.set('learn601_q',Q)){qStoreBad=false;if(qIdbHas){qIdbHas=false;qIdb('del','q').catch(()=>{})}return true}
-  qStoreBad=true;const snap=JSON.parse(JSON.stringify(Q));
-  qIdb('put','q',snap).then(()=>{qIdbHas=true;qStoreBad=false;paintSync()}).catch(()=>{qStoreBad=true;paintSync()});   // 備份好了才不算「存不下」
-  return false}
-/* 打開平台時：把 IndexedDB 裡的備份合併回佇列（同一筆不重複） */
-let qIdbBusy=false;   // 正在從 IndexedDB 把備份讀回來（還沒讀完前，不能判斷「本機沒有沒上傳的資料」）
+// 版本與資料一起寫入。保留陣列格式，舊版仍可讀取。
+function qSave(){
+  const rev=qSeq=Math.max(qSeq+1,Date.now());
+  if(Q.length)Q[0].qr=rev;
+  if(LS.set('learn601_q',Q)){
+    qStoreBad=false;
+    if(!qIdbBusy&&(qIdbHas||qWriting)){
+      qIdbHas=false;
+      // 排在未完成的 put 後，避免先刪後寫而復活舊備份。
+      qIdb('del','q').catch(()=>{qIdbHas=true});
+    }
+    return true
+  }
+  qStoreBad=true;const snap=JSON.parse(JSON.stringify(Q));qWriting++;
+  qIdb('put','q',snap).then(()=>{
+    if(rev===qSeq){qIdbHas=true;qStoreBad=false;paintSync()}
+  },()=>{if(rev===qSeq){qStoreBad=true;paintSync()}}).finally(()=>qWriting--);
+  return false
+}
+let qIdbBusy=false;
 function qIdbRestore(){try{if(!window.indexedDB)return}catch(e){return}
   qIdbBusy=true;
-  qIdb('get','q').then(B=>{qIdbBusy=false;if(!Array.isArray(B)||!B.length)return;qIdbHas=true;const has=new Set(Q.map(x=>x.p+'\u0001'+JSON.stringify(x.v)));let n=0;
-    for(const x of B){const k=x.p+'\u0001'+JSON.stringify(x.v);if(has.has(k))continue;if(x.rp){const i=Q.findIndex(y=>y.p===x.p);if(i>=0)Q.splice(i,1)}x.ib=1;Q.push(x);has.add(k);n++}
-    qSave();paintSync();if(n)flush()}).catch(()=>{qIdbBusy=false})}
+  qIdb('get','q').then(B=>{
+    if(!Array.isArray(B)||!B.length)return;
+    qIdbHas=true;
+    const local=Number(Q[0]?.qr)||0,backup=Number(B[0]?.qr)||0;
+    qSeq=Math.max(qSeq,backup);
+    const key=x=>JSON.stringify([x.p,qItAcct(x),x.v]),has=new Set(Q.map(key));
+    for(const x of B){
+      const k=key(x);if(has.has(k))continue;
+      if(x.rp){
+        const i=Q.findIndex(y=>y.p===x.p&&qItAcct(y)===qItAcct(x));
+        if(i>=0){
+          // 沒有版本的舊進度交由本人登入後合併，不可直接覆蓋。
+          if(!x.p.endsWith('/sum')||(local&&backup&&local!==backup)){
+            if(local>backup)continue;
+            Q.splice(i,1)
+          }
+        }
+      }
+      x.ib=1;Q.push(x);has.add(k)
+    }
+  }).catch(()=>{}).finally(()=>{
+    qIdbBusy=false;
+    if(qIdbHas)qSave();
+    paintSync();if(user&&online&&qPend().length)flush()
+  })}
 qIdbRestore();
 /* 從備份救回的進度（ib）：被新的一份取代之前，先把它的內容併進目前的進度，才不會被本機那份比較舊的蓋掉 */
 /* 2026-12-04 從「同步失敗」清單補傳的進度（fq）也一樣：先併進目前的進度，不能被本機比較舊、甚至被清空的那份取代 */
@@ -2118,7 +2156,7 @@ const QF_K=a=>'learn601_qf_'+a;
 const qfGet=a=>a?LS.get(QF_K(a),[]):[];
 const qfMine=()=>qfGet(qCur()).concat(Q.filter(x=>x.fk&&qMine(x)));   // 存不進失敗清單、還留在佇列裡的也算
 /* 首頁、補傳視窗、帶回家準備、登出警示都用同一個算法：n＝等待上傳、f＝沒有同步（存不進失敗清單、還留在佇列裡的只算在 f） */
-const qCounts=()=>({n:qPend().filter(x=>!x.fk).length,f:qfMine().length});
+const qCounts=()=>({n:qPend().filter(x=>!x.fk).length+Number(qIdbBusy),f:qfMine().length});
 /* 存進失敗清單；回傳 true 代表確定存好了（才可以從待傳佇列移除） */
 function qfPut(it,kind){const a=qItAcct(it)||qCur();if(!a)return false;let L=qfGet(a);if(it.rp)L=L.filter(x=>x.p!==it.p);
   L.push({p:it.p,v:it.v,a,rp:it.rp?1:0,k:kind,t:Date.now()});
@@ -2183,7 +2221,7 @@ function fbCleanSum(x,patch,path=''){
   return out;
 }
 function sumMaxRetry(e){return /maxretry/i.test(String(e?.code)+' '+String(e?.message||e))}
-async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user)return;flushing=true;qVerHold=false;qStuck=new WeakSet();   // 每一輪重新試：上次存不下的，這次空間夠了就能存進失敗清單
+async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user||qIdbBusy)return;flushing=true;qVerHold=false;qStuck=new WeakSet();   // 每一輪重新試：上次存不下的，這次空間夠了就能存進失敗清單
   /* 2026-12-04 這一輪綁定開始時的帳號：等雲端回應的時候換了人（共用平板），就停下來（待傳的留著，等本人登入再傳），不把結果套到另一個帳號 */
   const account=user,same=()=>user===account&&!!sum;
   try{while(online&&same()){
@@ -2299,7 +2337,7 @@ function paintSync(){const s=document.getElementById('sync');if(!s)return;
   const {n,f}=qCounts(),net=!!(db&&online),bad=f>0||qStoreBad;
   const tail=f?`，${f} 筆沒有同步`:'';
   s.classList.toggle('bad',bad);s.setAttribute('role','status');
-  s.innerHTML=qStoreBad?`${ico('ic-sync-fail','ii')}這台裝置空間不夠，紀錄可能存不下，請告訴老師`
+  s.innerHTML=qIdbBusy?'正在確認本機備份…':qStoreBad?`${ico('ic-sync-fail','ii')}這台裝置空間不夠，紀錄可能存不下，請告訴老師`
     :!net?`${ico(f?'ic-sync-fail':'st-offline','ii')}${xmpText('offline','離線中，進度先存在這台裝置')}${n?`（${n} 筆等待上傳）`:''}${f?`（${f} 筆沒有同步）`:''}`
     :qVerHold&&n?`${ico('ic-update-ready','ii')}平台要更新，進度才能上傳`
     :n?`${ico(f?'ic-sync-fail':'ic-sync-pending','ii')}${window.XMAS_POLISH?.active()?'雪橇正在送進度…（'+n+' 筆等待上傳）':'還有 '+n+' 筆進度等待上傳'}${tail}`
@@ -6481,7 +6519,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v327';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v328';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
