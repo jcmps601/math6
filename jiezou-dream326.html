@@ -3154,7 +3154,7 @@ function applyPortal(p) {
     showHint(forms3[p.type][2])
   }else if (p.type === 'ship') { player.mode = 'ship'; player.vy = Math.max(-200, Math.min(200, player.vy)); showHint(player.sub?'潛艇：按住下潛、放開上浮':'飛行段：長按上升、放開下降'); }
   else if (p.type === 'ball') { player.mode = 'ball'; player.gdir = 1; showHint('球形態：點按翻重力！'); }
-  else if (p.type === 'ufo') { player.mode = 'ufo'; player.vy = Math.max(-160, Math.min(160, player.vy)); showHint('UFO：點按往上跳飛！'); }
+  else if (p.type === 'ufo') { player.mode = 'ufo'; player.vy = Math.max(-160, Math.min(160, player.vy)); showHint(level.def.isle===12?'飛碟：點按上升，飛過紅色鋸齒！':'UFO：點按往上跳飛！'); }
   else if (p.type === 'wave') { player.mode = 'wave'; player.vy = 0; showHint('波浪：長按斜上・放開斜下！'); }
   else if (p.type === 'spider') { player.mode='spider';player.gdir=1;showHint('蜘蛛：點按直接吸到對面的岩壁！'); }
   else if (p.type === 'robot') { player.mode = 'robot'; player.gdir = 1; showHint('機器人：長按跳更高、短按小跳！'); }
@@ -4529,12 +4529,12 @@ function drawCuts(X,Y){
   }
   for(const roof of [false,true]){
     if(roof&&s.c===CEIL&&s.d===CEIL||!roof&&!s.a&&!s.b)continue;
-    const v=roof?-1:1,tint=roof?'#ffa8de':rim;
+    const hazard=s.fly&&!roof, v=roof?-1:1,tint=hazard?'#ff5267':roof?'#ffa8de':rim;
     const y=t=>Y(wallY(s,s.x+(s.end-s.x)*t,roof));
     const far=roof?0:H;
     g.save();g.beginPath();g.moveTo(l-.45,far);for(let i=0;i<=12;i++)g.lineTo(l-.45+(w+.9)*i/12,y(i/12));g.lineTo(r+.45,far);g.closePath();
     const grad=g.createLinearGradient(0,roof?Math.max(y(0),y(1)):Math.min(y(0),y(1)),0,far);
-    grad.addColorStop(0,roof?'#733f82':fill);grad.addColorStop(1,'#080e27');g.fillStyle=grad;g.fill();g.clip();
+    grad.addColorStop(0,hazard?'#a72648':roof?'#733f82':fill);grad.addColorStop(1,'#080e27');g.fillStyle=grad;g.fill();g.clip();
     const n=Math.max(2,Math.round(w/u));g.fillStyle='#ffffff16';
     for(let j=0;j<n;j++){
       const p=(j+.5)/n,x=l+w*p,h=y(p),a=u*(.52+.18*Math.sin(s.x+j));
@@ -4544,7 +4544,17 @@ function drawCuts(X,Y){
       else{g.moveTo(x-a,h);g.lineTo(x+a,h);g.lineTo(x,h+v*u*(1.1+j%3));g.fill()}
     }
     g.restore();
-    for(const off of [8,0]){g.strokeStyle=tint+(off?'66':'');g.lineWidth=off?1.6:3.3;g.beginPath();for(let i=0;i<=12;i++)g.lineTo(l+w*i/12,y(i/12)+off*v);g.stroke()}
+    if(hazard){
+      // Teeth stay inside the obstacle. Their tips follow the collision contour.
+      const teeth=Math.max(1,Math.round(w/Math.max(13,u*.48))),depth=Math.min(14,u*.4);
+      g.beginPath();
+      for(let i=0;i<teeth;i++){
+        const t=i/teeth,m=(i+.5)/teeth,e=(i+1)/teeth;
+        g.moveTo(l+w*t,y(t)+depth);g.lineTo(l+w*m,y(m));g.lineTo(l+w*e,y(e)+depth);g.closePath()
+      }
+      g.fillStyle='#ffcf9a';g.fill();g.strokeStyle='#8a122c';g.lineWidth=1.1;g.stroke();
+    }
+    for(const off of hazard?[0]:[8,0]){g.strokeStyle=tint+(off?'66':'');g.lineWidth=off?1.6:3.3;g.beginPath();for(let i=0;i<=12;i++)g.lineTo(l+w*i/12,y(i/12)+off*v);g.stroke()}
     if(s.fly&&!roof&&s.b-s.a>2*T){g.save();g.translate(l+w*.53,y(.53)+u*.7);g.rotate(-.76);g.strokeStyle='#fff8bd';g.lineWidth=2.4;for(let j=-1;j<=1;j++){let q=j*.45*u;g.beginPath();g.moveTo(q-4,6);g.lineTo(q+2,0);g.lineTo(q-4,-6);g.stroke()}g.restore()}
   }g.restore()
  }
@@ -5842,7 +5852,7 @@ function applyPortal(p) {
   burst(p.x, p.cy, '#ffffff', 14, 260);
   if (p.type === 'ship') { player.mode = 'ship'; player.vy = Math.max(-200, Math.min(200, player.vy)); showHint('飛行段：長按上升、放開下降'); }
   else if (p.type === 'ball') { player.mode = 'ball'; player.gdir = 1; showHint('球形態：點按翻重力！'); }
-  else if (p.type === 'ufo') { player.mode = 'ufo'; player.vy = Math.max(-160, Math.min(160, player.vy)); showHint('UFO：點按往上跳飛！'); }
+  else if (p.type === 'ufo') { player.mode = 'ufo'; player.vy = Math.max(-160, Math.min(160, player.vy)); showHint(level.def.isle===12?'飛碟：點按上升，飛過紅色鋸齒！':'UFO：點按往上跳飛！'); }
   else if (p.type === 'wave') { player.mode = 'wave'; player.vy = 0; showHint('波浪：長按斜上・放開斜下！'); }
   else if (p.type === 'spider') { player.mode = 'spider'; player.gdir = 1; showHint('蜘蛛：點按瞬移到天花板！'); }
   else if (p.type === 'robot') { player.mode = 'robot'; player.gdir = 1; showHint('機器人：長按跳更高、短按小跳！'); }

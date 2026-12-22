@@ -89,10 +89,10 @@ function tile(id,onTap){
   b.dataset.letter=id;
   return b;
 }
-function gallery(showHints=false){
-  const s=state(),rows=mine(),{node,panel}=modal('聖誕彩蛋圖鑑');
+function gallery(){
+  const s=state(),rows=mine(),{node,panel}=modal(s?.active?'彩蛋圖鑑與提示':'聖誕彩蛋圖鑑');
   const done=ids.filter(id=>found(rows,id)).length;
-  panel.append(make('p','xe-count','已找到 '+done+'／11'));
+  panel.append(make('p','xe-count','彩蛋收集進度　已找到 '+done+'／11'));
   const grid=make('div','xe-grid');
   ids.forEach((id,i)=>{
     const known=found(rows,id),card=make('article','xe-card '+(known?'xe-found':''));
@@ -110,9 +110,9 @@ function gallery(showHints=false){
   }
   if(s?.active){
     const index=hintCount(s.day);
-    const box=make('details','xe-hints'),title=make('summary','','彩蛋提示 '+index+'／10'),list=make('ol');
+    const box=make('details','xe-hints'),title=make('summary','','今日彩蛋提示 '+index+'／10'),list=make('ol');
     hints.slice(0,index).forEach(h=>list.append(make('li','',h)));
-    box.append(title,list);if(index===10)box.append(make('p','','把收集到的 10 個字排好，投進聖誕樂園的許願信箱。'));panel.querySelector('h2').after(box);box.open=showHints===true;
+    box.append(title,list);if(index===10)box.append(make('p','','把收集到的 10 個字排好，投進聖誕樂園的許願信箱。'));panel.querySelector('h2').after(box);box.open=true;
   }
   modalButton(panel,'關閉',()=>node.close());
 }
@@ -351,8 +351,7 @@ function entry(host,inPark){
   if(!host||host.querySelector('.xe-entry'))return;
   const s=state();if(!s?.active&&!ids.some(id=>found(s?.rows,id)))return;
   const row=make('div','xe-entry');
-  row.append(button('聖誕彩蛋圖鑑',gallery));
-  if(s.active)row.append(button('彩蛋提示',()=>gallery(true),'xe-btn xe-show-hints'));
+  row.append(button(s.active?'彩蛋圖鑑與提示':'聖誕彩蛋圖鑑',gallery));
   if(inPark&&s.active){
     const b=target('許願信箱',art('wish-mailbox'),mailbox,'xe-mailbox-link');b.append(make('span','','許願信箱'));row.append(b);
     row.append(make('span','xe-class-progress','讀取全班彩蛋進度中…'));
