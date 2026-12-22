@@ -3385,6 +3385,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+  {v:'v321',d:'12/22',it:[['','節奏跳躍開放兩章 20 關和兩場魔王戰！原本的星星都還在，挑戰收集 66 顆星和 3 個新稱號。闖關一張券玩 5 分鐘。','img/ui/jump-entry.webp']]},
   {v:'v317',d:'12/21',it:[['','節奏跳躍第 1～10 關，一張券玩 5 分鐘！時間內可以一直重試、換關或練習。暫停也會計時，時間到不會自動扣券。','img/ui/jump-entry.webp']]},
   {v:'v316',d:'12/21',it:[['','沒網路也能練習，進度和答題獎勵會先存在平板。農場、遊戲、購買和領獎要連上網路才能使用。','img/ui/st-offline.webp'],['','農場可以升到 200 等了！每一級都有機會種出巨大、黃金、彩虹或幻彩作物，收成後到變異圖鑑看看。滿 100 等還能拿到百級莊園主稱號！','img/ui/nav-farm.webp'],['','110 等開放花卉庭園，120 等可以做果醬、果汁和花束，出貨完成每週進階訂單！','img/ui/nav-farm.webp'],['','150 等登上天空農場！先種番茄、草莓或甜椒，155 等起陸續解鎖四種天空作物。160 等可用收成培育神祕種子，175 等融合幼苗，180 等挑戰傳說作物！','img/farm/farm100-pr-sun-star.webp']]},
   {v:'v314',d:'12/21',it:[['','農場「全部澆水」會先告訴你要用幾滴水。施肥後，可以一次澆到不口渴，也可以每塊只澆一次。','img/ui/nav-farm.webp']]},
@@ -4200,13 +4201,6 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
     [mi,nv,pl].forEach(x=>st.appendChild(x));if(tn>1){st.appendChild(al);sr.appendChild(st)}sr.appendChild(go);upd();c.appendChild(sr)}
   P.appendChild(c);
   P.appendChild(skyCard());window.Run296?.cards(P);
-  if(dragonAccess316()){
-    const card=el('section','cd');card.id='dragonTrial316';
-    card.innerHTML='<img class="ski" alt="" src="img/ui/jump-entry.webp"><div class="xi"><div class="t">節奏跳躍・雙章試玩</div><div class="s">第 1～20 關與兩章魔王<br>試玩免券，星星獨立記錄，不影響正式成就</div></div>';
-    const play=el('button','go','去試玩');
-    tap(play,()=>{if(dragonAccess316())openTool({id:'dragon316',n:'試玩・節奏跳躍',f:'dragon-trial316.html'})});
-    card.appendChild(play);P.appendChild(card);
-  }
   aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});if(economyPaused)P.appendChild(failedModuleCard('601 釣魚'));
   const x=el('div','cd');x.id='xqcard';x.innerHTML='<div class="tkn">'+ico('vs-vs','tki')+'</div><div class="xi"><div class="t">雙人對戰</div><div class="s"><span>跟同學連線對戰</span><span>輸的人用 1 張遊戲券</span><span>中途離開算輸</span></div><div class="xr" id="xqrec"></div></div>';
   const xw=el('div');xw.className='xbtns';const xv=el('button','go',ico('vs-inv','bi')+'邀請同學');tap(xv,()=>openTool({...XQ_TOOL,f:'chess.html?pick=1'}));
@@ -4547,7 +4541,8 @@ const lkU3=s=>{try{return UN.filter(u=>u.g&&!u.hid&&u.s===s&&((sum.best||{})[u.k
   lkTot=()=>(sum&&sum.total)||0,lkFmx=()=>(sum&&sum.fmx)||0,
   lkAm=()=>Object.keys((sum&&sum.amd)||{}).length,lkWin=()=>(sum&&sum.look&&sum.look.vw)||0,
   lkGames=()=>{if(!sum)return 0;const g=new Set(Object.keys(sum.gb2||{}));Object.keys(sum.gb3||{}).forEach(k=>g.add(k.slice(0,k.lastIndexOf('_'))));((sum.look&&sum.look.vg)||[]).forEach(x=>g.add('vs-'+x));window.Run296?.played(sum.run296||{}).forEach((v,i)=>{if(v)g.add(i?'run-jiezou':'run-paoku')});return g.size};
-const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from(sum?.run296?.cleared||[]).filter(Boolean).length,runStars=()=>Array.from(sum?.run296?.stars||[]).reduce((n,v)=>n+(+v||0),0);
+const secondStars321=()=>Array.from(sum?.run296?.stars||[]).slice(11,21).reduce((n,v)=>n+(+v||0),0);
+const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from(sum?.run296?.cleared||[]).filter(Boolean).length,runStars=()=>Array.from(sum?.run296?.stars||[]).slice(0,10).reduce((n,v)=>n+(+v||0),0);
 const LK_CAT=[['xmas','聖誕限定','xmas-gift-icon'],['study','學習','pr-pen'],['pet','寵物','nav-pet'],['farm','農場','nav-farm'],['aqua','水族','nav-aqua'],['game','遊戲','nav-game'],['all','總成就','rw-star'],['egg','隱藏成就','egg-lock']];
 const lkP=(a,n,u)=>()=>`${Math.min(a(),n).toLocaleString()} / ${n.toLocaleString()} ${u}`;
 const SHARP_TOTAL=500,SHARP_WINDOW=50,SHARP_NEED=45;
@@ -4618,7 +4613,10 @@ const LK_TT=[
   ['t-run-1000','跑酷新手',0,'game','跑酷單局跑到 1,000 公尺',()=>runFar()>=1000,lkP(runFar,1000,'公尺'),'run-1000'],
   ['t-run-5000','跑酷飛毛腿',2,'game','跑酷單局跑到 5,000 公尺',()=>runFar()>=5000,lkP(runFar,5000,'公尺'),'run-5000'],
   ['t-jz-clear','節奏新手',0,'game','節奏跳躍通過任一關',()=>runClear()>=1,lkP(runClear,1,'關'),'jz-clear'],
-  ['t-jz-30','節奏大師',3,'game','節奏跳躍十關拿滿 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
+  ['t-jz-dragon','屠龍勇者',2,'game','通過第一章魔王戰',()=>!!sum?.run296?.cleared?.[10],()=>'', 'jz-clear'],
+  ['t-jz-second','節奏之巔',3,'game','第 11～20 關拿滿 30 顆星',()=>secondStars321()>=30,lkP(secondStars321,30,'顆'),'jz-30'],
+  ['t-jz-final','時空征服者',3,'game','通過第二章魔王戰',()=>!!sum?.run296?.cleared?.[21],()=>'', 'jz-30'],
+  ['t-jz-30','節奏大師',3,'game','節奏跳躍第一章十關拿滿 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
   ['t-egg-run601','金幣跑者',2,'egg','跑酷一局撿到 601 枚金幣',()=>sum?.run296?.pk?.mc>=601,()=>'','egg-run601','跑道上的金幣，一局撿到一個很熟悉的數字'],
   ['t-explore','遊戲探險家',0,'game','玩過 8 種不同的遊戲',()=>lkGames()>=8,lkP(lkGames,8,'種'),'explorer'],
   ['t-battle','對戰小勇士',1,'game','對戰贏 10 場',()=>lkWin()>=10,lkP(lkWin,10,'場'),'battle'],
@@ -6479,7 +6477,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v320';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v321';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

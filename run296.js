@@ -40,7 +40,7 @@ window.Run296=(()=>{
  function merge(a={},b={}){
   a=a||{};b=b||{};
   const r={};
-  for(const [key,max] of Object.entries(fields))r[key]=Array.from({length:10},(_,i)=>{
+  for(const [key,max] of Object.entries(fields))r[key]=Array.from({length:22},(_,i)=>{
    const n=Math.max(num(a[key]?.[i],max),num(b[key]?.[i],max));return key==='cleared'?!!n:n
   });
   for(const key of ['distance','bestEndless'])r[key]=Math.max(num(a[key]),num(b[key]));
@@ -164,7 +164,7 @@ window.Run296=(()=>{
 
   function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||next)return {ok:false,message:'請回平台重新進入'};
-   const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=10;
+   const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=22;
    const reuse=timed&&passEnd();
    if(!test&&!reuse&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
    const run={rid:uid(),ctx};
@@ -187,7 +187,7 @@ window.Run296=(()=>{
     const snap=v.snapshot||{};
     r.coins[DEV]=(r.coins[DEV]||0)+Math.max(0,num(snap.totalCoins)-bank);bank=num(snap.totalCoins);
     r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),bestEndless:snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
-    Object.assign(log,{mode:v.mode,level:num(v.level,10),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
+    Object.assign(log,{mode:v.mode,level:num(v.level,22),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
    write(r);if(!test){logPush(log,run.rid+'_end');statPush()}
    return {message:'個人最遠 '+r.distance+' 公尺'}
@@ -202,7 +202,7 @@ window.Run296=(()=>{
   const r=merge(sum.run296);
   for(const [id,n,img,desc,record,label] of [
    ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
-   ['jiezou','601 節奏跳躍','jump-entry','第 1～10 關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / 30</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
+   ['jiezou','601 節奏跳躍','jump-entry','兩章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / 66</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);P.append(c)
@@ -220,7 +220,7 @@ window.Run296=(()=>{
    box.replaceChildren();
    for(const [key,title,unit,img,color] of [
     ['r296','跑酷最遠距離',' 公尺','run-entry','#e77a2e'],
-    ['j296','節奏闖關星星',' 顆','jump-entry','#795bca'],
+    ['j296','節奏星星（滿分 66）',' 顆','jump-entry','#795bca'],
     ['e296','節奏無盡距離',' 公尺','jump-entry','#3973c7']]){
     const col=el('div','bcol'),seats=SEATS.flat().filter(s=>!isTest(s)&&num(data[s]?.[key])).sort((a,b)=>data[b][key]-data[a][key]||a-b);
     col.style.setProperty('--dc',color);col.dataset.rank=key;
