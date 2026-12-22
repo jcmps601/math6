@@ -530,6 +530,7 @@ function tune327(ts){
   DPR=cap327;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
 }
 function resize() {
+ if(frozen327){lastTs=0;queue331()}
   frozen327=false;
   DPR = Math.min(window.devicePixelRatio || 1, cap327);
   W = window.innerWidth; H = window.innerHeight;
@@ -2444,7 +2445,7 @@ function stepPhysics(dt) {
         if (!coin.banked) { coin.banked = true; totalCoins++; }
         sfx.coin();
         burst(coin.x, coin.y, '#fde047', 8, 190);
-        document.getElementById('chip-coins').innerHTML = icon('coin') + ' ' + runCoins;
+        coinHUD331();
       }
     }
     // 雙人同步：天花板上的第二個角色，同一按鍵同步跳
@@ -2483,7 +2484,7 @@ function stepPhysics(dt) {
           tcoin.taken = true; runCoins++;
           if (!tcoin.banked) { tcoin.banked = true; totalCoins++; }
           sfx.coin(); burst(tcoin.x, tcoin.y, '#f9a8d4', 8, 190);
-          document.getElementById('chip-coins').innerHTML = icon('coin') + ' ' + runCoins;
+          coinHUD331();
         }
       }
     }
@@ -4164,17 +4165,26 @@ function musicStart(def, fromTime) {
   music.step = Math.max(0, Math.floor((fromTime || 0) / stepDur));
   music.nextTime = AC.currentTime + 0.07;
   music.playing = true;
-  if (!music.timer) music.timer = setInterval(musicTick, 27);
+  syncMusic331();
+}
+function syncMusic331(){
+ if(!music.playing||!soundOn||document.hidden||away331||gone331){
+   clearInterval(music.timer);music.timer=null;
+ }else if(!music.timer)music.timer=setInterval(musicTick,27);
 }
 function musicTick() {
   if (!music.playing || !AC) return;
   var stepDur = 60 / music.bpm / 4;
-  while (music.nextTime < AC.currentTime + 0.14) {
+  if(music.nextTime<AC.currentTime-.2){
+   const skipped=Math.ceil((AC.currentTime-music.nextTime)/stepDur);
+   music.nextTime+=skipped*stepDur;music.step+=skipped;
+ }
+ while (music.nextTime < AC.currentTime + 0.14) {
     if (soundOn) scheduleStep(music.step, music.nextTime);
     music.step++; music.nextTime += stepDur;
   }
 }
-function musicStop() { music.playing = false; }
+function musicStop() { music.playing = false; syncMusic331(); }
 var sfx = {
   jump: function () { if (AC && soundOn) tone(520, AC.currentTime, 0.07, 'square', 0.045, 760); },
   pad: function () { if (AC && soundOn) tone(300, AC.currentTime, 0.22, 'sine', 0.3, 980); },
@@ -4927,7 +4937,7 @@ function stepPhysics(dt) {
         if (!coin.banked) { coin.banked = true; totalCoins++; }
         sfx.coin();
         burst(coin.x, coin.y, '#fde047', 8, 190);
-        document.getElementById('chip-coins').innerHTML = icon('coin') + ' ' + runCoins;
+        coinHUD331();
       }
     }
     // 雙人同步：天花板上的第二個角色，同一按鍵同步跳
@@ -4966,7 +4976,7 @@ function stepPhysics(dt) {
           tcoin.taken = true; runCoins++;
           if (!tcoin.banked) { tcoin.banked = true; totalCoins++; }
           sfx.coin(); burst(tcoin.x, tcoin.y, '#f9a8d4', 8, 190);
-          document.getElementById('chip-coins').innerHTML = icon('coin') + ' ' + runCoins;
+          coinHUD331();
         }
       }
     }
@@ -5850,13 +5860,18 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride) {
 
 /* ---------------- 主迴圈 ---------------- */
 var lastTs = 0;
+var raf331=null, gone331=false, away331=false, idle331=0;
 function frame(ts) {
-  requestAnimationFrame(frame);
-  if(document.hidden||window.covered327){lastTs=sample327=count327=slow327=0;return}
-  tick317();
-  if(state==='paused'&&frozen327){lastTs=0;return}
-  frozen327=state==='paused';
-  tune327(ts);
+ raf331=null;
+ if(gone331||away331||document.hidden||window.covered327){stop331();return}
+ tick317();
+ frozen327=state==='paused';
+ if(!frozen327)queue331();
+ if(state==='menu'||state==='complete'){
+   if(ts-idle331<32)return;
+   idle331=ts;
+ }else idle331=0;
+ tune327(ts);
   if (!lastTs) lastTs = ts;
   var dt = Math.min(0.033, (ts - lastTs) / 1000);
   lastTs = ts; elapsed += dt;
@@ -5937,10 +5952,12 @@ function frame(ts) {
   }
   draw();
 }
-requestAnimationFrame(frame);
+queue331();
 
 /* ---------------- UI ---------------- */
 function showOverlay(id) {
+ if(frozen327){lastTs=0;frozen327=false}
+ queue331();
   ['menu', 'pause', 'complete'].forEach(function (o) {
     document.getElementById(o).classList.toggle('on', o === id);
   });
@@ -5969,13 +5986,18 @@ function paintSave324(){
   chip.style.display=endless?'none':'inline-flex';
   if(!endless)chip.innerHTML=icon('gem')+' '+level.gems.filter(g=>g.taken).length+'/'+level.gems.length;
 }
+function coinHUD331(){
+ const el=document.getElementById('chip-coins');
+ if(!el.firstElementChild)el.innerHTML=icon('coin')+' '+runCoins;
+ else if(el.lastChild.nodeValue!==' '+runCoins)el.lastChild.nodeValue=' '+runCoins;
+}
 function updateHUD() {
   delete document.getElementById('chip-level').dataset.part;
   document.getElementById('chip-level').innerHTML = endless
     ? icon('infinity') + ' 無盡模式'
     : label321(levelIdx) + ' ' + level.def.name + '（' + level.def.diff + '）';
   document.getElementById('chip-attempt').textContent = '第 ' + attempts + ' 次嘗試';
-  document.getElementById('chip-coins').innerHTML = icon('coin') + ' ' + runCoins;
+  coinHUD331();
   paintSave324();
   updateModeChip();
   updateProgress();
@@ -6089,7 +6111,7 @@ function syncSoundButtons() {
 }
 function toggleSound() {
   initAudio(); soundOn = !soundOn; syncSoundButtons();
-  if (soundOn && state === 'playing') musicStart(level.def, musicTime);
+  if (soundOn && state === 'playing') musicStart(level.def, musicTime);else syncMusic331();
 }
 document.getElementById('btn-menu-sound').addEventListener('click', toggleSound);
 document.getElementById('btn-sound').addEventListener('click', toggleSound);
@@ -6198,12 +6220,33 @@ window.addEventListener('keyup', function (e) {
     keyHolding = false; syncHolding();
   }
 });
-window.addEventListener('pagehide',pauseGame);
-document.addEventListener('study-pause',()=>{if(state==='playing'||state==='dead')pauseGame()});
-document.addEventListener('visibilitychange', function () {
-  if (document.hidden && (state === 'playing' || state === 'dead')) pauseGame();
-});
+// One pending frame per viewer. A paused resize paints once.
 
+function queue331(){
+ if(!gone331&&!away331&&!document.hidden&&raf331===null)raf331=requestAnimationFrame(frame);
+}
+function stop331(){
+ if(raf331!==null)cancelAnimationFrame(raf331);
+ raf331=null;idle331=0;lastTs=sample327=count327=slow327=0;
+}
+function visible331(){
+ if(gone331)return;
+ if(document.hidden||away331){pauseGame();stop331()}
+ else{frozen327=false;lastTs=sample327=count327=slow327=0;queue331()}
+ syncMusic331();
+}
+function release331(){
+ if(gone331)return;
+ gone331=true;stop331();clearInterval(music.timer);music.timer=null;
+ if(AC&&AC.state!=='closed')AC.close().catch(()=>{});
+ canvas.width=canvas.height=1;
+}
+document.addEventListener('game-release331',release331);
+document.addEventListener('visibilitychange',visible331);
+window.addEventListener('pagehide',e=>{away331=true;visible331();if(!e.persisted)release331()});
+window.addEventListener('pageshow',()=>{if(away331){away331=false;visible331()}});
+
+document.addEventListener('study-pause',()=>{if(state==='playing'||state==='dead')pauseGame()});
 buildCards(); syncSoundButtons(); updateHUD();
 /* 平台還原進度（選用，見檔頭介面 4） */
 if (typeof window.JieZouLoadProgress === 'function') {

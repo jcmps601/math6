@@ -5409,7 +5409,8 @@ function closeTool(){
 function closeToolNow(){if(!vt)return;
   if(vt.id==='jiezou')try{document.getElementById('vframe').contentWindow.toMenu?.()}catch{}
   window.Run296?.release();
-  const fromFishing=vt.id==='fish',sec=Math.round((Date.now()-vtStart)/1000);
+  if(vt.id==='paoku'||vt.id==='jiezou')try{document.getElementById('vframe').contentDocument?.dispatchEvent(new Event('game-release331'))}catch{}
+ const fromFishing=vt.id==='fish',sec=Math.round((Date.now()-vtStart)/1000);
   if(!vt.trial306&&vt.id!=='dragon316'){sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec})}vt=null;
   document.getElementById('viewer').classList.remove('on');document.body.classList.remove('vw');frameGo('about:blank');xmasVisualSync();if(vtFrom==='home')render();else lkAch();if(fromFishing)lkAqNotify(true);setTimeout(resolveXqPending,2500)}
 tap(document.getElementById('vback'),()=>{if(!fishLeaving)history.back()});
@@ -6623,7 +6624,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v330';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v331';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
