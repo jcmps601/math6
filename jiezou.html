@@ -467,8 +467,13 @@ function resize() {
   W = window.innerWidth; H = window.innerHeight;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   // 視野：橫向至少看到約 620px 世界寬，縱向約 560px；直向手機優先保住前方視野
+  fitRunView(endless && state!=='menu');
+}
+function fitRunView(active){
   SCALE = Math.min(H / 640, W / 560);
   SCALE = Math.max(0.42, Math.min(SCALE, 1.7));
+  // 無盡橫向預留上下欄，蜘蛛瞬移時不必等鏡頭追上。
+  if (active && W>H) SCALE=Math.min(SCALE,Math.max(.30,(H*.85-94)/CEIL));
 }
 window.addEventListener('resize', resize); resize();
 
@@ -1435,12 +1440,12 @@ function resetRun(fromCheckpoint) {
 }
 function viewW() { return W / SCALE; }
 function viewH() { return H / SCALE; }
-function baseCamY() { return -Math.max(80, viewH() * 0.25); }
+function baseCamY() { if(endless && state!=='menu' && W>H)return -viewH()*.15; return -Math.max(80, viewH() * 0.25); }
 
 function startLevel(idx) {
   newLives296();
   initAudio();
-  endless = false;
+  endless = false; fitRunView();
   levelIdx = idx; level = LEVEL_DATA[idx];
   level.coins.forEach(function (c) { c.banked = false; });
   attempts = 1; jumps = 0; totalTime = 0; runPct = 0;
@@ -1454,78 +1459,79 @@ function startLevel(idx) {
   musicStart(level.def, 0);
   updateHUD();
 }
-function ensureEndlessAhead() {
-  level.def.speed = endlessSpeed;
-  level.def.gap = Math.max(4.4, 5.4 - totalTime * 0.008);
-  level.def.rhythm = endlessSpeed * 0.614 / T + 0.7;
-  var diff = Math.min(10, 1 + Math.floor(totalTime / 14));
-  while (endlessCx * T < player.x + 2900) {
-    var b = new Builder(level.def);
-    b.solids = level.solids; b.spikes = level.spikes; b.pads = level.pads;
-    b.portals = level.portals; b.gems = level.gems; b.ceilSegs = level.ceilSegs;
-    b.coins = level.coins; b.orbs = level.orbs; b.saws = level.saws;
-    b.pendulums = level.pendulums; b.movers = level.movers; b.fakes = level.fakes;
-    b.boosts = level.boosts; b.signs = level.signs; b.cx = endlessCx;
-    var pool = ['jump', 'rhythm', 'platform', 'twin', 'pillar', 'padPit', 'stairs', 'jump'];
-    if (diff >= 2) pool.push('fake', 'orb', 'ship', 'mirror', 'pinkPad');
-    if (diff >= 3) pool.push('wall', 'padPlatform', 'rhythm', 'saw', 'ball', 'robot');
-    if (diff >= 4) pool.push('mover', 'boost', 'flip', 'mini', 'bluePad');
-    if (diff >= 5) pool.push('pendulum', 'ufo', 'dash', 'redPad');
-    if (diff >= 6) pool.push('platform', 'twin', 'jump', 'blueOrb', 'dual');
-    if (diff >= 7) pool.push('wave', 'teleport');
-    if (diff >= 8) pool.push('spider', 'greenOrb', 'swing');
-    var kind = pool[Math.floor(Math.random() * pool.length)];
-    if (kind === 'jump') {
-      var n = 1, r = Math.random();
-      if (diff >= 2 && r < 0.48) n = 2;
-      if (diff >= 5 && r > 0.8) n = 3;
-      b.jumpSpike(n);
-    }
-    else if (kind === 'rhythm') b.rhythm(3 + Math.floor(Math.random() * (diff >= 7 ? 3 : 2)));
-    else if (kind === 'platform') b.platformRun(diff >= 3 && Math.random() < 0.6);
-    else if (kind === 'twin') b.twinPlatform(2.6 + diff * 0.18);
-    else if (kind === 'pillar') b.pillar(diff >= 6 && Math.random() < 0.6 ? 3 : 2);
-    else if (kind === 'wall') b.wallHop();
-    else if (kind === 'padPit') b.padPit(Math.round(2.6 + diff * 0.44));
-    else if (kind === 'padPlatform') b.padPlatform();
-    else if (kind === 'saw') b.sawHop();
-    else if (kind === 'pendulum') b.pendulumSeg();
-    else if (kind === 'mover') b.moverSea();
-    else if (kind === 'fake') b.fakeWall();
-    else if (kind === 'boost') b.boostJump();
-    else if (kind === 'orb') b.orbSection();
-    else if (kind === 'blueOrb') b.blueOrbSection();
-    else if (kind === 'ball') b.ballSection(diff >= 6);
-    else if (kind === 'ufo') b.ufoSection(diff >= 8);
-    else if (kind === 'wave') b.waveSection(diff >= 9);
-    else if (kind === 'spider') b.spiderSection();
-    else if (kind === 'greenOrb') b.greenOrbSection();
-    else if (kind === 'ship') {
-      var pillars = [], side = Math.random() < 0.5 ? 'b' : 't';
-      var cnt = 4 + Math.min(3, Math.floor(diff / 3));
-      for (var pi = 0; pi < cnt; pi++) {
-        var ph = Math.min(4.8, 2.15 + diff * 0.27 + (Math.random() - 0.5) * 0.7);
-        if (pi === 0) ph = Math.min(ph, side === 'b' ? 3.1 : 3.6);
-        if (pi === cnt - 1) ph = Math.min(ph, 4.2);
-        pillars.push({ side: side, h: ph });
-        side = side === 'b' ? 't' : 'b';
-      }
-      b.shipSection(pillars, Math.max(7.0, 9.7 - diff * 0.27));
-    }
-    else if (kind === 'flip') b.flipSection(diff >= 7);
-    else if (kind === 'mirror') b.mirrorSection(diff >= 6);
-    else if (kind === 'robot') b.robotSection(diff >= 6);
-    else if (kind === 'mini') b.miniSection(diff >= 7);
-    else if (kind === 'dash') b.dashSection(diff >= 7);
-    else if (kind === 'dual') b.dualSection(diff >= 8);
-    else if (kind === 'teleport') b.teleportSection(Math.random() < 0.5 ? 'wall' : 'ceil');
-    else if (kind === 'swing') b.swingSection(diff >= 9);
-    else if (kind === 'pinkPad') b.padPlay('pink');
-    else if (kind === 'bluePad') b.padPlay('blue');
-    else if (kind === 'redPad') b.padPlay('red');
-    else b.stairs();
-    endlessCx = b.cx;
+// 無盡限定。每列是一個完整節奏段，段與段之間回到正常重力、地面方塊。
+// J/D 單刺／多刺，R 節拍，S 樓梯，P 柱，W 牆，T 雙平台，A 高台，V 浮台，L 鋸齒。
+// Y/K/H/Q 黃粉紅藍墊，O/^ 寶珠，! 擺錘，> 衝刺，+ 加速帶，N 傳送。
+// B 機器人，F 飛船，G 翻轉，U 飛碟，I 蜘蛛，M 鏡像，Z 雙人，C 波浪，X 球，E 鞦韆，m 迷你。
+var endlessBooks = [
+  ['J J Y S R P','S J J T Y J','Y P R J S J','R Y J A J T','P J S Y T J','T J Y R P J','A Y S J P J','J R P T J Y'],
+  ['O J T K S W','B K P R T','T W O A K P','R P B Y J','H T K O W J','K A S ! O D','W O Y B J','D R K T H A'],
+  ['F D L J','L T A F P','V K L A R W','D H F V P J','O F T L D','S L V O W T','A B L R J','T + F W'],
+  ['G L U','U O G','I D V P','M L U T','Q J m L K','D G R V H','L M O T W','W U G'],
+  ['Z > N H','C V T L','N W X R','X H Q D','Z L K C','H I N V','D C ^ M','V X W N L'],
+  ['E D Z','X N L H','V I L','C T L O','U X','M Z N','B W G','I E','D F Z','N + M L','V U Q >','C G','Z I K','X Q V','E N R','W B ^ L']
+];
+var endlessSpeeds = [360,380,400,420,440,460];
+var endlessStage, endlessRecent, endlessTurns, endlessLast, endlessPlanTime;
+var endlessTips = {
+  ship:'飛行船｜按住上升，放開下降', robot:'機器人｜長按跳高', ball:'球｜點按翻重力',
+  spider:'蜘蛛｜點按換邊', ufo:'飛碟｜連點飛高', wave:'波浪｜按住斜上，放開斜下',
+  swing:'鞦韆｜點按翻重力', dual:'雙人｜上下同時跳', flip:'倒轉｜準備在天花板跳',
+  mirror:'鏡像｜準備往左跑', teleport:'傳送｜注意出口', mini:'迷你｜準備鑽隧道',
+  cube:'回到方塊', normal:'回到地面', dualOff:'雙人合體', big:'恢復大小', mirrorOff:'恢復方向'
+};
+function endlessBuild(b,code,tier) {
+  var speed=endlessSpeeds[tier], hard=tier===5;
+  b.def=Object.assign({},b.def,{speed:speed,gap:7.3,rhythm:speed*.73/T});
+  var ops={
+    J:()=>b.jumpSpike(1), D:()=>b.jumpSpike(tier>=4?3:2), R:()=>b.rhythm(hard?5:4),
+    S:()=>b.stairs(), P:()=>b.pillar(2), W:()=>b.wallHop(), T:()=>b.twinPlatform(2.6+tier*.2),
+    A:()=>b.platformRun(tier>=2), Y:()=>b.padPit(4), K:()=>b.padPlay('pink'),
+    H:()=>b.padPlay('red'), O:()=>b.orbSection(), B:()=>b.robotSection(hard),
+    F:()=>b.shipSection([{side:'b',h:2.3},{side:'t',h:3.1},{side:'b',h:3},{side:'t',h:2.6}],7.5),
+    L:()=>b.sawHop(), V:()=>b.moverSea(), G:()=>b.flipSection(hard),
+    U:()=>b.ufoSection(hard), I:()=>b.spiderSection(), M:()=>b.mirrorSection(hard),
+    Q:()=>b.padPlay('blue'), Z:()=>b.dualSection(hard), C:()=>b.waveSection(hard),
+    N:()=>b.teleportSection(tier===5?'ceil':'wall'), X:()=>b.ballSection(hard),
+    E:()=>b.swingSection(true), m:()=>b.miniSection(false), '!':()=>b.pendulumSeg(),
+    '>':()=>b.dashSection(false), '^':()=>b.greenOrbSection(), '+':()=>b.boostJump()
+  };
+  var portals=b.portals.length;
+  code.split(' ').forEach(function(k) {
+    ops[k]();
+    // 從高處落下與空中變身需要額外的落地距離。
+    b.flat(({S:6,V:6,K:5,H:4,O:7,'!':4,'>':10,'+':10,m:3,'^':4,Y:5,A:3,T:3,Q:4,B:3,G:3,N:4,F:3,U:3,C:3,E:3})[k]||0);
+  });
+  for(var i=portals;i<b.portals.length;i++){
+    var p=b.portals[i],tip=endlessTips[p.type];
+    if(tip)endlessTurns.push({x:p.x-speed*.85,tip:tip});
   }
+  // 留十格平地給下一段換速及預告，最短也有 0.95 秒。
+  b.flat(10);
+}
+function nextEndless(b) {
+  var tier=[30,60,90,120,180].filter(function(t){return endlessPlanTime>=t}).length;
+  // 每次只抽整組，最近五組不重複，也不讓相鄰兩組首尾接同一機關。
+  var options=endlessBooks[tier].filter(function(c){return !endlessRecent.includes(c)&&c[0]!==endlessLast});
+  var code=options[Math.floor(Math.random()*options.length)],start=b.cx;
+  endlessRecent.push(code);if(endlessRecent.length>5)endlessRecent.shift();
+  endlessLast=code.slice(-1);
+  endlessTurns.push({x:(start-10)*T,stage:tier});
+  endlessBuild(b,code,tier);
+  endlessPlanTime+=((b.cx-start)-(code.includes('N')?(tier===5?12:13):0))*T/endlessSpeeds[tier];
+}
+function ensureEndlessAhead() {
+  while(endlessCx*T<player.x+2900){
+    var b=new Builder(level.def);
+    ['solids','spikes','pads','portals','gems','ceilSegs','coins','orbs','saws','pendulums','movers','fakes','boosts','signs'].forEach(function(k){b[k]=level[k]});
+    b.cx=endlessCx;nextEndless(b);endlessCx=b.cx;
+  }
+  while(endlessTurns.length&&endlessTurns[0].x<=player.x){
+    var turn=endlessTurns.shift();
+    if(turn.tip)showHint('接下來：'+turn.tip);
+    else {endlessStage=turn.stage;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage]}
+  }
+
   var cut = player.x - 900;
   level.solids = level.solids.filter(function (r) { return r.x + r.w > cut; });
   level.spikes = level.spikes.filter(function (r) { return r.x > cut; });
@@ -1544,21 +1550,23 @@ function ensureEndlessAhead() {
 function startEndless(retry) {
   if(!retry)newLives296();
   initAudio();
-  endless = true; syncPracticeButtons();
+  endless = true; fitRunView(true); syncPracticeButtons();
   level = { def: Object.assign({}, ENDLESS_DEF), solids: [], spikes: [], pads: [],
             portals: [], gems: [], ceilSegs: [], finishX: Infinity, coins: [],
             orbs: [], saws: [], pendulums: [], movers: [], fakes: [], boosts: [], signs: [] };
   if(!retry){attempts = 1; jumps = 0; totalTime = 0;}else attempts++;
   runPct = 0; checkpoint = null;
   runUsedPractice = false; runReported = false;
-  endlessCx = 9; endlessSpeed = 360 + Math.min(185, totalTime * 1.7);
+  endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
+  if(!retry || !endlessRecent)endlessRecent=[]; endlessTurns=[]; endlessLast=""; endlessPlanTime=0;
   player = newPlayer();
   ensureEndlessAhead();
   resetRun(false);
   state = 'playing';
   showOverlay(null);
   document.getElementById('hud').classList.add('on');
-  showHint('無盡模式：越跑越快，看你能跑多遠！');
+  camY=baseCamY();
+  showHint('無盡模式：留意變身預告，挑戰六段速度！');
   showToast(retry?'第 '+attempts+' 次嘗試':'無盡模式');
   musicStart(level.def, 0);
   updateHUD();
@@ -1690,7 +1698,7 @@ function resumeGame() {
 }
 function toMenu() {
   if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
-  state = 'menu'; musicStop(); clearHolding();
+  state = 'menu'; fitRunView(); musicStop(); clearHolding();
   document.getElementById('hud').classList.remove('on');
   document.getElementById('hint').style.display = 'none';
   buildCards(); showOverlay('menu');
@@ -2880,7 +2888,7 @@ function frame(ts) {
     player.mode = 'cube'; player.gdir = 1; player.mirror = false; player.dual = false; player.mini = false; player.size = 38;
   } else if (state === 'playing') {
     totalTime += dt; musicTime += dt;
-    if (endless) { endlessSpeed = 360 + Math.min(185, totalTime * 1.7); ensureEndlessAhead(); }
+    if (endless) ensureEndlessAhead();
     stepPhysics(dt);
     // 尾跡粒子
     if (state === 'playing' && Math.random() < 0.75) {
@@ -2900,7 +2908,7 @@ function frame(ts) {
     // 鏡頭跟隨
     var targetX = player.x - viewW() * 0.28;
     camX += (targetX - camX) * Math.min(1, dt * 14);
-    var targetY = Math.max(baseCamY(), Math.min(190, player.y - viewH() * 0.42));
+    var targetY = endless && W>H ? baseCamY() : Math.max(baseCamY(), Math.min(190, player.y - viewH() * 0.42));
     camY += (targetY - camY) * Math.min(1, dt * 5.5);
   } else if (state === 'dead') {
     deadTimer -= dt;
@@ -2943,7 +2951,7 @@ function updateProgress() {
     ? Math.floor(player.x / T) + ' m'
     : Math.floor(runPct) + '%';
   if (endless) document.getElementById('chip-attempt').textContent =
-    '速度 Lv.' + Math.min(10, 1 + Math.floor(totalTime / 14));
+    '速度 Lv.' + (endlessStage + 1);
 }
 function updateHUD() {
   document.getElementById('chip-level').innerHTML = endless

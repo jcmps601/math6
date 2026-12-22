@@ -31,8 +31,12 @@ function completedDays(doneOf,until=C.end){let n=0;for(let t=Date.parse(C.start+
 function countDays(days,min,until=C.end){return Object.entries(days||{}).filter(([d,n])=>inEvent(d)&&d<=until&&num(n)>=min).length}
 function focusDays(fv,until=C.end){const days={};for(const v of Object.values(fv||{}))for(const [d,n] of Object.entries(v||{}))if(inEvent(d)&&d<=until)days[d]=num(days[d])+num(n);return countDays(days,20,until)}
 function cleanRound(x){const t=+x?.t,n=num(x?.n),f=Math.min(n,num(x?.f));return Number.isFinite(t)&&t>0&&n>0&&inEvent(taipeiDay(t))?{t,f,n}:null}
-function mergeRounds(a,b){const m={};for(const raw of [...Object.values(a||{}),...Object.values(b||{})]){const x=cleanRound(raw);if(!x)continue;const prev=m[x.t];if(!prev||x.n>prev.n||x.n===prev.n&&x.f>prev.f)m[x.t]=x}return Object.values(m).sort((a,b)=>a.t-b.t).slice(-2)}
-function finishUnits(rounds,units,until=C.end){let count=0;const subjects=new Set();for(const u of units||[]){if(u.term!=='fin')continue;const rows=mergeRounds([],rounds?.[u.key]).filter(x=>taipeiDay(x.t)<=until);const last=rows.at(-1);if(rows.length>=2&&last.f*100>=last.n*80){count++;subjects.add(u.s)}}return {count,subjects:subjects.size,points:subjects.size>=2?Math.min(count,4):0}}
+function mergeRounds(a,b){const m={};for(const raw of [...Object.values(a||{}),...Object.values(b||{})]){const x=cleanRound(raw);if(!x)continue;const prev=m[x.t];if(!prev||x.n>prev.n||x.n===prev.n&&x.f>prev.f)m[x.t]=x}// 保留最早兩回；若兩回都未達標，改保留第一回與首次達標的那回。
+ const rows=Object.values(m).sort((a,b)=>a.t-b.t);
+ if(rows.length<=2||rows.slice(0,2).some(passFin))return rows.slice(0,2);
+ return [rows[0],rows.find(passFin)||rows[1]]}
+function passFin(r){return r.f*100>=r.n*80}
+function finishUnits(rounds,units,until=C.end){let count=0;const subjects=new Set();for(const u of units||[]){if(u.term!=='fin')continue;const rows=mergeRounds([],rounds?.[u.key]).filter(x=>taipeiDay(x.t)<=until);if(rows.length>=2&&rows.some(passFin)){count++;subjects.add(u.s)}}return {count,subjects:subjects.size,points:Math.min(count,4)}}
 function maxNested(a,b){const out={};for(const v of [a,b])for(const [dev,ds] of Object.entries(v||{}))for(const [d,n] of Object.entries(ds||{}))if(inEvent(d)&&num(n)){const x=out[dev]||={};x[d]=Math.max(num(x[d]),num(n))}return out}
 function dayTotals(a,legacy={}){const out={};for(const v of Object.values(a||{}))for(const [d,n] of Object.entries(v||{}))if(inEvent(d))out[d]=num(out[d])+num(n);for(const [d,n] of Object.entries(legacy||{}))if(inEvent(d))out[d]=Math.max(num(out[d]),num(n));return out}
 function mergeEvent(a={},b={}){a=a||{};b=b||{};
