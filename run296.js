@@ -308,8 +308,8 @@ window.Run296=(()=>{
    }
   }catch{box.replaceChildren(el('div','ld','讀取失敗，等一下再試'))}
  }
- async function standings(){
-  const all=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{};
+ async function standings(readBoard){
+  const all=typeof readBoard==='function'?await readBoard():(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{};
   return Object.fromEntries(SEATS.flat().map(s=>[s,stat(all[s])]))
  }
  return {attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
