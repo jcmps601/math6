@@ -279,7 +279,7 @@ function celebrate(scene,opt,level){
 }
 
 
-function stopSnow(){endCircle?.();if(currentSnow){cancelAnimationFrame(currentSnow.raf);currentSnow.canvas?.remove();currentSnow.scene?.classList.remove('xm-anim');currentSnow.banner?.remove();document.removeEventListener('visibilitychange',currentSnow.visibility);currentSnow=null}}
+function stopSnow(){endCircle?.();if(currentSnow){currentSnow.observer?.disconnect();cancelAnimationFrame(currentSnow.raf);currentSnow.canvas?.remove();currentSnow.scene?.classList.remove('xm-anim');currentSnow.banner?.remove();document.removeEventListener('visibilitychange',currentSnow.visibility);currentSnow=null}}
 function snow(box,opt,level=0){
  stopSnow();if(!box||box.hidden)return;
  const tree=box.querySelector('.xm-treebox'),img=tree.querySelector('.xm-tree');
@@ -308,7 +308,7 @@ function snow(box,opt,level=0){
  const W={canvas,scene:box,raf:0,last:0,frames:0,start:null,paused:0,particles:opt.snow?Array.from({length:51},(_,i)=>{const l=i<22?0:i<40?1:2;return{x:Math.random(),y:Math.random(),l,s:[5,10,17][l]*(.7+Math.random()*.6),v:[.015,.030,.055][l]*(.7+Math.random()*.6)}}):[],level,newlyLit,banner:null};currentSnow=W;
  if(newlyLit){W.banner=node('div','xm-level-up','第 '+level+' 層點亮了！');box.append(W.banner)}
  const draw=(im,x,y,size,alpha)=>{if(im&&((im.complete&&im.naturalWidth)||im instanceof HTMLCanvasElement)){ctx.globalAlpha=alpha;ctx.drawImage(im,x-size/2,y-size/2,size,size)}};
- function tick(t){if(currentSnow!==W||!box.isConnected||box.hidden){if(currentSnow===W)stopSnow();return}if(document.hidden||expandedCircle)return;W.raf=requestAnimationFrame(tick);if(W.last&&t-W.last<1000/30)return;const dt=W.rendered?Math.min(.1,(t-W.rendered)/1000):0;W.rendered=t;W.last=W.last?t-(t-W.last)%(1000/30):t;W.frames++;if(W.start===null)W.start=t;const age=(t-W.start-W.paused)/1000;
+ function tick(t){if(currentSnow!==W||!box.isConnected||box.hidden){if(currentSnow===W)stopSnow();return}if(document.hidden||expandedCircle||W.out)return;W.raf=requestAnimationFrame(tick);if(W.last&&t-W.last<1000/30)return;const dt=W.rendered?Math.min(.1,(t-W.rendered)/1000):0;W.rendered=t;W.last=W.last?t-(t-W.last)%(1000/30):t;W.frames++;if(W.start===null)W.start=t;const age=(t-W.start-W.paused)/1000;
   const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.clearRect(0,0,w,h);
   if(!W.geom||W.geom.w!==w||W.geom.h!==h){const T=tree.getBoundingClientRect(),B=box.getBoundingClientRect();W.geom={w,h,tw:T.width,th:T.height,tx:T.left-B.left,ty:T.top-B.top}}const {tw,th,tx,ty}=W.geom,pt=([x,y])=>[tx+tw*x/100,ty+th*y/100];const cfg=FX[level];
   if(bulb.complete&&bulb.naturalWidth)for(const o of tint)if(!o.ready){const c=o.p.getContext('2d');c.fillStyle=o.c;c.fillRect(0,0,64,64);c.globalCompositeOperation='destination-in';c.drawImage(bulb,0,0,64,64);o.ready=true}
@@ -326,8 +326,29 @@ function snow(box,opt,level=0){
    draw(flakes[p.l],x,y,p.s,[.22,.40,.65][p.l]*fade)
   }ctx.globalAlpha=1;
  }
- let hiddenAt=0;W.visibility=()=>{box.classList.toggle("xc-paused",document.hidden||expandedCircle);if(document.hidden){cancelAnimationFrame(W.raf);hiddenAt=performance.now();box.classList.remove('xm-anim');box.classList.add('xm-static')}else if(currentSnow===W){if(hiddenAt&&W.start!==null)W.paused+=performance.now()-hiddenAt;W.last=0;W.rendered=0;box.classList.remove('xm-static');box.classList.add('xm-anim');W.raf=requestAnimationFrame(tick)}};document.addEventListener('visibilitychange',W.visibility);
- if(!document.hidden)W.raf=requestAnimationFrame(tick);else W.visibility();
+ let hiddenAt=null;
+ W.visibility=()=>{
+  if(currentSnow!==W)return;
+  cancelAnimationFrame(W.raf);W.raf=0;
+  const paused=document.hidden||expandedCircle||W.out;
+  box.classList.toggle('xc-paused',!!paused);
+  if(paused){
+   if(hiddenAt===null)hiddenAt=performance.now();
+   box.classList.remove('xm-anim');box.classList.add('xm-static');return
+  }
+  if(hiddenAt!==null&&W.start!==null)W.paused+=performance.now()-hiddenAt;
+  hiddenAt=null;W.last=W.rendered=0;
+  box.classList.remove('xm-static');box.classList.add('xm-anim');W.raf=requestAnimationFrame(tick)
+ };
+ document.addEventListener('visibilitychange',W.visibility);
+ if(window.IntersectionObserver){
+  W.out=true;
+  W.observer=new IntersectionObserver(entries=>{
+   if(currentSnow!==W)return;
+   W.out=!entries[entries.length-1].isIntersecting;W.visibility()
+  });
+  W.observer.observe(tree)
+ }else W.visibility();
 }
 async function fetchTree(read){if(cache&&Date.now()-cache.at<300000)return cache.tree;if(pending)return pending;pending=Promise.resolve().then(read).then(v=>{if(v){const tree=root.XMAS_MODEL.treeState(v);cache={at:Date.now(),tree};return tree}cache=null;return null}).catch(()=>{cache=null;return null}).finally(()=>{pending=null});return pending}
 const art=id=>id.startsWith('acc-')?'img/pet/'+id+(['acc-snowpal','acc-giftpile'].includes(id)?'-shop':'')+'.webp':id==='fm-xmastree'?'img/pet/'+id+'.webp':id==='deco-xmaslights'?'img/aqua/'+id+'.webp':id==='honor'?'img/ui/xmas-reward-honor-free.webp':(id==='coin'||id==='coin300')?'img/ui/xmas-reward-coinbag.webp':id==='water'?'img/ui/ic-water-drop.webp':id==='fert'?'img/ui/ic-fertilizer-bag.webp':'img/look/'+id+'.webp';

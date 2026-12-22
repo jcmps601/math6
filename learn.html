@@ -2052,7 +2052,7 @@ function aqMergeGuard(local,remote,pure){const merged=aqTry(()=>AQUA.merge(local
  return remote||local;
 }
 const toolById=id=>{for(const u of UN)for(const t of u.tools)if(t.id===id)return t;return null};
-function show$(id){if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(id!=='home')aqTry(()=>AQUA.leave());document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo&&window.scrollTo(0,0);try{xmasApplyTheme(id)}catch(e){}xmEggView(id);if(id==='login')setTimeout(()=>{try{lkSeats()}catch(e){}},0)}
+function show$(id){if(id==='login')stopPlay332();if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(id!=='home')aqTry(()=>AQUA.leave());document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo&&window.scrollTo(0,0);try{xmasApplyTheme(id)}catch(e){}xmEggView(id);if(id==='login')setTimeout(()=>{try{lkSeats()}catch(e){}},0)}
 
 /* ===================== 雲端(Firebase)＋離線佇列 ===================== */
 let db=null,fauth=null,online=false,flushing=false,boundKey='';
@@ -3142,7 +3142,7 @@ function render(){try{if(!online||acctSync.ok===user)fishRecoverPending()}catch(
       for(let i=0;i<4;i++){const m=Math.max(h0-P.scrollHeight,d0-document.documentElement.scrollHeight);if(m<=0)break;hh+=m;pad.style.height=hh+'px'}
       setTimeout(()=>pad.remove(),2500)}
     P.scrollTop=st;if(ws)scrollTo(0,ws)}}
-function render0(){try{xmasRenderedDay=xmasDay();window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.querySelector('.scr.on')?.id||'home')}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
+function render0(){stopPlay332();try{xmasRenderedDay=xmasDay();window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.querySelector('.scr.on')?.id||'home')}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
   if(view==='xmas'){if(xmasAvailable())return xmasPage(P);view='home';paintNavs()}
   if(studyView(P))return;
   if(view==='pet')return PET.page(P);
@@ -3367,14 +3367,19 @@ function nextCard(){const c=el('div','cd');c.id='nextc';const u=nextUnit(),SJ=su
   if(W){const g=el('button','go gray','再練一次');tap(g,()=>startPractice('wb'));w.appendChild(g)}
   row.appendChild(w);c.appendChild(row);return c}
 /* 首頁：跟同學一起玩——現在誰在線上、直接進大砲遊戲 */
-function playCard(){const c=el('div','cd');c.id='playt';
+var playTimer332;
+function stopPlay332(){clearInterval(playTimer332);playTimer332=null}
+function playCard(){stopPlay332();const owner=user,c=el('div','cd');c.id='playt';
   c.innerHTML=`<div class="pyt">${ico('vs-vs','pyi')}<div><div class="pyh">跟同學一起玩</div><div class="pys" id="pyon">看看誰在線上…</div></div></div><div class="pyb"></div>`;
   const B=c.querySelector('.pyb');
   [['vs-pd','大砲對轟','2 人',()=>openTool({...XQ_TOOL,f:'chess.html?g=pd'})],['vs-pd','大砲混戰','2～4 人',()=>openTool({...XQ_TOOL,f:'party.html'})],['vs-dr','你畫我猜','3～8 人',()=>openTool({...XQ_TOOL,n:'你畫我猜',f:'draw.html'})],['vs-vs','更多對戰','軍棋・暗棋',()=>goView('game')]]
     .forEach(([im,n,sub,fn])=>{const b=el('button','pybtn',`${ico(im,'pbi')}<b>${n}</b><small>${sub}</small>`);tap(b,fn);B.appendChild(b)});
-  const paintOn=()=>onlineSeats().then(o=>{const e=c.querySelector('#pyon');if(!e)return;const L=Object.keys(o).map(Number).filter(s=>s!==user.seat&&(isTest(user.seat)||!isTest(s)));
+  const paintOn=()=>onlineSeats().then(o=>{if(!c.isConnected||owner!==user)return;const e=c.querySelector('#pyon');if(!e)return;const L=Object.keys(o).map(Number).filter(s=>s!==user.seat&&(isTest(user.seat)||!isTest(s)));
     e.innerHTML=!online?'📴 連上網路才能跟同學一起玩':L.length?`現在有 <b>${L.length}</b> 位同學在線上：${L.slice(0,6).map(s=>seatName(s)).join('、')}${L.length>6?'…':''}`:'現在沒有同學在線上，可以先練習，等一下再來看看'}).catch(()=>{});
-  paintOn();const T=setInterval(()=>{if(!c.isConnected)return clearInterval(T);if(document.visibilityState==='visible')paintOn()},15000);   // 首頁開著時每 15 秒更新一次誰在線上
+  paintOn();playTimer332=setInterval(()=>{
+    if(!c.isConnected||user!==owner)return stopPlay332();
+    if(!document.hidden&&document.getElementById('home').classList.contains('on')&&!vt)paintOn()
+  },15000);   // 首頁開著時每 15 秒更新一次誰在線上
   return c}
 /* 單元卡片（首頁、學習頁共用）：目前科目的單元＋綜合＋錯題 */
 function unitCards(){const SM=mixOf(subj),SJ=subjOf(subj),G=el('div');G.id='ucards';
@@ -6624,7 +6629,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v331';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v332';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

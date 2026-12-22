@@ -438,10 +438,54 @@ const skinPath=(id,part)=>A+'skin-'+id+'-'+part+'.webp';
 function trimSkinImages(keep){const activeID=skinID(me(false));for(const id of [...skinImages.keys()].sort((a,b)=>(skinUse.get(a)||0)-(skinUse.get(b)||0))){if(skinImages.size<=3)break;if(id!==activeID&&id!==keep){skinImages.delete(id);skinUse.delete(id);for(const k of layers.keys())if(k.startsWith(id+'|'))layers.delete(k)}}}
 function loadSkin(id){if(id==='default')return Promise.resolve(true);if(!validSkin(id))return Promise.resolve(false);skinUse.set(id,++skinClock);if(skinImages.has(id))return Promise.resolve(true);if(skinLoading.has(id))return skinLoading.get(id);const job=Promise.all(['back','floor','front'].map(part=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=skinPath(id,part)}))).then(images=>{skinImages.set(id,images);trimSkinImages(id);return true}).catch(()=>false).finally(()=>skinLoading.delete(id));skinLoading.set(id,job);return job}
 const wildLoads=new Map();function loadWild(a){return Promise.all([...new Set((a?.tk||[]).map(k=>a.e[k]?.f).filter(id=>FISH[id]?.cat==='wild'))].map(id=>{const key='fish-'+id;if(imageMap[key])return Promise.resolve();if(!wildLoads.has(key))wildLoads.set(key,new Promise(ok=>{const im=new Image();im.onload=()=>{imageMap[key]=im;ok()};im.onerror=()=>{wildLoads.delete(key);ok()};im.src=fishPath(id)}));return wildLoads.get(key)}))}
-function loadImages(a=me(false)){if(!preload)preload=Promise.all([...assetNames.map(id=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{imageMap[id]=im;ok()};im.onerror=()=>no(new Error(id));im.src=A+id+'.webp'})),new Promise(ok=>{const im=new Image();im.onload=()=>{guardBadge=im;ok()};im.onerror=ok;im.src=I+'aq-guard.webp'})]).catch(e=>{preload=null;throw e});return preload.then(()=>Promise.all([loadWild(a),loadSkin(skinID(a))]))}
-function stop(){if(raf)cancelAnimationFrame(raf);raf=0;anim=null;last=0;serial++}
+// Home only needs the displayed fish and decorations. Share pending loads with the full tank.
+const loading332=new Map();
+function image332(id){
+ if(id==='guard'?guardBadge:imageMap[id])return Promise.resolve();
+ if(!loading332.has(id)){
+  const job=new Promise((ok,no)=>{
+   const im=new Image();
+   im.onload=()=>{if(id==='guard')guardBadge=im;else imageMap[id]=im;ok()};
+   im.onerror=()=>id==='guard'?ok():no(new Error(id));
+   im.src=id==='guard'?I+'aq-guard.webp':A+id+'.webp'
+  }).finally(()=>loading332.delete(id));
+  loading332.set(id,job)
+ }
+ return loading332.get(id)
+}
+function loadImages(a=me(false),mini=false){
+ let base;
+ if(mini){
+  const ids=new Set(['tank-back','tank-floor','tank-front','caustic']);
+  for(const k of a.tk){
+   const f=a.e[k]?.f;
+   if(f&&FISH[f]&&FISH[f].cat!=='wild')ids.add('fish-'+f);
+   if(a.gd?.k===k)ids.add('guard')
+  }
+  for(const id of a.dc.s)if(DECOS[id])ids.add('deco-'+id);
+  base=Promise.all([...ids].map(image332))
+ }else{
+  if(!preload)preload=Promise.all([...assetNames,'guard'].map(image332)).catch(e=>{preload=null;throw e});
+  base=preload
+ }
+ return Promise.all([base,loadWild(a),loadSkin(skinID(a))])
+}
+let homeObserver332=null;
+function stopPreview332(){homeObserver332?.disconnect();homeObserver332=null}
+function homePicture332(a,c){
+ stopPreview332();
+ if(!window.IntersectionObserver){staticPicture(a,c,true);return}
+ const owner=account();
+ const observer=new IntersectionObserver(entries=>{
+  if(observer!==homeObserver332||!entries[entries.length-1].isIntersecting)return;
+  stopPreview332();
+  if(c.isConnected&&owner===account())staticPicture(a,c,true)
+ },{rootMargin:'240px 0px'});
+ homeObserver332=observer;observer.observe(c)
+}
+function stop(){anim?.observer?.disconnect();if(raf)cancelAnimationFrame(raf);raf=0;anim=null;last=0;serial++}
 function closeModal(){if(overlay){overlay.remove();overlay=null}shown=null}
-function leave(){stop();closeModal();currentTank=0;tankOwner=null;panel=null;previewDeco=null}
+function leave(){stopPreview332();stop();sand332=null;closeModal();currentTank=0;tankOwner=null;panel=null;previewDeco=null}
 function active(){return account()&&typeof view!=='undefined'&&view==='aqua'&&document.getElementById('home')?.classList.contains('on')&&!document.hidden&&panel?.isConnected}
 function canvasSize(c){const w=Math.max(1,c.clientWidth||320),lite=typeof liteOn==='function'&&liteOn(),ratio=Math.min(AQ_CFG.maxDPR,root.devicePixelRatio||1,lite?1:2),limit=lite?720:1280;c.width=Math.min(limit,Math.round(w*ratio));c.height=Math.round(c.width*9/16)}
 // Sample the 12-strip tail wave once into a short sprite sequence, then draw each fish in one operation.
@@ -498,14 +542,34 @@ if(shiny&&!still){c.globalAlpha=.65+.3*Math.sin(t*3+x.phase);c.fillStyle='#fff8c
  if(a.gd?.k===x.k&&guardBadge){const width=c.canvas.clientWidth||480,s=Math.max(30,18*1280/width);c.drawImage(guardBadge,px-s/2,Math.max(18,py-dim*.50-s*.62),s,s)}
 }
 const layers=new Map();function layerCache(c,a){const id=skinID(a),skin=skinImages.get(id),w=c.canvas.width,h=c.canvas.height,key=(skin?id:'default')+'|'+w+'x'+h;if(layers.has(key))return layers.get(key);const mk=()=>{const can=document.createElement('canvas');can.width=w;can.height=h;return can},back=mk(),front=mk(),bc=back.getContext('2d'),fc=front.getContext('2d');if(skin){bc.drawImage(skin[0],0,0,w,h);bc.drawImage(skin[1],0,0,w,h);fc.drawImage(skin[2],0,0,w,h)}else{bc.drawImage(imageMap['tank-back'],-30*w/baseW,0,w+60*w/baseW,h);bc.drawImage(imageMap['tank-floor'],0,0,w,h);fc.drawImage(imageMap['tank-front'],0,0,w,h);fc.fillStyle='#b9874d';fc.fillRect(0,h*711/720,w,h*9/720+1)}const o={back,front};layers.set(key,o);if(layers.size>6)layers.delete(layers.keys().next().value);return o}
-const patternCache=new WeakMap();
+// Tile the original texture once at native resolution, then scroll a cropped source rectangle.
+let sand332;
+function sandLight332(c,t,still){
+ const tile=400,top=baseH*.66,h=baseH-top,scale=imageMap.caustic.naturalWidth/tile;
+ if(still){
+  // A static preview needs a single paint, not a long-lived scroll buffer.
+  const pat=c.createPattern(imageMap.caustic,'repeat');if(!pat)return;
+  c.save();c.beginPath();c.rect(0,top,baseW,h);c.clip();c.globalAlpha=.075;
+  c.scale(1/scale,1/scale);c.fillStyle=pat;c.fillRect(-512,-512,baseW*scale+1024,baseH*scale+1024);c.restore();return
+ }
+ if(!sand332){
+  const buf=document.createElement('canvas');
+  buf.width=Math.ceil((baseW+tile)*scale)+2;buf.height=Math.ceil((h+tile)*scale)+2;
+  const ctx=buf.getContext('2d');if(!ctx)return;
+  const pat=ctx.createPattern(imageMap.caustic,'repeat');if(!pat)return;
+  ctx.translate(1,1);ctx.fillStyle=pat;ctx.fillRect(-1,-1,buf.width,buf.height);sand332=buf
+ }
+ const x=t*5,y=t*2;
+ const wrap=v=>((v%tile)+tile)%tile;
+ c.save();c.globalAlpha=.075;
+ c.drawImage(sand332,1+wrap(-x)*scale,1+wrap(top-y)*scale,baseW*scale,h*scale,0,top,baseW,h);
+ c.restore()
+}
 function drawScene(c,a,fish,t,par=0,still=false){
  c.save();c.setTransform(c.canvas.width/baseW,0,0,c.canvas.height/baseH,0,0);
  const skin=skinImages.has(skinID(a));if(skin)par=0;const layer=layerCache(c,a);if(Math.abs(par)<.025)c.drawImage(layer.back,0,0,baseW,baseH);else{c.drawImage(imageMap['tank-back'],-30+par*25,0,baseW+60,baseH);c.drawImage(imageMap['tank-floor'],0,0,baseW,baseH)}
  try{root.XMAS_THEME?.aqua(c,baseW,baseH)}catch(_){}
- // Caustics only over the lower sand, use an exact repeating tile at low opacity.
- c.save();c.beginPath();c.rect(0,baseH*.66,baseW,baseH*.34);c.clip();c.globalAlpha=.075;
- const tile=400,xoff=still?0:(t*5)%tile,yoff=still?0:(t*2)%tile;let pattern=patternCache.get(c);if(!pattern){pattern=c.createPattern(imageMap.caustic,'repeat');patternCache.set(c,pattern)}if(pattern){c.translate(xoff,yoff);c.scale(tile/512,tile/512);c.fillStyle=pattern;c.fillRect(-512,-512,baseW*512/tile+1024,baseH*512/tile+1024)}c.restore();
+ sandLight332(c,t,still);
  if(skin&&!still){const fx=SKINS[skinID(a)].fx;c.save();c.globalAlpha=.18;c.fillStyle=fx==='gold'?'#ffdf91':fx==='crystal'?'#e6c3ff':'#e6fcff';c.strokeStyle=c.fillStyle;c.lineWidth=2;for(let j=0;j<9;j++){const x=90+(j*157)%1090+Math.sin(t*.4+j)*16,y=85+((j*97-t*(fx==='bubble'?19:7)+72000)%460);const pulse=.5+.5*Math.sin(t*1.4+j);c.globalAlpha=.07+pulse*.19;c.beginPath();c.arc(x,y,fx==='bubble'?4+j%3:1+pulse*2.8,0,Math.PI*2);if(fx==='bubble')c.stroke();else c.fill();if(fx==='star'&&j%3===0){c.fillRect(x-7*pulse,y-1,14*pulse,2);c.fillRect(x-1,y-7*pulse,2,14*pulse)}}c.restore()}
  for(let i=0;i<4;i++)placeDec(c,a,i,par*64);
  const due=!a.fd[day()],night=isNight(),slow=(night?.22:due?.55:1);
@@ -520,16 +584,24 @@ function drawScene(c,a,fish,t,par=0,still=false){
 }
 function animate(c,a,fish){
  stop();stillFish=fish;warmSprites(a);drawScene(c.getContext('2d'),a,fish,0,0,true);if(reduced())return;anim={c,a,fish,par:0,target:0,drag:false,prev:performance.now()};const M=anim;
- function tick(t){if(anim!==M||!active()){raf=0;return}if(reduced()){drawScene(c.getContext('2d'),M.a,fish,0,0,true);raf=0;return}raf=requestAnimationFrame(tick);if(t-last<1000/AQ_CFG.maxFPS)return;const raw=(t-M.prev)/1000,dt=Math.min(.18,raw);M.prev=t;last=t;frames++;M.slow=raw>.08?(M.slow||0)+1:Math.max(0,(M.slow||0)-1);if(M.slow>=8&&c.width>540){M.slow=0;c.width=Math.max(480,Math.floor(c.width*.78));c.height=Math.round(c.width*9/16)}
+ function tick(t){if(anim!==M)return;if(!active()||M.out){raf=0;return}if(reduced()){drawScene(c.getContext('2d'),M.a,fish,0,0,true);raf=0;return}raf=requestAnimationFrame(tick);if(t-last<1000/AQ_CFG.maxFPS)return;const raw=(t-M.prev)/1000,dt=Math.min(.18,raw);M.prev=t;last=t;frames++;M.slow=raw>.08?(M.slow||0)+1:Math.max(0,(M.slow||0)-1);if(M.slow>=8&&c.width>540){M.slow=0;c.width=Math.max(480,Math.floor(c.width*.78));c.height=Math.round(c.width*9/16)}
  const latest=currentTank?a:sum.aq||a;M.a=latest;const slow=isNight()?.22:latest.fd[day()]?1:.55;
  if(!reduced())for(const x of fish){const f=latest.e[x.k]||a.e[x.k];if(!f)continue;const dim=fishSize(latest,f,x,c.clientWidth),edge=Math.min(.31,Math.max(.105,dim/baseW/2+.035)),lo=Math.max(.12,dim/baseH*.30+.045),hi=Math.max(lo+.08,Math.min(.79,1-dim/baseH*.32-.09));swimStep(x,dt,slow,edge,lo,hi,t)}
  M.par+=(M.target-M.par)*.1;
  // No animated resampling when reduced motion is selected.
  drawScene(c.getContext('2d'),latest,fish,t/1000,M.par,reduced())
  }
- raf=requestAnimationFrame(tick)
+ if(window.IntersectionObserver){
+  M.observer=new IntersectionObserver(entries=>{
+   if(anim!==M)return;
+   M.out=!entries[entries.length-1].isIntersecting;
+   if(M.out){cancelAnimationFrame(raf);raf=0}
+   else if(!raf&&active()){M.prev=performance.now();last=0;raf=requestAnimationFrame(tick)}
+  });
+  M.observer.observe(c)
+ }else raf=requestAnimationFrame(tick)
 }
-function staticPicture(a,c){const id=JSON.stringify([account()?.seat,a.tk.map(k=>[a.e[k]?.f,a.e[k]?.g,count(a,a.e[k]?.f)]),a.dc.s,a.dc.aj,skinID(a),a.fd[day()],muddy(a),isNight(),a.gd?.k]);const m=previewCache.get(id);if(m){c.getContext('2d').drawImage(m,0,0,c.width,c.height);return}loadImages(a).then(()=>{if(!c.isConnected)return;const tmp=document.createElement('canvas');tmp.width=480;tmp.height=270;drawScene(tmp.getContext('2d'),a,swimmers(a),0,0,true);if(previewCache.size>8)previewCache.clear();if(skinID(a)==='default'||skinImages.has(skinID(a)))previewCache.set(id,tmp);c.getContext('2d').drawImage(tmp,0,0,c.width,c.height)}).catch(()=>{})}
+function staticPicture(a,c,mini=false){const id=JSON.stringify([account()?.seat,a.tk.map(k=>[a.e[k]?.f,a.e[k]?.g,count(a,a.e[k]?.f)]),a.dc.s,a.dc.aj,skinID(a),a.fd[day()],muddy(a),isNight(),a.gd?.k]);const m=previewCache.get(id);if(m){c.getContext('2d').drawImage(m,0,0,c.width,c.height);return}loadImages(a,mini).then(()=>{if(!c.isConnected)return;const tmp=document.createElement('canvas');tmp.width=480;tmp.height=270;drawScene(tmp.getContext('2d'),a,swimmers(a),0,0,true);if(previewCache.size>8)previewCache.clear();if(skinID(a)==='default'||skinImages.has(skinID(a)))previewCache.set(id,tmp);c.getContext('2d').drawImage(tmp,0,0,c.width,c.height)}).catch(()=>{})}
 function modal(title){closeModal();overlay=make('div','aq-modal');const box=make('section','aq-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');const head=make('header','aq-head','<h3>'+esc(title)+'</h3>');head.append(btn(icon('ic-close')+' 關閉',closeModal));box.append(head);overlay.append(box);document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal()});return box}
 function refresh(){if(active())viewTank(panel.parentElement);else if(typeof render==='function'&&account()&&document.getElementById('home')?.classList.contains('on'))render()}
 function openDex(tab='aqua'){if(tab==='wild')return openWildDex();const a=me(),box=modal('魚圖鑑 '+collected(a)+' / 24');box.append(dexTabs('aqua'),make('p','aq-sub',RAR.map((r,i)=>r+' '+BASE_ROW.filter(x=>x[2]===i&&count(a,x[0])).length+'/'+BASE_ROW.filter(x=>x[2]===i).length).join('　')));
@@ -691,7 +763,7 @@ function viewTank(P){
  c.onpointercancel=()=>{start=null;if(anim)anim.target=0};
  loadImages(a).then(()=>{if(ticket!==serial||!active())return;canvasSize(c);animate(c,a,swimmers(a))}).catch(()=>{if(c.isConnected)wrap.append(make('p','aq-sub','素材載入失敗，請重新進入水族箱'))})
 }
-function homeCard(){const a=me(),c=make('div','cd aq-homecard');c.tabIndex=0;c.setAttribute('role','button');const canvas=document.createElement('canvas');canvas.width=480;canvas.height=270;canvas.className='aq-homepic';c.append(make('div','aq-home-title',icon('nav-aqua')+'<b>水族箱</b>'),canvas,make('p','aq-sub','圖鑑 '+collected(a)+'/24　'+(a.fd[day()]?'今天已餵食':'今天未餵食')+'<br>'+ (muddy(a)?'水質混濁':'水質清澈')+(pending(a).length?'・有 '+pending(a).length+' 顆未打開泡泡':'')+'<br>'+icon('aq-guard')+' 守護魚：'+esc(guardOf(a)?FISH[guardOf(a).fish].name:'尚未設定')));c.onclick=()=>goView('aqua');c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goView('aqua')}};staticPicture(a,canvas);return c}
+function homeCard(){const a=me(),c=make('div','cd aq-homecard');c.tabIndex=0;c.setAttribute('role','button');const canvas=document.createElement('canvas');canvas.width=480;canvas.height=270;canvas.className='aq-homepic';c.append(make('div','aq-home-title',icon('nav-aqua')+'<b>水族箱</b>'),canvas,make('p','aq-sub','圖鑑 '+collected(a)+'/24　'+(a.fd[day()]?'今天已餵食':'今天未餵食')+'<br>'+ (muddy(a)?'水質混濁':'水質清澈')+(pending(a).length?'・有 '+pending(a).length+' 顆未打開泡泡':'')+'<br>'+icon('aq-guard')+' 守護魚：'+esc(guardOf(a)?FISH[guardOf(a).fish].name:'尚未設定')));c.onclick=()=>goView('aqua');c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goView('aqua')}};homePicture332(a,canvas);return c}
 function onSync(){if(active()){restartTank()}else if(typeof view!=='undefined'&&view==='home'&&document.getElementById('home')?.classList.contains('on')){const c=document.querySelector('.aq-homecard');if(c)c.replaceWith(homeCard())}}
 async function teacher(){const m=document.getElementById('aqteachmsg'),out=document.getElementById('aqteachout');if(!m||!out)return;const rows=await fetchAllPath(m,'sum');if(!rows)return;const list=rows.filter(([s])=>!isTest(s)).sort((a,b)=>+a[0]-+b[0]);out.innerHTML='<div class="aq-table"><table><thead><tr><th>座號</th><th>圖鑑</th><th>傳說</th><th>隱藏</th><th>最後餵食</th></tr></thead><tbody>'+list.map(([s,v])=>{const a=normalize(v?.aq),e=Object.values(a.e).filter(x=>x.o);return '<tr><td>'+esc(s)+'</td><td>'+collected(a)+'/24</td><td>'+e.filter(x=>FISH[x.f].cat!=='wild'&&FISH[x.f].r===3).length+'</td><td>'+e.filter(x=>FISH[x.f].cat!=='wild'&&FISH[x.f].r===4).length+'</td><td>'+esc([...feedDays(a)].sort((x,y)=>x-y).map(numDay).pop()||'—')+'</td></tr>'}).join('')+'</tbody></table></div>';m.textContent='已更新（唯讀）'}
 
