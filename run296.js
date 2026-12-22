@@ -254,6 +254,16 @@ window.Run296=(()=>{
   if(pk)Object.assign(w,{ShenMiaoConfig:{...cfg},ShenMiaoQuestionProvider:o=>valid()&&active?question(o,used):null,ShenMiaoTicketCheck:check,ShenMiaoTicketStatus:status,ShenMiaoOnGameEnd:submit});
   else Object.assign(w,{JieZouTicketCheck:check,JieZouPauseClock:pauseClock,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
    JieZouPicked324:()=>{if(!test&&!blocked()&&active?.ctx.mode==='level')return masks()[active.ctx.level]||null},
+   JieZouArmor325:choice=>{
+    if(blocked())return false;
+    const k='learn601_jz_armor325_'+owner.seat;
+    if(choice===undefined)return test?0:LS.get(k,0);
+    if(active||next||![0,1,2].includes(choice))return false;
+    const r=read(),idx=choice===1?10:21;
+    if(choice&&!r.cleared[idx]&&!r.stars[idx])return false;
+    if(!test)LS.set(k,choice);
+    return true
+   },
    JieZouBegin296:()=>{active=next;next=null},
    JieZouLoadProgress:()=>{if(!blocked()){const r=read();return {...r,totalCoins:total(r)}}}})
  }
