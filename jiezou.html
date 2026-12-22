@@ -264,7 +264,7 @@
 @media(max-height:470px) and (min-width:530px){
  #pause{padding:6px}
  #pause .panel-card{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px 14px;text-align:center;width:min(620px,100%)}
- #pause-title,#pause-sub,#pause317,#btn-resume{grid-column:1/-1;margin:0!important}
+ #pause-title,#pause-sub,#pause317,#btn-resume,#btn-restart{grid-column:1/-1;margin:0!important}
  #pause-title{font-size:24px!important}
  #pause-sub,#pause317{font-size:16px}
  #pause .big-btn{margin:0;width:100%;font-size:17px;padding:7px 3px;min-height:42px;letter-spacing:0}
@@ -330,7 +330,7 @@ if(window.parent!==window){
       <span class="chip" id="chip-level">第 1 關</span>
       <span class="chip" id="chip-attempt">第 1 次嘗試</span>
       <span class="chip" id="chip-coins"><span data-ic="coin"></span> 0</span>
-      <span class="chip practice" id="chip-practice" style="display:none"><span data-ic="gem"></span> 練習模式</span>
+      <span class="chip practice" id="chip-save324" style="display:none"></span>
       <span class="chip" id="chip-mode"><span data-ic="cube"></span> 方塊形態</span>
     </div>
   </div>
@@ -363,9 +363,8 @@ if(window.parent!==window){
         <button class="mode-btn play" id="btn-continue">▶ 開始挑戰</button>
         <button class="mode-btn endless" id="btn-endless"><span data-ic="infinity"></span> 無盡模式</button>
       </div>
-      <div style="text-align:center;font-weight:800;margin:8px">闖關與練習共用 <span id="jzCost296">1</span> 張券玩 5 分鐘，只算遊玩時間，選關、暫停和離開都不計時。無盡另扣 1 張，有 3 條命。<strong id="passInfo317"></strong></div>
+      <div style="text-align:center;font-weight:800;margin:8px">闖關用 <span id="jzCost296">1</span> 張券玩 5 分鐘，只算遊玩時間，失誤從最近的寶石重生，每枚金幣只算一次。無盡另扣 1 張，有 3 條命。<strong id="passInfo317"></strong></div>
       <div class="menu-row" style="margin-top:12px">
-        <button class="toggle-btn" id="btn-practice" aria-pressed="false"><span data-ic="gem"></span> 練習模式：關</button>
         <button class="toggle-btn" id="btn-menu-sound" aria-pressed="true"><span data-ic="sound"></span> 音樂音效：開</button>
       </div>
       <h2 class="section-title"><span data-ic="map"></span> 選關地圖 <small>20 關＋2 場魔王戰，前一關跑到 50% 就解鎖下一關</small></h2>
@@ -386,7 +385,7 @@ if(window.parent!==window){
         <span data-ic="gear"></span> <b>機關：</b>旋轉鋸齒、擺錘、上下移動的平台、半透明的假方塊（可以直接衝過去）、地上箭頭加速帶、慢速門與快速門。<br>
         <span data-ic="rainbow"></span> <b>段落變色：</b>跑到新段落，整個場景會漸變成熔岩紅、紫電、冰藍等色調，跟著音樂重拍發光！<br>
         <span data-ic="star"></span> <b>星星評級：</b>通關 1 顆、收集 60% 金幣再 1 顆、收集 90% 金幣或一次通關再 1 顆。<br>
-        <span data-ic="gem"></span> <b>練習模式：</b>碰到寶石就存檢查點，死掉從寶石重來（練習不拿星星，但進度可以解鎖下一關）。<br>
+        <span data-ic="gem"></span> <b>自動重生：</b>經過寶石就記住位置。重生後仍能通關、拿星星，撿過的金幣不會再出現。同一張券內，通關後再玩才會重置金幣。<br>
         <span data-ic="infinity"></span> <b>無盡模式：</b>沒有終點，越跑越快，看你能跑多遠！
         </div>
       </details>
@@ -403,7 +402,6 @@ if(window.parent!==window){
       <p class="subtitle" id="pause-sub" style="margin:0 0 8px"></p>
       <div id="pause317" style="font-weight:800"></div><button class="big-btn green" id="btn-resume">▶ 繼續玩</button>
       <button class="big-btn" id="btn-restart">↻ 重新開始這一關</button>
-      <button class="big-btn gray" id="btn-pause-practice"><span data-ic="gem"></span> 練習模式：關</button>
       <button class="big-btn gray" id="btn-pause-sound"><span data-ic="sound"></span> 音樂音效：開</button>
       <button class="big-btn gray" id="btn-quit"><span data-ic="home"></span> 回主選單</button>
     </div>
@@ -444,10 +442,10 @@ if(window.parent!==window){
    未注入任何函式時 = 免費玩、不回報，遊戲照常運作（單機試玩版）。
 
    1) 遊戲券檢查（開始每一局前呼叫，含選關／繼續／無盡／重玩／下一關；
-      死亡重生不重複檢查。練習模式也會呼叫，平台可依 context 自行決定免費）：
+      死亡重生不重複檢查。闖關內自動重生不另扣券）：
         window.JieZouTicketCheck = function (context) {
           // context = { game:'jie-zou-tiao-yue', mode:'level'|'endless',
-          //             level:1~22（無盡為 0）, levelName, practice:true/false }
+          //             level:1~22（無盡為 0）, levelName, practice:false }
           // 在這裡檢查並扣除 1 張遊戲券，然後回傳：
           //   true                      -> 可以玩
           //   false                     -> 不可玩（顯示「遊戲券不足」）
@@ -469,10 +467,10 @@ if(window.parent!==window){
           //   cleared:true/false,   // 是否通關（無盡恆 false）
           //   progress:0~100,       // 關卡進度%（無盡為 0，看 distance）
           //   distance:公尺,        // 無盡距離（關卡模式為跑到哪）
-          //   stars:0~3,            // 本局星星（練習模式恆 0）
+          //   stars:0~3,            // 本局星星
           //   coins:本局金幣, coinTotal:該關金幣總數（無盡 coinTotal=coins）,
           //   attempts:嘗試次數, jumps:跳躍次數, timeSec:秒數,
-          //   practice:true/false,
+          //   practice:false,
           //   snapshot:{ stars:[22], bestPct:[22], unlockPct:[22],
           //              cleared:[22], bestCoins:[22], bestEndless,
           //              totalCoins, skinIdx }  // 存進平台，下次用 (4) 還原
@@ -487,6 +485,14 @@ if(window.parent!==window){
 var T = 44;                 // 一格的像素
 var CEIL = 9 * T;           // 天花板高度
 var GRAV = 2800, JUMP_V = 860, SHIP_ACC = 2350, SHIP_MAX = 450;
+// 只放慢主動爬升，保留接住下墜、放手煞停與下降的反應。反重力用同一套相對速度。
+var SHIP_LIFT = 1900, SHIP_RISE_MAX = 370;
+function shipVelocity(vy, dir, held, dt) {
+  var v = vy * dir;
+  var a = held ? (v < 0 ? SHIP_ACC : SHIP_LIFT) : -SHIP_ACC;
+  return dir * Math.max(-SHIP_MAX, Math.min(SHIP_RISE_MAX, v + a * dt));
+}
+
 var canvas = document.getElementById('game');
 var ctx = canvas.getContext('2d');
 var W = 0, H = 0, DPR = 1, SCALE = 1;
@@ -708,7 +714,7 @@ Builder.prototype = {
     if (type === 'dual') this.dual = true;
     if (type === 'dualOff') this.dual = false;
   },
-  gem: function () {                         // 練習模式檢查點（放在安全平地）
+  gem: function () {                         // 闖關檢查點（放在安全平地）
     if (this.cx - this.lastGemX < 20) return;
     this.lastGemX = this.cx;
     this.gems.push({ x: this.cx * T, taken: false, mode: this.mode, gdir: this.gdir, speedF: this.speedF,
@@ -1281,7 +1287,7 @@ Builder.prototype = {
     if (type === 'dual') this.dual = true;
     if (type === 'dualOff') this.dual = false;
   },
-  gem: function () {                         // 練習模式檢查點（放在安全平地）
+  gem: function () {                         // 闖關檢查點（放在安全平地）
     if (this.cx - this.lastGemX < 20) return;
     this.lastGemX = this.cx;
     this.gems.push({ x: this.cx * T, taken: false, mode: this.mode, gdir: this.gdir, speedF: this.speedF,
@@ -2114,8 +2120,7 @@ function stepPhysics(dt) {
       const flow=level.currents.find(c=>player.x>=c.x&&player.x<c.x+c.w);
       player.vy=Math.max(-480,Math.min(480,player.vy+((holding?-2850:2550)+(flow?.force||0))*h));
     } else if (player.mode === 'ship') {
-      player.vy += (holding ? SHIP_ACC : -SHIP_ACC) * player.gdir * h;
-      player.vy = Math.max(-SHIP_MAX, Math.min(SHIP_MAX, player.vy));
+      player.vy = shipVelocity(player.vy, player.gdir, holding, h);
     } else if (player.flux) {
       player.vy=Math.max(-820,Math.min(820,player.vy+(holding?5100:-5100)*h));
     } else if (player.mode === 'wave') {
@@ -2256,7 +2261,7 @@ function stepPhysics(dt) {
     // 金幣收集
     for (var ci = 0; ci < level.coins.length; ci++) {
       var coin = level.coins[ci];
-      if (coin.taken || Math.abs(coin.x - player.x) > 70) continue;
+      if (coin.taken || (!endless && coin.banked) || Math.abs(coin.x - player.x) > 70) continue;
       var cdx = coin.x - player.x, cdy = coin.y - player.y;
       if (cdx * cdx + cdy * cdy < 42 * 42) {
         coin.taken = true; runCoins++;
@@ -2296,7 +2301,7 @@ function stepPhysics(dt) {
       }
       for (var tc = 0; tc < level.coins.length; tc++) {
         var tcoin = level.coins[tc];
-        if (tcoin.taken || Math.abs(tcoin.x - player.x) > 70) continue;
+        if (tcoin.taken || (!endless && tcoin.banked) || Math.abs(tcoin.x - player.x) > 70) continue;
         var tcdx = tcoin.x - player.x, tcdy = tcoin.y - twin.y;
         if (tcdx * tcdx + tcdy * tcdy < 42 * 42) {
           tcoin.taken = true; runCoins++;
@@ -2306,12 +2311,12 @@ function stepPhysics(dt) {
         }
       }
     }
-    // 練習寶石檢查點
-    if (isPractice()) {
+    // 重生寶石檢查點
+    if (!endless) {
       for (var g = 0; g < level.gems.length; g++) {
         var gem = level.gems[g];
         if (!gem.taken && player.x >= gem.x) {
-          gem.taken = true;
+          gem.taken = true;paintSave324();
           if(level.def.isle===21)gem.counter12=typeof attempts==='number'?attempts:0;
           checkpoint = {
             x: gem.x, mode: gem.mode, gdir: gem.gdir, speedF: gem.speedF,
@@ -2739,7 +2744,7 @@ function draw() {
   const cover15=state==='menu', stage15=level.gems.filter(r=>player.x>=r.x).length;
   const pulse15=Math.pow(Math.max(0,Math.cos(totalTime*level.def.bpm*Math.PI/120)),4);
   const behind15=[2,5,11].includes(stage15);
-  const impact=stage15>1&&(!checkpoint||checkpoint.x!==level.gems[stage15-1].x)?(player.x-level.gems[stage15-1].x)/T:99;
+  const impact=stage15>1&&respawnX324!==level.gems[stage15-1].x?(player.x-level.gems[stage15-1].x)/T:99;
   const finishing=player.x>level.finishX-8*T&&state!=='menu';
   const fierce15=stage15>=6, ratio15=Math.min(W/1100,H/520);
   ctx.save();
@@ -3266,8 +3271,8 @@ function draw() {
     ctx.restore();
   }
 
-  // 練習寶石
-  if (isPractice() && state !== 'menu') {
+  // 重生寶石
+  if (!endless && state !== 'menu') {
     level.gems.forEach(function (gem) {
       if (gem.x < camX - 60 || gem.x > camX + vw + 60) return;
       var gy2 = ['ship','swing','ufo','wave'].indexOf(gem.mode) >= 0 ? CEIL / 2 : (gem.gdir === -1 ? CEIL - 62 : 62);
@@ -3512,10 +3517,6 @@ function draw() {
   if (beatPulse > 0.55 && state === 'playing') {
     ctx.fillStyle = 'rgba(255,255,255,' + ((beatPulse - 0.55) * 0.07) + ')';
     ctx.fillRect(0, 0, W, H);
-  }
-  if (isPractice() && (state === 'playing' || state === 'paused' || state === 'dead')) {
-    ctx.strokeStyle = 'rgba(74,222,128,0.65)'; ctx.lineWidth = 5;
-    ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
   }
 }
 function drawParticles(SX, SY) {
@@ -4015,7 +4016,7 @@ function buildFx298(){
 }
 var state = 'menu';            // menu | playing | dead | paused | complete
 var levelIdx = 0, level = LEVEL_DATA[0];
-var practice = false;
+var respawnX324 = -1;
 var lives296=3, bestRun296=0, far296=0;
 var until317=0, held322=0, last317='';
 // 必須在 reportGameEnd 之前保存，結算後平台會釋放這局的識別碼。
@@ -4045,7 +4046,7 @@ function tick317(){
  const t=document.getElementById('timer317');
  t.style.display=until317&&!endless?'inline-flex':'none';
  t.style.color=left<=30?'#ffb350':'#9cffe1';t.textContent=clock;
- document.getElementById('lives296').style.display=until317&&!endless?'none':'inline-flex';
+ document.getElementById('lives296').style.display=endless?'inline-flex':'none';
  document.getElementById('passInfo317').textContent=left?' 闖關剩 '+clock:'';
  document.getElementById('pause317').textContent=left&&!endless?'剩下 '+clock+(held322?'，已停止計時':''):'';
  if(state==='complete'&&!endless&&until317&&!left){
@@ -4084,10 +4085,9 @@ function updateModeChip() {
 }
 player = newPlayer();
 var holding = false, pressTime = -9;
-var runUsedPractice = false;   // 本局曾開過練習模式 -> 不拿星星/不算通關（防中途關練習刷星）
 var runReported = true;        // 本局是否已回報平台（每局只回報一次）
 var ticketPending = false;     // 遊戲券檢查進行中（防連點重複扣券）
-function isPractice() { return practice && !endless; }   // 無盡模式沒有練習檢查點
+
 
 /* ---------------- 平台串接（介面說明見檔頭） ---------------- */
 function progressSnapshot() {
@@ -4107,8 +4107,9 @@ function reportGameEnd(clearedRun, starsGot) {
     distance: Math.max(far296,Math.floor(player.x / T)),
     stars: starsGot || 0, coins: runCoins,
     coinTotal: endless ? runCoins : level.coins.length,
+    picked324: endless || clearedRun ? '' : level.coins.map(c=>c.banked?'1':'0').join(''),
     lives:lives296, attempts: attempts, jumps: jumps, timeSec: Math.round(totalTime),
-    practice: isPractice() || runUsedPractice, snapshot: progressSnapshot()
+    practice: false, snapshot: progressSnapshot()
   };
   try { window.JieZouOnGameEnd(result); } catch (e) { /* 平台端錯誤不影響遊戲 */ }
   refreshTicketPill();
@@ -4139,11 +4140,18 @@ function requestStart(kind, idx) {
   var context = { game: 'jie-zou-tiao-yue', mode: kind, playClock323:true,
                   level: kind === 'endless' ? 0 : idx + 1,
                   levelName: kind === 'endless' ? '無盡模式' : LEVELS[idx].name,
-                  practice: kind === 'level' && practice };
+                  practice: false };
   function go(v) {
     if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
     held322=kind==='level'?v?.heldMs||0:0;until317=v?.levelUntil||0;
     window.JieZouBegin296?.();
+    if(kind==='level' && window.JieZouPicked324){
+      const old=window.JieZouPicked324(), stage=LEVEL_DATA[idx];
+      if(old!==undefined){
+        stage.tries324=old?.tries||0;
+        stage.coins.forEach((c,i)=>{c.banked=old?.bits?.length===stage.coins.length&&old.bits[i]==='1'});
+      }
+    }
     fxId298=window.RunShop298?.inventory()?.fx.id||0;
     if (kind === 'endless') startEndless(); else startLevel(idx);
   }
@@ -4193,6 +4201,7 @@ window.JieZouApplyProgress = applyProgress;
 function resetRun(fromCheckpoint) {
   pressTime = -9;
   var cp = fromCheckpoint && checkpoint;
+  respawnX324 = cp ? cp.x : -1;
   player = newPlayer();
   if (cp) {
     player.x = cp.x; player.y = cp.y; player.mode = cp.mode;
@@ -4203,15 +4212,15 @@ function resetRun(fromCheckpoint) {
     player.grounded = ['cube','robot','ball','spider'].indexOf(cp.mode) >= 0;
     musicTime = cp.musicTime;
     level.gems.forEach(function (g) { if (g.x > cp.x + 1) g.taken = false; });
-    level.coins.forEach(function (c) { if (c.x > cp.x + 1) c.taken = false; });
     (level.orbs || []).forEach(function (o) { if (o.x > cp.x + 1) o.used = false; });
   } else {
     musicTime = 0; checkpoint = null;
     level.gems.forEach(function (g) { g.taken = false; });
-    level.coins.forEach(function (c) { c.taken = false; });
     (level.orbs || []).forEach(function (o) { o.used = false; });
   }
-  runCoins = level.coins.filter(function (c) { return c.taken; }).length;
+  level.coins.forEach(c=>{c.taken=!endless&&!!c.banked});
+  runCoins = level.coins.filter(c=>c.taken).length;
+  runPct = cp ? Math.max(0,100*cp.x/level.finishX) : 0;
   level.pads.forEach(function (p) { p.cool = 0; });
   trail = []; rings = []; lastBeat = -1;
   camX = player.x - viewW() * 0.28; camY = baseCamY();
@@ -4226,16 +4235,17 @@ function startLevel(idx) {
   initAudio();
   endless = false;
   levelIdx = idx; level = LEVEL_DATA[idx];mapPage=idx>=11?1:0;fitRunView();
-  level.coins.forEach(function (c) { c.banked = false; });
-  attempts = 1; jumps = 0; totalTime = 0; runPct = 0;
-  checkpoint = null; runUsedPractice = practice; runReported = false;
+  // 在同一次遊戲中，重開未通關的關卡仍沿用原來的拾取紀錄。
+  if(!level.tries324)level.coins.forEach(c=>{c.banked=false});
+  attempts = level.tries324 = (level.tries324||0)+1; jumps = 0; totalTime = 0; runPct = 0;
+  checkpoint = null; runReported = false;
   resetRun(false);
   state = 'playing';
   if(!resumeClock323())return;
   showOverlay(null);
   document.getElementById('hud').classList.add('on');
   showHint(label321(idx) + ' ' + level.def.name + '｜' + (FEATURES[idx]?.[1]||level.def.diff));
-  showToast('第 1 次嘗試');
+  showToast('第 '+attempts+' 次嘗試');
   musicStart(level.def, 0);
   updateHUD();
 }
@@ -4330,13 +4340,13 @@ function ensureEndlessAhead() {
 function startEndless(retry) {
   if(!retry)newLives296();
   initAudio();
-  endless = true; fitRunView(true); syncPracticeButtons();
+  endless = true; fitRunView(true);
   level = { def: Object.assign({}, ENDLESS_DEF), solids: [], spikes: [], pads: [],
             portals: [], gems: [], ceilSegs: [], finishX: Infinity, coins: [],
             orbs: [], saws: [], pendulums: [], movers: [], fakes: [], boosts: [], signs: [] };
   if(!retry){attempts = 1; jumps = 0; totalTime = 0;}else attempts++;
   runPct = 0; checkpoint = null;
-  runUsedPractice = false; runReported = false;
+  runReported = false;
   endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
   if(!retry || !endlessRecent)endlessRecent=[]; endlessTurns=[]; endlessLast=""; endlessPlanTime=0;
   player = newPlayer();
@@ -4377,7 +4387,7 @@ function showEndlessOver() {
 }
 function die() {
   if (state !== 'playing'||!holdClock323()) return;
-  if(endless||!until317)lives296=Math.max(0,lives296-1);life296();
+  if(endless)lives296=Math.max(0,lives296-1);life296();
   bestRun296=Math.max(bestRun296,runPct);
   far296=Math.max(far296,Math.floor(player.x/T));
   state = 'dead'; deadTimer = endless ? 0.75 : 0.5; shake = 14;
@@ -4404,8 +4414,8 @@ function lostLife296(){
   showOverlay('complete');buildCards()
 }
 function respawn() {
-  attempts++;
-  var useCp = isPractice() && checkpoint;
+  attempts++;level.tries324=attempts;
+  var useCp = !endless && checkpoint;
   resetRun(useCp);
   state = 'playing';
   if(!resumeClock323())return;
@@ -4417,16 +4427,14 @@ function win() {
   if(!holdClock323())return;
   state = 'complete'; document.getElementById('toast').classList.remove('show');
   musicStop(); sfx.win();
-  var formal = !isPractice() && !runUsedPractice;
-  unlockPct[levelIdx] = 100;   // 練習完成也可以解鎖下一關
-  if (formal) { cleared[levelIdx] = true; bestPct[levelIdx] = 100; }
+  unlockPct[levelIdx] = bestPct[levelIdx] = 100;
+  cleared[levelIdx] = true;
+  level.tries324 = 0;
   var coinPct = level.coins.length ? runCoins / level.coins.length : 0;
-  var starsGot = formal ? 1 + (coinPct >= 0.6 ? 1 : 0) + ((coinPct >= 0.9 || attempts === 1) ? 1 : 0) : 0;
+  var starsGot = 1 + (coinPct >= 0.6 ? 1 : 0) + ((coinPct >= 0.9 || attempts === 1) ? 1 : 0);
   runPct = 100;
-  if (formal) {
-    if (starsGot > earnedStars[levelIdx]) earnedStars[levelIdx] = starsGot;
-    if (runCoins > bestCoins[levelIdx]) bestCoins[levelIdx] = runCoins;
-  }
+  if (starsGot > earnedStars[levelIdx]) earnedStars[levelIdx] = starsGot;
+  if (runCoins > bestCoins[levelIdx]) bestCoins[levelIdx] = runCoins;
   reportGameEnd(true, starsGot);   // 星星/最佳金幣更新後才回報，snapshot 才是最新的
   var starEls = document.querySelectorAll('#complete-stars .cstar');
   document.getElementById('complete-stars').style.display = 'block';
@@ -4440,10 +4448,8 @@ function win() {
       vx: (Math.random() - 0.5) * 260, vy: 120 + Math.random() * 320, life: 1.4 + Math.random(),
       max: 2.2, size: 4 + Math.random() * 6, color: CUBE_COLORS[i % CUBE_COLORS.length], grav: -420, shape: 'rect' });
   }
-  document.getElementById('complete-title').textContent = formal ? '過關啦！' : '練習完成！';
-  document.getElementById('complete-sub').textContent = !formal
-    ? '練習模式完成！關掉練習，挑戰正式模式拿星星吧！'
-    : '「' + level.def.name + '」100% 完成，拿到 ' + starsGot + ' 顆星！' +
+  document.getElementById('complete-title').textContent = '過關啦！';
+  document.getElementById('complete-sub').textContent = '「' + level.def.name + '」100% 完成，拿到 ' + starsGot + ' 顆星！' +
       (starsGot < 3 ? '（收集更多金幣可以拿滿 3 顆星）' : '滿星通關，太強了！');
   document.getElementById('st-attempts').textContent = attempts;
   document.getElementById('k-attempts').textContent = '嘗試次數';
@@ -4466,7 +4472,7 @@ function pauseGame() {
   pausedFromDead = state === 'dead';
   state = 'paused'; musicStop(); clearHolding();tick317();
   document.getElementById('toast').classList.remove('show');
-  syncPracticeButtons();
+
   document.getElementById('pause-sub').textContent = endless
     ? '無盡模式・已跑 ' + Math.floor(player.x / T) + ' 公尺'
     : label321(levelIdx) + ' ' + level.def.name + '（' + level.def.diff + '）・進度 ' + Math.floor(runPct) + '%';
@@ -4579,8 +4585,7 @@ function stepPhysics(dt) {
     if (player.dashing) {
       /* 衝刺中不受重力 */
     } else if (player.mode === 'ship') {
-      player.vy += (holding ? SHIP_ACC : -SHIP_ACC) * player.gdir * h;
-      player.vy = Math.max(-SHIP_MAX, Math.min(SHIP_MAX, player.vy));
+      player.vy = shipVelocity(player.vy, player.gdir, holding, h);
     } else if (player.mode === 'wave') {
       var waveV = speed * 0.62 * player.gdir;
       player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
@@ -4700,7 +4705,7 @@ function stepPhysics(dt) {
     // 金幣收集
     for (var ci = 0; ci < level.coins.length; ci++) {
       var coin = level.coins[ci];
-      if (coin.taken || Math.abs(coin.x - player.x) > 70) continue;
+      if (coin.taken || (!endless && coin.banked) || Math.abs(coin.x - player.x) > 70) continue;
       var cdx = coin.x - player.x, cdy = coin.y - player.y;
       if (cdx * cdx + cdy * cdy < 42 * 42) {
         coin.taken = true; runCoins++;
@@ -4740,7 +4745,7 @@ function stepPhysics(dt) {
       }
       for (var tc = 0; tc < level.coins.length; tc++) {
         var tcoin = level.coins[tc];
-        if (tcoin.taken || Math.abs(tcoin.x - player.x) > 70) continue;
+        if (tcoin.taken || (!endless && tcoin.banked) || Math.abs(tcoin.x - player.x) > 70) continue;
         var tcdx = tcoin.x - player.x, tcdy = tcoin.y - twin.y;
         if (tcdx * tcdx + tcdy * tcdy < 42 * 42) {
           tcoin.taken = true; runCoins++;
@@ -4750,12 +4755,12 @@ function stepPhysics(dt) {
         }
       }
     }
-    // 練習寶石檢查點
-    if (isPractice()) {
+    // 重生寶石檢查點
+    if (!endless) {
       for (var g = 0; g < level.gems.length; g++) {
         var gem = level.gems[g];
         if (!gem.taken && player.x >= gem.x) {
-          gem.taken = true;
+          gem.taken = true;paintSave324();
           checkpoint = {
             x: gem.x, mode: gem.mode, gdir: gem.gdir, speedF: gem.speedF,
             mini: gem.mini, mirror: gem.mirror, dual: gem.dual,
@@ -5150,8 +5155,8 @@ function draw() {
     ctx.restore();
   }
 
-  // 練習寶石
-  if (isPractice() && state !== 'menu') {
+  // 重生寶石
+  if (!endless && state !== 'menu') {
     level.gems.forEach(function (gem) {
       if (gem.x < camX - 60 || gem.x > camX + vw + 60) return;
       var gy2 = ['ship','swing','ufo','wave'].indexOf(gem.mode) >= 0 ? CEIL / 2 : (gem.gdir === -1 ? CEIL - 62 : 62);
@@ -5379,10 +5384,6 @@ function draw() {
   if (beatPulse > 0.55 && state === 'playing') {
     ctx.fillStyle = 'rgba(255,255,255,' + ((beatPulse - 0.55) * 0.07) + ')';
     ctx.fillRect(0, 0, W, H);
-  }
-  if (isPractice() && (state === 'playing' || state === 'paused' || state === 'dead')) {
-    ctx.strokeStyle = 'rgba(74,222,128,0.65)'; ctx.lineWidth = 5;
-    ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
   }
 }
 function drawParticles(SX, SY) {
@@ -5690,7 +5691,7 @@ function frame(ts) {
     } else {
       runPct = Math.max(0, Math.min(100, player.x / level.finishX * 100));
       if (runPct > unlockPct[levelIdx]) unlockPct[levelIdx] = Math.floor(runPct);
-      if (runPct > bestPct[levelIdx] && !isPractice() && !runUsedPractice) bestPct[levelIdx] = Math.floor(runPct);
+      if (runPct > bestPct[levelIdx]) bestPct[levelIdx] = Math.floor(runPct);
     }
     updateProgress();
     // 鏡頭跟隨
@@ -5741,6 +5742,11 @@ function updateProgress() {
   if (endless) document.getElementById('chip-attempt').textContent =
     '速度 Lv.' + (endlessStage + 1);
 }
+function paintSave324(){
+  const chip=document.getElementById('chip-save324');
+  chip.style.display=endless?'none':'inline-flex';
+  if(!endless)chip.innerHTML=icon('gem')+' '+level.gems.filter(g=>g.taken).length+'/'+level.gems.length;
+}
 function updateHUD() {
   delete document.getElementById('chip-level').dataset.part;
   document.getElementById('chip-level').innerHTML = endless
@@ -5748,7 +5754,7 @@ function updateHUD() {
     : label321(levelIdx) + ' ' + level.def.name + '（' + level.def.diff + '）';
   document.getElementById('chip-attempt').textContent = '第 ' + attempts + ' 次嘗試';
   document.getElementById('chip-coins').innerHTML = icon('coin') + ' ' + runCoins;
-  document.getElementById('chip-practice').style.display = isPractice() ? 'inline-block' : 'none';
+  paintSave324();
   updateModeChip();
   updateProgress();
 }
@@ -5811,12 +5817,6 @@ function buildCards() {
   buildSkins();
   buildFx298();
 }
-function syncPracticeButtons() {
-  var label = icon('gem') + ' 練習模式：' + (practice ? '開' : '關');
-  var b1 = document.getElementById('btn-practice');
-  b1.innerHTML = label; b1.setAttribute('aria-pressed', practice ? 'true' : 'false');
-  document.getElementById('btn-pause-practice').innerHTML = label;
-}
 function syncSoundButtons() {
   document.getElementById('btn-sound').innerHTML = icon(soundOn ? 'sound' : 'mute');
   document.getElementById('btn-pause-sound').innerHTML = icon(soundOn ? 'sound' : 'mute') + ' 音樂音效：' + (soundOn ? '開' : '關');
@@ -5825,23 +5825,10 @@ function syncSoundButtons() {
   b.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
   if (master) master.gain.value = soundOn ? 0.55 : 0;
 }
-function togglePractice() {
-  if (endless && (state === 'paused' || state === 'playing')) {
-    showToast('無盡模式沒有練習檢查點');
-    return;
-  }
-  practice = !practice;
-  if (practice && (state === 'paused' || state === 'playing')) runUsedPractice = true;
-  syncPracticeButtons(); updateHUD();
-  if (!practice) checkpoint = null;
-  if (state === 'paused') showToast(practice ? '練習模式開啟（本局不拿星星）' : '正式模式');
-}
 function toggleSound() {
   initAudio(); soundOn = !soundOn; syncSoundButtons();
   if (soundOn && state === 'playing') musicStart(level.def, musicTime);
 }
-document.getElementById('btn-practice').addEventListener('click', function () { initAudio(); sfx.click(); togglePractice(); });
-document.getElementById('btn-pause-practice').addEventListener('click', function () { sfx.click(); togglePractice(); });
 document.getElementById('btn-menu-sound').addEventListener('click', toggleSound);
 document.getElementById('btn-sound').addEventListener('click', toggleSound);
 document.getElementById('btn-pause').addEventListener('click', function () { sfx.click(); pauseGame(); });
@@ -5955,7 +5942,7 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden && (state === 'playing' || state === 'dead')) pauseGame();
 });
 
-buildCards(); syncPracticeButtons(); syncSoundButtons(); updateHUD();
+buildCards(); syncSoundButtons(); updateHUD();
 /* 平台還原進度（選用，見檔頭介面 4） */
 if (typeof window.JieZouLoadProgress === 'function') {
   try { applyProgress(window.JieZouLoadProgress()); } catch (e) { /* 平台端錯誤不影響遊戲 */ }

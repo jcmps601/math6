@@ -112,7 +112,7 @@ window.Run296=(()=>{
   if(!current||current.id!==id||current.key!==key)return null;
   return current.finish(result)
  }
- const passes317=new Map();
+ const passes317=new Map(), picked324=new Map();
  const canStudio324=()=>!!(typeof testEntrance!=='undefined'&&testEntrance&&user&&[98,99].includes(+user.seat)&&isTest(user.seat));
  const studioFile='jiezou-trial324.html';
  function attach(w,id){
@@ -127,6 +127,13 @@ window.Run296=(()=>{
   const used=new Set(),test=isTest(owner.seat);if(test)bank=50000;
   const passKey='learn601_jz317_'+owner.seat+'_'+DEV;
   // 舊票維持正的到期時間。暫停用負的剩餘毫秒，沿用同一座號與裝置的儲存鍵。
+  // 同一張闖關券回平台再進入，沿用尚未過關的金幣位置；不寫入雲端。
+  const coinKey=passKey+'_picked324';
+  const masks=()=>picked324.get(coinKey)||LS.get(coinKey,{})||{};
+  function saveMasks(m){
+   if(LS.set(coinKey,m))picked324.delete(coinKey);
+   else{LS.del(coinKey);picked324.set(coinKey,m)}
+  }
   function readPass(){
    if(pk||test||!valid())return 0;
    const v=LS.get(passKey,passes317.get(passKey)||0);
@@ -211,7 +218,7 @@ window.Run296=(()=>{
    const run={rid:uid(),ctx};
    if(!test&&!reuse){
     tkUse(cfg.cost);
-    if(timed)writePass(ctx.playClock323?-300000:Date.now()+300000);
+    if(timed){saveMasks({});writePass(ctx.playClock323?-300000:Date.now()+300000)}
     saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
    if(pk){active=run;used.clear()}else next=run;
    return {ok:true,...status()}
@@ -225,6 +232,12 @@ window.Run296=(()=>{
     r.distance=Math.max(r.distance,log.distance);Object.assign(log,{revivesUsed:num(v.revivesUsed),questionsCorrect:num(v.questionsCorrect),questionsAnswered:num(v.questionsAnswered)});
     r.pk.played=1;const earn=num(v.coins,3000);r.pk.e[DEV]=num(r.pk.e[DEV])+earn;r.pk.mc=Math.max(r.pk.mc,earn);
    }else{
+    if(!test&&v.mode==='level'&&typeof v.picked324==='string'&&/^[01]{0,2048}$/.test(v.picked324)){
+     const m=masks();
+     if(v.cleared)delete m[v.level];
+     else m[v.level]={bits:v.picked324,tries:num(v.attempts)};
+     saveMasks(m);
+    }
     const snap=v.snapshot||{};
     r.coins[DEV]=(r.coins[DEV]||0)+Math.max(0,num(snap.totalCoins)-bank);bank=num(snap.totalCoins);
     r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),bestEndless:snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
@@ -240,6 +253,7 @@ window.Run296=(()=>{
   const key=uid();current={id,key,finish};const submit=v=>window.__learn601.score(id,key,v);
   if(pk)Object.assign(w,{ShenMiaoConfig:{...cfg},ShenMiaoQuestionProvider:o=>valid()&&active?question(o,used):null,ShenMiaoTicketCheck:check,ShenMiaoTicketStatus:status,ShenMiaoOnGameEnd:submit});
   else Object.assign(w,{JieZouTicketCheck:check,JieZouPauseClock:pauseClock,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
+   JieZouPicked324:()=>{if(!test&&!blocked()&&active?.ctx.mode==='level')return masks()[active.ctx.level]||null},
    JieZouBegin296:()=>{active=next;next=null},
    JieZouLoadProgress:()=>{if(!blocked()){const r=read();return {...r,totalCoins:total(r)}}}})
  }
