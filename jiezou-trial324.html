@@ -378,6 +378,26 @@ else document.body.style.visibility='visible';
           <p class="subtitle" style="margin-bottom:0">跟著音樂節奏，跳過尖刺、收集金幣、衝到終點！</p>
         </div>
       </div>
+      <button type="button" id="isles326" class="mode-btn" hidden style="width:100%;margin:8px 0;background:linear-gradient(115deg,#4a32a2,#165581);border:2px solid #9af7ff;color:#fff;font-size:17px;min-height:48px">第三章試玩 · 夢境群島　21～30 關＋魔王</button>
+      <script>
+      (()=>{
+        const btn=document.getElementById('isles326');
+        let frame;
+        window.dreamAccess326=w=>!!(frame?.isConnected&&w===frame.contentWindow&&window.Studio324?.());
+        window.leaveDream326=w=>{if(frame&&w===frame.contentWindow){frame.remove();frame=null;btn.focus()}};
+        if(!window.Studio324?.())return;
+        btn.hidden=false;
+        btn.onclick=()=>{
+          if(frame||!window.Studio324?.())return;
+          frame=document.createElement('iframe');
+          frame.title='第三章試玩 · 夢境群島';
+          frame.allow='autoplay; fullscreen';
+          frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147483000;background:#141136;border:0;display:block';
+          frame.src='jiezou-dream326.html?lv=21';
+          document.body.append(frame);frame.focus()
+        };
+      })();
+      </script>
       <div class="mode-row">
         <button class="mode-btn play" id="btn-continue">▶ 開始挑戰</button>
         <button class="mode-btn endless" id="btn-endless"><span data-ic="infinity"></span> 無盡模式</button>
