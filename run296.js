@@ -181,12 +181,14 @@ window.Run296=(()=>{
   function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||next)return {ok:false,message:'請回平台重新進入'};
    const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=22;
-   const reuse=timed&&resumePass(readPass());
+   const reuse=timed&&readPass();
+   // 新畫面在角色可以操作時才開始計時。舊畫面仍取得絕對到期時間。
+   if(reuse&&!ctx.playClock323)resumePass(reuse);
    if(!test&&!reuse&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
    const run={rid:uid(),ctx};
    if(!test&&!reuse){
     tkUse(cfg.cost);
-    if(timed)writePass(Date.now()+300000);
+    if(timed)writePass(ctx.playClock323?-300000:Date.now()+300000);
     saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
    if(pk){active=run;used.clear()}else next=run;
    return {ok:true,...status()}
@@ -205,7 +207,11 @@ window.Run296=(()=>{
     r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),bestEndless:snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
     Object.assign(log,{mode:v.mode,level:num(v.level,22),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
-   write(r);if(!test){logPush(log,run.rid+'_end');statPush()}
+   write(r);if(!test){
+    logPush(log,run.rid+'_end');
+    if(!pk&&stars(r)>=30&&!sum.look?.ach?.['t-jz-30'])lkAch();
+    statPush()
+   }
    return {message:'個人最遠 '+r.distance+' 公尺'}
   }
   const key=uid();current={id,key,finish};const submit=v=>window.__learn601.score(id,key,v);

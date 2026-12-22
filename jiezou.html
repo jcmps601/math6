@@ -363,7 +363,7 @@ if(window.parent!==window){
         <button class="mode-btn play" id="btn-continue">▶ 開始挑戰</button>
         <button class="mode-btn endless" id="btn-endless"><span data-ic="infinity"></span> 無盡模式</button>
       </div>
-      <div style="text-align:center;font-weight:800;margin:8px">闖關與練習共用 <span id="jzCost296">1</span> 張券玩 5 分鐘，暫停時不計時。無盡另扣 1 張，有 3 條命。<strong id="passInfo317"></strong></div>
+      <div style="text-align:center;font-weight:800;margin:8px">闖關與練習共用 <span id="jzCost296">1</span> 張券玩 5 分鐘，只算遊玩時間，選關、暫停和離開都不計時。無盡另扣 1 張，有 3 條命。<strong id="passInfo317"></strong></div>
       <div class="menu-row" style="margin-top:12px">
         <button class="toggle-btn" id="btn-practice" aria-pressed="false"><span data-ic="gem"></span> 練習模式：關</button>
         <button class="toggle-btn" id="btn-menu-sound" aria-pressed="true"><span data-ic="sound"></span> 音樂音效：開</button>
@@ -4018,6 +4018,20 @@ var levelIdx = 0, level = LEVEL_DATA[0];
 var practice = false;
 var lives296=3, bestRun296=0, far296=0;
 var until317=0, held322=0, last317='';
+// 必須在 reportGameEnd 之前保存，結算後平台會釋放這局的識別碼。
+function holdClock323(){
+ if(endless||held322||!until317||runReported||!window.JieZouPauseClock)return true;
+ const pass=window.JieZouPauseClock(true,until317);
+ if(pass<0){held322=-pass;return true}
+ until317=1;tick317();return false
+}
+function resumeClock323(){
+ if(endless||!held322)return true;
+ until317=window.JieZouPauseClock(false,until317)||1;
+ held322=0;
+ tick317();
+ return !runReported
+}
 function tick317(){
  const left=Math.max(0,Math.ceil((held322||until317-Date.now())/1000));
  const active=['playing','paused','dead'].includes(state);
@@ -4122,13 +4136,13 @@ function requestStart(kind, idx) {
   if(kind==='level'&&(!Number.isInteger(idx)||!LEVEL_DATA[idx]||!isUnlocked(idx)))return showToast('前一關跑到 50% 就能解鎖！');
   if (ticketPending) return;
   if(!held322&&until317&&!endless&&Date.now()>=until317&&['playing','paused','dead'].includes(state)){tick317();return}
-  var context = { game: 'jie-zou-tiao-yue', mode: kind,
+  var context = { game: 'jie-zou-tiao-yue', mode: kind, playClock323:true,
                   level: kind === 'endless' ? 0 : idx + 1,
                   levelName: kind === 'endless' ? '無盡模式' : LEVELS[idx].name,
                   practice: kind === 'level' && practice };
   function go(v) {
     if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
-    held322=0;until317=v?.levelUntil||0;
+    held322=kind==='level'?v?.heldMs||0:0;until317=v?.levelUntil||0;
     window.JieZouBegin296?.();
     fxId298=window.RunShop298?.inventory()?.fx.id||0;
     if (kind === 'endless') startEndless(); else startLevel(idx);
@@ -4217,6 +4231,7 @@ function startLevel(idx) {
   checkpoint = null; runUsedPractice = practice; runReported = false;
   resetRun(false);
   state = 'playing';
+  if(!resumeClock323())return;
   showOverlay(null);
   document.getElementById('hud').classList.add('on');
   showHint(label321(idx) + ' ' + level.def.name + '｜' + (FEATURES[idx]?.[1]||level.def.diff));
@@ -4361,7 +4376,7 @@ function showEndlessOver() {
   buildCards();
 }
 function die() {
-  if (state !== 'playing') return;
+  if (state !== 'playing'||!holdClock323()) return;
   if(endless||!until317)lives296=Math.max(0,lives296-1);life296();
   bestRun296=Math.max(bestRun296,runPct);
   far296=Math.max(far296,Math.floor(player.x/T));
@@ -4393,11 +4408,13 @@ function respawn() {
   var useCp = isPractice() && checkpoint;
   resetRun(useCp);
   state = 'playing';
+  if(!resumeClock323())return;
   showToast(useCp ? '從檢查點出發！' : '第 ' + attempts + ' 次嘗試');
   musicStart(level.def, musicTime);
   updateHUD();
 }
 function win() {
+  if(!holdClock323())return;
   state = 'complete'; document.getElementById('toast').classList.remove('show');
   musicStop(); sfx.win();
   var formal = !isPractice() && !runUsedPractice;
@@ -4445,11 +4462,7 @@ function win() {
 var pausedFromDead = false;
 function pauseGame() {
   if (state !== 'playing' && state !== 'dead') return;
-  if(until317&&!endless&&window.JieZouPauseClock){
-    const pass=window.JieZouPauseClock(true,until317);
-    if(pass<0)held322=-pass;
-    else if(!pass){until317=1;tick317();return}
-  }
+  if(!holdClock323())return;
   pausedFromDead = state === 'dead';
   state = 'paused'; musicStop(); clearHolding();tick317();
   document.getElementById('toast').classList.remove('show');
@@ -4461,18 +4474,14 @@ function pauseGame() {
 }
 function resumeGame() {
   if(state!=='paused')return;
-  if(held322&&!endless){
-    until317=window.JieZouPauseClock(false,until317)||1;
-    held322=0;
-  }
-  tick317();
-  if (state !== 'paused') return;
+  if(!pausedFromDead&&!resumeClock323())return;
   showOverlay(null); initAudio();
   if (pausedFromDead) { pausedFromDead = false; lostLife296(); return; }
   state = 'playing';
   musicStart(level.def, musicTime);
 }
 function toMenu() {
+  if(state==='playing'||state==='dead')holdClock323();
   if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
   state = 'menu'; fitRunView(); musicStop(); clearHolding();
   document.getElementById('hud').classList.remove('on');
@@ -5940,6 +5949,7 @@ window.addEventListener('keyup', function (e) {
     keyHolding = false; syncHolding();
   }
 });
+window.addEventListener('pagehide',pauseGame);
 document.addEventListener('study-pause',()=>{if(state==='playing'||state==='dead')pauseGame()});
 document.addEventListener('visibilitychange', function () {
   if (document.hidden && (state === 'playing' || state === 'dead')) pauseGame();
