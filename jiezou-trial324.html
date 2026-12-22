@@ -225,6 +225,14 @@
   #ticket-msg { position:absolute; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
     padding:20px; background:rgba(3,5,20,.62); }
   #ticket-msg.on { display:flex; }
+#renew333{z-index:55;padding:8px;background:rgba(4,9,32,.72)}
+.renewBox333{margin:auto;width:min(420px,98%);padding:clamp(12px,3vh,24px) 14px;text-align:center;border-radius:22px;border:2px solid #80dcff;background:linear-gradient(145deg,#19255c,#161436);color:white;font-size:16px;font-weight:800;line-height:1.4}
+#renewTitle333{font-size:clamp(22px,4vh,30px);margin:0 0 4px;color:#99f8fd}
+#renewAt333{color:#ffe078}
+#renewNote333{margin:6px 0;white-space:pre-line}
+#renew333 .big-btn{font-size:18px;min-height:44px;padding:8px;margin-top:8px;width:100%}
+#renew333 .big-btn:disabled{opacity:.6}
+@media(max-height:320px){.renewBox333{padding:6px 12px;font-size:15px}#renewNote333{margin:2px 0}#renew333 .big-btn{margin-top:5px}}
   #ticket-msg .box { background:rgba(8,12,40,.95); border:3px solid rgba(255,255,255,.45); border-radius:24px;
     padding:24px 22px; width:min(430px,100%); text-align:center; box-shadow:0 14px 44px rgba(0,0,0,.55); }
   #ticket-msg .msg { font-size:19px; font-weight:900; line-height:1.6; margin:6px 0 4px; }
@@ -435,7 +443,16 @@ else document.body.style.visibility='visible';
   </div>
 
   <!-- 暫停 -->
-  <div class="overlay" id="pause">
+  <div class="overlay" id="renew333" role="dialog" aria-modal="true" aria-labelledby="renewTitle333">
+  <div class="renewBox333">
+    <h2 id="renewTitle333">時間到了！</h2>
+    <div id="renewAt333"></div>
+    <p id="renewNote333" aria-live="polite"></p>
+    <button type="button" class="big-btn green" id="renewPay333">用 1 張券續玩 5 分鐘</button>
+    <button type="button" class="big-btn gray" id="renewEnd333">結算這一局</button>
+  </div>
+</div>
+<div class="overlay" id="pause">
     <div class="panel-card">
       <h2 id="pause-title" style="font-size:clamp(30px,7vw,44px);margin:0 0 6px;font-weight:900"><span data-ic="pause"></span> 暫停</h2>
       <p class="subtitle" id="pause-sub" style="margin:0 0 8px"></p>
@@ -4274,13 +4291,54 @@ function resumeClock323(){
  until317=window.JieZouPauseClock(false,until317)||1;
  held322=0;
  tick317();
- return !runReported
+ return !runReported&&!offer333
 }
+var offer333=null;
+function ask333(){
+ if(offer333)return;
+ if(typeof window.JieZouRenew333!=='function'){lives296=0;pausedFromDead=false;lostLife296();return}
+ const info=window.JieZouTicketStatus?.()||{},cost=info.cost||1;
+ offer333={until:until317,ready:false};
+ state='paused';pausedFromDead=false;musicStop();clearHolding();
+ document.getElementById('toast').classList.remove('show');
+ document.getElementById('renewTitle333').textContent='時間到了！';
+ document.getElementById('renewAt333').textContent=label321(levelIdx)+' · '+Math.floor(runPct)+'%　剩 '+info.tickets+' 張券';
+ const pay=document.getElementById('renewPay333');
+ pay.textContent='用 '+cost+' 張券續玩 5 分鐘';
+ pay.disabled=info.tickets<cost;
+ document.getElementById('renewEnd333').disabled=false;
+ document.getElementById('renewNote333').textContent=pay.disabled?'遊戲券不足。練習 10 題答對 8 題就能拿 1 張！':'從原地繼續，金幣和檢查點都保留。';
+ showOverlay('renew333')
+}
+document.getElementById('renewPay333').onclick=async function(){
+ const offer=offer333,end=document.getElementById('renewEnd333'),note=document.getElementById('renewNote333');
+ if(!offer||ticketPending||document.hidden||state!=='paused'||runReported)return;
+ initAudio();
+ if(offer.ready){
+  offer333=null;lastTs=0;resumeGame();return
+ }
+ ticketPending=true;this.disabled=end.disabled=true;note.textContent='正在確認遊戲券…';
+ try{
+  const v=await window.JieZouRenew333(levelIdx+1,offer.until);
+  if(offer!==offer333||state!=='paused'||runReported)return;
+  if(!v?.ok||!v.heldMs){note.textContent=v?.message||'請稍後再試。';return}
+  held322=v.heldMs;offer.ready=true;last317='';tick317();refreshTicketPill();
+  document.getElementById('renewTitle333').textContent='已加 5 分鐘！';
+  document.getElementById('renewAt333').textContent=label321(levelIdx)+' · '+Math.floor(runPct)+'%　剩 '+v.tickets+' 張券';
+  note.textContent='準備好再按繼續，現在不計時。';
+  this.textContent='從原地繼續'
+ }catch(e){note.textContent='請確認網路後再試。'}
+ finally{ticketPending=false;this.disabled=end.disabled=false}
+};
+document.getElementById('renewEnd333').onclick=function(){
+ if(!offer333||ticketPending||runReported)return;
+ offer333=null;lives296=0;pausedFromDead=false;lostLife296()
+};
 function tick317(){
  const left=Math.max(0,Math.ceil((held322||until317-Date.now())/1000));
  const active=['playing','paused','dead'].includes(state);
- if(until317&&!left&&active&&!endless&&!runReported){
-   lives296=0;pausedFromDead=false;lostLife296();
+ if(until317&&!left&&active&&!endless&&!runReported&&!offer333){
+  ask333();
  }
  const tag=left+'-'+state+'-'+endless+'-'+!!until317;
  if(last317===tag)return;
@@ -4376,6 +4434,7 @@ function showTicketMessage(msg) {
   document.getElementById('ticket-msg').classList.add('on');
 }
 function requestStart(kind, idx) {
+  if(offer333)return;
   if(kind==='level'&&(!Number.isInteger(idx)||!LEVEL_DATA[idx]||!isUnlocked(idx)))return showToast('前一關跑到 50% 就能解鎖！');
   if (ticketPending) return;
   if(!held322&&until317&&!endless&&Date.now()>=until317&&['playing','paused','dead'].includes(state)){tick317();return}
@@ -4641,7 +4700,7 @@ function lostLife296(){
   reportGameEnd(false,0);
   const txt=(id,t)=>document.getElementById(id).textContent=t;
   document.getElementById('complete-stars').style.display='none';
-  txt('complete-title',until317?'5 分鐘到了！':'這局結束了！');
+  txt('complete-title',held322?'本局已結算':until317?'5 分鐘到了！':'這局結束了！');
   txt('complete-sub',label321(levelIdx)+' '+level.def.name+' ・ 本局最遠 '+Math.floor(bestRun296)+'%'+(until317?' ・ 本次已結算':' ・ 剩餘 0 條命'));
   txt('k-attempts','嘗試次數');txt('st-attempts',attempts);
   txt('k-jumps','跳躍次數');txt('st-jumps',jumps);
@@ -4720,6 +4779,7 @@ function pauseGame() {
   showOverlay('pause');
 }
 function resumeGame() {
+  if(offer333)return;
   if(state!=='paused')return;
   if(!pausedFromDead&&!resumeClock323())return;
   showOverlay(null); initAudio();
@@ -4729,6 +4789,7 @@ function resumeGame() {
 }
 function toMenu() {
   if(state==='playing'||state==='dead')holdClock323();
+  offer333=null;
   if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
   state = 'menu'; fitRunView(); musicStop(); clearHolding();
   document.getElementById('hud').classList.remove('on');
@@ -5976,7 +6037,7 @@ queue331();
 function showOverlay(id) {
  if(frozen327){lastTs=0;frozen327=false}
  queue331();
-  ['menu', 'pause', 'complete'].forEach(function (o) {
+  ['menu', 'pause', 'complete', 'renew333'].forEach(function (o) {
     document.getElementById(o).classList.toggle('on', o === id);
   });
 }

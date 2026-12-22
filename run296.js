@@ -214,8 +214,27 @@ window.Run296=(()=>{
   }
   w.RunShop298={inventory,buy:(k,i)=>shop('buy',k,i),equip:(k,i)=>shop('equip',k,i),draw:()=>shop('draw')};
 
-  async function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
-   if(blocked()||next)return {ok:false,message:'請回平台重新進入'};
+  // Extend this run without resetting its identity, picked coins or attempt count.
+ let renewing333=false;
+ async function renew333(level,expired){
+  const run=active;
+  const validRun=()=>!pk&&!test&&!blocked()&&!next&&active===run&&run?.ctx.mode==='level'&&
+   run.ctx.level===level&&run.ctx.playClock323&&Number.isSafeInteger(expired)&&expired>0&&expired<=Date.now()&&!readPass();
+  if(renewing333||!validRun())return {ok:false,message:'無法接續這一局，請回平台確認。'};
+  if(!studyConnected())return {ok:false,message:'進度已暫停，請連線後再試。'};
+  if(!run.order333&&num(sum.tk)<cfg.cost)return {ok:false,message:'遊戲券不足。練習 10 題答對 8 題就能拿 1 張！'};
+  renewing333=true;
+  // Reuse the payment receipt on a lost reply. No new game or score record.
+  const order=run.order333 ||= 'jz-'+run.rid+'-'+uid();
+  try{
+   if(!await ticket330(cfg.cost,validRun,order)||!validRun())
+    return {ok:false,message:'續玩尚未確認，請檢查連線和遊戲券再試。'};
+   writePass(-300000);run.order333=null;
+   return {ok:true,...status()}
+  }finally{renewing333=false}
+ }
+ async function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
+   if(blocked()||next||renewing333)return {ok:false,message:'請回平台重新進入'};
    const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=22;
    const reuse=timed&&readPass();
    // 新畫面在角色可以操作時才開始計時。舊畫面仍取得絕對到期時間。
@@ -258,7 +277,7 @@ window.Run296=(()=>{
   }
   const key=uid();current={id,key,finish};const submit=v=>window.__learn601.score(id,key,v);
   if(pk)Object.assign(w,{ShenMiaoConfig:{...cfg},ShenMiaoQuestionProvider:o=>valid()&&active?question(o,used):null,ShenMiaoTicketCheck:check,ShenMiaoTicketStatus:status,ShenMiaoOnGameEnd:submit});
-  else Object.assign(w,{JieZouTicketCheck:check,JieZouPauseClock:pauseClock,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
+  else Object.assign(w,{JieZouTicketCheck:check,JieZouRenew333:renew333,JieZouPauseClock:pauseClock,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
    JieZouPicked324:()=>{if(!test&&!blocked()&&active?.ctx.mode==='level')return masks()[active.ctx.level]||null},
    JieZouArmor325:choice=>{
     if(blocked())return false;
