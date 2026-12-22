@@ -8,21 +8,21 @@
  addEventListener('pageshow',check);addEventListener('focus',check);setInterval(check,2000);
 })();
 </script><script>const book3=[
-['浮空夢島','踩青島上升，粉島先下沉。',144,'#77f8ff'],
-['星鈴彈簧','經過金色鼓面時按住彈高，放手彈低。',145,'#ffca68'],
-['風箏郵局','風箏按住升、放手降，還會被風帶推動。',147,'#69ffe3'],
-['月蝕鐘擺','每點一下反轉引力，在弧線頂端提早換向。',149,'#e4a2ff'],
-['銀絲裁縫','長按懸在縫中，放開貼牆；柱子下可倒掛。',150,'#ff9bc7'],
-['熔晶工坊','流星點一下起跳，空中再點可急降。',152,'#ffa87e'],
-['回音劇場','雙人同步跳，交替觀察上下尖刺和金線。',154,'#87ebff'],
-['光筆星圖','光筆按住斜上，亮帶裡斜率加倍。',156,'#87ff96'],
-['極光快門','青門按住，粉門放開。門前先看下一拍。',158,'#ff9bec'],
-['午夜列車','注意換軌訊號，接連切換彈力、分身、風場與光門。',160,'#ffbd58'],
+['浮空夢島','翻越雲脊，飛碟連點爬坡，越過頂端要收手。',144,'#77f8ff'],
+['星鈴鐘樓','沿鐘樓階梯向上跳，滑進低矮的鐘室時別起跳。',145,'#ffca68'],
+['逆流瀑布','飛碟連點逆流而上，風箏要看氣流箭頭。',147,'#69ffe3'],
+['月蝕盆地','沿著弧形谷地俯衝，提早轉向穿過縮口。',149,'#e4a2ff'],
+['懸根森林','蜘蛛點按換邊，絲蛾才會懸停。試試樹冠上的捷徑。',150,'#ff9bc7'],
+['熔晶鑄造廠','越過鋼模，流星在空中再點急降，鑽入壓板下方。',152,'#ffa87e'],
+['雙潮水壩','兩岸起伏不同，同時觀察上下兩條路。',154,'#87ebff'],
+['碎晶稜線','在三角切面間折返，光筆穿過亮帶時斜率變陡。',156,'#87ff96'],
+['極光轉轍站','上層青軌按住，下層粉軌放開，趁岔口換軌。',158,'#ff9bec'],
+['午夜列車','跨車頂、鑽深井、爬雙峰。注意最後一段換形。',160,'#ffbd58'],
 ['織夢者・月蛾','月蛾會封路。穿越光紋、踩破八道夢鎖，迎接黎明。',162,'#ffe18a']
 ];
-const chapterN=Number(new URLSearchParams(location.search).get('lv')),N3=Number.isInteger(chapterN)&&chapterN>=21&&chapterN<=31?chapterN:22;
+const chapterN=Number(new URLSearchParams(location.search).get('lv')),N3=Number.isInteger(chapterN)&&chapterN>=21&&chapterN<=31?chapterN:21;
 const [name3,hint3,bpm3,accent3]=book3[N3-21],num3=N3===31?'王':String(N3);
-const zones3=[],tips3=[];
+const zones3=[],tips3=[],cuts=[];
 function region3(k,x){return zones3.find(z=>z.k===k&&x>=z.x&&x<z.end)}
 function add3(k,a,b,v=0){zones3.push({k,x:a*T,end:b*T,v})}
 const forms3={
@@ -37,7 +37,7 @@ meteor:['#ff925e','星','流星：點按跳起，空中再點急降','流星']};
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>第三章・夢境群島｜601 節奏跳躍</title>
+<title>第三章・地形試玩｜601 節奏跳躍</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #050816; }
@@ -318,6 +318,21 @@ meteor:['#ff925e','星','流星：點按跳起，空中再點急降','流星']};
  #pause-sub,#pause317{font-size:16px}
  #pause .big-btn{margin:0;width:100%;font-size:17px;padding:7px 3px;min-height:42px;letter-spacing:0}
 }
+</style><style>
+#turn296{display:none!important}
+@media(orientation:portrait){
+ #hud{padding:9px 9px 0}#hud-info{gap:4px;justify-content:center;margin-top:5px}
+ #hud-info .chip{white-space:nowrap;font-size:clamp(12px,3.3vw,16px);padding:4px 7px}
+ #hud-info .ic{width:15px;height:15px}#toast{font-size:clamp(18px,5vw,28px);top:max(143px,23%);line-height:1.2}
+ #hint{bottom:max(18px,env(safe-area-inset-bottom));font-size:clamp(14px,3.65vw,19px);line-height:1.45;max-width:94vw}
+ #pause .panel-card,#complete .panel-card,#ticket-msg .panel-card{max-height:94vh;overflow:auto}
+ #d21 main{padding:16px 10px 32px;box-sizing:border-box}
+ #d21 #ward{gap:4px;flex-wrap:wrap;justify-content:center}#ward button{font-size:14px;padding:8px}
+ #d21 nav{max-width:100%!important}#d21 nav a{min-width:42px;min-height:40px;box-sizing:border-box;display:grid;place-items:center}
+ #d21 h1{font-size:clamp(30px,8.6vw,56px)}
+ #d21 p{max-width:94%;font-size:16px}
+}
+@media(orientation:portrait) and (max-height:560px){#toast{top:122px;font-size:16px}#hud-info .chip{font-size:11px;padding:2px 4px}}
 </style></head>
 <body><style>
 #menu,#btn-next{display:none!important}
@@ -342,7 +357,7 @@ meteor:['#ff925e','星','流星：點按跳起，空中再點急降','流星']};
 <button id="playD">開始挑戰</button>
 <div id="ward"><button data-gear="0" aria-pressed="true">原造型</button><button data-gear="1">巨龍裝甲</button><button data-gear="2">時核星冠</button></div>
 <details><summary>分段試玩　·　不計星星</summary><section id="routeD"></section></details>
-<footer>教師試玩　·　免券、不存檔　·　橫向遊玩　·　點畫面或按空白鍵</footer></main></div>
+<footer>教師試玩　·　免券、不存檔　·　直橫皆可　·　點畫面操作</footer></main></div>
 
 <style>
 #turn296{display:none}
@@ -571,9 +586,16 @@ function resize() {
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   // 視野：橫向至少看到約 620px 世界寬，縱向約 560px；直向手機優先保住前方視野
   fitRunView(endless && state!=='menu');
+  if(typeof player!=='undefined'&&player&&level?.def&&state!=='menu'){
+    camX=player.x-viewW()*(W<H?.185:.28);camY=baseCamY()
+  }
 }
 function fitRunView(active){
   SCALE = Math.min(H / 640, W / 560);
+  if(W<H && !active){
+    SCALE=Math.min(W/690,(H-216)/396,1.5);
+    SCALE=Math.max(.34,SCALE);return
+  }
   SCALE = Math.max(0.42, Math.min(SCALE, 1.7));
   // 無盡橫向預留上下欄，蜘蛛瞬移時不必等鏡頭追上。
   if(!active&&level?.def.score321&&H<=410)SCALE=Math.min(SCALE,H/Math.max(644,396/(1-107/Math.max(H,200))));
@@ -2041,7 +2063,7 @@ function buildLevel(idx) {
               b.cx=x+spacing[i%spacing.length]
             }})
           }
-        if(N3!==21){
+        if(true){
           const n=N3;
           function stage(name,tip,fn){tips3.push(tip);P(name,()=>{b.flat(2);fn();if(N3===31){
               b.flat(5);
@@ -2119,12 +2141,203 @@ function buildLevel(idx) {
               else {shelf(v,3);b.coin(b.cx+1.25,v+.9);b.flat(7.5)}
             }});add3('forge',x,b.cx)
           }
-          const bell='金鼓按住彈高，放手低跳',wind='箭頭帶會推動飛行船',silk='長按懸絲，放手吸到對面',du='上下同步，找兩邊都能落腳的位置',light='青門按住，粉門放手',ink='亮帶內斜率加倍',fall='流星起跳後，空中再點急降',swing='點按翻重力，預留轉彎距離';
+          const bell='金鼓按住彈高，放手低跳',wind='箭頭帶會推動風箏',silk='長按懸絲，放手吸到對面',du='上下同步，找兩邊都能落腳的位置',light='青門按住，粉門放手',ink='亮帶內斜率加倍',fall='流星起跳後，空中再點急降',swing='點按翻重力，預留轉彎距離';
           const jump=(seq,step=7.5)=>teeth(seq,step);
           const roll=(ys)=>ridge(ys,4.5);
           const glide=(a)=>air('ship',a,[6.8,6,7.2],4.75,'wind');
           const pen=(a)=>air('wave',a,5.9,4.1,'ink');
           const arc=(a)=>air('swing',a,6.9,5);
+          if(n!==31){
+            function cut(w,a,h,c=9,d=9,flags={}){
+              const x=b.cx*T;b.flat(w);
+              cuts.push({x,end:b.cx*T,a:a*T,b:h*T,c:c*T,d:d*T,...flags})
+            }
+            function run(seq,round=false){
+              let a=0,c=9;
+              for(const [w,h,roof=9,mark=''] of seq){
+                const x=b.cx;
+                cut(w,a,h,c,roof,{round,gap:mark==='x'});
+                if(mark==='x'){b.coin(x+w*.5,2.9)}
+                else if(mark==='!'){b.spikes.push({x:(x+w*.5-.5)*T,y:(a+h)*T/2,dir:1});b.coin(x+w*.5,(a+h)/2+3)}
+                else if(w>=3.5)b.coin(x+w*.5,(a+h)/2+.61);
+                a=h;c=roof
+              }
+              if(a||c<9)cut(4,a,0,c,9,{round});
+            }
+            function cave(mode,line,wide=4.7,round=false){
+              const x=b.cx;b.portal(mode,null,2);b.flat(3.6);
+              let lo=0,hi=9;
+              for(const [w,m,g=wide,kind] of line){
+                const a=Math.max(0,m-g/2),c=Math.min(9,m+g/2);
+                if(kind)add3(kind==='i'?'ink':'wind',b.cx,b.cx+w,kind==='u'?1:-1);
+                cut(w,lo,a,hi,c,{round,fly:true});
+                let y=m;
+                if(mode==='ufo'&&N3===23&&b.cx<40&&m===1.8&&w===4)y=3.1;
+                if(mode==='ufo'&&N3===26)y=({6.4:5.3,6.5:7.1,2.1:3.35})[m]||m;
+                if(mode==='ufo'&&N3===30&&b.cx<190)y=({2.2:3.2,6.4:5.1,6.5:7.1,2:3.05})[m]||m;
+                if(mode==='ufo'&&N3===30&&m===2.1)y=2.85;
+                b.coin(b.cx-.25,y);lo=a;hi=c
+              }
+              cut(4,lo,0,hi,9,{fly:true});b.portal('cube');b.ceilSegs.push([x*T,b.cx*T]);b.flat(3)
+            }
+            function cascade(ys,step=6.4,mode='cube'){
+              if(mode!=='cube'){b.portal(mode);b.flat(4)}
+              for(let i=0;i<ys.length;i++){
+                const h=ys[i],w=Array.isArray(step)?step[i%step.length]:step;
+                if(h>0){b.block(b.cx,0,w-.2,h);b.solids.at(-1).cliff11=true}
+                b.coin(b.cx+w*.42,h+.72);b.flat(w)
+              }
+              if(mode!=='cube')b.portal('cube');b.flat(3)
+            }
+            function viaduct(ys,space=7.4){
+              const x=b.cx;
+              for(const [i,y] of ys.entries()){
+                b.block(b.cx,y-.55,4.4,.55);b.solids.at(-1).cliff11=true;
+                b.coin(b.cx+1.9,y+.8);b.flat(i===ys.length-1?4.4:space)
+              }
+              b.rivers15.push([(x+1.3)*T,(b.cx-.8)*T]);b.flat(4)
+            }
+            function island(hs){
+              let x=b.cx;
+              for(const [height,w] of hs){
+                b.block(b.cx,height-.7,w,.7);b.solids.at(-1).cliff11=true;
+                b.coin(b.cx+w*.5,height+.8+(n===28&&height===1&&b.cx===x?1.9:0));b.flat(w+2.3)
+              }
+              b.rivers15.push([(x+1)*T,(b.cx-3.3)*T]);b.flat(2)
+            }
+            function fork(len,h,roof){
+              const x=b.cx;
+              h=3.35;
+              cut(4.8,0,1.3,9,roof);cut(4,1.3,1.3,roof,roof);cut(len,1.3,1.3,roof,roof);cut(4,1.3,0,roof,9);
+              b.block(x+8.8,h-.52,len,.52);b.solids.at(-1).cliff11=true;
+              for(let j=2;j<len;j+=4)b.coin(x+8.8+j,h+.65)
+            }
+            function braid(steps){
+              b.portal('dual');const first=b.cx;b.flat(5);let a=0,c=9;
+              for(const [w,h0,u0,z] of steps){const h=h0*.42,u=u0*.42;
+                const x=b.cx;cut(w,a,h,c,9-u,{pair:true,round:true});
+                if(z){const up=z<0;b.spikes.push({x:(x+w/2-.5)*T,y:(up?(c+9-u)/2:(a+h)/2)*T,dir:up?-1:1});b.coin(x+w*.5,up?(c+9-u)/2-3:(a+h)/2+3)}
+                else b.coin(x+w/2,(a+h)*.5+.8);
+                a=h;c=9-u
+              }
+              cut(5,a,0,c,9,{pair:true});b.ceilSegs.push([first*T,b.cx*T]);b.portal('dualOff');b.flat(3)
+            }
+            function notch(seq){
+              b.portal('spider');b.flat(6);let x=b.cx;
+              for(const [w,h] of seq){
+                const top=h<0,H=Math.abs(h);
+                shelf(H,w,top);b.coin(b.cx+w/2,top?9-H-.55:H+.55);b.flat(w+3.8)
+              }
+              b.portal('cube');b.ceilSegs.push([x*T,b.cx*T]);b.flat(6)
+            }
+            const U=(line,g=4.8)=>cave('ufo',line,g),W=(line,g=4.2)=>cave('wave',line,g),S=(line,g=4.8)=>cave('ship',line,g,true);
+            const Climb='飛碟連點爬陡坡，過頂就放手',Chute='跟著谷底走，低頂別跳',Gap='粉色裂谷要在邊緣前起跳',Top='上層有金幣，下層也能過',Step='跳上階梯，落差大時先等落地';
+            function rails(pattern){
+              b.portal('prism');b.flat(5);
+              let f=0,c=9;
+              for(const [w,v] of pattern){
+                let a=v>0?4.5:1.3,u=v>0?7.8:4.5;
+                cut(3,f,a,c,u,{round:true,fly:true});
+                add3('veil',b.cx+.2,b.cx+.72,v);
+                cut(w,a,a,u,u,{fly:true});
+                b.coin(b.cx-w*.5,v>0?6.25:2.75);
+                cut(2.3,a,1.2,u,7.8,{round:true,fly:true});f=1.2;c=7.8
+              }
+              cut(3,f,0,c,9,{fly:true});b.portal('cube');b.flat(5)
+            }
+            function trench(ys){
+              b.portal('meteor');b.flat(5);
+              for(const [h,w] of ys){
+                const x=b.cx;
+                shelf(h,w*.57);b.coin(x+.75,h+.66);
+                b.flat(w*.57);
+                cut(w*.43+1.8,h,0,9,4.6);
+                cut(.7,0,0,4.6,2);
+                cut(2,0,0,2,2);b.coin(b.cx-1,.7);cut(4,0,0,2,9)
+              }
+              b.portal('cube');b.flat(3)
+            }
+            function railcar(steps){
+              for(const [w,h] of steps){
+                if(h>0){shelf(h,w);b.coin(b.cx+w/2,h+.8)}
+                else{shelf(7.2,w,true);b.coin(b.cx+w/2,.6)}
+                b.flat(w+3.9)
+              }
+            }
+            const Q=(pts,g=4.1)=>cave('ink',pts,g),B='看上下兩條山脊，兩人共用一次跳躍';
+            switch(n){
+            case 21:
+              stage('雲脊起跑',Gap,()=>{run([[6,2],[5,4.4],[6,1],[4,0],[3.2,0,9,'x'],[5,0],[5,2.8],[4,1],[6,0]],true);island([[1,5],[2,5],[3.5,5],[2,5],[1,5]]);jump([1,2])});
+              stage('三段瀑布',Climb,()=>{U([[5,1.7],[6,6.6],[4,6.5],[8,1.8],[4,2],[6.5,6.8],[8,2],[6,6.6],[7,2.3]],5);run([[5,2],[4,0],[3,0,9,'x'],[5,0]])});
+              stage('空中棧橋',Top,()=>{run([[4,1],[4,2],[4,0]]);fork(16,3.35,7.3);floatLine([[1.35,2.1],[4,-2.2],[2,1.3],[4,-2]]);cascade([1,2.6,1])});
+              stage('龍背風洞','貼著彎曲山脊，跟著谷地俯衝',()=>{S([[6,3],[8,6],[10,2.5],[5,2.5],[9,6],[7,4],[6,2.3],[7,4],[8,6],[7,2.5]],5.1);jump([1])});
+              stage('蛛絲架橋','絲蛾過窄縫，降落後跳上漂浮橋',()=>{sp([0,1,0,-1,1,-1]);viaduct([1,2.5,3.8,2.5,1],7.2)});
+              stage('雲海越嶺','翻過雙峰，最後一次連點後收手',()=>{cascade([1,2.5,4.4,2,1]);U([[5,2],[7,6.7],[6,3],[4,2],[6.6,6.6],[7.5,2]]);run([[4,2.5],[5,0],[3.6,0,9,'x'],[6,0]])});break;
+            case 22:
+              stage('鐘樓踏階',Step,()=>{cascade([1,2.6,4.2,5.7,4,2,1],[6.8,7.2]);springs([1,-1,1]);});
+              stage('落鐘井',Chute,()=>{run([[8,4.5],[4,5.5],[6,1,5],[4,0,2],[5,0,6],[5,0,9,'!'],[4,0],[5,3],[6,0,3],[6,0,2],[4,0]],true);jump([2,1])});
+              stage('斷階','在獨立的鐘槌間跳躍',()=>{island([[1,5],[2.5,4.8],[4,5],[4.5,6],[3,5],[1.7,5]]);cascade([1,3,5,2,1],7,'robot')});
+              stage('鐘室迴聲','鈴球彈完兩拍，飛碟再爬鐘塔',()=>{springs([-1,1,1,-1]);U([[5,2],[5,5.4],[4,6.6],[6,2.5],[6,5.9],[6,2.5]])});
+              stage('高低雙梯',Top,()=>{fork(14,3.5,6.9);cascade([1.4,3.4,5.2,3,1],7);fork(16,3.6,6.2)});
+              stage('大鐘落下',Chute,()=>{run([[6,3],[6,5],[6,0,4],[4,0,2],[6,0],[5,0,9,'!'],[6,3],[6,0,3],[4,0,2],[6,0]]);springs([1,-1,-1,1])});break;
+            case 23:
+              stage('爬雲梯',Climb,()=>{U([[6,1.8],[6,6.7],[6,3.7],[4,1.8],[6,6.6],[4,6.6],[7,2.4],[6,6],[7,2]],4.6);jump([1,1])});
+              stage('逆風峽灣',wind,()=>{cave('kite',[[6,3],[8,5.9,5,'u'],[9,2.5,5,'d'],[8,3],[9,6,5,'u'],[8,2.5],[9,5.8,5,'d'],[8,2.4]],5,true)});
+              stage('懸空郵站',Gap,()=>{island([[1,4.9],[2,6],[3,5],[2,4.9],[1,5]]);U([[5,2],[6,6.8],[6,4],[5,6.5],[7,2]])});
+              stage('雲底下切','降到谷底再拉起，別貼洞頂',()=>{S([[8,6],[5,6.3],[10,2.3],[8,2.3],[8,5.6],[9,2.4],[7,5.7],[8,2.8]],4.55);run([[4,2],[6,0]])});
+              stage('交錯上升氣流','長上坡分段連點，低頂處放手',()=>{U([[4,1.8],[4,4.1],[5,6.3],[11,2.1],[5,5],[5,6.4],[10,2.2],[7,6.3],[9,2.5]],4.75);drums([-1,1])});
+              stage('投遞俯衝','從逆風切入飛碟陡坡',()=>{cave('kite',[[6,5],[8,2.5,5,'d'],[8,5.8,5,'u'],[8,2.5]],4.6);U([[4,1.7],[6.3,6.8],[7,2.2],[6,6.6],[7,2]],4.2)});break;
+            case 24:
+              stage('月牙盆地',Chute,()=>{run([[7,4],[4,4.6],[7,0,4],[5,0,2],[6,2],[6,5],[8,0],[4,0,9,'x'],[5,0],[7,3],[5,0]],true);jump([2])});
+              stage('鐘擺廊',swing,()=>cave('swing',[[8,5],[7,2.6],[7,5.7],[8,2.5],[9,5.8],[8,2.7],[8,6],[7,3]],5.6,true));
+              stage('反月台','倒掛的柱底與地面交替吸附',()=>{notch([[5,-3],[4,4],[6,-4],[5,2],[4,-5],[6,3]]);run([[5,2],[5,0],[3,0,9,'x'],[6,0]])});
+              stage('環形內壁','用飛行船描過兩個大弧',()=>{S([[7,6],[12,2.5],[12,6],[13,2.5],[12,6],[10,2.6]],4.3);jump([1])});
+              stage('縮口','拋物線變窄，轉向前先預留空間',()=>cave('swing',[[7,3],[8,5.8],[7,3],[5,3.5],[6,6],[9,2.8],[7,5.6],[8,2.6]],5,true));
+              stage('蝕月逃逸',Gap,()=>{run([[7,4],[6,0,4],[4,0,2],[4,0],[3.5,0,9,'x'],[5,0]],true);cave('swing',[[6,5],[7,2.7],[8,6],[8,2.5],[7,5.7],[7,2.5]],5.3,true)});break;
+            case 25:
+              stage('懸根林','蜘蛛點一下換邊，倒掛在樹根下',()=>notch([[5,-2],[6,3],[3,-5],[6,4],[4,-3],[6,2],[5,-4],[4,4]]));
+              stage('中空樹幹',Top,()=>{fork(17,3.5,7);sp([0,1,0,-1,1,0,-1])});
+              stage('樹冠間隙',Step,()=>{viaduct([1,2.3,4,5,3.5,2.2,1]);run([[5,1.4],[4,0],[3.7,0,9,'x'],[5,0]])});
+              stage('縫隙穿針',silk,()=>{sp([0,-1,1,0,1,-1]);notch([[3,2],[6,-4],[3,3]])});
+              stage('垂簾','從長樹根下穿過，再連點衝出空洞',()=>{notch([[6,-5],[4,3],[6,-3],[4,2]]);U([[4,1.8],[6.6,6.7],[7,2],[6,6.5],[7,2.2]],4.4)});
+              stage('樹梢捷徑',Top,()=>{fork(11,3.5,6.2);island([[1,5],[2.7,5],[4,5],[2,6]]);sp([0,1,-1,0,-1])});break;
+            case 26:
+              stage('鑄模坑',fall,()=>{trench([[2,3],[3,3],[2,4],[3.4,3]]);run([[5,3],[6,0,3],[4,0,2],[6,0]])});
+              stage('巨階熔爐','用機器人爬高，從屋頂逐階跳下',()=>{cascade([2,4.5,6,4,1,3.7,5,2,1],7.6,'robot');jump([1,2])});
+              stage('出料滑槽',Chute,()=>{run([[7,3],[5,5.7],[6,1,5],[4,0,2],[6,0,2],[4,0],[3.4,0,9,'x'],[5,0],[6,4],[6,0,3],[5,0,2],[5,0]],true);trench([[3,3],[2,3]])});
+              stage('冷卻鰭片','長階後有低矮的壓板',()=>{railcar([[4,1.8],[4,2.6],[4,1.6],[3,-1],[5,1],[6,2.5],[4,1]]);jump([1,2])});
+              stage('澆鑄線','急降要落在兩個鋼模之間',()=>{trench([[3.45,2.5],[2.2,4],[3.2,3],[1.6,4],[3.5,2.7]]);drums([2,-1])});
+              stage('鋼水飛濺',Climb,()=>{trench([[2.6,3],[2,4],[2.8,3]]);U([[5,2],[6,6.4],[9,2],[6,6.5],[9,2.1]],4.5)});break;
+            case 27:
+              stage('分流壩',B,()=>{braid([[7,1,1],[7,2,0],[8,2,0,1],[7,0,2],[8,0,2,-1],[7,1,1],[7,0,0]]);jump([1,2])});
+              stage('倒掛水庫','從水庫上沿貼牆，落下走堤頂',()=>{notch([[7,-3],[4,2],[4,-5],[4,3]]);run([[5,3],[6,4.8],[7,1],[4,0],[3.6,0,9,'x'],[6,0]])});
+              stage('波形干涉','交錯的兩岸會改變落腳高度',()=>braid([[6,2,0],[8,2,0,1],[7,0,2],[8,0,2,-1],[8,1,1],[8,1,1,1],[6,0,0],[8,0,0,-1]]));
+              stage('閘門','兩人貼地後，水閘才會打開',()=>{duet([1,-1,0,-1,1,0],[8,10,9]);roll([0,3,2,0])});
+              stage('狹口潮汐','飛過兩岸夾緊的水道',()=>{S([[8,5,5.5],[6,4,3.5],[8,2.4],[8,5.8],[7,4.5,3.4],[6,2.6],[8,6],[9,3]],4.7);jump([2,2])});
+              stage('合流','跨過壩頂，最後同步跳',()=>{braid([[6,0,2],[8,0,2,-1],[6,1.5,0],[8,1.5,0,1],[8,0,0]]);duet([1,-1,0,2],[8,10,9])});break;
+            case 28:
+              stage('刻線',ink,()=>Q([[6,3],[6,6],[5,2.5,4.4,'i'],[7,5.7],[6,3],[5,6.6,4.6,'i'],[8,2.4],[7,5.5],[7,2.3]],4.4));
+              stage('斜切寶石','三角坡頂立刻轉向',()=>{W([[5,2.4],[7,6.3],[7,2.4],[7,6.3],[7,2.4],[7,6.3],[7,2.4]],3.9);cascade([1,3,1])});
+              stage('折射井','陡降時按住的時間要短',()=>Q([[6,3],[5,6.4,4,'i'],[4,6.4],[5,2,4.4,'i'],[6,4.7],[5,2.5],[5,6.6,4.5,'i'],[8,2.6],[6,5.2],[7,2.4]],4));
+              stage('碎晶坡','沿著不規則的鋸齒跑，跳過谷口',()=>{run([[5,2.5],[3,1],[6,4.7],[5,0],[3.8,0,9,'x'],[5,0],[5,3],[4,1],[5,4.5],[6,0]]);island([[1,5],[2,5],[1,5]])});
+              stage('雙重稜鏡','先波浪，後光筆',()=>{W([[5,3],[6,5.8],[7,2.5],[7,5.8],[6,2.8]],3.7);Q([[5,2.4],[5,6.3,4.2,'i'],[8,2.4],[6,5.3],[6,2.5]])});
+              stage('星芒切面','先找亮帶的出口，再轉折',()=>Q([[6,2.6],[5,6.8,4,'i'],[4,3.4,4,'i'],[5,5.9],[6,2.6],[5,6,4,'i'],[7,2.7],[5,6.7,4.2,'i'],[6,3.8],[4,2.2]],3.8));break;
+            case 29:
+              stage('雙層地鐵',light,()=>{rails([[5,1],[4,-1],[7,1],[3,1],[5,-1],[4,1]]);jump([1])});
+              stage('上層月台',Top,()=>{fork(14,3.4,7);fork(10,3.7,6.2);railcar([[5,2],[4,1],[4,-1]])});
+              stage('短岔道','岔道變短，提前看下一條軌道',()=>rails([[2,1],[2,-1],[4,-1],[2,1],[3,-1],[2,1],[2,-1],[2,1]]));
+              stage('天橋下穿','長階後接下沉涵洞',()=>{cascade([1,2.8,4.5,2.3,1]);run([[4,1],[4,0,2],[5,0,2],[6,1],[5,3],[6,0,3],[5,0,2],[6,0]],true)});
+              stage('雙線調度','光門跟著隧道，遠看高低',()=>{rails([[3,1],[3,-1],[2,1],[3,-1]]);phase([1,-1,-1,1,-1,1,-1],4.7)});
+              stage('逆向轉轍','斜線出口後換上光稜',()=>{Q([[6,2.3],[5,6.4,4.2,'i'],[7,3.2],[7,5.8],[7,2.5]]);rails([[3,-1],[2,1],[3,1],[2,-1],[2,1]])});break;
+            case 30:
+              stage('屋頂追車','階梯末端是斷橋，保留起跳空間',()=>{cascade([1,2.6,4.3,5.7,3,1]);island([[1.2,5],[2.5,5],[4,5],[2,6],[1,5]])});
+              stage('雲霄直線',Climb,()=>{U([[5,1.8],[7,6.7],[9,2.2],[6,6.4],[9,2],[7,6.5],[9,2]],4.4);trench([[2.5,3],[3.3,3]])});
+              stage('深井列車','跟著急坡入井，出井跳裂縫',()=>{run([[6,3],[4,5.3],[7,0,3],[5,0,2],[5,0],[4,0,9,'x'],[5,0]],true);rails([[2,1],[3,-1],[3,1],[2,-1]])});
+              stage('穿越纜橋','先貼橋底，再用絲蛾穿過支架',()=>{notch([[5,-3],[4,3],[5,-5],[4,3],[4,-3]]);sp([0,1,-1,0,-1])});
+              stage('分岔天際線',B,()=>{braid([[7,2,0],[8,2,0,1],[7,0,2],[8,0,2,-1],[7,0,0]]);Q([[5,2.6],[5,6.6,4,'i'],[7,3],[6,5.8],[7,2.4]])});
+              stage('穿雲終站','風箏順著弧形峽谷，飛碟連點爬最後兩峰',()=>{cave('kite',[[7,5.8,5,'u'],[9,2.5],[7,5.8,5,'d'],[9,2.5]],4.8,true);U([[5,2.1],[7.6,6.4],[11,2.2],[7.8,6.5],[11,2.1]],4.7);jump([2,1])});break;
+            }break;
+          }
           switch(n){
           case 22:
             stage('試音台',bell,()=>{springs([1,-1,1,1,-1]);roll([0,1,3,1,0]);jump([1,2])});
@@ -2699,6 +2912,20 @@ function stepPhysics(dt) {
       const rail=level.wheels.find(z=>player.x>=z.start&&player.x<z.end);
       if(rail){player.y=half+railY11(rail,player.x);player.vy=0;player.grounded=true}
     }
+    const land=sliceAt(player.x);
+    if(land){
+      const fl=wallY(land,player.x,false),roof=wallY(land,player.x,true);
+      if(land.gap){if(player.y-half<3){die();return}}
+      else if(land.fly){
+        if((fl>0&&player.y-half<fl-3)||(roof<CEIL&&player.y+half>roof+3)){die();return}
+      }else{
+        if(player.y+half>roof+2&&roof<CEIL){die();return}
+        if(player.vy<=0&&player.y-half<=fl+(wasGrounded?3:0)){
+           if(player.y-half<fl-8){die();return}
+           player.y=fl+half;player.vy=0;player.grounded=true
+        }else if(player.y-half<fl-6){die();return}
+      }
+    }
     if(level.slopes&&player.gdir===1&&player.vy<=0){
       for(const z of level.slopes)if(player.x>=z.x&&player.x<=z.x+z.w){
         const floor=z.a+(z.b-z.a)*(player.x-z.x)/z.w;
@@ -2827,7 +3054,9 @@ function stepPhysics(dt) {
       twin.vy += GRAV * h;
       twin.vy = Math.max(-1250, Math.min(1250, twin.vy));
       twin.y += twin.vy * h;
-      twin.grounded = false;
+      if(land?.pair&&twin.vy>=0&&twin.y+half>=wallY(land,player.x,true)-(twin.grounded?3:0)){
+        twin.y=wallY(land,player.x,true)-half;twin.vy=0;twin.grounded=true
+      }else twin.grounded = false;
       if (twin.y + half > CEIL) { twin.y = CEIL - half; if (twin.vy > 0) twin.vy = 0; twin.grounded = true; }
       if (twin.y - half < 0) { twin.y = half; if (twin.vy < 0) twin.vy = 0; }
       // 分身貼頂即站穩，空中才依反重力方向翻轉。
@@ -2874,7 +3103,7 @@ function stepPhysics(dt) {
           };
           sfx.gem(); if(!level.def.score321||g>0)showToast('檢查點！');
           if(tips3[g])showHint(tips3[g]);else if(g===6)showHint('兩邊一起著地，踩亮金線開門');
-          if(N3===21&&g===3)showHint('踩青島走上層，從島下穿過走下層');
+          
           burst(gem.x, checkpoint.y + 60, '#4ade80', 16, 260);
         }
       }
@@ -2941,7 +3170,7 @@ function applyPortal(p) {
     player.gdir = p.flip ? -1 : 1;
     player.grounded = true; player.dashing = false;
     trail = [];
-    camX = player.x - viewW() * 0.28;
+    camX = player.x - viewW() * (W<H?.185:.28);
     showToast('傳送！');
     showHint(p.flip ? '傳送到天花板了！' : '傳送成功，繼續衝！');
   }
@@ -3507,12 +3736,13 @@ function draw() {
     if (seg[1] < camX || seg[0] > camX + vw) return;
     var x1 = Math.max(0, SX(seg[0])), x2 = Math.min(W, SX(seg[1]));
     var cy = SY(CEIL);
-    ctx.fillStyle = 'rgba(2,6,23,0.9)';
+    ctx.fillStyle = W<H && N3===31 ? 'rgba(2,6,23,0.14)' : 'rgba(2,6,23,0.9)';
     ctx.fillRect(x1, 0, x2 - x1, Math.max(0, cy));
     ctx.fillStyle = def.accent2; ctx.shadowColor = def.accent2; ctx.shadowBlur = 12;
     ctx.fillRect(x1, cy - 2, x2 - x1, 4); ctx.shadowBlur = 0;
   });
 
+  drawCuts(SX,SY);
   for(const z of level.slopes||[]){
     if(z.x+z.w<camX||z.x>camX+vw)continue;
     const x=SX(z.x),end=SX(z.x+z.w),y=SY(z.a),last=SY(z.b);
@@ -3562,9 +3792,23 @@ function draw() {
     if(level.def.isle===12&&!r.dream){
       ctx.save();ctx.translate(x,y);const flip=r.roof11||r.y+r.h>=CEIL-1;
       if(flip){ctx.translate(0,h);ctx.scale(1,-1)}
-      const edge=flip?'#ffb0e0':'#91fff4';
+      const edge=flip?'#ffb0e0':accent3;
       let z=ctx.createLinearGradient(0,0,0,h);z.addColorStop(0,flip?'#a14da3':'#2874ad');z.addColorStop(1,'#19123e');
       ctx.fillStyle=z;ctx.strokeStyle=edge;ctx.lineWidth=1.7;ctx.beginPath();ctx.rect(0,0,w,h);ctx.fill();ctx.stroke();
+      if([22,25,26,29,30].includes(N3)){
+       const theme=N3===25?'#297365':N3===26?'#9f3b2b':N3===22?'#97562c':N3===29?'#50277a':'#284368';
+       const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,theme);grad.addColorStop(1,'#100e2a');
+       ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+       ctx.strokeStyle=edge+'77';ctx.lineWidth=1.4;ctx.strokeRect(3,3,w-6,h-6);
+       const ct=Math.max(1,Math.floor(w/(T*SCALE)));
+       for(let k=0;k<ct;k++){
+         let tx=(k+.5)*w/ct;
+         ctx.fillStyle=edge+'55';
+         if(N3===25){ctx.beginPath();ctx.ellipse(tx,h*.48,Math.min(5,w*.09),Math.min(h*.33,21),.34,0,7);ctx.fill()}
+         else{ctx.fillRect(tx-3,6,6,Math.max(0,h-12));ctx.fillStyle='#fff2bc';ctx.fillRect(tx-2,6,4,3)}
+       }
+       ctx.fillStyle=edge;ctx.fillRect(0,0,w,3);ctx.restore();return
+      }
       ctx.fillStyle='#e7e1ff27';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.68,h*.28);ctx.lineTo(w,h);ctx.lineTo(0,h*.7);ctx.fill();
       ctx.fillStyle=edge;ctx.fillRect(0,0,w,3);
       let a=Math.min(w*.25,h*.25,13);ctx.translate(w*.5,Math.min(h*.5,24));ctx.beginPath();ctx.moveTo(0,-a);ctx.lineTo(a*.58,0);ctx.lineTo(0,a);ctx.lineTo(-a*.58,0);ctx.fill();
@@ -4213,7 +4457,7 @@ function drawZones3(X,Y){
 function scenery3(g,t){
  if(N3===21)return;
  g.save();g.fillStyle=['','#b4491740','#08605150','#24065475','#790f5540','#90221366','#05225d74','#12412570','#5008516a','#100c3170','#080824a1'][N3-21];g.fillRect(0,0,W,H);
- g.translate(W*.74,H*.42);g.scale(H/390,H/390);g.lineWidth=1.5;g.strokeStyle=accent3+'66';g.fillStyle=accent3+'15';
+ if(W<H){const ratio=Math.min(W/460,H/710);g.translate(W*.54,H*.34);g.scale(ratio,ratio)}else{g.translate(W*.74,H*.42);g.scale(H/390,H/390)}g.lineWidth=1.5;g.strokeStyle=accent3+'66';g.fillStyle=accent3+'15';
  if(N3===31){
   const count=zones3.filter(q=>q.k==='lock'&&player.x>=q.x).length;
   g.globalAlpha=.72;g.translate(0,20*Math.sin(t*46));g.scale(1.05,.94);
@@ -4226,6 +4470,59 @@ function scenery3(g,t){
  g.restore()
 }
 window.paint3=paint3;
+
+function sliceAt(x){
+ let a=0,b=cuts.length-1;
+ while(a<=b){let i=(a+b)>>1,s=cuts[i];if(x<s.x)b=i-1;else if(x>=s.end)a=i+1;else return s}
+}
+function wallY(s,x,roof){
+ let t=Math.max(0,Math.min(1,(x-s.x)/(s.end-s.x)));if(s.round)t=t*t*(3-2*t);
+ return roof?s.c+(s.d-s.c)*t:s.a+(s.b-s.a)*t
+}
+function drawCuts(X,Y){
+ const g=ctx,u=T*SCALE,theme=N3-21;
+ const fill=['#167b83','#ba602c','#27639b','#6453bd','#933974','#b03926','#244fad','#217858','#82308b','#3e4978'][theme];
+ const rim=['#8effd9','#ffe685','#87f8ff','#ddbbff','#ffbfe6','#ffac5a','#83dfff','#acff6e','#ff92ff','#ffd579'][theme];
+ if(N3!==31)for(const [a,b] of level.rivers15||[]){
+   if(b<camX||a>camX+viewW())continue;
+   const left=X(a),right=X(b),fy=Y(0);
+   g.save();g.beginPath();g.rect(left,fy-7,right-left,H-fy+8);g.clip();
+   let water=g.createLinearGradient(0,fy,0,H);water.addColorStop(0,'#692460');water.addColorStop(.3,'#331744');water.addColorStop(1,'#070a1c');
+   g.fillStyle=water;g.fillRect(left,fy-7,right-left,H-fy+8);
+   g.lineWidth=2.2;g.strokeStyle='#ff82bc';g.beginPath();for(let xx=left;xx<=right;xx+=3)g.lineTo(xx,fy+1+2*Math.sin(xx*.09+elapsed*2));g.stroke();
+   for(let j=0;j<(b-a)/T;j++){g.fillStyle='#ffa1c4';const x=left+(j+.5)*u;g.beginPath();g.moveTo(x-5,fy+12);g.lineTo(x,fy+5);g.lineTo(x+5,fy+12);g.fill()}g.restore()
+ }
+ for(const s of cuts){
+  if(s.end<camX-50||s.x>camX+viewW()+50)continue;
+  const l=X(s.x),r=X(s.end),w=r-l;
+  g.save();
+  if(s.gap){
+    const y=Y(0);g.fillStyle='#0b0c29';g.fillRect(l,y-6,w,H-y+8);
+    g.fillStyle='#ff6099';g.beginPath();for(let i=0;i<Math.ceil(w/11);i++){let z=w/Math.ceil(w/11);g.lineTo(l+i*z,y+9);g.lineTo(l+(i+.5)*z,y);g.lineTo(l+(i+1)*z,y+9)}g.fill();g.restore();continue
+  }
+  for(const roof of [false,true]){
+    if(roof&&s.c===CEIL&&s.d===CEIL||!roof&&!s.a&&!s.b)continue;
+    const v=roof?-1:1,tint=roof?'#ffa8de':rim;
+    const y=t=>Y(wallY(s,s.x+(s.end-s.x)*t,roof));
+    const far=roof?0:H;
+    g.save();g.beginPath();g.moveTo(l-.45,far);for(let i=0;i<=12;i++)g.lineTo(l-.45+(w+.9)*i/12,y(i/12));g.lineTo(r+.45,far);g.closePath();
+    const grad=g.createLinearGradient(0,roof?Math.max(y(0),y(1)):Math.min(y(0),y(1)),0,far);
+    grad.addColorStop(0,roof?'#733f82':fill);grad.addColorStop(1,'#080e27');g.fillStyle=grad;g.fill();g.clip();
+    const n=Math.max(2,Math.round(w/u));g.fillStyle='#ffffff16';
+    for(let j=0;j<n;j++){
+      const p=(j+.5)/n,x=l+w*p,h=y(p),a=u*(.52+.18*Math.sin(s.x+j));
+      g.beginPath();
+      if(theme===1||theme===5||theme===9){g.fillRect(x-u*.31,h+v*u*.46,u*.62,v*u*3);g.fillStyle='#ffe07d44';g.fillRect(x-u*.21,h+v*u*.61,u*.42,v*u*.14);g.fillStyle='#ffffff16'}
+      else if(theme===2||theme===3||theme===7){g.arc(x,h+v*u*1.4,a,0,7);g.fill()}
+      else{g.moveTo(x-a,h);g.lineTo(x+a,h);g.lineTo(x,h+v*u*(1.1+j%3));g.fill()}
+    }
+    g.restore();
+    for(const off of [8,0]){g.strokeStyle=tint+(off?'66':'');g.lineWidth=off?1.6:3.3;g.beginPath();for(let i=0;i<=12;i++)g.lineTo(l+w*i/12,y(i/12)+off*v);g.stroke()}
+    if(s.fly&&!roof&&s.b-s.a>2*T){g.save();g.translate(l+w*.53,y(.53)+u*.7);g.rotate(-.76);g.strokeStyle='#fff8bd';g.lineWidth=2.4;for(let j=-1;j<=1;j++){let q=j*.45*u;g.beginPath();g.moveTo(q-4,6);g.lineTo(q+2,0);g.lineTo(q-4,-6);g.stroke()}g.restore()}
+  }g.restore()
+ }
+}
+
 
 function drawPlayer(SX, SY) {
   drawZones3(SX,SY);
@@ -4926,12 +5223,12 @@ function resetRun(fromCheckpoint) {
   runPct = cp ? Math.max(0,100*cp.x/level.finishX) : 0;
   level.pads.forEach(function (p) { p.cool = 0; });
   trail = []; rings = []; lastBeat = -1;
-  camX = player.x - viewW() * 0.28; camY = baseCamY();
+  camX = player.x - viewW() * (W<H?.185:.28); camY = baseCamY();
   updateHUD(); updateModeChip();
 }
 function viewW() { return W / SCALE; }
 function viewH() { return H / SCALE; }
-function baseCamY() { if(level.def.score321&&!endless)return -(viewH()-CEIL)*(H<=410?.244:.32); if(endless && state!=='menu' && W>H)return -viewH()*.15; return -Math.max(80, viewH() * 0.25); }
+function baseCamY() { if(W<H&&level.def.score321&&!endless)return -(viewH()-CEIL)*.415; if(level.def.score321&&!endless)return -(viewH()-CEIL)*(H<=410?.244:.32); if(endless && state!=='menu' && W>H)return -viewH()*.15; return -Math.max(80, viewH() * 0.25); }
 
 function startLevel(idx) {
   demoPart=-1;
@@ -5545,7 +5842,7 @@ function applyPortal(p) {
     player.gdir = p.flip ? -1 : 1;
     player.grounded = true; player.dashing = false;
     trail = [];
-    camX = player.x - viewW() * 0.28;
+    camX = player.x - viewW() * (W<H?.185:.28);
     showToast('傳送！');
     showHint(p.flip ? '傳送到天花板了！' : '傳送成功，繼續衝！');
   }
@@ -5748,7 +6045,7 @@ function draw() {
     if (seg[1] < camX || seg[0] > camX + vw) return;
     var x1 = Math.max(0, SX(seg[0])), x2 = Math.min(W, SX(seg[1]));
     var cy = SY(CEIL);
-    ctx.fillStyle = 'rgba(2,6,23,0.9)';
+    ctx.fillStyle = W<H && N3===31 ? 'rgba(2,6,23,0.14)' : 'rgba(2,6,23,0.9)';
     ctx.fillRect(x1, 0, x2 - x1, Math.max(0, cy));
     ctx.fillStyle = def.accent2; ctx.shadowColor = def.accent2; ctx.shadowBlur = 12;
     ctx.fillRect(x1, cy - 2, x2 - x1, 4); ctx.shadowBlur = 0;
@@ -6412,7 +6709,7 @@ function frame(ts) {
     }
     updateProgress();
     // 鏡頭跟隨
-    var targetX = player.x - viewW() * 0.28;
+    var targetX = player.x - viewW() * (W<H?.185:.28);
     camX += (targetX - camX) * Math.min(1, dt * 14);
     var targetY = level.def.score321?baseCamY():endless && W>H ? baseCamY() : Math.max(baseCamY(), Math.min(190, player.y - viewH() * 0.42));
     camY += (targetY - camY) * Math.min(1, dt * 5.5);
