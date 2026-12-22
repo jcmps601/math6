@@ -247,10 +247,13 @@
 @media(max-height:360px){#deck15 button{font-size:15px}}
 #deck15 p,#deck15 h1{text-shadow:0 3px 4px #08091b}
 #deck15 h1{color:#fff1c3;text-shadow:0 .05em #cd3b34,0 .12em #420919}
+#menu.monarch12::before{background:repeating-radial-gradient(circle,#ffcb7733 0 3px,#50145966 4px 16px);border-radius:50%}
+#menu.element12{background:linear-gradient(105deg,#070c25 8%,var(--b12),#0e142b)}
+#atlasView.second #isles317 i{mask-image:none}
 </style>
 <style>
 #menu.volcanic.element12{background:radial-gradient(ellipse at 80% 50%,var(--b12),#100e26 82%)}
-#menu.element12::before{content:"";position:absolute;width:min(44vw,78vh);aspect-ratio:1;right:2%;top:50%;transform:translateY(-50%);background:url(img/game/jz317-islands.webp) var(--x12) var(--y12)/500% 200%;mask-image:radial-gradient(ellipse,#000 54%,transparent 71%);pointer-events:none}
+#menu.element12::before{content:"";position:absolute;width:min(44vw,78vh);aspect-ratio:1;right:2%;top:50%;transform:translateY(-50%);background:url(img/game/jz322-atlas.webp) var(--x12) var(--y12)/300% 300%;mask-image:radial-gradient(ellipse,#000 54%,transparent 71%);pointer-events:none}
 #menu.element12.monarch12::before{background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-180 -180 360 360'%3E%3Ccircle r='139' fill='%23251148' stroke='%23ffca58' stroke-width='3'/%3E%3Ccircle r='126' fill='%234f205f' stroke='%23f87bad' stroke-width='10' stroke-dasharray='8 16'/%3E%3Cpath d='M0 106L-72 41L-118 56L-91 9L-136 -49L-94 -22L-111 -94L0 -38L111 -94L94 -22L136 -49L91 9L118 56L72 41Z' fill='%23131130' stroke='%23ff9c42' stroke-width='4'/%3E%3Cpath d='M-69 -24L-88 -92L-35 -53L0 -137L35 -53L88 -92L69 -24L0 -2Z' fill='%23ffcc58'/%3E%3Cpath d='M-60 -18L-39 33L0 68L39 33L60 -18L0 12Z' fill='%23572a71'/%3E%3Cpath d='M0 -100L18 -52L0 -19L-18 -52Z' fill='%23ff5f89' stroke='%23fffacb' stroke-width='5'/%3E%3Cpath d='M-51 -2L-7 21L-31 24ZM51 -2L7 21L31 24Z' fill='%237fffff'/%3E%3C/svg%3E")}
 .voyage12 #toast{top:43%;pointer-events:none;left:68%;font-size:clamp(14px,3.8vh,24px);max-width:52%}
 @media(orientation:landscape) and (max-height:410px){
@@ -317,8 +320,8 @@
 #deck15 button:active{transform:translateY(2px)}
 #menu{overflow:hidden}
 @media(orientation:portrait){#deck15{margin-top:22vh}}
-#menu.volcanic{background:linear-gradient(90deg,#06091be8,transparent 82%),url(img/game/jz317-volcano.webp) 72% 35% /cover no-repeat,#140c26}
-@media(orientation:portrait){#menu.volcanic{background:linear-gradient(0deg,#070a21ed 10%,transparent 70%),url(img/game/jz317-volcano.webp) 72% 35% /cover no-repeat,#140c26}}
+#menu.volcanic{background:linear-gradient(90deg,#06091be8,transparent 82%),url(img/game/jz321-jade.webp) 72% 35% /cover no-repeat,#140c26}
+@media(orientation:portrait){#menu.volcanic{background:linear-gradient(0deg,#070a21ed 10%,transparent 70%),url(img/game/jz321-jade.webp) 72% 35% /cover no-repeat,#140c26}}
 #gear317{color:#e3f6ff;background:radial-gradient(ellipse at 50% 35%,#233969,#0b1026 74%);border:2px solid #ebb961;border-radius:22px;width:min(92vw,440px);text-align:center;max-height:95vh;padding:2vh 15px;font-weight:800}
 #gear317::backdrop{background:#030619db}
 #gear317 h2{margin:0;color:#ffdd91;font-size:clamp(20px,5vh,32px)}
@@ -336,7 +339,7 @@
 #isles317{display:grid;grid-template-columns:repeat(5,1fr);gap:min(1vw,1.5vh)}
 #isles317 button{font:inherit;font-size:clamp(12px,min(1.7vw,3.8vh),20px);background:#0a0a29;color:#d6defe;border:1px solid #485782;border-radius:12px;padding:0 0 .4em;overflow:hidden;position:relative}
 #isles317 button.selected12{border:2px solid #ffe59b;box-shadow:0 0 14px #ff902962;color:#ffe59b;cursor:pointer}
-#isles317 i{display:block;height:min(14vw,27vh);width:min(14vw,27vh);margin:auto;background:url(img/game/jz317-islands.webp) var(--pos)/500% 200%}
+#isles317 i{display:block;height:min(14vw,27vh);width:min(14vw,27vh);margin:auto;background-position:var(--pos);background-size:500% 200%;background-repeat:no-repeat}
 #isles317 button:disabled{opacity:1}
 #isles317 button:disabled i{filter:saturate(.72);opacity:.77}
 #atlasView small{color:#c7d6ff;font-size:.83em}
@@ -351,7 +354,7 @@
 #isles317 button:disabled{cursor:default}
 #isles317 button small{position:absolute;top:2px;right:3px;color:#ffdf74;text-shadow:0 1px 4px #000}
 #atlasView:not(.second) #isles317 button{background:linear-gradient(150deg,hsl(var(--hue) 57% 29%),#10142e);border:1px solid hsl(var(--hue) 80% 70%);box-shadow:none;color:white}
-#atlasView:not(.second) #isles317 i{background-image:url(img/game/jz318-world.webp);mask-image:radial-gradient(ellipse,#000 55%,transparent 76%)}
+#atlasView:not(.second) #isles317 i{background-image:url(img/game/jz318-world.webp);background-position:var(--pos);background-size:500% 200%;mask-image:radial-gradient(ellipse,#000 55%,transparent 76%)}
 #atlasView{touch-action:pan-y}
 #isles317{background:linear-gradient(transparent 24%,#78d9ff 25%,transparent 26%,transparent 74%,#78d9ff 75%,transparent 76%)}
 #isles317 button small{background:#0a112bba;border-radius:9px;letter-spacing:.05em}
@@ -361,6 +364,7 @@
 #lord318{display:block;width:100%;font:inherit;font-size:clamp(14px,3.9vh,20px);padding:1.45vh;margin-top:1.6vh;border-radius:11px;border:1px solid #ffae5f;background:linear-gradient(100deg,#431632,#a4312e,#431632);color:#fff2bd;cursor:pointer}
 #lord318:disabled{cursor:default;background:#212240;color:#caccdf;border-color:#554879}
 @media(orientation:portrait){#isles317 button i{width:11vh;height:11vh}#atlasView header button{font-size:clamp(13px,3.7vw,20px)}#isles317 button{font-size:clamp(13px,3.6vw,18px)}#lord318{font-size:16px}}
+@media(max-width:540px){#atlasView header button{font-size:clamp(12px,3.45vw,16px);padding:7px 5px;white-space:nowrap;letter-spacing:0}#atlasView header{gap:4px}}
 </style>
 
 <div id="wrap">
@@ -388,7 +392,7 @@
   <div id="toast"></div>
 
   <!-- 主選單 -->
-  <div class="overlay on" id="menu"><section id="deck15"><nav id="chapterTabs"><button id="bossTab" aria-pressed="true">第一章魔王</button><button id="lavaTab" aria-pressed="false">第 11 關</button><button id="atlas317">世界地圖</button><button id="armor317">龍核裝甲</button></nav><h1>機械巨龍</h1><p>閃避龍息，擊破巨龍的 11 片裝甲。<br>挑戰三條命 · 練習無限重生 · 試玩不扣券</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
+  <div class="overlay on" id="menu"><section id="deck15"><nav id="chapterTabs"><button id="bossTab" aria-pressed="true">第一章魔王</button><button id="lavaTab" aria-pressed="false">第 11 關</button><button id="atlas317">世界地圖</button><button id="armor317">龍核裝甲</button></nav><h1>機械巨龍</h1><p>衝過斷橋，躲開龍息，突破 11 道防線。<br>挑戰三條命 · 練習無限重生 · 試玩免券，星星獨立記錄</p><button id="start">開始挑戰</button><button id="other">練習模式</button><button id="sound" aria-label="音效"></button></section>
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
@@ -551,7 +555,7 @@ function resize() {
   // 視野：橫向至少看到約 620px 世界寬，縱向約 560px；直向手機優先保住前方視野
   SCALE = Math.min(H / 640, W / 560);
   SCALE = Math.max(0.42, Math.min(SCALE, 1.7));
-  if(level?.def.isle&&H<=410)SCALE=Math.min(SCALE,H/Math.max(644,396/(1-107/Math.max(H,200))));
+  if((level?.def.isle||level?.def.score321)&&H<=410)SCALE=Math.min(SCALE,H/Math.max(644,396/(1-107/Math.max(H,200))));
 }
 window.addEventListener('resize', resize); resize();
 
@@ -1088,6 +1092,10 @@ function railY11(z,x){
   return 0
 }
 function shape15(r,px){
+  if(r.blast321){
+    const u=Math.min(1,Math.max(0,(7-(r.x-px)/T)/4));
+    return {...r,h:r.h*u,y:r.roof11?r.y+r.h*(1-u):r.y}
+  }
   if(r.pulse){
     // 倒數刻度以距離驅動，重生和低幀率仍在同一位置開合
     let t=Math.max(0,Math.min(1,((r.x-px)/T-1.4)/5));
@@ -1199,349 +1207,282 @@ function buildLevel(idx) {
     b.portal('normal',null,7.5);b.ceilSegs.push([x*T,b.cx*T]);b.flat(9);
   }
 
-  function islands(){
-    const id=def.isle,hard=(id-12)/9,unit=def.speed/490;
-    b.rivers15=[];b.wheels=[];def.sections=[];
-    const ridge=(h,w,roof=false,opt={})=>{
+  function score321(){
+    def.parts=[];b.slopes=[];b.cx=2.5;
+    function part(name,fn){
+      // Four tiles per beat. Restart flags sit on a downbeat, always on flat ground.
+      const skew=b.skew||0;
+      b.cx=2.5+skew+Math.ceil((b.cx-2.5-skew-1e-7)/16)*16;
+      def.parts.push(name);b.gem();b.gems.at(-1).beat=(b.cx-4.5-2.5-skew)/4;b.flat(3.5);fn();b.flat(3)
+    }
+    function ridge(ys,step=6){
+      for(let i=1;i<ys.length;i++){
+        b.slopes.push({x:b.cx*T,w:step*T,a:ys[i-1]*T,b:ys[i]*T});
+        b.coin(b.cx+step/2,(ys[i-1]+ys[i])/2+.7);b.flat(step)
+      }
+    }
+    function shelf(h,w,roof=false,fire=false){
       b.block(b.cx,roof?9-h:0,w,h);
-      Object.assign(b.solids.at(-1),{cliff11:true,roof11:roof},opt);
-    };
-    function peaks(arr,mode='cube'){
-      const robot=mode==='robot';
-      if(robot)b.portal('robot',null,1.5);
-      b.flat(7);
-      let prev=0;
-      for(let [i,h] of arr.entries()){
-        const next=arr[i+1]||0;
-        const w=(robot?8.9:7.65)*unit+(next>h&&prev>h?1.6:0);
-        ridge(h,w);b.coinLine(b.cx+1.6,h+.68,3,w*.28);
-        b.flat(w);prev=h;
-      }
-      b.flat(8);if(robot)b.portal('cube',null,2);b.flat(4)
+      Object.assign(b.solids.at(-1),{cliff11:true,roof11:roof,blast321:fire});
     }
-    function locks(type,arr,gap=4.45,step=7.65,mech=0){
-      const start=b.cx,flux=type==='flux';
-      b.portal(flux?'wave':type,null,3.5);if(flux)b.portals.at(-1).flux=true;
-      b.flat(9);
-      for(let [j,v] of arr.entries()){
-        const w=1.15+(j%3)*.38;
-        for(const roof of [false,true]){
-          const h=(roof?9-v:v)-gap/2;
-          
-          if(h<=.08)continue;
-          if(id===13){ridge(h,w,roof,{pulse:mech===1?1.65:0,gate:true,coil:flux});continue}
-          // 其餘島嶼依高度決定通行方向，不用成對伸縮門。
-          const high=v>4.5||(v===4.5&&j%2===1);
-          if(roof===high)continue;
-          const side=roof?-1:1,edge=roof?9-h:h;
-          if(id===14||id===17||id===21&&type==='swing'){
-            // 齒輪／星體中央有實體，外側也能繞行。
-            const radius=Math.min(h*.46,id===14?1.68:1.43);
-            b.saws.push({x:(b.cx+w*.5)*T,y:(edge-side*radius)*T,r:radius*T,phase:j});
-          }else if(id===16||id===20&&type==='wave'){
-            // 三階冰稜，尖端與碰撞輪廓一致
-            for(let a=-2;a<=2;a++){
-              const height=h-Math.abs(a)*1.25;
-              if(height<.2)continue;
-              b.block(b.cx+w*.5+(a-.5)*.86,roof?9-height:0,.86,height);
-              Object.assign(b.solids.at(-1),{cliff11:true,roof11:roof,iceFin:true})
-            }
-          }else if(id===15||id===18||id===20&&type==='swing'){
-            const thick=Math.min(h,1.12);
-            b.block(b.cx-.4,roof?edge:edge-thick,w+.8,thick);
-            Object.assign(b.solids.at(-1),{cliff11:true,roof11:roof,island:true})
-          }else{
-            ridge(h,w+(j%2?.8:0),roof,{reef:id===12,drum:id===19});
+    function ledges(heights,space=6){
+      for(const h of heights){shelf(h,space-.8);b.coin(b.cx+1.8,h+.85);b.flat(space)}
+      b.flat(4)
+    }
+    function flight(mode,ys,spacing,hole,fire=false){
+      const x=b.cx;b.portal(mode,null,3);b.flat(8);
+      ys.forEach((y,i)=>{
+        const w=i%3===1?2.1:1.25;
+        if(y>hole/2)shelf(y-hole/2,w,false,fire&&i%2===1);
+        if(9-y>hole/2)shelf(9-y-hole/2,w,true,fire&&i%2===0);
+        b.coin(b.cx+.6,y);b.flat(spacing)
+      });
+      b.portal('cube',null,4);b.ceilSegs.push([x*T,b.cx*T]);b.flat(7)
+    }
+    function breath(seq){
+      for(const h of seq){
+        if(h<0){shelf(-h,2,true,true);b.coin(b.cx+1,.8)}
+        else {shelf(h,1.4,false,true);b.coin(b.cx+.6,h+.95)}
+        b.flat(8)
+      }
+    }
+    function anchors(n){
+      for(let i=0;i<n;i++){
+        const top=i%2===1;
+        shelf([4,5,3,5.5][i%4],2.3,top);
+        b.block(b.cx-2,top?1:7.55,5.3,.45);
+        b.coin(b.cx+.9,top?2.1:6.9);b.flat(6)
+      }
+    }
+    if(def.isle){
+      b.rivers15=[];const id=def.isle,P=part;
+      function teeth(seq,beat=8,roof=false){
+        for(const n of seq){
+          if(n){b.coin(b.cx+.6,roof?6.1:2.9);b.spikeRow(n,roof?9:0,roof?-1:1)}
+          b.flat(beat-n)
+        }
+      }
+      function drums(seq){
+        for(let d of seq){
+          if(d<0){shelf(7.1,2.3,true);b.coin(b.cx+1,.8)}
+          else {b.coin(b.cx+.6,2.9);b.spikeRow(d,0,1)}
+          b.flat(8-Math.max(0,d))
+        }
+      }
+      function lift(hs){
+        for(const h of hs){
+          shelf(h,4.5);b.solids.at(-1).lift11=1.15;
+          b.coin(b.cx+3,h+1.6);b.flat(6.5)
+        }
+        b.flat(6)
+      }
+      function vine(seq){
+        const x=b.cx;b.portal('spider');b.flat(6);
+        for(const v of seq){
+          const top=v<0,w=Math.abs(v);
+          shelf(4.15,w,top);b.block(b.cx-2,top?1.35:7.2,w+2.8,.45);
+          b.coin(b.cx+1,top?2.4:6.6);b.flat(w+3.5)
+        }
+        b.flat(3);b.portal('cube');b.ceilSegs.push([x*T,b.cx*T]);b.flat(7)
+      }
+      function drift(type,seq,step=8,width=4.6){
+        const x=b.cx;b.portal(type==='sub'?'ship':type==='flux'?'wave':type,null,3);
+        b.portals.at(-1)[type]=true;b.flat(8);
+        seq.forEach((v,i)=>{
+          const y=Math.abs(v),span=step*(i%2?.54:.33);
+          for(let top of [0,1]){
+            const h=(top?9-y:y)-width/2;
+            if(h>.05){shelf(h,span,!!top);if(type==='flux')b.solids.at(-1).coil=true}
           }
+          if(type==='sub'&&v<0)b.currents.push({x:(b.cx+span)*T,w:(step-span)*T,force:y>4?-1350:1350});
+          b.coin(b.cx+span*.4,y);b.flat(step)
+        });
+        b.portal('cube');b.ceilSegs.push([x*T,b.cx*T]);b.flat(7)
+      }
+      function cogs(seq,step=8){
+        for(const v of seq){
+          b.saws.push({x:b.cx*T,y:Math.abs(v)*T,r:34,phase:b.cx,orbit:v<0?-1:1});
+          b.coin(b.cx,Math.abs(v)<2?3:.75);b.flat(step)
         }
-        b.coin(b.cx+w/2,v);
-        b.flat(step+[.55,0,1.25,0][j%4])
       }
-      b.portal('cube',null,4);b.ceilSegs.push([start*T,b.cx*T]);b.flat(10)
-    }
-    function weave(type,seq){
-      form(type,()=>{
-        let j=0;for(const n of seq){
-          const roof=n<0,h=Math.abs(n);
-          ridge(h,1.25+j%3*.64,roof,{pulse:id===13&&j%3===2?1.2:0});
-          b.coin(b.cx+.55,roof?.74:8.26);
-          b.flat((type==='ball'?8.9:5.15)+(j++%3)*.42-hard*.35)
+      function hands(seq){
+        const first=b.saws.length;cogs(seq);
+        for(const s of b.saws.slice(first)){s.hand=true;s.r=40}
+      }
+      function paired(seq){
+        form('dual',()=>{for(let v of seq){
+          const x=b.cx;
+          if(v!==-3)b.spikeRow(v===2?2:1,0,1);
+          b.cx=x+(v<0?-.65:.7);
+          if(v!==3)b.spikeRow(v===-2?2:1,9,-1);
+          b.coin(x+1,v<0?6:3);b.cx=x+8
+        }})
+      }
+      function glass(seq){
+        for(const v of seq){
+          if(v>0){shelf(v,2.4);b.coin(b.cx+1,v+1.25)}
+          else {shelf(-v,2.4);b.solids.at(-1).ghost=true;shelf(7.1,2.4,true);b.coin(b.cx+1,.7)}
+          b.flat(8)
         }
-      })
-    }
-    function ferry(heights,span=7.35){
-      const start=b.cx;b.flat(2.6);
-      for(let [i,h] of heights.entries()){
-        const w=4.35-hard*.45;
-        b.block(b.cx,h-.62,w,.62);Object.assign(b.solids.at(-1),{raft:true});
-        b.coin(b.cx+1.35,h+.72);if(i<heights.length-1)b.coin(b.cx+w+.8,h+2.9);
-        b.flat(span*unit)
       }
-      b.cx-=2.85;b.rivers15.push([start*T,b.cx*T]);b.flat(8)
-    }
-    function climb(arr){
-      b.flat(6);
-      for(const [h,dy] of arr){
-        const w=7.6*unit;
-        ridge(h,w,false,{lift11:dy});
-        b.coin(b.cx+1,h+dy*.16+.8);b.coin(b.cx+4.2,h+dy+.72);b.flat(w);
+      function gate(rate,seq){
+        b.portal('speed',rate);b.flat(8*rate);teeth(seq,8*rate);b.portal('speed',1);b.skew+=(rate-1)*8*(seq.length+1);b.flat(6)
       }
-      b.flat(9)
-    }
-    function rhythm(seq,speed=1,dual=false){
-      let x=b.cx;
-      if(dual)b.portal('dual',null,4.5);else if(speed!==1)b.portal('speed',speed,2);
-      b.flat(7);
-      for(let [i,n] of seq.entries()){
-        const k=Math.abs(n),u=b.cx;
-        if(n<0){ridge(7.25,2,true);b.coinLine(u+.5,.7,2,1.1);b.flat(2)}
-        else {
-          b.spikeRow(k,0,1);
-          if(dual){b.cx=u;b.spikeRow(k,9,-1)}
-          b.coin(u+k/2,dual&&i%2?6:3.04)
-        }
-        b.cx=u+(8.25+(i%4===2?1.45:0)+(n<0?-1:0))*unit*speed;
+      function invert(seq){
+        let x=b.cx;b.portal('flip');b.flat(9);teeth(seq,8,true);b.portal('normal');b.ceilSegs.push([x*T,b.cx*T]);b.flat(9)
       }
-      if(dual){b.portal('dualOff',null,4.5);b.ceilSegs.push([x*T,b.cx*T])}
-      else if(speed!==1)b.portal('speed',1,2);
-      b.flat(7)
-    }
-    function warp(count){
-      const start=b.cx;
-      for(let i=0;i<count;i++){
-        let flip=i%2===0,x=b.cx;
-        b.portals.push({x:x*T,type:'teleport',cy:(flip?1.45:7.55)*T,destX:(x+5)*T,destY:flip?9*T-19:19,flip});
-        b.flat(1.85);ridge(9,1.35,false,{gate:true});b.flat(3.15);b.portal('teleportExit',null,flip?7.5:1.5);b.flat(7);
-        for(let j=0;j<2;j++){b.coin(b.cx+1,flip?6:3);b.spikeRow(1+(i+j)%3,flip?9:0,flip?-1:1);b.flat(7.7)}
+      function rift(seq){
+        let x=b.cx;
+        seq.forEach((roof,i)=>{
+          let px=b.cx*T;
+          b.portals.push({x:px,type:'teleport',cy:(i&&seq[i-1]?8:1)*T,destX:px,destY:roof?9*T-19:19,flip:!!roof});
+          b.flat(6);teeth([1+(i%2)],8,roof);
+        });b.portal('normal');b.ceilSegs.push([x*T,b.cx*T]);b.flat(8)
       }
-      b.portal('normal',null,2);b.ceilSegs.push([start*T,b.cx*T]);b.flat(9)
-    }
-    function burstRail(gaps){
-      const z={start:b.cx*T,walls:[]};b.wheels.push(z);
-      for(const gap of gaps){
-        b.flat(gap);z.walls.push(b.cx*T);ridge(5.6,1.35,false,{seal:true});b.solids.at(-1).cliff11=false;
-        b.coinLine(b.cx-4.2,.65,3,1.3);b.flat(1.35)
-      }
-      b.flat(4);z.end=b.cx*T;b.flat(7)
-    }
-    function vines(count){
-      b.flat(6);
-      for(let i=0;i<count;i++){
-        let x=b.cx;b.orb(x+2.5,3.05,'yellow');b.coin(x+5.45,5.55);
-        b.flat(6.4);ridge(4.25,6.5);b.coinLine(b.cx+.85,5,3,1.65);b.flat(6.5);
-        ridge(2,4);b.flat(11.5)
-      }
-    }
-    function phase(name,fn){if(def.sections.length)b.gem();def.sections.push(name);fn();b.flat(2)}
-    const P=phase,F=ferry,L=locks,A=peaks,W=weave,R=rhythm,C=climb;
-    switch(id){
+      const bot=fn=>form('robot',fn),ball=seq=>form('ball',()=>{for(let v of seq){shelf(Math.abs(v),2.3,v<0);b.coin(b.cx+.8,v<0?.75:8.25);b.flat(8)}});
+      const arch=(seq)=>{for(let v of seq){shelf(v,2);b.coin(b.cx+.7,v+1);b.flat(8)}};
+      b.currents=[];b.skew=0;
+      switch(id){
+      case 12:
+        P('礦車下坡',()=>{ridge([0,1,3,2,0]);teeth([1,2,1]);ledges([1,2.6,1])});
+        P('水晶吸附',()=>{vine([3,-3,3,-4,4,-3]);teeth([2,1])});
+        P('折射升降',()=>{lift([1,2.5,3.8,2,1]);ridge([0,2,0]);teeth([2,2])});
+        P('倒影礦脈',()=>ball([3,-3,5,-3,3,-4,4,-5]));
+        P('礦脈岔路',()=>{bot(()=>ledges([2.6,5,3,1]));fork()});
+        P('晶簇折線',()=>{drift('wave',[2,4,6,4,3,5,6,3],7,5);teeth([1,2])});
+        P('深井回升',()=>{vine([3,-2,5,-3,2,-4,2,-3]);lift([1,2,3,1])});break;
+      case 13:
+        P('吊臂試車',()=>{lift([1,2,3.4,1.3]);drums([1,-1,2,-1])});
+        P('磁力接駁',()=>drift('flux',[2,2,7,7,2,7,2,2],9,4.9));
+        P('傳送帶',()=>{gate(1.18,[2,2,3,1]);ledges([1.4,3,1]);teeth([1,2])});
+        P('空中裝配',()=>bot(()=>{lift([1,3,4,2]);arch([2.1,2.45,1.5,2.5])}));
+        P('高空換軌',()=>drift('flux',[7,2,7,7,2,7,2,2,7],8,4.1));
+        P('過載冷卻',()=>{ridge([0,2,3,1,0]);cogs([1,4,1,1,4]);teeth([2])});
+        P('飛出廠房',()=>{lift([1,2,1]);drift('flux',[2,7,2,2,7,2],7.5,4);drums([1,-1,2])});break;
+      case 14:
+        P('沉船入口',()=>{ridge([0,2,3,1,0]);bridge([1,1.6,2,1],6.2);teeth([1,2])});
+        P('浮力練習',()=>drift('sub',[3,6,6,3,2,4,6,4],9,5.4));
+        P('礁石水流',()=>drift('sub',[-6,3,-2,5,6,-6,3,2],8,5));
+        P('珊瑚洞頂',()=>{invert([1,2,1,2]);vine([3,-3,4,-2])});
+        P('珍珠密室',()=>{fork();ball([3,-3,4,-4])});
+        P('深海暗流',()=>drift('sub',[2,4,-6,4,-2,3,-5,6,4,2],7,4.6));
+        P('衝出海面',()=>{drift('sub',[-6,-2,4,6,3],8,4.6);drift('ufo',[2,4,6,4,2],6,4.7)});break;
+      case 15:
+        P('閃電落點',()=>{ridge([0,1,2,0]);breath([1,-6.7,1.5,1.2,-6.8,1])});
+        P('鼓點彈射',()=>{drums([1,-1,2,1,-1]);lift([1.5,2.8,1]);teeth([2,2])});
+        P('雷雲連拍',()=>flight('ufo',[2,4,6,5,3,2,4,6,5,4,2],6,4.7,true));
+        P('短長電弧',()=>{bot(()=>{arch([2.7,1,3.2]);breath([2,-6.8,1.8])});teeth([2,1])});
+        P('避雷線',()=>flight('wave',[2,4,6,4,2,3,5,6,4,2,5,4],5.5,4.3,true));
+        P('電網底層',()=>{form('mini',()=>breath([1,-7,1.4,1.3,-7,1]));drums([1,-1,2])});
+        P('雷暴突圍',()=>{flight('ufo',[2,5,6,3,2,5],6,4.3,true);gate(1.2,[2,3,2]);breath([1.6,-7,1])});break;
+      case 16:
+        P('秒針齒輪',()=>{cogs([1,4,-1,4,1,-1,4]);teeth([2,1])});
+        P('分針上樓',()=>bot(()=>{ledges([2.6,4.8,2,1,3.5,5,2]);cogs([1,-1,1])}));
+        P('慢動擺輪',()=>{gate(.82,[1,2,1,1]);cogs([1,4,-1,1])});
+        P('鐘擺翻身',()=>{drift('swing',[3,6,4,2,5,6,4,2],8,4.9);cogs([1,-1])});
+        P('逆轉時針',()=>form('mirror',()=>{cogs([1,-1,4,1,4]);ledges([1,2.6,1])}));
+        P('發條加速',()=>{gate(1.25,[3,2,3,3]);gate(.88,[1,1,2])});
+        P('整點報時',()=>{lift([1,2,3,1]);cogs([-1,1,4,-1]);drift('swing',[3,6,3,5,2],7,4.6)});break;
+      case 17:
+        P('實線與幻影',()=>{ridge([0,1,2,0]);glass([-2,1.3,-2,1.7,1,-2])});
+        P('反向雙廊',()=>form('mirror',()=>{glass([1.6,-1,1.4,-1,-1,1.8]);teeth([2,1,2])}));
+        P('月光暗梯',()=>{vine([2,-4,3,-2,4,-2]);form('mini',()=>glass([1,-1,1.2,-2,1.4]))});
+        P('靈鏡分枝',()=>{bot(()=>{ledges([2.6,5,2,1]);glass([-2,2.4,-1])});fork()});
+        P('幻影迴廊',()=>{form('mirror',()=>drift('swing',[2,4,6,3,2,5,4,2],7.6,4.8));teeth([2,2])});
+        P('夜光祭壇',()=>{lift([1,2,4,2,1]);glass([1.6,-2,1,-1,1.8]);cogs([1,4,-1])});
+        P('日月重合',()=>{invert([2,1,2,2]);form('mirror',()=>glass([-2,1.8,1.5,-2,1.4]));teeth([2,2])});break;
+      case 18:
+        P('雙城校準',()=>{paired([1,1,2,-2,1,1]);ridge([0,1,2,0])});
+        P('左岸右岸',()=>{paired([3,-3,3,1,-2,2,-3,1]);drums([1,-1,2])});
+        P('上城引力',()=>{invert([2,1,1,2]);ball([3,-4,5,-3,4,-5])});
+        P('小小分身',()=>form('mini',()=>{paired([1,3,-3,-2,2,1,3,-3,1]);drums([1,-1,1])}));
+        P('斜陽屋頂',()=>{bot(()=>ledges([2.5,4.8,3,1,3,5,2]));bridge([1,2.1,3,1.4],7.6)});
+        P('鏡城追逐',()=>form('mirror',()=>{teeth([1,2]);paired([-3,3,2,-2,3,-3,1,1])}));
+        P('分身接力',()=>{paired([1,3,-3,-2]);gate(1.15,[2,2,3]);paired([-2,2,1,3,-3])});break;
+      case 19:
+        P('空間縫線',()=>{rift([1,0,1,0]);ridge([0,1,3,0]);teeth([2])});
+        P('重力走廊',()=>{rift([1,1,0]);drift('swing',[2,4,6,4,2,5,3],7.5,4.6)});
+        P('星環磁場',()=>{drift('flux',[7,2,2,7,2,7],7.5,4.25);ball([4,-3,5,-5])});
+        P('折返光束',()=>form('mirror',()=>{flight('wave',[2.2,5.5,3,6,4,2,5,3,6],6,4.2);teeth([2,1])}));
+        P('星塵斷層',()=>{rift([1,0,0]);vine([2,-4,2,-3,4,-2]);drums([1,-1,2])});
+        P('重力井',()=>{gate(.83,[1,2,1]);drift('swing',[3,6,4,2,5,2,5,3],7,4.5);cogs([1,-1])});
+        P('裂縫合攏',()=>{form('mirror',()=>rift([1,0,1,1,0]));flight('wave',[2,4,6,3,5,2],5.7,4.2)});break;
+      case 20:
+        P('裂地奔逃',()=>{ridge([0,2,3,1,0]);bridge([1,2.25,3.2,2,1.2,2],7.6);drums([2,-1,2])});
+        P('地殼抬升',()=>bot(()=>{lift([1.6,3.7,4.5,2,1]);ledges([2.6,5.1,3,1]);breath([2,-6.6,1.8])}));
+        P('墜落工廠',()=>{drift('flux',[2,7,2,2,7,2,7],7.8,4.1);vine([3,-2,4,-3,2,-2])});
+        P('海嘯逆流',()=>{drift('sub',[3,-6,3,-2,5,6,3],7.6,4.6);bridge([1,2.5,2,1],7.6);cogs([1,-1])});
+        P('破碎倒影',()=>{form('mirror',()=>glass([1.6,-1,1.7,-1,1.5]));paired([2,-2,3,-3,1,-2])});
+        P('風暴殘響',()=>{flight('ufo',[2,5,6,3,2,5,3],6.5,4.45,true);flight('wave',[2,5,3,6,4,2,5,3],5.8,4.1,true)});
+        P('地平線之外',()=>{rift([1,0,1]);gate(1.2,[3,2,3]);bridge([1.4,2.6,1.2,2],7.6);breath([1.7,-6.6,1.8])});break;
+      case 21:
+        P('時間裂口',()=>{hands([1,4,1]);gate(.85,[1,2,1]);gate(1.2,[3,2,3]);breath([1.7,-7,1.65,1.5])});
+        P('晶體逆生',()=>{vine([3,-2,4,-2,3,-4]);lift([1.2,2.5,4,2]);cogs([1,-1])});
+        P('引力抽離',()=>{drift('flux',[7,2,7,2,2,7,2],7.7,4.15);flight('wave',[2,4,6,4,2,5,3],5.7,4.1,true)});
+        P('深淵倒灌',()=>{drift('sub',[3,-6,3,-2,4,6,-5,3],7.5,4.5);invert([2,2,1,2])});
+        P('雷暴裂隙',()=>{flight('ufo',[2,5,6,4,2,5,3,6,3],6.2,4.3,true);bot(()=>breath([2,-6.7,1.8,2,-6.5]))});
+        P('吞時齒盤',()=>{hands([1,-1,4,1,4,-1]);gate(.8,[1,2,1]);gate(1.22,[3,2,3])});
+        P('記憶鏡面',()=>{form('mirror',()=>glass([1.6,-1,1.8,1.4,-2,1.5]));rift([1,0,1]);breath([1.6,-6.7])});
+        P('雙星坍縮',()=>{paired([2,-2,3,-3,1,2]);form('mini',()=>paired([-3,3,1,2,-2,1]))});
+        P('黑洞邊界',()=>{drift('swing',[2,5,3,6,3,2,6],7.5,4.5);form('mirror',()=>rift([1,0,1]))});
+        P('最後的浮島',()=>{bridge([1.2,2.6,3.5,2.1,1],7.8);bot(()=>ledges([2.8,5.4,3,1,3,5,2]))});
+        P('衝破時核',()=>{flight('wave',[2,5,3,6,4,2,5,2],5.8,4.2,true);vine([2,-3,4,-3,2,-2]);hands([1,4,-1]);gate(1.23,[2,3,3])});break;
 
-    case 12:
-      P('潮間帶',()=>C([[1.2,1.65],[3.65,-1.5],[1.4,2.5],[4.3,-2.2],[1.35,0]]));
-      P('白浪跳島',()=>F([1.1,2.2,3.4,2.1,1.25,1.95,1.1]));
-      P('水母群',()=>L('ufo',[2.6,3.7,5.8,6.2,4,2.3,3.6,5.4],4.7));
-      P('逆流海溝',()=>L('ship',[3,5.5,4,2.4,3.3,5.4,6.1,3],4.95,8.8));
-      P('珍珠礁',()=>{C([[1,2],[4,0],[2.3,-1]]);F([1.2,2.6,1.6,2.25,1])});
-      P('潮汐漩渦',()=>L('wave',[2.55,5,6,3.5,2.3,4.3,6,3,4.2],4.3));
-      P('巨浪上岸',()=>{F([1.35,2.55,3.4,2.4,1.3]);C([[1.3,2.35],[4.8,-1.8],[2,-1]])});break;
-    case 13:
-      P('充電磁軌',()=>L('flux',[2,6.8,6.8,2,2,6.8,2],4.1,9));
-      P('電極換軌',()=>W('spider',[4,-5,6,-3,4,-6,3,-4,5,-3]));
-      P('高壓開關',()=>L('flux',[6,2.6,6.5,2,6.4,6.3,2.4,6],3.95,8.7,1));
-      P('發電機房',()=>{burstRail([18,14,12]);R([1,2,1],1.1)});
-      P('避雷鋸齒',()=>L('wave',[3,5.7,3,6.1,4.5,2.3,4.1,6,3],4.25,6.7,1));
-      P('熔絲連鎖',()=>{W('spider',[5,-4,6,-4,6,-2]);L('flux',[6,2,6,2,6],4,8.7)});
-      P('滿載放電',()=>{burstRail([15,11,14]);L('flux',[2,6.6,2.3,6.6,2.3],3.9,8.6,1)});break;
-    case 14:
-      P('長短拍',()=>R([1,1,2,-1,1,3,1,-1]));
-      P('鐘擺石階',()=>C([[1.5,2],[4.6,-2],[2.2,1.7],[4.4,-2.5],[1.1,2.7],[4.8,-2.4]]));
-      P('逆時針',()=>W('ball',[3,-5,2,-4,6,-4,3,-4]));
-      P('快轉',()=>{R([2,1,3,2],1.23);R([1,1,2],.86)});
-      P('飛越齒輪',()=>L('ship',[2.6,4.6,6.1,4,2.9,5.4,3.4,5.9],4.45,8.6,1));
-      P('雙擺鐘',()=>R([1,2,1,3,2,2,1,3],1,true));
-      P('分針追秒',()=>{W('spider',[6,-5,4,-3,6,-4,6,-5]);R([2,3,2,1],1.25)});break;
-    case 15:
-      P('藤蔓彈射',()=>vines(2));
-      P('樹冠廊道',()=>A([2.75,5.25,3.5,1.65,4.35,5.65,3,1.2],'robot'));
-      P('食人花谷',()=>{F([1.4,2.25,1.5,2.9,2.15]);vines(1)});
-      P('巨藤盪索',()=>L('swing',[2.5,5.1,6.2,4.4,2.75,5.75,3.3,5.4],4.65,9));
-      P('石像甦醒',()=>C([[1,2.3],[4.35,1],[4,-2.5],[1.45,2.7],[5.1,-1.3],[2.45,-1]]));
-      P('密林倒懸',()=>W('spider',[4,-6,3,-4,5,-4,6,-5,2,-5,6,-4]));
-      P('斷崖飛越',()=>{vines(1);L('ufo',[2.5,4.6,6,3,4.3,6.2,3],4.15,7.8,1)});
-      P('神殿出口',()=>{vines(1);A([2.8,5.5,3.7,1,3.7,1.6],'robot')});break;
-    case 16:
-      P('冰晶滑道',()=>burstRail([19,13,15,12]));
-      P('浮冰崩落',()=>F([1.05,2.4,3.8,3,1.65,3.1,2.5,1.4],7.15));
-      P('冰鏡反射',()=>{b.portal('mirror',null,2);A([1.55,3.25,4.65,3,1,2.65,1.3]);b.portal('mirrorOff',null,2)});
-      P('折光稜鏡',()=>L('wave',[2.7,5.7,2.7,5.6,3.9,6.3,3.5,5.9,3],3.85,6.8,1));
-      P('雙影冰刃',()=>R([2,1,3,3,1,2,3,1],1,true));
-      P('冰柱迷宮',()=>W('ball',[5,-6,3,-3,5,-4,4,-5,6,-4]));
-      P('碎鏡',()=>{b.portal('mirror',null,2);F([1,2.1,1.4,2.45,1.55]);b.portal('mirrorOff',null,2);burstRail([15,13])});
-      P('雪崩衝刺',()=>{burstRail([14,11,12]);R([3,2,3,1],1.25)});break;
-    case 17:
-      P('軌道偏移',()=>W('ball',[4,-5,3,-6,5,-3,4,-6]));
-      P('重力井',()=>L('swing',[3,6,4.5,2.65,5.2,6,3.4,5.9,3],4.35,8.25,1));
-      P('天頂跳躍',()=>warp(2));
-      P('衛星穿梭',()=>L('ship',[5.2,3,5.3,2.6,4,6,4.2,2.6,5.6],4.35,8.15,1));
-      P('失重彈射',()=>{warp(1);W('ball',[5,-6,3,-5,6,-3])});
-      P('雙星共軌',()=>R([2,3,1,2,1,3,3,2,1],1,true));
-      P('引力翻轉',()=>{W('spider',[5,-5,6,-3,6,-5]);W('ball',[4,-6,5,-4])});
-      P('逃逸速度',()=>{L('swing',[5,2.6,5.25,3,6,3],4.2,8.5);R([2,3,2],1.25)});break;
-    case 18:
-      P('日影交界',()=>{b.portal('mirror',null,2);W('spider',[6,-4,5,-5,3,-5,6,-4]);b.portal('mirrorOff',null,2)});
-      P('光暗雙軌',()=>R([2,1,3,2,3,1,2,3,3],1,true));
-      P('蝕刻之門',()=>warp(2));
-      P('月影迷陣',()=>{b.portal('mirror',null,2);L('wave',[2.6,5.75,3,5.8,3.1,6.15,3.1,5.5],4,7,1);b.portal('mirrorOff',null,2)});
-      P('星芒階梯',()=>A([2.85,5.7,3,1.25,4.05,5.65,3.25,1.35],'robot'));
-      P('極夜反光',()=>{b.portal('mirror',null,2);R([3,1,3,2,1],1,true);b.portal('mirrorOff',null,2);W('spider',[5,-5,6,-6,4,-5])});
-      P('光環碎片',()=>{F([1.6,3,1.75,3,1.5]);L('ufo',[5.1,3,5.7,3.3,5],4,7.3)});
-      P('日冕爆發',()=>{R([3,2,3,2,1],1,true);burstRail([16,12,11])});break;
-    case 19:
-      P('低音鼓',()=>R([1,2,3,-1,2,3,2,-1,3],1.08));
-      P('切分音',()=>W('spider',[6,-5,4,-5,2,-6,3,-5,6,-4,3,-6,5,-4]));
-      P('高音滑奏',()=>L('wave',[2.6,5.5,3,5.6,3,5.6,3.4,6.1,3,4.6],3.7,6.6,1));
-      P('重低音',()=>{R([1,2,1],.84);R([3,2,3,2,1],1.27)});
-      P('雙聲道',()=>R([3,3,2,3,1,2,3,2,3,3],1,true));
-      P('鼓點變奏',()=>{R([3,1,-1,2],1.22);R([1,-1,3,2,1],.91)});
-      P('鼓點彈射',()=>{vines(1);L('ufo',[5.2,3,5.9,3.4,6.1,3.25],3.95,7.5,1)});
-      P('合成器',()=>{W('ball',[4,-6,4,-6]);L('wave',[2.7,5.7,3.1,5.8,3],3.8,6.65)});
-      P('終曲',()=>{R([1,3,2,3],1,true);W('spider',[6,-5,4,-6,5,-4,5,-6])});break;
-    case 20:
-      P('裂隙穿牆',()=>warp(2));
-      P('微縮空間',()=>{b.portal('mini',null,2);R([1,2,1,2,1,2,1],1.05);b.portal('big',null,2)});
-      P('折疊天梯',()=>{C([[1,2.65],[4.9,-2.5],[2.1,2]]);vines(1);F([1,2.5,1.3])});
-      P('折返次元',()=>{b.portal('mirror',null,2);L('swing',[5,3,6.2,3,5.6,3.5,5.1,3],4.05,8.6,1);b.portal('mirrorOff',null,2)});
-      P('空間壓縮',()=>{b.portal('mini',null,2);W('spider',[5,-6,4,-5,3,-4,5,-6]);b.portal('big',null,2);warp(1)});
-      P('時空隧道',()=>warp(3));
-      P('重構之橋',()=>{F([1.3,2.7,4,2.95,1.45]);A([2.8,5.7,3.7,1.5],'robot')});
-      P('雙螺旋',()=>{R([3,2,3,2],1,true);L('wave',[2.8,5.85,3,6.1,3.1,5.75],3.65,6.8,1)});
-      P('超新星',()=>{burstRail([15,11,12]);L('ship',[5.5,3,5.9,3.2,5.5,3.3],4.1,8.25,1)});break;
-    case 21:
-      P('火核破甲',()=>{burstRail([15,12,11,12]);R([3,2,3],1.22)});
-      P('海嘯',()=>{C([[1,2.6],[4.75,-2.5],[1.3,1.4]]);F([1.4,2.8,1.75,3.1,2,1.35])});
-      P('雷光磁場',()=>L('flux',[6,2.7,6.4,2.4,6,2.7,6.3,2.4,6,2.6],3.75,8.1,1));
-      P('時間囚籠',()=>{W('ball',[5,-4,6,-3]);R([3,2,3,1],1,true)});
-      P('荊棘之心',()=>{vines(2);W('spider',[5,-6,4,-6,4,-5])});
-      P('冰鏡反擊',()=>{b.portal('mirror',null,2);L('wave',[3,5.8,3.1,6,3.1,5.9,3.1,5.7,3.1],3.75,6.85,1);b.portal('mirrorOff',null,2)});
-      P('星環墜落',()=>{L('swing',[5.65,3,6,3,5.75,3],4.2,8.3,1);W('ball',[5,-6,4,-5])});
-      P('日蝕雙生',()=>{R([3,2,3,2,1],1,true);W('spider',[6,-5,4,-6,5,-4,6,-5])});
-      P('終焉節拍',()=>{L('ufo',[5.6,3,5.9,3.1,5.6,3],4.05,7.65,1);R([2,3,2,3],1.2)});
-      P('次元崩解',()=>{warp(2);L('wave',[2.8,5.6,3.1,5.7,3.1],3.7,6.75,1)});
-      P('擊碎王冠',()=>{A([2.8,5.6,3,1.35],'robot');burstRail([16,11,12]);R([3,2,3],1.25)});break;
+      }return;
     }
-  }
-  function chapter(){
-    b.flat(10);b.gem();
-    if(def.isle){islands();return}
     if(!def.lava){
-      ramp([1.1,1.5,1.2]);b.sawHop();b.flat(2);relay(3);b.gem();
-      form('mirror',()=>{ramp([1.4,1,1.6]);leap(6)});b.gem();
-      form('robot',()=>{for(let h of [2.6,1.5,3.05,2.2,3.25])vent(h,10.5)});b.gem();
-      tunnel('ufo',[2.5,4.4,6.4,5.7,3.8,2.4,4.1,6.1,4,2.2],5.5,3.9);b.gem();
-      cross(14);rift();b.gem();
-      form('mini',()=>{for(let i=0;i<6;i++){b.block(b.cx-1.5,3.65,5,5.35);vent(1,7.4)}});b.gem();
-      duet();b.gem();
-      tunnel('swing',[3.2,5.5,3.6,5.1,3.1,4.8,4.4],7.2,4.5);b.gem();
-      tunnel('ship',[2.5,4.6,6.5,4,2.6,5.1,3.7],6.8,4.1);b.gem();
-      tunnel('wave',[2.2,5.2,5.7,2.8,4.5,6.1,3.4,5.7],6.4,3.85);b.gem();
-      relay(5);b.portal('speed',1.23,1.3);b.flat(6);for(let i=0;i<5;i++)vent(1.55,9.95);b.portal('speed',1,1.3);b.flat(4);leap(7);
+      part('斷橋追兵',()=>{ridge([0,1,2,0]);breath([1.35,-6.9,1.8]);bridge([1.1,2.4,1.5,2],7.6)});
+      part('巨爪攀升',()=>form('robot',()=>{ledges([2.4,4.7,3,1,3.8,5.6,2.1],7);breath([1.85,-6.65,2.05])}));
+      part('側翼俯衝',()=>flight('ship',[2,3,5,6.5,5,3,2,4,6,5,3,2],6,4.55,true));
+      part('逆焰分流',()=>{flight('ship',[3,5,6.6,4,2,3,5],6,4.2,true);
+        const x=b.cx;b.portal('ship',null,2);b.sign(x,7,'飛越上層收集金幣或從下方穿越');b.flat(9);
+        for(const h of [3.55,4.15,3.4,3.8]){
+          b.block(b.cx,h,6,1.45);b.solids.at(-1).bonus=true;
+          b.coinLine(b.cx+.8,h+3.1,3,1.85);b.flat(7)
+        }
+        b.flat(3);b.portal('cube');b.ceilSegs.push([x*T,b.cx*T]);b.flat(6)});
+      part('脊椎換面',()=>form('spider',()=>anchors(11)));
+      part('蒸汽心室',()=>form('ball',()=>{for(let i=0;i<8;i++){shelf(4,2.4,!!(i%2),true);b.coin(b.cx+1,i%2?.7:8.3);b.flat(8)}}));
+      part('翼下連拍',()=>flight('ufo',[2.2,3.8,5,6.3,4.8,3.1,2.1,4,6,5,3],6,4.35,true));
+      part('折光爐心',()=>flight('wave',[2,4,6.3,4,2.4,4.5,6.4,5,3,2,4,6,4],5,4.1,true));
+      part('雙生齒輪',()=>form('dual',()=>{for(let i=0;i<9;i++){let x=b.cx;b.spikeRow(i%2?1:2,0,1);b.cx=x+.65;b.spikeRow(i%2?2:1,9,-1);b.coin(x+1,i%2?3:6);b.cx=x+8}}));
+      part('反射密道',()=>form('mirror',()=>{b.portal('mini');b.flat(4);breath([1,-6.8,1.5,1,-7,1.5,-6.4,1.4]);b.portal('big')}));
+      part('破曉脫離',()=>{ledges([1.5,3]);form('robot',()=>breath([1.9,2.15]));flight('ship',[3,6,4,2],7,4.5,true);flight('wave',[2.5,5.8,2.5,5,3],6,4.1,true);breath([1.7])});
     }else{
-      function springs(powers){
-        for(const power of powers){
-          const x=b.cx,n=power===1250?7:4;
-          b.pads.push({x:x*T,y:0,dir:1,power,cool:0,type:power===1250?'red':'pink',geyser:true});
-          b.coinFlight(x,power,power===1250?[.18,.36,.54,.72]:[.14,.3,.46]);
-          b.flat(1.25);b.flat(n);(b.rivers15||=[]).push([(x+1.25)*T,b.cx*T]);b.flat(5.25)
-        }
-      }
-      function arch(){
-        const x=b.cx;
-        b.block(x,1.6,3,6);b.solids.at(-1).basalt=true;
-        b.coinLine(x+.4,.56,3,1);b.flat(6.5);vent(1.3,9);
-      }
-      function forge(gaps){
-        b.flat(4);
-        const z={start:b.cx*T,walls:[]};(b.wheels||=[]).push(z);
-        b.flat(2);
-        for(const gap of gaps){
-          b.flat(gap);
-          const x=b.cx;z.walls.push(x*T);
-          b.block(x,0,1.35,5.7);b.solids.at(-1).seal=true;
-          b.coinLine(x-4.2, .58, 3,1.35);
-          b.flat(1.35)
-        }
-        b.flat(5);z.end=b.cx*T;b.flat(8);
-      }
-      // 每段都回到平地存檔。地形高度以格為單位，升降柱以玩家位置驅動，重生後時序相同。
-      function cliffs(steps){
-        for(const [rise,width,delta=0] of steps){
-          b.block(b.cx,0,width,rise);
-          Object.assign(b.solids.at(-1),{cliff11:true,lift11:delta});
-          if(delta){
-            for(const u of [.8,2.25]){
-              const lift=(u+.2)/4.6;
-              b.coin(b.cx+u,rise+.72+delta*lift*lift*(3-2*lift));
-            }
-          }else b.coinLine(b.cx+.8,rise+.72,2,1.45);
-          if(delta)b.coin(b.cx+width-.72,rise+delta+.72);
-          b.flat(width);
-        }
-      }
-      b.sign(b.cx+4,6,'跳上岩階 · 藍泉直跑');b.flat(6);
-      cliffs([[1.15,6.8],[2.75,6.9],[4.15,5.5],[2.5,4.5],[1.2,4.5]]);
-      b.flat(6);springs([1250]);vent(1.25,8);b.gem();
-      forge([19,15,13]);b.gem();
-      b.sign(b.cx+4,6,'青色石柱會升高 · 到頂再跳');b.flat(7);
-      cliffs([[1.1,7,2.25],[4.6,6.6],[3.25,5],[1.7,5]]);
-      b.flat(5);bridge([1.25,2.5,3.55,2.25,1.25],7.15,true);b.gem();
-      tunnel('wave',[2.5,5.8,3.2,6.1,3.4,2.4,5.7,3.2],6.5,4.1);b.gem();
-      form('spider',()=>{
-        for(let i=0;i<12;i++){
-          const top=i%2,h=[3.75,2.25,4.95,3.15][i%4],w=i%4===2?3.2:1.65;
-          b.block(b.cx,top?9-h:0,w,h);Object.assign(b.solids.at(-1),{cliff11:true,roof11:!!top});
-          b.coin(b.cx+w/2,top?.72:8.28);b.flat(w+[3.55,2.95,3.7,2.85][i%4]);
-        }
-      });b.gem();
-      tunnel('ufo',[2.2,3.55,5.2,6.5,5.4,3.4,2.2,4.25,6.1,3.4],6.2,4.35);b.gem();
-      form('robot',()=>{
-        b.sign(b.cx,7,'長按登高 · 短按越過矮階');b.flat(3);
-        cliffs([[2.6,8],[5.25,6.5],[3.25,5],[1,6.2,1.65],[5.35,7],[3.8,4.5],[1.65,5]]);
-        b.flat(5);vent(2.8,9);
-      });b.gem();
-      b.flat(10.5);
-      fork();springs([1250]);arch();b.gem();
-      b.portal('speed',1.16,1.3);b.flat(7);
-      cliffs([[1.25,8.5],[2.8,8.5],[4.55,7.5],[2.2,6.5]]);
-      b.flat(6);vent(1.5,9.45);b.portal('speed',1,1.3);b.flat(7);
-      bridge([1.25,2.45,1.4,1.8],7.15,true);b.gem();
-      forge([16,13,12]);springs([1250]);
-      cliffs([[1.2,7,2.35],[4.85,5.9],[2.4,5]]);b.flat(6);
-      bridge([1.2,2.55,1.3],7.2,true);b.flat(4);
+      part('林間滑坡',()=>{ridge([0,1.5,3,2,1,0]);b.rhythm(3,8);ridge([0,1,2,0])});
+      part('瀑布石階',()=>{ledges([1.25,2.65,4,2,1]);b.jumpSpike(2);bridge([1,1.8,1.2],6.35)});
+      part('樹冠縱躍',()=>form('robot',()=>{ledges([2.55,5,3.2,1.4,4.3,2.3],6.5);shelf(6.3,5,true);b.flat(8);ledges([2.7,4.6,2])}));
+      part('苔岩暗道',()=>form('spider',()=>anchors(8)));
+      part('飛瀑穿行',()=>flight('ship',[2.5,4,6,5,3,2,3.5,5.8,4.6,2.7],6,4.75));
+      part('林冠捷徑',()=>{ridge([0,2,1,0]);b.flat(4);fork();b.jumpSpike(2)});
+      part('樹蛙踏葉',()=>flight('ufo',[2,3.6,5.2,6.5,5,3,2,4,6.2,4,2.2],5.5,4.6));
+      part('光之溪谷',()=>{ridge([0,1,3,4,2,0],5);bridge([1.25,2,2.7,1.5,1.9,1],6.25);ledges([1.8,3.6,1])});
     }
   }
-  chapter();
+  score321();
+
   b.finish();
-  return { wheels:b.wheels,rivers15:b.rivers15, def: def, solids: b.solids, spikes: b.spikes, pads: b.pads, portals: b.portals,
+  return { currents:b.currents,slopes:b.slopes,wheels:b.wheels,rivers15:b.rivers15, def: def, solids: b.solids, spikes: b.spikes, pads: b.pads, portals: b.portals,
            gems: b.gems, ceilSegs: b.ceilSegs, finishX: b.finishX, coins: b.coins,
            orbs: b.orbs, saws: b.saws, pendulums: b.pendulums, movers: b.movers,
            fakes: b.fakes, boosts: b.boosts, signs: b.signs,
            endState: { mode: b.mode, gdir: b.gdir, mini: b.mini, mirror: b.mirror, dual: b.dual, speedF: b.speedF } };
 }
-var bossDef=LEVELS[9],lavaDef={...bossDef,lava:true,name:'熔岩逃亡',speed:490,bpm:166,sky:['#170c28','#a93528','#fa9036'],accent:'#ff9543',accent2:'#fff382',chords:[[45,0],[41,1],[48,1],[43,1]]};
+var bossDef=LEVELS[9]={...LEVELS[9],name:'機械巨龍・終焉追擊',score321:true,speed:440,bpm:150},lavaDef={...bossDef,lava:true,name:'翡翠山谷',speed:44*4*128/60,bpm:128,sky:['#170c28','#a93528','#fa9036'],accent:'#ff9543',accent2:'#fff382',chords:[[45,0],[41,1],[48,1],[43,1]]};
 LEVELS[9]=lavaDef;var lavaMap=buildLevel(9);LEVELS[9]=bossDef;var bossMap=buildLevel(9);
 const worlds12=[
- ['潮汐巨浪','乘升降礁石，穿過深海暗流','#44f6ff','#bef4ff','#071d51','#078aab'],
- ['雷電工廠','磁軌：按住吸向上軌，放開吸向下軌','#e0ff52','#75ffff','#141038','#67329b'],
- ['時鐘之城','跟著快慢門，短跳後記得鑽過橫樑','#ffc95a','#fff4b7','#241432','#b04b3e'],
- ['叢林遺跡','跳起後再點黃珠，彈上高台','#74ffb0','#fff299','#062936','#22946d'],
- ['冰晶王宮','滑行蓄力，留意鏡面反轉','#86eaff','#ffcefa','#202960','#6faedb'],
- ['失重星環','球落地再翻轉，鞦韆可在空中翻轉','#db9eff','#7cf8ff','#100c36','#5647aa'],
- ['日蝕之門','留意鏡像，雙人同步閃避','#ffad67','#ffe690','#1c113c','#863254'],
- ['電音之都','留意短拍與低樑，換軌時掌握節奏','#ff72eb','#6dfdff','#100f42','#5638a4'],
- ['次元裂隙','穿門後看金幣方向，準備上下換面','#51ffe1','#ffa0fc','#160d38','#483485'],
- ['混沌元素王','突破十道元素封印，最後衝破王冠','#ffcc52','#ff7eb9','#160925','#941b54']
-].map(([name,desc,accent,accent2,night,haze],i)=>{
- LEVELS[9]={...lavaDef,isle:i+12,name,desc,accent,accent2,night,haze,speed:494+i*5,bpm:168+2*i,diff:i===9?'魔王':i<3?'進階':i<6?'困難':'極限'};
+["水晶礦坑","蜘蛛貼住最近的岩面，跟著礦脈換邊。","#71faff","#fec6ff","#091639","#345399",132],
+["天空工廠","磁軌按住向上、放開向下，小心吊臂。","#ecff77","#74ffff","#152345","#336f8f",136],
+["深海遺跡","潛艇按住下潛，放開上浮。留意洋流。","#6bffdf","#bbfaff","#061a43","#10668a",126],
+["雷鳴峽谷","紅色虛線先預告，實心雷柱要避開。","#ffde68","#ffabff","#1c0a41","#7751aa",150],
+["時鐘高塔","看齒輪的擺幅，利用快慢門改變步幅。","#ffca64","#fff8ac","#2c1237","#a15631",144],
+["幻影神殿","沿著實線通行，虛線幻影可穿過。","#b3fff4","#eaa3ff","#100e39","#476997",148],
+["雙生都市","上下同步起跳，先看兩邊的落點。","#ffa35d","#a6c8ff","#200d37","#932b76",152],
+["星際裂縫","傳送後看重力方向，準備切換跑道。","#7effff","#ccaaff","#090b38","#324498",158],
+["世界崩塌","浮島會下沉，跨過斷層再換形態。","#ff885f","#ffed89","#280d25","#9f3440",162],
+["時空吞噬者","看金色虛線預判時鐘落點，穿過十一道封印。","#ffd873","#fc72cf","#100929","#792556",166]
+].map(([name,desc,accent,accent2,night,haze,bpm],i)=>{
+ LEVELS[9]={...lavaDef,score321:true,isle:i+12,name,desc,accent,accent2,night,haze,speed:bpm*4*T/60,bpm,diff:i===9?'魔王':i<3?'進階':i<6?'困難':'極限'};
  return buildLevel(9)
 });LEVELS[9]=bossDef;
 var LEVEL_DATA=Array(10).fill(bossMap);
@@ -2182,18 +2123,38 @@ var ARP = [0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 1, 2, 4, 3, 2, 1];
 var LEAD = [12,-1,-1,15,-1,12,-1,-1, 17,-1,15,-1,12,-1,-1,-1,
             12,-1,-1,15,-1,19,-1,17, 15,-1,12,-1,-1,-1,-1,-1];
 function scheduleStep(step, t) {
+  if(level.def.score321&&!level.def.isle){
+    const leaf=level.def.lava,i=step%16,bar=Math.floor(step/16),d=15/music.bpm;
+    const root=(leaf?[50,55,52,57,50,47,55,45]:[38,38,34,36,38,41,39,33])[bar%8];
+    const phrase=leaf?[0,4,7,9,12,9,7,4]:[0,0,7,3,12,7,10,3];
+    const fill=bar%4===3, late=step*T>level.finishX*.57;
+    if(i%8===0||(!leaf&&i===11))tone(leaf?162:112,t,.19,'sine',.48,44);
+    if(i%8===4)noise(t,.09,leaf?.105:.19,'bandpass',leaf?2700:1400);
+    if(i%4===0)tone(midiHz(root-12),t,d*3,'triangle',.24);
+    if((leaf?[0,3,6,8,10,14]:[0,2,3,6,8,10,12,15]).includes(i)||fill&&i>12){
+      const f=midiHz(root+12+phrase[(Math.floor(i/2)+(bar%2)*2)%8]);
+      tone(f,t,d*(leaf?2.3:1.3),leaf?'sine':'triangle',.17);
+      if(leaf)tone(f*2.002,t,.08,'sine',.048);
+      if(late||fill)tone(f*1.5,t+d,d*.9,'triangle',.065)
+    }
+    return
+  }
   if(level.def.isle){
     const i=step%16,j=level.def.isle-12,bar=Math.floor(step/16),beat=15/music.bpm;
     const root=[50,45,48,52,47,46,49,50,44,43][j]+[0,-4,3,-2,0,5,3,-2][bar%8];
     const scale=[[0,2,4,7,9,12],[0,3,7,10,12,15],[0,2,5,7,10,14]][j%3];
     const line=['02435312','00415243','02315432','04321452','52431023','05134203','05321240','00245343','05432135','05343120'][j];
-    if(i%4===0)tone(126,t,.19,'sine',.46,40);
+    const kick=[[0,8,11],[0,4,8,12],[0,10],[0,6,8,11,14],[0,8],[0,3,8,14],[0,7,8,15],[0,5,8,12],[0,3,6,8,12,14],[0,4,7,8,11,14]][j];
+    if(kick.includes(i))tone(112+j*4,t,.19,'sine',.46,40);
+    if(j===4&&i%4===0)tone(i%8?1400:960,t,.045,'sine',.08);
+    if(j===2&&i%8===0)tone(midiHz(root+19),t,beat*6,'sine',.1);
+    if(bar%4===3&&i>=12&&j>=3)noise(t,.045,.08,'bandpass',1200+180*(i-12));
     if(i===4||i===12)noise(t,.1,.16,'bandpass',j%2?2300:1300);
     if(i%4===2)noise(t,.04,.055,'highpass',6100);
     if([0,6,10,12].includes(i))tone(midiHz(root-12+(i===10?7:0)),t,beat*3,'triangle',.3);
     if(!(i%2)){
       const pitch=midiHz(root+12+scale[+line[(i/2+(bar%2)*3)%8]]);
-      tone(pitch,t,beat*(j%3===0?3:1.55),j%2?'triangle':'sine',.19);
+      tone(pitch,t,beat*[2,1,4,.9,1.6,3,1,2,.8,1.3][j],j%2?'triangle':'sine',.19);
       if(i%4===0)tone(pitch*1.998,t+beat,.15,'sine',.07)
     }
     return
@@ -2330,7 +2291,7 @@ function updateModeChip() {
   var mc = document.getElementById('chip-mode');
   if (!mc) return;
   var extra = (player.mini ? '・迷你' : '') + (player.mirror ? '・鏡像' : '') + (player.dual ? '・雙人' : '');
-  if(player.flux){mc.textContent='磁軌形態';return}
+  if(player.sub){mc.textContent='潛艇形態';return}if(player.flux){mc.textContent='磁軌形態';return}
   mc.innerHTML = modeChipHTML(player.mode) + extra;
 }
 player = newPlayer();
@@ -2468,7 +2429,7 @@ function resetRun(fromCheckpoint) {
 function viewW() { return W / SCALE; }
 function viewH() { return H / SCALE; }
 function baseCamY() {
- if(level.def.isle)return -(viewH()-CEIL)*(H<=410?.244:.32);
+ if(level.def.isle||level.def.score321)return -(viewH()-CEIL)*(H<=410?.244:.32);
  return -Math.max(80, viewH() * 0.25);
 }
 
@@ -2484,7 +2445,7 @@ function startLevel(idx) {
   state = 'playing';
   showOverlay(null);
   document.getElementById('hud').classList.add('on');
-  showHint((level.def.classic?'Lv.'+level.def.classic:level.def.isle?(level.def.isle===21?'第二章魔王':'Lv.'+level.def.isle):level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '｜' + (level.def.classic?level.def.desc:level.def.isle?level.def.desc:level.def.lava?'藍泉直跑 · 橘柱跳過':'看到紅色準星就準備跳'));
+  showHint((level.def.classic?'Lv.'+level.def.classic:level.def.isle?(level.def.isle===21?'第二章魔王':'Lv.'+level.def.isle):level.def.lava?'Lv.11':'第一章魔王') + ' ' + level.def.name + '｜' + (level.def.classic?level.def.desc:level.def.isle?level.def.desc:level.def.lava?'連跳石階 · 浮木會下沉':'留意龍息來向，避開紅色光柱'));
   showToast('第 1 次嘗試');
   musicStart(level.def, 0);
   updateHUD();
@@ -2693,7 +2654,7 @@ function win() {
       vx: (Math.random() - 0.5) * 260, vy: 120 + Math.random() * 320, life: 1.4 + Math.random(),
       max: 2.2, size: 4 + Math.random() * 6, color: CUBE_COLORS[i % CUBE_COLORS.length], grav: -420, shape: 'rect' });
   }
-  document.getElementById('complete-title').textContent = formal ? (level.def.classic?'過關了！':level.def.isle?(level.def.isle===21?'元素王擊破！':'突破'+level.def.name+'！'):level.def.lava?'逃出火山！':'裝甲全破！') : '練習完成！';
+  document.getElementById('complete-title').textContent = formal ? (level.def.classic?'過關了！':level.def.isle?(level.def.isle===21?'逃出時空漩渦！':'突破'+level.def.name+'！'):level.def.lava?'穿越翡翠山谷！':'裝甲全破！') : '練習完成！';
   document.getElementById('complete-sub').textContent = !formal
     ? '練習模式完成！關掉練習，挑戰正式模式拿星星吧！'
     : '「' + level.def.name + '」100% 完成，拿到 ' + starsGot + ' 顆星！' +
@@ -2748,6 +2709,10 @@ function burst(x, y, color, n, power) {
       color: color, grav: -1500, shape: Math.random() < 0.5 ? 'rect' : 'circle' });
   }
 }
+function gearHeight(s,px){
+  if(s.hand){const f=Math.max(-1,Math.min(1,(s.x-px)/(6*T)));return s.y+T*(s.y>2*T?-2.6:4.9)*f*f}
+  return s.orbit?s.y+T*.64*s.orbit*Math.sin((px-s.x)*Math.PI/(4*T)):s.y
+}
 function stepPhysics(dt) {
   var speed = (endless ? endlessSpeed : level.def.speed) * player.speedF *
               (totalTime < player.boostUntil ? 1.38 : 1) * (player.dashing ? 1.22 : 1);
@@ -2783,8 +2748,13 @@ function stepPhysics(dt) {
       burst(player.x, player.y, '#f472b6', 10, 220);
     } else if (freshPress && player.mode === 'spider' && wasGrounded) {
       burst(player.x, player.y, '#c084fc', 14, 260);
-      player.gdir *= -1;
+      const prevSpider=player.y;player.gdir *= -1;
       player.y = player.gdir === -1 ? CEIL - half : half;
+      if(level.def.score321)for(const r of level.solids){
+        if(player.x+half<=r.x||player.x-half>=r.x+r.w)continue;
+        if(player.gdir===-1&&r.y>=prevSpider+half-1)player.y=Math.min(player.y,r.y-half);
+        if(player.gdir===1&&r.y+r.h<=prevSpider-half+1)player.y=Math.max(player.y,r.y+r.h+half);
+      }
       player.vy = 0; player.grounded = true;
       jumps++; sfx.portal(); pressTime = -9;
       burst(player.x, player.y, '#c084fc', 14, 260);
@@ -2843,6 +2813,9 @@ function stepPhysics(dt) {
     }
     if (player.dashing) {
       /* 衝刺中不受重力 */
+    } else if(player.sub){
+      const flow=level.currents.find(c=>player.x>=c.x&&player.x<c.x+c.w);
+      player.vy=Math.max(-480,Math.min(480,player.vy+((holding?-2850:2550)+(flow?.force||0))*h));
     } else if (player.mode === 'ship') {
       player.vy += (holding ? SHIP_ACC : -SHIP_ACC) * player.gdir * h;
       player.vy = Math.max(-SHIP_MAX, Math.min(SHIP_MAX, player.vy));
@@ -2850,7 +2823,7 @@ function stepPhysics(dt) {
       player.vy=Math.max(-820,Math.min(820,player.vy+(holding?5100:-5100)*h));
     } else if (player.mode === 'wave') {
       var waveV = speed * 0.62 * player.gdir;
-      player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
+      if(level.def.score321)player.vy=holding?waveV:-waveV;else player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
     } else if (player.mode === 'ufo') {
       player.vy += -2350 * player.gdir * h;
       player.vy = Math.max(-680, Math.min(680, player.vy));
@@ -2884,7 +2857,14 @@ function stepPhysics(dt) {
       const rail=level.wheels.find(z=>player.x>=z.start&&player.x<z.end);
       if(rail){player.y=half+railY11(rail,player.x);player.vy=0;player.grounded=true}
     }
-    const inLavaGap=level.def.lava && level.rivers15.some(([l,r])=>player.x>l&&player.x<r);
+    if(level.slopes&&player.gdir===1&&player.vy<=0){
+      for(const z of level.slopes)if(player.x>=z.x&&player.x<=z.x+z.w){
+        const floor=z.a+(z.b-z.a)*(player.x-z.x)/z.w;
+        if(player.y-half<=floor+ (wasGrounded?3:0)){player.y=floor+half;player.vy=0;player.grounded=true}
+        break;
+      }
+    }
+    const inLavaGap=(level.def.lava||level.def.score321) && level.rivers15.some(([l,r])=>player.x>l&&player.x<r);
     if(inLavaGap){
       if(player.y-half<=moltenY(player.x,totalTime)){die();return}
     }else if (player.y - half < 0) {
@@ -2901,9 +2881,10 @@ function stepPhysics(dt) {
     var colliders = level.movers && level.movers.length
       ? level.solids.concat(level.movers.map(moverRect)) : level.solids;
     for (var j = 0; j < colliders.length; j++) {
-      var r = colliders[j]; if(player.x + half <= r.x || player.x - half >= r.x + r.w)continue; r=shape15(r,player.x);
+      var r = colliders[j]; if(r.ghost)continue; if(player.x + half <= r.x || player.x - half >= r.x + r.w)continue; r=shape15(r,player.x);
       if (player.x + half <= r.x || player.x - half >= r.x + r.w ||
           player.y + half <= r.y || player.y - half >= r.y + r.h) continue;
+      if(r.blast321){die();return}
       if(r.seal&&player.wheel&&(player.blast>0||player.broken===r.x)){
         if(player.broken!==r.x){player.broken=r.x;burst(r.x,55,'#ffb74b',22,420);sfx.gem()}
         continue
@@ -2956,7 +2937,7 @@ function stepPhysics(dt) {
     // 鋸齒與擺錘（判定縮小，寬容）
     if (level.saws) for (var sw = 0; sw < level.saws.length; sw++) {
       var saw = level.saws[sw];
-      var sdx = saw.x - player.x, sdy = saw.y - player.y;
+      var sdx = saw.x - player.x, sdy = gearHeight(saw,player.x) - player.y;
       var sr = saw.r * 0.68 + half * 0.62;
       if (sdx * sdx + sdy * sdy < sr * sr) { die(); return; }
     }
@@ -3040,9 +3021,9 @@ function stepPhysics(dt) {
             mini: gem.mini, mirror: gem.mirror, dual: gem.dual,
             y: ['ship','swing','ufo','wave'].indexOf(gem.mode) >= 0 ? CEIL / 2
                : (gem.gdir === -1 ? CEIL - half : half),
-            musicTime: Math.max(0, musicTime - (player.x - gem.x) / speed)
+            musicTime: level.def.isle?gem.beat*60/level.def.bpm:Math.max(0, musicTime - (player.x - gem.x) / speed)
           };
-          sfx.gem(); showToast('檢查點！');
+          sfx.gem(); if(!level.def.score321||g>0)showToast('檢查點！');
           burst(gem.x, checkpoint.y + 60, '#4ade80', 16, 260);
         }
       }
@@ -3072,14 +3053,14 @@ var MODE_LABELS = { cube:'方塊形態', ship:'飛行船', ball:'球形態', ufo
 function modeChipHTML(mode) { return icon(MODE_NAMES[mode] || 'cube') + ' ' + (MODE_LABELS[mode] || MODE_LABELS.cube); }
 function applyPortal(p) {
   if (p.type === 'teleportExit') return;
-  player.flux=!!p.flux;
+  player.sub=!!p.sub;player.flux=!!p.flux;
   sfx.portal();
   burst(p.x, p.cy, '#ffffff', 14, 260);
-  if (p.type === 'ship') { player.mode = 'ship'; player.vy = Math.max(-200, Math.min(200, player.vy)); showHint('飛行段：長按上升、放開下降'); }
+  if (p.type === 'ship') { player.mode = 'ship'; player.vy = Math.max(-200, Math.min(200, player.vy)); showHint(player.sub?'潛艇：按住下潛、放開上浮':'飛行段：長按上升、放開下降'); }
   else if (p.type === 'ball') { player.mode = 'ball'; player.gdir = 1; showHint('球形態：點按翻重力！'); }
   else if (p.type === 'ufo') { player.mode = 'ufo'; player.vy = Math.max(-160, Math.min(160, player.vy)); showHint('UFO：點按往上跳飛！'); }
   else if (p.type === 'wave') { player.mode = 'wave'; player.vy = 0; showHint('波浪：長按斜上・放開斜下！'); }
-  else if (p.type === 'spider') { player.mode = 'spider'; player.gdir = 1; showHint('蜘蛛：點按瞬移到天花板！'); }
+  else if (p.type === 'spider') { player.mode = 'spider'; player.gdir = 1; showHint(level.def.score321?'蜘蛛：點按吸到對面的岩壁！':'蜘蛛：點按瞬移到天花板！'); }
   else if (p.type === 'robot') { player.mode = 'robot'; player.gdir = 1; showHint('機器人：長按跳更高、短按小跳！'); }
   else if (p.type === 'swing') { player.mode = 'swing'; player.gdir = 1; player.vy = Math.max(-160, Math.min(160, player.vy)); showHint('鞦韆直升機：點按翻重力！'); }
   else if (p.type === 'cube') { player.mode = 'cube'; player.gdir = 1; showHint('點按跳躍・長按連跳'); }
@@ -3138,6 +3119,7 @@ function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * 
 function currentPalette() {
   if(level.def.isle)return {...level.def,sky:[level.def.night,level.def.haze,level.def.night],block:level.def.night};
   var def = level.def;
+  if(def.score321&&def.lava)return {...def,sky:['#10536a','#107972','#08333a'],accent:'#66ffd8',accent2:'#ffed93',block:'#143937'};
   if (state === 'menu') return def;
   var base = { sky: def.sky, accent: def.accent, accent2: def.accent2, block: def.block };
   if (endless) {
@@ -3201,12 +3183,13 @@ function dragon(x,y,z,t,angry,bite,flash){
  g.restore()
 }
 return dragon})(ctx);
-const vista317=new Image();vista317.src='img/game/jz317-volcano.webp';
+const vista317=new Image();vista317.src='img/game/jz321-jade.webp';
 
 // 第二章用獨立的遠景和節拍層。遠景不加入碰撞清單。
+const atlas322=new Image();atlas322.src='img/game/jz322-atlas.webp';
 function horizon12(d){
  const g=ctx,id=d.isle,t=elapsed,k=H/540,w=W/k,scroll=camX*.12;
- const beat=Math.pow(.5+.5*Math.cos(totalTime*d.bpm*Math.PI/30),5);
+ const beat=Math.pow(.5+.5*Math.cos(musicTime*d.bpm*Math.PI/30),5);
  const c=d.accent,q=d.accent2,ink=d.night;
  const {sin,cos,PI}=Math;
  function line(points,color,size=1,fill=false){
@@ -3232,49 +3215,35 @@ function horizon12(d){
    let x=((i*149.8-scroll*.18)%(w+25)+w+25)%(w+25),y=35+(i*i*21.5)%329;
    g.fillStyle=i%6?'#ffffff4f':q+'ab';g.fillRect(x,y,i%6?2:4,i%6?2:4)
  }
- if(id===12){
-   oval(cx,172,68,68,'#bdfdffb0');
-   for(let j=0;j<4;j++){
-    let a=[-5,550];for(let x=-5;x<w+12;x+=9)a.push(x,254+j*45+sin((x+scroll*(j+1)*.5)/76+t+j)*26+cos(x/29+t*2)*6);
-    line([...a,w+12,550],['#67e6e56b','#177da6','#105281','#0a305c'][j],1,true);line(a.slice(2),'#a3fff99e',3)
-   }
-   repeat(258,.45,(x,i)=>{const y=216+sin(i*4)*42;line([x-54,y,x+42,y,x+21,y+15,x-32,y+15],ink,1,true);line([x,y-72,x,y-4,x-46,y-5],q+'96',1,true);line([x+4,y-54,x+4,y-5,x+35,y-5],c+'ad',1,true)})
- }else if(id===13||id===19){
-   repeat(47,.7,(x,i)=>{const y=235+sin(i*12.9)*86;g.fillStyle=ink+'bd';g.fillRect(x,y,42,530-y);g.fillStyle=q+'55';for(let a=0;a<6;a++)g.fillRect(x+5,y+10+16*a,25,4)});
-   if(id===13)repeat(310,1.1,(x,i)=>{
-      line([x-60,430,x,127,x+60,430,x-42,265,x+42,265,x-30,204,x+30,204,x-60,430],ink,6);
-      line([x-55,177,x+55,177],ink,8);
-      line([x+55,177,x+105,188+sin(t*4)*7,x+137,172,x+154,192,x+185,170,x+210,188,x+255,177],c+'96',2+beat*2)
+ if(id<=20&&atlas322.naturalWidth){
+   const col=(id-12)%3,row=Math.floor((id-12)/3);
+   const sw=atlas322.naturalWidth/3,sh=atlas322.naturalHeight/3;
+   const scale=Math.max(w/(sw-10),540/(sh-10))*1.10;
+   const dw=(sw-10)*scale,dh=(sh-10)*scale;
+   g.drawImage(atlas322,sw*col+5,sh*row+5,sw-10,sh-10,(w-dw)*(.5-.47*cos(camX/2600)),(540-dh)*.39,dw,dh);
+   const veil=g.createLinearGradient(0,0,0,540);
+   veil.addColorStop(0,'#030c26be');veil.addColorStop(.36,'#03051f62');veil.addColorStop(1,'#050619cc');
+   g.fillStyle=veil;g.fillRect(0,0,w,540);
+   if(id===12||id===20)repeat(144,.75,(x,i)=>{
+     const h=390+45*sin(i*2);line([x-84,540,x,h,x+24,h-33,x+67,540],ink+'96',1,true);
+     line([x,h,x+24,h-33,x+32,h+36],q+'53',2,true)
    });
-   else{
-     for(let j=0;j<5;j++)oval(cx,198,48+j*18+beat*10,48+j*18+beat*10,j%2?c+'93':q+'66',3);
-     for(let x=0;x<w;x+=21){let h=45*(1+sin(x/50+t*4))+beat*50;g.fillStyle=x%2?c+'95':q+'95';for(let y=0;y<h;y+=12)g.fillRect(x,412-y,16,7)}
+   if(id===13||id===16)repeat(420,.44,(x,i)=>gear(x,370+120*sin(i),68,18,t*(i%2?.32:-.32)));
+   if(id===15)for(let r=0;r<33;r++){let x=(w*2+137*r-(scroll*.5+t*130)%w)%w,y=(r*61+t*410)%540;line([x,y,x-6,y+14],c+'59',1)}
+   if(id===18)line([0,270,w,270],q+'55',2);
+   for(let n=0;n<36;n++){
+     let x=(n*113.3+w*2-(scroll*.72)%w)%w,y=(n*47+540-(t*(id===14?35:10))%540)%540;
+     oval(x,y,id===14?4:2,id===14?4:1.3,n%3?c+'80':q+'8a',id===14?1:0)
    }
- }else if(id===14){
-   repeat(312,.68,(x,i)=>{gear(x,268,100,24,t*.35);gear(x+139,177,59,16,-t*.55);gear(x+150,360,68,20,-t*.51)});
-   oval(cx,186,94,94,ink);oval(cx,186,93,93,c,4);
-   for(let i=0;i<12;i++)oval(cx+sin(i*PI/6)*82,186+cos(i*PI/6)*82,3,5,q);
-   for(let a of [t*.38,t*1.4])line([cx,186,cx+sin(a)*66,186-cos(a)*66],c,5)
- }else if(id===15){
-   repeat(300,.45,(x,i)=>{for(let j=0;j<9;j++){g.fillStyle='#052233a8';g.fillRect(x-12-j*10,144+j*29,24+20*j,31)}});
-   repeat(130,.87,(x,i)=>{let y=80+54*sin(i)+60;g.fillStyle='#02262599';g.fillRect(x-13,0,22,540);line([x,0,x+24,y*.5,x+16,y,x+42,y*.65],c+'70',4);
-   for(let j=0;j<7;j++){g.save();g.translate(x+j*18,y+12*sin(j*2));g.rotate(j%2?.6:-.7);oval(0,0,30,10,j%2?'#086054':'#0a4742');g.restore()}});
-   for(let j=0;j<19;j++)glow((j*113-scroll*.4+w*5)%w,280+90*sin(j+t),10,q+'92')
- }else if(id===16){
-   for(let j=0;j<3;j++){let a=[];for(let x=0;x<w+15;x+=10)a.push(x,145+j*18+31*sin(t*.7+x/126+j*.4));line(a,j%2?'#88fff64a':'#ff95ef36',18)}
-   repeat(105,.82,(x,i)=>{let y=246+93*sin(i*3.4);line([x-69,470,x,y,x+99,470],'#4b72ba',1,true);line([x-50,417,x,y,x+11,y+116],'#acf3ff94',1,true);line([x,y,x+99,470,x+11,y+116],'#353773',1,true)})
- }else if(id===17||id===18){
-   g.save();g.translate(cx,199);g.rotate(-.32);
-   glow(0,0,175,c+'a6');oval(0,0,83,83,id===17?'#c7afff':'#ffe28d');
-   if(id===17){for(let j=0;j<3;j++)oval(0,0,140+j*18,23+j*7,c+'bb',4);oval(17,-18,63,63,'#6052a9a8');oval(158*cos(t*.75),31*sin(t*.75),11,11,q)}
-   else{oval(sin(t*.4)*19,0,78,78,'#160e31');for(let j=0;j<26;j++){g.rotate(PI/13);line([0,-86,3,-102-13*beat],c+'61',2)}}
-   g.restore();
-   repeat(143,.93,(x,i)=>{const y=319+sin(i*9)*65;line([x-51,y,x-7,y-20,x+62,y,x,y+43],ink+'ba',1,true);line([x-51,y,x-7,y-20,x+62,y],c+'85',2)})
  }else{
-   g.save();g.translate(cx,248);g.rotate(t*.13);
-   for(let j=0;j<10;j++){let a=[],r=24+((elapsed*33+j*33)%330);for(let z=0;z<=6;z++)a.push(r*sin(z*PI/3+j*.08),r*cos(z*PI/3+j*.08));line(a,j%2?q+'50':c+'40',2)}g.restore()
+   g.save();g.translate(cx,218);g.rotate(t*.14);
+   for(let j=0;j<12;j++){
+     g.rotate(PI/6);let r=145+15*sin(t*3+j);
+     line([r,0,320,38,440,174],j%2?c+'61':q+'6f',2);
+     line([r,0,r+21,10,r+21,-10],q+'66',1,true)
+   }
+   gear(0,0,177,24,-t*.35);g.restore()
  }
- g.fillStyle='#050b2263';g.fillRect(0,0,w,540);
  if(id===21&&state!=='complete'){
    const stage=Math.max(0,level.gems.filter(a=>a.x<=player.x).length-1);
    const age=(player.x-level.gems[stage].x)/T,hit=stage&&age>=3.1&&age<5&&level.gems[stage].counter12===attempts;
@@ -3336,7 +3305,23 @@ function draw() {
     ctx.lineTo(mx, SY(mh));
   }
   ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
-  if(level.def.isle)horizon12(level.def);else if(level.def.lava){
+  if(level.def.isle)horizon12(level.def);else if(level.def.score321&&level.def.lava){
+    ctx.save();
+    if(vista317.naturalWidth){
+      const k=Math.max(W/vista317.naturalWidth,H/vista317.naturalHeight)*1.22;
+      const w=k*vista317.naturalWidth,h=k*vista317.naturalHeight;
+      ctx.drawImage(vista317,(W-w)*(.5-.42*Math.cos(camX/5400)),(H-h)*.38,w,h)
+    }
+    const dim=ctx.createLinearGradient(0,0,0,H);
+    dim.addColorStop(0,'#04283cbf');dim.addColorStop(.45,'#062f4052');dim.addColorStop(1,'#041824dd');
+    ctx.fillStyle=dim;ctx.fillRect(0,0,W,H);
+    for(let j=0;j<32;j++){
+      let x=(W*3+j*W*.618-(camX*.23+elapsed*17)%W)%W;
+      ctx.fillStyle=j%3?'#fff9a096':'#adffc7aa';
+      ctx.beginPath();ctx.ellipse(x,H*(.22+.62*((j*.24)%1)) +12*Math.sin(elapsed+j),3,1.4,elapsed+j,0,7);ctx.fill()
+    }
+    ctx.restore()
+  }else if(level.def.lava){
     ctx.save();
     if(vista317.complete&&vista317.naturalWidth){
       const scale=Math.max(W/vista317.naturalWidth,H/vista317.naturalHeight)*1.05;
@@ -3487,11 +3472,11 @@ function draw() {
       }
     }
     if(!behind15){
-      const target=level.solids.find(r=>r.vent&&r.x-player.x<7*T&&r.x-player.x>-1.4*T);
+      const target=level.solids.find(r=>(r.vent||r.blast321)&&r.x-player.x<11*T&&r.x-player.x>-1.4*T);
       if(target){
         const beam=shape15(target,player.x),d=(target.x-player.x)/T;
         ctx.globalAlpha=d>3?.46:.9;ctx.strokeStyle=d>3?'#ffab57':'#ff4067';ctx.lineWidth=2*z;
-        ctx.setLineDash([6*z,7*z]);ctx.beginPath();ctx.moveTo(tx-94*z,ty+39*z);ctx.lineTo(SX(beam.x+beam.w/2),SY(beam.h));ctx.stroke();
+        ctx.setLineDash([6*z,7*z]);ctx.beginPath();ctx.moveTo(tx-94*z,ty+39*z);ctx.lineTo(SX(beam.x+beam.w/2),SY(beam.roof11?beam.y:beam.h));ctx.stroke();
       }
     }
     ctx.restore()
@@ -3499,7 +3484,8 @@ function draw() {
   if(level.def.isle===21&&!cover15&&state!=='complete'){
     // 王核鎖定下一個實體障礙物，光線只作預警，過封印後玩家自動反擊。
     const bx=W*.71,by=H*(210+Math.sin(elapsed*2)*11)/540;
-    const target=level.solids.find(r=>r.x>player.x+T*4&&r.x<player.x+T*11);
+    const clock=level.saws.find(r=>r.hand&&r.x>player.x+T&&r.x<player.x+T*9);
+    const target=clock?{x:clock.x,y:gearHeight(clock,player.x),w:0,h:0}:level.solids.find(r=>r.blast321&&r.x>player.x+T*3&&r.x<player.x+T*11);
     if(target&&!finishing){
       const r=shape15(target,player.x),tx=SX(r.x+r.w/2),ty=SY(r.roof11?r.y:r.y+r.h);
       ctx.save();ctx.strokeStyle='#ff94ae';ctx.lineWidth=1.6;ctx.globalAlpha=.63;
@@ -3528,7 +3514,7 @@ function draw() {
     ctx.restore()
   }
   if(!level.def.classic&&!cover15&&stage15>0){
-    const title=level.def.isle?level.def.sections[stage15-1]:finishing?(level.def.lava?'衝出火山':'核心擊破'):(level.def.lava?['','火山入口','火輪山脊','升降斷橋','閃電裂谷','蜘蛛洞穴','熔岩飛渡','機甲攀峰','礦脈捷徑','熔岩追逐','最後逃亡']:['','龍息掃射','鏡面追殺','蓄力破陣','振翼升空','電網裂隙','縮影暗道','雙生龍爪','反重力擺盪','巨顎俯衝','脈衝迷宮','核心反擊'])[stage15];
+    const title=level.def.score321?level.def.parts[stage15-1]:level.def.isle?level.def.sections[stage15-1]:finishing?(level.def.lava?'衝出火山':'核心擊破'):(level.def.lava?['','火山入口','火輪山脊','升降斷橋','閃電裂谷','蜘蛛洞穴','熔岩飛渡','機甲攀峰','礦脈捷徑','熔岩追逐','最後逃亡']:['','龍息掃射','鏡面追殺','蓄力破陣','振翼升空','電網裂隙','縮影暗道','雙生龍爪','反重力擺盪','巨顎俯衝','脈衝迷宮','核心反擊'])[stage15];
     const chip=document.getElementById('chip-level');
     if(chip.dataset.part!==title){chip.dataset.part=title;chip.textContent=(level.def.isle?(level.def.isle===21?'王核 '+(finishing?0:12-stage15)+' · ':level.def.isle+' · '):level.def.lava?'11 · ':'龍甲 '+(finishing?0:12-stage15)+' · ')+title}
   }
@@ -3543,7 +3529,7 @@ function draw() {
 
   // 地板
   var floorY = SY(0);
-  if(level.def.lava){
+  if(level.def.lava||level.def.score321){
     ctx.save();ctx.beginPath();let bank=0;
     for(const [a,b] of level.rivers15){
       const l=SX(a),r=SX(b);if(r<=0)continue;if(l>=W)break;
@@ -3584,8 +3570,8 @@ function draw() {
     ctx.moveTo(SX(fx), floorY + 4); ctx.lineTo(SX(fx + T * 0.55), Math.min(H, floorY + 34 * SCALE + 10));
   }
   ctx.stroke();
-  if(level.def.lava)ctx.restore();
-  if(level.def.lava)for(const zone of level.wheels){
+  if(level.def.lava||level.def.score321)ctx.restore();
+  if(level.def.lava)for(const zone of level.wheels||[]){
     if(zone.end<camX||zone.start>camX+vw)continue;
     ctx.save();
     const left=Math.max(zone.start,camX-10),right=Math.min(zone.end,camX+vw+10);
@@ -3608,7 +3594,7 @@ function draw() {
     ctx.save();
     // 兩岸之間留出低於地面的空間，避免地板光條穿過河面。
     const z=ctx.createLinearGradient(0,y,0,y+104*SCALE);
-    if(level.def.isle){z.addColorStop(0,def.accent);z.addColorStop(.28,def.haze);z.addColorStop(1,def.night)}else{z.addColorStop(0,'#ffed72');z.addColorStop(.13,'#ff8e1c');z.addColorStop(.4,'#eb3815');z.addColorStop(1,'#63112b')}
+    if(level.def.score321&&level.def.lava&&!level.def.isle){z.addColorStop(0,'#c0fff9');z.addColorStop(.15,'#11b9c7');z.addColorStop(1,'#093552')}else if(level.def.isle){z.addColorStop(0,def.accent);z.addColorStop(.28,def.haze);z.addColorStop(1,def.night)}else{z.addColorStop(0,'#ffed72');z.addColorStop(.13,'#ff8e1c');z.addColorStop(.4,'#eb3815');z.addColorStop(1,'#63112b')}
     ctx.beginPath();
     for(let u=left;u<right;u+=3)ctx.lineTo(u,SY(moltenY(a+(u-l)/SCALE,totalTime)));
     ctx.lineTo(right,SY(moltenY(a+(right-l)/SCALE,totalTime)));
@@ -3661,16 +3647,67 @@ function draw() {
     ctx.fillRect(x1, cy - 2, x2 - x1, 4); ctx.shadowBlur = 0;
   });
 
+  for(const z of level.slopes||[]){
+    if(z.x+z.w<camX||z.x>camX+vw)continue;
+    const x=SX(z.x),end=SX(z.x+z.w),y=SY(z.a),last=SY(z.b);
+    ctx.save();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(end,last);ctx.lineTo(end+1,floorY+6);ctx.lineTo(x-1,floorY+6);ctx.closePath();
+    const dirt=ctx.createLinearGradient(0,Math.min(y,last),0,floorY+8);
+    dirt.addColorStop(0,def.lava?'#278367':'#412452');dirt.addColorStop(1,'#08182b');
+    ctx.fillStyle=dirt;ctx.fill();ctx.save();ctx.clip();
+    for(let i=0;i<9;i++){
+      let u=(i+.5)/9,dx=x+u*(end-x),dy=y+u*(last-y);
+      ctx.fillStyle=def.lava?'#6bd8a548':'#e4946252';
+      ctx.beginPath();ctx.moveTo(dx-9,dy-5);ctx.lineTo(dx+9,dy-5);ctx.lineTo(dx-3,dy+(10+i%4*7)*SCALE);ctx.fill()
+    }
+    ctx.restore();
+    ctx.strokeStyle=def.accent;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(end,last);ctx.stroke();
+    ctx.strokeStyle=def.accent+'66';ctx.lineWidth=2;ctx.translate(0,6);ctx.stroke();ctx.restore()
+  }
+  for(const flow of level.currents||[]){
+    const x=SX(flow.x),span=flow.w*SCALE;
+    if(x+span<0||x>W)continue;
+    ctx.save();ctx.fillStyle='#7dffef22';ctx.fillRect(x,SY(CEIL),span,CEIL*SCALE);
+    ctx.strokeStyle='#a2ffebbc';ctx.lineWidth=2;
+    const dir=flow.force>0?1:-1;
+    for(let k=0;k<6;k++){
+      let y=SY(CEIL*((k+(musicTime*2%1))/6));if(dir<0)y=SY(0)+SY(CEIL)-y;
+      ctx.beginPath();ctx.moveTo(x+span*.25,y);ctx.lineTo(x+span*.5,y-6*dir);ctx.lineTo(x+span*.75,y);ctx.stroke()
+    }ctx.restore()
+  }
   // 方塊
   level.solids.forEach(function (r) {
     if(Math.abs(r.x-camX)>vw+500)return;
     if(r.raft&&player.x-r.x>6*T)return;
+    const limit321=r.h*SCALE;
     r=shape15(r,player.x);
     if (r.x + r.w < camX - 20 || r.x > camX + vw + 20) return;
     var x = SX(r.x), y = SY(r.y + r.h), w = r.w * SCALE, h = r.h * SCALE;
+    if(r.ghost){
+      ctx.save();ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.strokeStyle='#adfaff';
+      ctx.fillStyle='#84fcff21';ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+      ctx.restore();return
+    }
+    if(r.blast321){
+      const left=(r.x-player.x)/T;
+      if(left>11||left< -4) return;
+      const yy=r.roof11?y:y+h;
+      ctx.save();ctx.translate(x,yy);if(!r.roof11)ctx.scale(1,-1);
+      ctx.fillStyle='#ff3c4640';ctx.fillRect(0,0,w,limit321);
+      ctx.strokeStyle='#ff6257';ctx.lineWidth=2;ctx.setLineDash([4,4]);
+      ctx.strokeRect(0,0,w,limit321);ctx.setLineDash([]);
+      const fire=ctx.createLinearGradient(0,0,w,0);
+      ['#f13254','#ffa630','#fffccc','#ffa630','#f13254'].forEach((c,j)=>fire.addColorStop(j/4,c));
+      ctx.fillStyle=fire;ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff5b5';
+      for(let k=0;k<3;k++){
+        let cy=7+k*8+4*Math.sin(totalTime*12);
+        ctx.beginPath();ctx.moveTo(.25*w,cy);ctx.lineTo(.5*w,cy+6);ctx.lineTo(.75*w,cy);
+        ctx.strokeStyle='#ff4647';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#ffef92';ctx.lineWidth=2;ctx.stroke()
+      }
+      ctx.restore();return
+    }
     if(r.cliff11){
       ctx.save();ctx.translate(x,r.roof11?y+h:y);if(r.roof11)ctx.scale(1,-1);
-      const c=level.def.isle?(r.roof11?def.accent2:def.accent):r.lift11?'#73fff4':r.roof11?'#f8a3ff':'#ffbd65';
+      const c=level.def.score321&&def.lava&&!def.isle?"#abff96":level.def.isle?(r.roof11?def.accent2:def.accent):r.lift11?'#73fff4':r.roof11?'#f8a3ff':'#ffbd65';
       const g=ctx.createLinearGradient(0,0,0,h);
       g.addColorStop(0,level.def.isle?def.haze:r.lift11?'#125165':'#633353');g.addColorStop(.42,'#2d1a42');g.addColorStop(1,'#100e25');
       ctx.fillStyle=g;ctx.fillRect(0,0,w+.45,h+1);
@@ -3683,18 +3720,18 @@ function draw() {
       }
       ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.strokeRect(.75,1,w-1.5,h);
       ctx.fillStyle=c;ctx.fillRect(0,-1,w,4);ctx.fillStyle='#fff4bb';ctx.fillRect(0,-1,w,1.4);
-      if(r.reef||r.drum||r.island||r.iceFin){
+      if(r.reef||r.drum||r.island||r.iceFin||[12,14,20].includes(def.isle)){
         ctx.fillStyle=c+'45';ctx.fillRect(0,1,w,h);
         ctx.fillStyle=c;
         if(r.drum){
           for(let a=8;a<h-4;a+=7)ctx.fillRect(2,a,w-4,3)
-        }else if(r.island){
+        }else if(r.island||def.isle===20){
           ctx.beginPath();ctx.moveTo(1,2);ctx.lineTo(w*.5,h);ctx.lineTo(w-1,2);ctx.fill();
         }else{
           ctx.beginPath();ctx.moveTo(1,h);ctx.lineTo(1,2);ctx.lineTo(w*.82,2);ctx.fill()
         }
       }
-      if(r.gate){
+      if(r.gate||r.coil){
         ctx.fillStyle=c;ctx.fillRect(w*.14,4,w*.72,4);
         ctx.fillStyle=def.night;ctx.fillRect(w*.22,10,w*.56,Math.max(0,h-14));
         for(let j=14;j<h-2;j+=13){ctx.fillStyle=j%2?c:'#ffffff84';ctx.fillRect(w*.28,j,w*.44,3)}
@@ -3758,7 +3795,7 @@ function draw() {
     if(r.raft){
       if(y>H+20)return;
       ctx.save();ctx.translate(x,y);
-      if(level.def.lava){
+      if(level.def.isle===20){
         const crack=Math.min(1,Math.max(0,(player.x-r.x)/(T*2.9)));
         ctx.lineJoin='round';ctx.lineWidth=2;ctx.strokeStyle='#ffcb72';ctx.fillStyle='#2c1933';
         ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w,0);ctx.lineTo(w*.91,h*.76);ctx.lineTo(w*.6,h);ctx.lineTo(w*.15,h*.83);ctx.closePath();ctx.fill();ctx.stroke();
@@ -3891,10 +3928,15 @@ function draw() {
   };
   level.portals.forEach(function (p) {
     if (p.x < camX - 80 || p.x > camX + vw + 80) return;
-    var st = p.flux?['#c8ff51','磁']:(portalStyle[p.type] || portalStyle.cube);
+    var st = p.sub?['#7dfffe','潛']:p.flux?['#c8ff51','磁']:(portalStyle[p.type] || portalStyle.cube);
     if (p.type === 'speed' && p.value < 1) st = ['#38bdf8', '«'];
     if (p.type === 'speed' && p.value === 1) st = ['#4ade80', '='];
     var cxp = SX(p.x), cyp = SY(p.cy);
+    if(level.def.isle&&p.type==='teleport'){
+      ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle='#c6faff';
+      ctx.beginPath();ctx.moveTo(cxp,cyp);ctx.lineTo(cxp,SY(p.destY));ctx.stroke();
+      ctx.setLineDash([]);ctx.strokeStyle='#ffd963';ctx.beginPath();ctx.arc(cxp,SY(p.destY),16*SCALE,0,7);ctx.stroke();ctx.restore()
+    }
     ctx.save(); ctx.translate(cxp, cyp); ctx.scale(SCALE, SCALE);
     for (var ring = 0; ring < 3; ring++) {
       ctx.beginPath();
@@ -4026,7 +4068,20 @@ function draw() {
   // 旋轉鋸齒
   (level.saws || []).forEach(function (saw) {
     if (saw.x + saw.r < camX - 20 || saw.x - saw.r > camX + vw + 20) return;
-    ctx.save(); ctx.translate(SX(saw.x), SY(saw.y)); ctx.scale(SCALE, SCALE);
+    if(saw.hand){
+      const x=SX(saw.x),y=SY(gearHeight(saw,player.x)),target=SY(saw.y),r=40*SCALE;
+      ctx.save();ctx.strokeStyle='#ffb777';ctx.lineWidth=2;ctx.setLineDash([3,4]);
+      ctx.beginPath();ctx.arc(x,target,r,0,7);ctx.stroke();ctx.setLineDash([]);
+      ctx.strokeStyle='#ffbe7c88';ctx.beginPath();ctx.moveTo(x,target);ctx.lineTo(x,y);ctx.stroke();
+      ctx.translate(x,y);ctx.fillStyle='#50122d';ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.strokeStyle='#ffdb80';ctx.stroke();
+      for(let j=0;j<12;j++){ctx.rotate(Math.PI/6);ctx.fillStyle='#ffe496';ctx.fillRect(-1,r*.72,2,r*.19)}
+      ctx.rotate((saw.x-player.x)*Math.PI/(3*T));ctx.strokeStyle='white';ctx.beginPath();ctx.moveTo(0,-r*.65);ctx.lineTo(0,0);ctx.lineTo(r*.48,0);ctx.stroke();ctx.restore();return
+    }
+    if(saw.orbit){
+      ctx.save();ctx.strokeStyle='#ffe8acaa';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();
+      ctx.moveTo(SX(saw.x),SY(saw.y-.64*T));ctx.lineTo(SX(saw.x),SY(saw.y+.64*T));ctx.stroke();ctx.restore()
+    }
+    ctx.save(); ctx.translate(SX(saw.x), SY(gearHeight(saw,player.x))); ctx.scale(SCALE, SCALE);
     ctx.rotate(elapsed * 7 + saw.phase);
     ctx.beginPath();
     var teeth = 12;
@@ -4204,7 +4259,15 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if (player.mode === 'ship') {
+  if(player.sub){
+    ctx.rotate(-player.vy/1700);
+    ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
+    ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
+    ctx.beginPath();ctx.ellipse(0,0,20,14,0,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#8bfcff';ctx.beginPath();ctx.arc(6,-1,8,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#143053';ctx.fillRect(7,-5,3,6);
+    for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-27-i*9,-5-i*3+3*Math.sin(elapsed*8+i),3-i*.5,0,7);ctx.fillStyle='#9affffce';ctx.fill()}
+  }else if (player.mode === 'ship') {
     var tilt = Math.max(-0.5, Math.min(0.5, -player.vy * player.gdir / 900));
     ctx.rotate(tilt * player.gdir);
     if (holding && state === 'playing') {           // 火焰
@@ -4533,7 +4596,7 @@ function frame(ts) {
     // 鏡頭跟隨
     var targetX = player.x - viewW() * 0.28;
     camX += (targetX - camX) * Math.min(1, dt * 14);
-    var targetY = level.def.isle?baseCamY():Math.max(baseCamY(), Math.min(190, player.y - viewH() * 0.42));
+    var targetY = level.def.score321?baseCamY()+Math.sin(Math.PI*Math.min(1,Math.max(0,(player.y-65)/280)))*Math.min(16,viewH()*.022):level.def.isle?baseCamY():Math.max(baseCamY(), Math.min(190, player.y - viewH() * 0.42));
     camY += (targetY - camY) * Math.min(1, dt * 5.5);
   } else if (state === 'dead') {
     deadTimer -= dt;
@@ -4805,16 +4868,16 @@ function selectChapter(lava,classic){
   menu.classList.toggle('monarch12',d.isle===21);
   document.body.classList.toggle('voyage12',!!d.isle);
   menu.style.setProperty('--a12',d.accent);menu.style.setProperty('--b12',d.haze||'#371b51');
-  menu.style.setProperty('--x12',((d.isle-11)%5)*25+'%');menu.style.setProperty('--y12',d.isle>=16?'100%':'0%');
-  document.getElementById('lavaTab').textContent=d.isle?(d.isle===21?'第二章魔王':'第 '+d.isle+' 關'):'第 11 關';
+  menu.style.setProperty('--x12',((d.isle-12)%3)*50+'%');menu.style.setProperty('--y12',Math.floor((d.isle-12)/3)*50+'%');
+  document.getElementById('lavaTab').textContent='第二章';
   document.querySelector('#deck15 h1').textContent=level.def.name;
-  document.querySelector('#deck15 p').innerHTML=(level.def.isle?level.def.desc:classic?'第 '+classic.def.classic+' 關 · '+classic.def.desc:lava?'火焰輪 · 按住蓄力，踩上金線放開！':'閃避龍息，擊破巨龍的 11 片裝甲。')+'<br>挑戰三條命 · 練習無限重生 · 試玩不扣券';
+  document.querySelector('#deck15 p').innerHTML=(level.def.isle?level.def.desc:classic?'第 '+classic.def.classic+' 關 · '+classic.def.desc:lava?'沿山坡滑行，躍過浮木，找出樹冠上的金幣路。':'衝過斷橋，躲開龍息，突破 11 道防線。')+'<br>挑戰三條命 · 練習無限重生 · 試玩免券，星星獨立記錄';
   document.getElementById('lavaTab').setAttribute('aria-pressed',String(lava));
-  document.getElementById('bossTab').setAttribute('aria-pressed',String(!lava&&!classic));
+  document.getElementById('bossTab').setAttribute('aria-pressed',String(!lava));
 }
-document.getElementById('bossTab').onclick=()=>selectChapter(false);
-document.getElementById('lavaTab').onclick=()=>selectChapter(true,level.def.isle?level:null);
-selectChapter(false);
+document.getElementById('bossTab').textContent='第一章';document.getElementById('bossTab').onclick=()=>{chart318(false);atlas.showModal()};
+document.getElementById('lavaTab').onclick=()=>{chart318(true);atlas.showModal()};
+selectChapter(false,classics[0]);
 const key317='learn601_trial_dragon317_'+parent.__learn601?.seat?.();
 try{const v=localStorage.getItem(key317);own317=v==='on'||v==='off';wear317=v==='on'}catch{}
 function saveGear317(){try{localStorage.setItem(key317,wear317?'on':'off')}catch{}}
@@ -4830,7 +4893,7 @@ document.getElementById('armor317').onclick=()=>{
 gear.lastElementChild.onclick=()=>gear.close();
 equip317.onclick=()=>{if(own317&&permitted15()){wear317=!wear317;saveGear317();gear.close()}};
 const atlas=document.createElement('dialog');atlas.id='atlasView';
-atlas.innerHTML='<header><button id="first318">機械世界</button><button id="second318">元素幻境</button><button id="close318">返回</button></header><div id="isles317"></div><button id="lord318"></button>';
+atlas.innerHTML='<header><button id="first318">第一章・機械世界</button><button id="second318">第二章・失落文明</button><button id="close318">返回</button></header><div id="isles317"></div><button id="lord318"></button>';
 document.body.append(atlas);
 const first318=atlas.querySelector('#first318'), second318=atlas.querySelector('#second318'), lord318=atlas.querySelector('#lord318');
 atlas.querySelector('#close318').onclick=()=>atlas.close();
@@ -4838,17 +4901,18 @@ function chart318(second){
  atlas.classList.toggle('second',second);
  first318.setAttribute('aria-pressed',String(!second));second318.setAttribute('aria-pressed',String(second));
  const grid=atlas.querySelector('#isles317');grid.replaceChildren();
- const names=second?['熔岩逃亡','潮汐巨浪','雷電工廠','時鐘之城','叢林遺跡','冰晶王宮','失重星環','日蝕之門','電音之都','次元裂隙']:classics.map(l=>l.def.name);
+ const names=second?['翡翠山谷',...worlds12.slice(0,9).map(l=>l.def.name)]:classics.map(l=>l.def.name);
  const stars=k=>{try{return '★'.repeat(Math.min(3,Number(localStorage.getItem(key317+'_stars_'+k))||0))}catch{return ''}};
  names.forEach((name,i)=>{
   const b=document.createElement('button'),n=i+(second?11:1);b.disabled=false;b.classList.toggle('selected12',n===(level.def.classic||level.def.isle||(level===lavaMap?11:0)));
   b.style.setProperty('--pos',i%5*25+'% '+(i<5?0:100)+'%');
   b.style.setProperty('--hue',i*34+161);
   b.innerHTML='<i></i>'+n+' '+name+'<small>'+stars(n)+'</small>';
-  b.onclick=()=>{atlas.close();selectChapter(second,second?(i?worlds12[i-1]:null):classics[i])};grid.append(b)
+  if(second&&i>0)b.querySelector('i').style.cssText='background:url(img/game/jz322-atlas.webp) '+((i-1)%3*50)+'% '+(Math.floor((i-1)/3)*50)+'%/300% 300%;border-radius:24%';
+  if(second&&i===0)b.querySelector("i").style.cssText="background:url(img/game/jz321-jade.webp) center/cover;border-radius:50%";b.onclick=()=>{atlas.close();selectChapter(second,second?(i?worlds12[i-1]:null):classics[i])};grid.append(b)
  });
  lord318.disabled=false;
- lord318.textContent=second?'第二章魔王 · 混沌元素王　'+stars(21):'第一章魔王 · 機械巨龍　'+stars('boss');
+ lord318.textContent=second?'第二章魔王 · 時空吞噬者　'+stars(21):'第一章魔王 · 終焉追擊　'+stars('boss');
  lord318.onclick=()=>{atlas.close();selectChapter(second,second?worlds12[9]:null)}
 }
 first318.onclick=()=>chart318(false);second318.onclick=()=>chart318(true);
@@ -4860,7 +4924,7 @@ atlas.addEventListener('touchend',e=>{
  const t=e.changedTouches[0],dx=t.clientX-swipe318.clientX,dy=t.clientY-swipe318.clientY;swipe318=null;
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();chart318(dx<0)}
 },{passive:false});
-chart318(true);atlas.showModal();
+chart318(false);atlas.showModal();
 syncPracticeButtons(); syncSoundButtons(); updateHUD();
 /* 平台還原進度（選用，見檔頭介面 4） */
 if (typeof window.JieZouLoadProgress === 'function') {
