@@ -3232,6 +3232,10 @@ function paintExp(SX,SY,drawCourseItems,drawCourseOrbs){
 
 
 function draw() {
+  function drawTrialCourse(){
+    try { paintExp(SX,SY,drawCourseItems,drawCourseOrbs); }
+    finally { if(MIR)ctx.restore(); }
+  }
   function drawCourseItems(){
   // 尖刺
   level.spikes.forEach(function (sp) {
@@ -3432,7 +3436,7 @@ function draw() {
     ctx.lineTo(mx, SY(mh));
   }
   ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
-  if(level.def.exp&&level.def.isle){horizon12(level.def);paintExp(SX,SY,drawCourseItems,drawCourseOrbs);return}
+  if(level.def.exp&&level.def.isle){horizon12(level.def);ctx.restore();drawTrialCourse();return}
   if(level.def.isle)horizon12(level.def);else if(level.def.score321&&level.def.lava){
     ctx.save();
     if(vista317.naturalWidth){
@@ -3449,7 +3453,7 @@ function draw() {
       ctx.beginPath();ctx.ellipse(x,H*(.22+.62*((j*.24)%1)) +12*Math.sin(elapsed+j),3,1.4,elapsed+j,0,7);ctx.fill()
     }
     ctx.restore()
-    if(level.def.exp===11){paintExp(SX,SY,drawCourseItems,drawCourseOrbs);return}
+    if(level.def.exp===11){ctx.restore();drawTrialCourse();return}
   }else if(level.def.lava){
     ctx.save();
     if(vista317.complete&&vista317.naturalWidth){
