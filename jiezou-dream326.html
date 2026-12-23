@@ -8,19 +8,19 @@
  addEventListener('pageshow',check);addEventListener('focus',check);setInterval(check,2000);
 })();
 </script><script>const book3=[
-['浮空夢島','先跳過背鰭，踩黃墊搭噴泉；最後連點飛越瀑頂。',144,'#77f8ff'],
+['浮空夢島','跳越碎晶和背鰭，穿過低洞，在兩道瀑布間找落腳點。',144,'#77f8ff'],
 ['星鈴鐘樓','大金鈴彈高，小粉鈴彈低。穿過倒懸鐘廊，敲響塔頂的晨鐘！',145,'#ffca68'],
 ['逆流瀑布','木筏會隨瀑布上升。早離筏走低岸，留筏可走金幣較多的高岸。',148,'#87f8ff'],
-['月蝕盆地','沿著弧形谷地俯衝，提早轉向穿過縮口。',149,'#e4a2ff'],
+['月蝕盆地','點按翻轉鞦韆重力，穿越交錯的紅月牙，趕在日蝕結束前衝出盆地。',149,'#e4a2ff'],
 ['懸根森林','蜘蛛點按換邊，絲蛾才會懸停。試試樹冠上的捷徑。',150,'#ff9bc7'],
 ['熔晶鑄造廠','越過鋼模，流星在空中再點急降，鑽入壓板下方。',152,'#ffa87e'],
 ['雙潮水壩','兩岸起伏不同，同時觀察上下兩條路。',154,'#87ebff'],
 ['碎晶稜線','越過斷崖、穿晶洞、沿井壁換邊。機器人按得越久跳得越高。',156,'#87ff96'],
 ['極光轉轍站','上層青軌按住，下層粉軌放開，趁岔口換軌。',158,'#ff9bec'],
-['午夜列車','追上末班車，變迷你穿越隧道，再駕飛行船追上車頭。',160,'#ffbd58'],
+['午夜列車','追上倒掛的列車，從兩扇天窗穿出，駕飛行船追回車頭。',160,'#ffbd58'],
 ['織夢者・月蛾','月刃和絲網看箭頭，向上跳、向下貼地。躲過一輪就能反擊，擊破八顆翅眼！',162,'#ffe18a']
 ];
-const chapterN=Number(new URLSearchParams(location.search).get("lv")),N3=[21,22,23,30].includes(chapterN)?chapterN:21,next3=({21:22,22:23,23:30})[N3];
+const chapterN=Number(new URLSearchParams(location.search).get("lv")),N3=[21,22,23,24,30].includes(chapterN)?chapterN:21,next3=({21:22,22:23,23:24,24:30})[N3];
 const [name3,hint3,bpm3,accent3]=book3[N3-21],num3=N3===31?'王':String(N3);
 const zones3=[],tips3=[],cuts=[];
 function region3(k,x){return zones3.find(z=>z.k===k&&x>=z.x&&x<z.end)}
@@ -1819,7 +1819,22 @@ function ring22(c,p,x,y){
  c.restore()
 }
 
+function eclipse24(g){
+ const t=(player.x-110)/level.def.speed,f=Math.min(1,t/30),cx=W*(.75-.26*f),cy=H*.40,r=Math.min(W*.16,H*.225);
+ const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#080b29');sky.addColorStop(.55,'#35215e');sky.addColorStop(1,'#c2577c');g.fillStyle=sky;g.fillRect(0,0,W,H);
+ for(let i=0;i<80;i++){const x=((i*.618-f*.075+1)%1)*W,y=((i*31)%89)*H/123;g.fillStyle=i%6?'#d6c6ff99':'#fffbd3';g.fillRect(x,y,i%6?1:2,2)}
+ const bloom=g.createRadialGradient(cx,cy,r*.9,cx,cy,r*2.2);bloom.addColorStop(0,'#ffdfa8');bloom.addColorStop(.12,'#ff8b6288');bloom.addColorStop(1,'#c83ab000');g.fillStyle=bloom;g.fillRect(cx-r*2.3,cy-r*2.3,r*4.6,r*4.6);
+ g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle='#ffd9a1';g.fill();g.clip();
+ g.beginPath();g.arc(cx+r*(f-.75)*1.8,cy-r*.04,r*.985,0,7);g.fillStyle='#161332';g.fill();g.restore();
+ g.save();g.translate(cx,cy);g.rotate(-.34);
+ for(let i=0;i<3;i++){const a=r*(1.48+i*.33);g.strokeStyle='#ffc9cb42';g.lineWidth=1;g.beginPath();g.ellipse(0,0,a,a*.78,0,0,7);g.stroke();
+ const p=t*(.23+i*.037)+2*i;g.fillStyle='#ffe3b3aa';g.beginPath();g.arc(a*Math.cos(p),a*.78*Math.sin(p),r*.03,0,7);g.fill()}
+ g.restore();
+ for(let i=0;i<3;i++){g.beginPath();g.moveTo(0,H);for(let j=0;j<=60;j++){
+ const a=j*.19+t*(.17+i*.13)+3*i;g.lineTo(j*W/60,H*(.65+.12*i+.076*Math.sin(a)+.037*Math.sin(a*3.2)))}g.lineTo(W,H);g.fillStyle=['#382354aa','#271a49','#151532'][i];g.fill()}
+}
 function sky21(){
+ if(N3===24){eclipse24(ctx);return}
  if(N3===22){clockSky22(ctx);return}
  const g=ctx;
  if(!dreamSky.complete||!dreamSky.naturalWidth)return;
@@ -1884,44 +1899,39 @@ function makeTrack(b,def){
  if(N3===21){
  parts(['鯨脊飛泉','碎晶雲階','瀑頂俯衝'],['越過雙鰭，借紫晶再跳上浪尖','紫晶踩過會下沉，沿金幣往上跳','踏上漂島，進門連點']);
  const spine=(...pts)=>{for(let i=1;i<pts.length;i++)bed(...[pts[i-1][0],pts[i][0],pts[i-1][1],pts[i][1],'whale'])};
- spine([-2,0],[0,0],[.48,90],[.85,145],[1.38,51],[1.58,51]);
- rock(1.67,1.83,0,122,'fin');arc(1.47,51);
- spine([1.85,135],[2.23,135]);
- rock(2.32,2.47,60,197,'fin');arc(2.13,135);
- bed(2.51,3.07,206,206,'shard');arc(2.96,206);
- spine([3.33,276],[3.51,276],[3.85,150],[4.1,150]);b.pads.push({x:X(3.94)+17,y:150,dir:1,type:'yellow',power:1250,cool:0});
+ spine([-2,0],[0,0],[.39,115],[.92,20],[1.2,20]);
+ arc(1.09,20);rock(1.3,1.46,-45,84,'fin');bed(1.48,1.99,107,107,'shard');
+ arc(1.86,107);rock(2.08,2.21,42,159,'fin');spine([2.24,194],[2.51,194],[2.78,84],[3.1,84]);
+ arc(2.96,84);rock(3.19,3.31,0,137,'fin');spine([3.36,150],[4.1,150]);b.pads.push({x:X(3.94)+17,y:150,dir:1,type:'yellow',power:1250,cool:0});
  tip(3.12,'噴泉後變機器人，長按登頂');for(let q of [.12,.26,.4,.53])coin(3.94+q,169+1250*q-1400*q*q);
  spine([4.43,357],[4.66,357],[4.88,398],[5.06,398]);gate(4.57,'robot',403);
  coin(5.15,508);coin(5.36,561);
- spine([5.39,518],[6.03,518]);bed(6.22,6.69,518,518,'shard');
- spine([6.87,518],[7.29,518]);
- rock(5.76,6.94,671,1000,'tunnel');
- for(const q of [5.87,6.53]){rock(q+.18,q+.27,438,543,'fin');coin(q+.225,603)}
-
+ spine([5.39,510],[5.72,510],[5.84,473],[6.02,473]);bed(6.18,6.69,496,496,'shard');
+ spine([6.85,477],[7.29,477]);rock(5.83,6.95,635,1000,'tunnel');
+ for(const [q,y] of [[5.87,473],[6.53,496]]){rock(q+.18,q+.27,y-68,y+28,'fin');coin(q+.225,y+85)}
  coin(7.37,627);coin(7.59,674);
  spine([7.67,595],[7.82,595],[8.28,401],[8.51,401]);gate(7.91,'cube',596);arc(8.39,401);rock(8.61,8.74,160,453,'fin');
  tip(8.01,'從鯨尾躍下，落在下方雲階');
  spine([8.93,83],[9.31,83],[9.51,0],[9.61,0],[10.08,67],[10.29,67]);
- arc(10.18,67);bed(10.55,11.12,154,154,'shard');arc(11.01,154);
- bed(11.39,11.87,240,240,'isle');arc(11.81,240);
- spine([12.18,321],[12.41,321],[13.04,206],[13.28,206]);spine([13.97,436],[14.2,436],[14.77,283],[15.26,445],[15.47,445]);
- tip(12,'跳離珊瑚，空中再點黃球');coin(13.34,330);b.orb(X(13.48)/T,355/T,'yellow');coin(13.69,498);coin(13.89,521);rock(13.39,13.54,196,279,'fin');
- arc(15.37,445);
- spine([15.76,526],[16.1,526],[16.95,427],[17.17,427]);arc(17.05,427);rock(17.27,17.42,180,482,'fin');
- tip(16.2,'躍下雲層，再跳過最後的深谷');
+ arc(10.18,67);bed(10.55,11.16,152,152,'isle');arc(11.13,152);
+ spine([11.51,231],[11.73,231],[12.16,145]);
+ spine([12.16,145],[12.33,145],[12.86,37],[13.18,37]);
+ rock(12.35,12.73,212,900,'tunnel');rock(13.34,13.49,0,133,'fin');
+ coin(13.28,166);b.orb(X(13.42)/T,187/T,'yellow');coin(13.66,335);coin(13.82,351);
+ bed(13.9,14.54,282,282,'shard');arc(14.44,282);
+ bed(14.82,15.52,368,368,'isle');b.pads.push({x:X(15.36)+17,y:368,dir:1,type:'pink',power:840,cool:0});arc(15.36,368);rock(15.62,15.79,210,417,'fin');
+ spine([15.8,449],[16,449],[16.21,301],[16.44,301]);rock(16.54,16.65,210,350,'fin');arc(16.32,301);spine([16.7,391],[16.98,391],[17.17,391]);arc(17.05,391);rock(17.27,17.42,180,482,'fin');
+ 
  spine([17.53,134],[18,134],[18.31,67],[18.64,151],[18.88,151]);arc(18.76,151);
  rock(18.12,18.49,190,1000,'tunnel');
  spine([19.22,0],[20.49,0],[20.64,35],[20.82,35]);arc(20.71,35);
- bed(21.09,21.6,119,119,'isle');arc(21.53,119);
- spine([21.95,24],[22.31,24],[22.72,106],[22.93,106]);arc(22.82,106);
- bed(23.25,24.69,45,45,'isle');gate(23.84,'ufo',115);
- tip(22.94,'綠門後連點，越過五道瀑布');
- for(let i=0;i<5;i++){let q=24.62+i*.452;coin(q+.23,149+i*51);rock(q+.2,q+.29,-100,71+i*51+(i===4?6:0),'fall')}
- gate(26.85,'cube',293);tip(27.21,'沿鯨背滑下，跳過最後裂谷');
- spine([26.91,195],[27.48,195],[28.17,61],[28.38,61]);arc(28.25,61);
- spine([28.63,143],[28.93,143],[29.65,0],[31,0]);
-
-
+ bed(21.09,21.65,119,119,'isle');arc(21.53,119);
+ spine([21.94,207],[22.17,207],[22.43,64],[22.94,64]);gate(22.55,'ufo',139);
+ for(const [q,h,crest] of [[22.84,64,99],[23.28,119,152],[23.69,187,205],[24.98,90,111],[25.4,150,171],[25.82,210,231]]){
+ coin(q+.2,h+91);rock(q+.19,q+.27,-100,crest-23,'fall')}
+ bed(24.07,25.09,90,90,'isle');rock(24.48,24.74,196,940,'tunnel');gate(26.32,'cube',293);tip(27.21,'沿鯨背滑下，跳過最後裂谷');
+ spine([26.27,132],[26.81,132],[27.53,27],[27.86,27]);arc(27.74,27);
+ spine([28.14,118],[28.4,118],[29.24,232],[29.91,57],[31,57]);
  }else if(N3===22){
  parts(['高低和弦','倒懸鐘廊','破曉齊鳴'],[]);
  const ledge=(a,e,h)=>bed(a,e,h,h,'chime'),roof=(a,e,h)=>bed(a,e,h,h,'vault');
@@ -1964,56 +1974,87 @@ function makeTrack(b,def){
  parts(['逆流飛渡','雙層瀑岸','三筏穿簾'],['逆流飛渡','雙層瀑岸','三筏穿簾']);
  const raft=(a,e,y,z)=>bed(a,e,y,z,'raft');
  const hop=(t,y,h)=>{coin(t+.2,y+142);coin(t+.4,y+138);rock(t+.21,t+.34,y-48,y+h)};
- bed(-2,0,0);bed(0,.62,0,121);bed(.62,1.22,121,44);bed(1.22,1.41,44);
- arc(1.3,44);raft(1.68,3.73,72,289);hop(2.19,126,78);arc(3.6,275);rock(3.83,3.99,40,328);
- raft(4.07,7.28,69,394);hop(4.72,135,80);hop(5.46,210,81);arc(7.16,382);
- rock(7.38,7.54,65,446);bed(7.74,8.27,141,141,'high');arc(8.16,141);
- bed(8.56,9.05,200,200,'high');arc(8.94,200);rock(9.13,9.29,0,257);
+ bed(-2,0,0);bed(0,.54,0,134);bed(.54,.94,134,52);bed(.94,1.23,52);
+ arc(1.11,52);raft(1.51,3.08,88,270);hop(1.94,138,67);arc(2.93,254);rock(3.15,3.3,130,313);
+ bed(3.42,3.86,104,104,'high');arc(3.74,104);rock(3.97,4.11,0,151);
+ raft(4.14,6.37,146,358);hop(4.74,203,72);hop(5.5,275,72);arc(6.24,346);
+ rock(6.47,6.62,177,400);bed(6.74,7.06,164);bed(7.06,7.65,164,11);bed(7.65,8.23,11);
+ rock(7.42,7.86,154,900,'tunnel');arc(8.1,11);
+ bed(8.5,9.07,99,99,'high');arc(8.94,99);rock(9.13,9.29,0,151);
  bed(9.51,9.82,83);bed(9.82,10.18,83,0);bed(10.18,11,0);arc(10.84,0);
  bed(11.23,14.04,14,290,'fork');cue(12.24,113,'低');cue(12.73,161,'高');
  const branches=b.coins.length;
  coin(12.93,297);coin(13.14,297);rock(12.96,13.08,127,236,'rock','high');
- arc(13.92,278,3);bed(14.3,14.87,362,362,'high','high');arc(14.75,362,3);
- bed(15.15,15.72,434,434,'high','high');arc(15.58,434,3);rock(15.8,15.95,255,478,"rock","high");
- bed(16.02,17.48,258,369,'raft','high');arc(17.38,361,3);
+ coin(14.09,400);b.orb(X(14.23)/T,427/T,'yellow');coin(14.46,575);coin(14.66,595);
+ rock(14.41,14.61,0,410,'rock','high');bed(14.72,15.57,520,520,'high','high');arc(15.44,520,3);rock(15.68,15.81,0,568,'rock','high');
+ bed(15.93,17.48,304,431,'raft','high');coin(16.39,364);arc(17.35,417,3);rock(17.57,17.72,0,467,'rock','high');
  bed(17.84,18.35,231,231,'high','high');arc(18.23,231,3);rock(18.45,18.61,0,271,'rock','high');
  const upper=b.coins.splice(branches);coin(12.52,262);
  const bank=(a,e,y,z=y)=>bed(a,e,y,z,'low','low');
- bank(12.78,13.56,21);bank(13.83,14.36,84);bank(14.63,15.21,136);
- bank(15.56,16.16,30);bank(16.16,16.85,30,143);bank(16.85,17.14,143);
- bank(17.47,18.36,72);
- for(let [t,y] of [[13.42,21],[14.23,84],[15.07,136],[17.03,143],[18.23,72]]){coin(t+.3,y+146);rock(t+.22,t+.37,0,y+46,'rock','low')}
+ bank(12.78,13.56,21);bank(13.83,14.36,102);bank(14.63,15.21,183);
+ bank(15.59,15.99,51);bank(15.99,16.55,51,7);bank(16.55,17.14,7);
+ rock(16.08,16.65,129,900,'tunnel','low');bank(17.47,18.36,88);
+ for(let [t,y] of [[13.42,21],[14.23,102],[15.07,183],[17.03,7],[18.23,88]]){coin(t+.3,y+146);rock(t+.22,t+.37,0,y+46,'rock','low')}
  const lower=b.coins.splice(branches);
  for(const [i,c] of upper.entries()){c.high3=[c.x,c.y];c.low3=lower[i]?[lower[i].x,lower[i].y]:null;b.coins.push(c)}
  bed(18.66,19.17,0);bed(19.17,19.56,0,75);bed(19.56,19.74,75);arc(19.63,75,1);rock(19.83,20,0,120);
  bed(20.11,21.14,0);gate(20.55,'robot',76);
- raft(21.49,23.76,45,272);raft(23.97,26.68,230,428);raft(27.04,28.87,423,547);
- for(const [t,y] of [[21,0],[26.55,418]]){coin(t+.21,y+112);coin(t+.43,y+176)}
- for(const [t,y] of [[21.88,84],[23.64,260],[24.44,264],[25.27,325],[27.43,449],[28.75,539]]){
- coin(t+.21,y+98);rock(t+.18,t+.26,y-40,y+35)}
- bed(29.16,29.53,285);bed(29.53,30.46,285,0);bed(30.46,31,0);
+ raft(21.48,22.94,91,224);raft(23.22,25.74,186,353);raft(26.1,28.86,469,641);
+ for(const [t,y] of [[21,0],[25.61,345],[28.71,632]]){coin(t+.23,y+122);coin(t+.43,y+175);rock(t+.31,t+.42,y-80,y+90)}
+ for(const [t,y] of [[21.93,132],[22.81,212],[24.07,242],[26.72,508],[27.52,558]]){
+ coin(t+.21,y+98);rock(t+.18,t+.26,y-40,y+32)}
+ rock(23.84,24.99,432,1100,'tunnel');rock(26.77,27.88,718,1100,'tunnel');
+ bed(29.16,29.53,449);bed(29.53,30.46,449,0);bed(30.46,31,0);
 
+
+ }else if(N3===24){
+ parts(['墜入月谷','雙影交會','日冕逃逸'],['月牙的紅色尖端都很危險','穿行交錯的月影','在日冕閉合前飛出盆地']);
+ const rim=(a,e,h,z=h)=>bed(a,e,h,z,'basalt');
+ const moon=(q,y,up=false,w=.20)=>rock(q-w/2,q+w/2,up?y:-120,up?1300:y,up?'waning':'waxing');
+ const turn=(a,d,base,crest)=>{coin(a+.32,base+118);coin(a+d,crest);moon(a+d+.025,crest-153,false,.24);coin(a+d+.36,crest-80)};
+ rim(-2,0,0);rim(0,.57,0,139);rim(.57,1.15,139,139);arc(1.03,139);moon(1.34,192);
+ rim(1.46,1.95,79);arc(1.82,79);moon(2.11,135);rim(2.29,2.66,44);rim(2.66,3.22,44,0);rim(3.22,3.97,0);
+ gate(3.09,'swing',90);turn(3.56,.81,0,373);moon(5.34,225,true,.35);
+ rim(4.83,5.79,42);turn(5.52,.98,42,502);moon(7.42,279,true,.24);
+ rim(7.17,7.84,122);gate(7.52,'cube',205);
+ arc(7.72,122);moon(8,173);rim(8.15,8.62,205);arc(8.49,205);moon(8.8,253);
+ rim(8.99,9.56,101);arc(9.41,101);moon(9.72,160);rim(9.9,11.18,0);
+ arc(11,0);moon(11.31,52);rim(11.41,11.93,87);arc(11.8,87);moon(12.11,142);
+ rim(12.22,12.57,178);rim(12.57,13.08,178,63);rim(13.08,13.63,63);
+ gate(12.94,'swing',176);turn(13.32,.87,63,469);
+ moon(14.97,353,true,.16);coin(14.97,185);moon(16.09,330,false,.29);coin(16.03,600);
+ moon(17.32,336,true,.19);rim(16.85,17.77,0);gate(17.37,'cube',80);
+ arc(17.63,0);moon(17.96,62);rim(18.05,18.99,90);rim(18.99,19.5,90,0);arc(19.36,25);moon(19.68,88);
+ rim(19.82,21.52,0);
+ gate(20.84,'swing',72);turn(21.24,.76,0,348);moon(22.78,210,true,.25);
+ rim(22.57,23.54,0);turn(23.26,1.12,0,534);moon(25.24,398,true,.17);
+ coin(25.24,213);moon(26.05,293,false,.26);coin(26.01,492);moon(27.11,254,true,.21);
+ rim(26.7,27.65,0);turn(27.36,.85,0,396);moon(29.06,270,true,.21);gate(28.95,'cube',155);
+ rim(28.74,29.18,93);rim(29.18,29.78,93,216);rim(29.78,32,216);
 
  }else{
- parts(['末班快車','車頂天窗','追上車頭'],['末班快車','車頂天窗','追上車頭']);
+ parts(['倒懸快線','雙層天窗','斷軌追逐'],['倒懸快線','雙層天窗','斷軌追逐']);
  const car=(a,e,h)=>bed(a,e,h,h,'car');
- bed(-2,0,0);bed(0,.69,0,205);bed(.69,1.19,205,142);bed(1.19,1.39,142);arc(1.28,142);
- bed(1.7,2.17,70);arc(2.06,70);bed(2.51,3.55,0);rock(1.49,1.63,0,199,'vent');rock(2.29,2.42,0,129,'vent');
- arc(3.43,0);car(3.82,4.41,84);arc(4.3,84);car(4.68,5.14,166);arc(5.03,166);
- car(5.5,6.05,42);b.pads.push({x:X(5.89)+17,y:42,dir:1,type:'yellow',power:1250,cool:0});
- for(let q of [.17,.33,.49,.59])coin(5.89+q,61+1250*q-1400*q*q);
- car(6.36,7.02,270);arc(6.91,270);car(7.31,7.81,342);arc(7.7,342);
- rock(7.92,8.06,65,398,'vent');car(8.17,9.22,142);rock(8.62,8.87,215,900,'tunnel');
+ bed(-2,0,0);bed(0,.54,0,166);bed(.54,1.04,166,104);bed(1.04,1.26,104);
+ arc(1.15,104);car(1.61,2.08,32);arc(1.95,32);car(2.37,3.06,0);
+ rock(1.39,1.52,0,158,'vent');rock(2.19,2.33,0,92,'vent');
+ gate(2.92,'flip',86);bed(3.11,3.86,327,327,'vault');bed(4.13,4.68,259,259,'vault');bed(4.95,6.02,194,194,'vault');bed(6.32,7.05,318,318,'vault');
+ for(const [q,h] of [[3.74,327],[4.55,259],[5.89,194]]){rock(q+.22,q+.37,h-47,1000,'tunnel');coin(q+.2,h-135);coin(q+.4,h-135)}
+ car(3.55,4.21,47);car(6.63,7.86,202);gate(6.92,'normal',251);arc(7.73,202);
+ rock(7.94,8.07,65,256,'vent');car(8.17,9.22,142);rock(8.68,8.92,216,900,'tunnel');
+ 
  arc(9.11,142);rock(9.34,9.48,0,195,'vent');car(9.56,10.02,53);bed(10.02,10.38,53,0);car(10.38,10.91,0);
- arc(10.78,0);car(11.16,11.72,87);arc(11.58,87);car(11.98,12.43,166);
- gate(12.23,'mini',215);car(12.43,15.57,97);
- rock(12.75,13.32,132,900,'tunnel');rock(14.23,15.15,132,900,'tunnel');
- coin(13.65,188);coin(13.86,198);rock(13.71,13.89,97,148,'vent');
- gate(15.24,'big',147);arc(15.45,97);car(15.84,16.45,184);arc(16.32,184);
- car(16.71,17.82,268);rock(17.13,17.49,331,900,'tunnel');arc(17.7,268);
- rock(17.91,18.06,0,321,'vent');car(18.21,19.19,80);arc(19.08,80);rock(19.3,19.46,0,132,'vent');
- car(19.54,21.14,0);rock(19.98,20.71,64,900,'tunnel');arc(21,0);car(21.4,22.34,80);
- for(let [t,w,y,z,end] of [[22.2,.18,80,165,23.29],[23.15,.26,165,96,24.05],[23.91,.35,96,0,25.48]]){
+ arc(10.78,0);car(11.16,11.75,87);arc(11.62,87);car(12.02,12.41,166);
+ gate(12.19,'mini',215);car(12.41,12.95,89);car(13.11,14.07,141);car(14.36,15.57,97);
+ rock(12.97,13.08,89,130,'vent');coin(13.03,205);rock(13.43,13.67,178,980,'tunnel');
+ rock(14.13,14.29,0,181,'vent');coin(14.16,260);coin(14.31,238);rock(14.74,15.17,132,900,'tunnel');
+ 
+ gate(15.24,'big',147);arc(15.52,97);car(15.92,16.44,181);arc(16.31,181);
+ car(16.72,17.6,260);arc(17.47,260);rock(17.69,17.86,0,310,'vent');car(17.94,18.63,134);
+ rock(18.29,18.44,212,900,'tunnel');arc(18.53,134);rock(18.75,18.91,0,188,'vent');
+ car(19,19.27,41);bed(19.27,19.6,41,0);car(19.6,20.64,0);rock(19.88,20.23,66,900,'tunnel');arc(20.51,0);car(20.92,22.07,82);
+ 
+ for(let [t,w,y,z,end] of [[21.93,.18,82,165,23.19],[23.05,.26,165,96,24.05],[23.91,.35,96,0,25.48]]){
  arc(t,y);bed(t+.14+w,end,z,z,'detach');rock(t+.21,t+.36,0,y+51,'vent')}
  gate(24.78,'ship',74);
  for(const [t,y,c] of [[25.52,65,160],[26.85,157,235],[28.07,56,148],[29.29,107,200]]){
@@ -2053,7 +2094,7 @@ function collideTrack(t,was,prev){
  if(t<o.a-.2||t>o.e+.22||o.lane&&o.lane!==player.bank3||o.kind==='fork'&&player.bank3==='low')continue;
  const [a,e,y]=prop(o,t);if(t>=a&&t<=e){floor=Math.max(floor,y);if((o.kind==="isle"||o.kind==="shard")&&feet<y+4&&player.vy<=0){player.board3??=new Map();if(!player.board3.has(o))player.board3.set(o,t)}}
  }
- if((N3===22&&player.y>1070)||feet<floor-7||feet< -8){die();return true}
+ if((N3===30&&player.y>650)||(N3===24&&player.y>880)||(N3===22&&player.y>1070)||feet<floor-7||feet< -8){die();return true}
  if(player.vy<=0&&feet<=floor+(was?4:0)){player.y=floor+radius;player.vy=0;player.grounded=N3!==22||player.gdir>0}
  const margin=Math.min(14,radius-2)/level.def.speed;
  for(const o of track.haz){
@@ -2111,7 +2152,7 @@ if(N3===30){
  for(const o of track.beds){
  if(o.lane&&player.bank3&&o.lane!==player.bank3||o.kind==='fork'&&player.bank3==='low')continue;const [a,e,y,lift]=prop(o,t),l=x(a),r=x(e),w=r-l;if(r<0||l>W)continue;
  const A=Y(lift?y:o.y),B=Y(lift?y:o.z),kind=o.kind,car=['car','engine','detach'].includes(kind),isle=['isle','high','shard'].includes(kind);
- if(kind==='chime'||kind==='vault'){beam22(g,l,r,A,kind==='vault',u);continue}
+ if(N3===30&&kind==='vault'){box(l,A-91*u,w,91*u,'#43396b');for(let j=l+7*u;j<r-23*u;j+=32*u)box(j,A-58*u,22*u,24*u,'#ffdb89');box(l,A-12*u,w,4*u,'#da795e');stroke(l,A,r,A,'#8effd9',3);continue}if(kind==='chime'||kind==='vault'){beam22(g,l,r,A,kind==='vault',u);continue}
  const bottom=kind==='shard'?A+88*u:lift?A+26*u:car?A+83*u:isle?A+68*u:H;
  const gr=g.createLinearGradient(0,Math.min(A,B),0,bottom);
  gr.addColorStop(0,kind==='shard'?'#823fe5':lift?'#ecaf68':car?'#564890':isle?'#177b88':kind==='whale'?'#22698a':'#274671');gr.addColorStop(1,lift?'#76392d':'#070e27');
@@ -2119,11 +2160,16 @@ if(N3===30){
  if(isle){g.lineTo(r-14*u,A+30*u);g.lineTo(l+w*.57,bottom);g.lineTo(l+14*u,A+32*u)}
  else{g.lineTo(r+.5,bottom);g.lineTo(l,bottom)}
  g.closePath();g.fill();
+ if(kind==='basalt'){
+ for(let j=0;j<w;j+=34*u){let b=A+(B-A)*j/w,d=42+24*Math.sin((j+l)*.015);
+ g.beginPath();g.moveTo(l+j,b+11*u);g.lineTo(l+j+Math.min(31*u,w-j),b+(B-A)*Math.min(31*u,w-j)/w+11*u);g.lineTo(l+j+Math.min(13*u,w-j),b+d*u);g.fillStyle='#bf92ff39';g.fill()}
+ stroke(l,A+8*u,r,B+8*u,'#bd87fe',2*u)}
  if(kind==='whale'){
  for(let j=0;j<2;j++){stroke(l,A+(13+j*7)*u,r,B+(13+j*7)*u,'#72cafe44',1.4*u)}
  for(let j=16*u;j<w-10*u;j+=34*u){const b=A+(B-A)*j/w;g.beginPath();g.moveTo(l+j-8*u,b+21*u);g.lineTo(l+j,b+34*u);g.lineTo(l+j+8*u,b+21*u);g.fillStyle='#a2edff33';g.fill()}
  }
  if(car){for(let z=l+8*u;z<r-30*u;z+=38*u){box(z,A+15*u,25*u,22*u,'#ffe3a2');box(z+11*u,A+15*u,3*u,22*u,'#826d79')};box(l,A+45*u,w,4*u,'#ffa151');
+ if(kind==='detach'){for(let j=0;j<6;j++){const q=(j*.167+t*1.6)%1;stroke(l-28*u*q,A+45*u+8*j*u*q,l-22*u*q,A+45*u+8*j*u*q,'#ffc65e',2)}}
  if(kind==='engine'){
  const nose=x(30.18);
  box(nose,A-5,W,130*u,'#0f1229');
@@ -2134,11 +2180,20 @@ if(N3===30){
  if(kind==='detach'){box(l,A+50*u,10*u,15*u,'#ff9262');box(r-10*u,A+50*u,10*u,15*u,'#ff9262')}}
  if(lift&&kind!=='shard'){for(let z=l+8*u;z<r;z+=21*u)box(z,A+4*u,4*u,21*u,'#744934');label('↑',l+16*u,A+22*u)}
  if(kind==='shard'){stroke(l,A+5,r,A+5,'#ba87ff',6);for(let i=1;i<=3;i++){let p=l+w*i/4,m=i===2?50:25;stroke(p,A+9*u,p-10*u,A+m*u*.6,'#e3c6ff',1.6);stroke(p-10*u,A+m*u*.6,p+6*u,A+m*u,'#a982ff',1.6)}}else if(isle)label('››',l+w/2,A+26*u,'#84f8ff');
- if(kind==='whale'&&(a===0||a===28.63)){g.fillStyle='#b0fbff';g.beginPath();g.ellipse(l+90*u,A+42*u,14*u,17*u,0,0,7);g.fill();g.fillStyle='#061831';g.beginPath();g.arc(l+95*u,A+43*u,9*u,0,7);g.fill();g.beginPath();g.arc(l+138*u,A+43*u,25*u,.2,2.7);g.strokeStyle='#a5fff9';g.lineWidth=3;g.stroke()}
+ if(kind==='whale'&&(a===0||a===28.14)){g.fillStyle='#b0fbff';g.beginPath();g.ellipse(l+90*u,A+42*u,14*u,17*u,0,0,7);g.fill();g.fillStyle='#061831';g.beginPath();g.arc(l+95*u,A+43*u,9*u,0,7);g.fill();g.beginPath();g.arc(l+138*u,A+43*u,25*u,.2,2.7);g.strokeStyle='#a5fff9';g.lineWidth=3;g.stroke()}
  stroke(l,A,r,B,'#8effd9',3);stroke(l,A+6,r,B+6,'#87f8ff77',1.5);
  }
  for(const o of track.haz){
  if(o.lane&&player.bank3&&o.lane!==player.bank3)continue;const l=x(o.a),r=x(o.e),w=r-l;if(l>W||r<0)continue;
+ if(o.kind==='waning'||o.kind==='waxing'){
+ const down=o.kind==='waning',d=down?-1:1,cy=Y(down?o.y:o.z),m=(l+r)/2,R=w/2;
+ g.save();g.translate(m,cy);g.scale(1,d);
+ const fire=g.createLinearGradient(0,0,0,R*3);fire.addColorStop(0,'#ff365e');fire.addColorStop(1,'#320f37');
+ g.fillStyle=fire;g.beginPath();g.moveTo(-R,0);g.quadraticCurveTo(0,R*1.44,R,0);g.bezierCurveTo(R,2.6*R,-R,2.6*R,-R,0);g.fill();g.strokeStyle='#ffafc0';g.lineWidth=1.6;g.stroke();
+ box(-R,R*1.85,w,H,'#4f1137');for(let b=R*2.35;b<H;b+=38*u){stroke(-R,b,0,b+15*u,'#ff778757',2);stroke(0,b+15*u,R,b,'#ff778757',2)}for(let j=0;j<3;j++){stroke(-R+j*R,2*R,-R+j*R,H,'#e74b8266',2)}
+ stroke(-R,0,R,0,'#ff3962',2);for(let j=-1;j<2;j++){g.beginPath();g.moveTo(R*j*.48-4,8);g.lineTo(R*j*.48,0);g.lineTo(R*j*.48+4,8);g.fillStyle='#ff486d';g.fill()}
+ stroke(-5,R*1.28-5,5,R*1.28+5,'white',2);stroke(-5,R*1.28+5,5,R*1.28-5,'white',2);g.restore();continue
+ }
  const roof=o.kind==='tunnel',y=roof?Y(o.y):Y(o.z),d=roof?-1:1,bottom=roof?0:Y(o.y),h=bottom-y;
  const gr=g.createLinearGradient(0,y,0,y+d*Math.min(155*u,Math.abs(h)));gr.addColorStop(0,o.kind==='fall'?'#58eaff':'#a72648');gr.addColorStop(1,o.kind==='fall'?'#164a96':'#140f27');
  box(l,y,w,h,gr);
@@ -2156,8 +2211,8 @@ if(N3===30){
 
  }
  if(N3===30&&t>10&&t<15.7){
- const q=x(13.78);box(q-.49*V*u,Y(395),.98*V*u,298*u,'#ffe19918');
- label('天窗',q,Y(274),'#ffdf91')
+ for(const q of [x(13.04),x(14.16)]){box(q-.31*V*u,Y(480),.62*V*u,335*u,'#ffe19918');
+ label('天窗',q,Y(330),'#ffdf91')}
  }
  if(N3===21){const px=x(4.02);for(let i=-5;i<=5;i++){g.beginPath();g.moveTo(px,Y(150));g.quadraticCurveTo(px+i*6*u,Y(425+15*Math.sin(t*12+i)),px+i*18*u,Y(285-3*i*i));g.lineWidth=4*u;g.strokeStyle='#79eeff99';g.stroke()}}
  if(N3===21)for(const [q,h] of [[8.39,401],[17.05,427]]){
@@ -5811,9 +5866,10 @@ function viewW() { return W / SCALE; }
 function viewH() { return H / SCALE; }
 function baseCamY() {
  if(player&&level?.def?.isle===12){
- const t=(player.x-110)/level.def.speed,points=N3===22?[[0,0],[1.72,141],[2.5,86],[4,205],[4.65,130],[5.52,481],[6.84,504],[7.87,221],[9.33,91],[10,0],[10.98,0],[11.5,122],[12.63,95],[13.69,161],[14.8,110],[16.7,60],[18.29,198],[19.15,175],[19.75,0],[21,0],[21.55,89],[22.45,283],[23.28,322],[24.15,213],[24.91,289],[25.72,498],[26.99,531],[27.68,461],[28.6,823],[29.76,898],[33,898]]:N3===23?[[0,0],[1.3,54],[3.6,276],[4.46,105],[5.3,200],[7.15,382],[8.03,144],[8.87,207],[10.2,0],[11.13,0],[12.38,137],...(player.bank3==='low'?[[13.16,36],[15,126],[16,40],[17,146],[18.2,77]]:[[14,283],[15.55,432],[16.4,299],[17.33,350],[18.24,227]]),[19.04,0],[19.65,73],[20.34,0],[21,0],[23.64,260],[24.1,239],[26.58,420],[27.12,429],[28.75,535],[29.55,267],[30.4,0]]:N3===30?[[0,0],[.72,180],[1.34,140],[2.16,66],[2.88,0],[3.41,0],[5,169],[5.73,49],[6.52,277],[7.69,337],[8.55,139],[9.17,140],[10.31,0],[10.8,0],[12.15,167],[12.68,98],[15.5,97],[16.9,270],[17.73,262],[18.6,78],[19.8,0],[21,0],[22.8,162],[24.47,0],[30,0]]:[[0,0],[.8,120],[1.43,60],[2.46,200],[3.33,275],[3.73,174],[4.52,389],[5.55,518],[6.9,518],[7.65,587],[8.35,389],[9.39,0],[9.58,0],[10.16,80],[12.25,310],[13.2,217],[13.96,425],[14.72,323],[15.6,490],[16.1,527],[17.04,418],[17.98,105],[18.81,138],[19.58,0],[20.38,0],[21.42,117],[22.1,40],[22.9,104],[24.17,45],[26.8,307],[27.52,162],[28.16,65],[28.82,149],[29.84,0]];
+ const t=(player.x-110)/level.def.speed,points=N3===24?[[0,0],[.9,140],[2,68],[3.45,0],[4.4,184],[5.38,38],[6.52,290],[7.5,114],[8.6,200],[10,0],[11,0],[12.3,170],[13.23,76],[14.22,310],[15.09,167],[16,348],[17,0],[17.7,0],[19.15,157],[20.1,0],[21.21,0],[22,165],[22.9,0],[23.25,0],[24.43,330],[25.2,180],[26.02,278],[27,0],[27.4,0],[28.2,215],[29,83],[29.85,216],[31,216]]:N3===22?[[0,0],[1.72,141],[2.5,86],[4,205],[4.65,130],[5.52,481],[6.84,504],[7.87,221],[9.33,91],[10,0],[10.98,0],[11.5,122],[12.63,95],[13.69,161],[14.8,110],[16.7,60],[18.29,198],[19.15,175],[19.75,0],[21,0],[21.55,89],[22.45,283],[23.28,322],[24.15,213],[24.91,289],[25.72,498],[26.99,531],[27.68,461],[28.6,823],[29.76,898],[33,898]]:N3===23?[[0,0],[1.1,50],[2.92,251],[3.7,100],[4.6,190],[6.24,345],[7.06,155],[7.8,4],[9,95],[10.27,0],
+ [11.13,0],[12.38,137],...(player.bank3==='low'?[[13.16,36],[15,126],[16,40],[17,146],[18.2,77]]:[[14,283],[14.85,500],[15.5,513],[16.4,299],[17.33,407],[18.24,227]]),[19.04,0],[19.65,73],[20.34,0],[21,0],[22.81,211],[23.4,192],[25.64,340],[26.29,481],[28.75,630],[29.55,427],[30.4,0]]:N3===30?[[0,0],[.54,166],[1.14,104],[2.02,38],[2.9,0],[3.48,154],[4.44,98],[5.42,36],[6.11,30],[6.9,175],[7.7,196],[8.55,139],[9.17,140],[10.31,0],[10.8,0],[12.15,167],[12.68,98],[15.5,97],[16.9,270],[17.73,262],[18.6,78],[19.8,0],[21,0],[22.8,162],[24.47,0],[30,0]]:[[0,0],[.8,120],[1.09,23],[2.41,190],[2.91,84],[3.33,150],[3.73,174],[4.52,389],[5.55,518],[6.9,518],[7.65,587],[8.35,389],[9.39,0],[9.58,0],[10.16,80],[11.76,238],[12.97,37],[14,275],[14.72,340],[15.6,410],[16.1,527],[17.04,418],[17.98,105],[18.81,138],[19.58,0],[20.38,0],[21.42,117],[22.1,193],[22.59,65],[23.75,180],[24.41,68],[26.05,208],[26.8,132],[27.75,27],[28.27,118],[29.24,232],[29.91,57]];
  let y=0;for(let i=1;i<points.length;i++){const [a,b]=points[i-1],[c,d]=points[i];if(t<=c){let s=Math.max(0,(t-a)/(c-a));y=b+(d-b)*s*s*(3-2*s);break}}
- const lead=N3===23?Math.max(0,1-Math.min(...[3.66,7.19,8.99,18.26,28.82].map(q=>Math.abs(t-q)))/.70)*94:0;
+ const lead=N3===23?Math.max(0,1-Math.min(...[2.93,6.24,8.99,18.26,28.82].map(q=>Math.abs(t-q)))/.70)*94:0;
  return y-viewH()*(W<H?.39:.31)-lead-(N3===21?1:0)*Math.max(0,1-Math.min(Math.abs(t-8.79),Math.abs(t-17.45))/.65)*101
  } if(W<H&&level.def.score321&&!endless)return -(viewH()-CEIL)*.415; if(level.def.score321&&!endless)return -(viewH()-CEIL)*(H<=410?.244:.32); if(endless && state!=='menu' && W>H)return -viewH()*.15; return -Math.max(80, viewH() * 0.25); }
 
@@ -7608,7 +7664,7 @@ for(const btn of document.querySelectorAll('#ward button'))btn.onclick=()=>{
 lobby.querySelector('small').textContent='第三章　·　夢境群島　／　'+num3;
 lobby.querySelector('h1').textContent=name3;lobby.querySelector('p').textContent=hint3;
 const bar3=document.createElement('nav');bar3.style='display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:6px auto;max-width:94vw';
-book3.forEach(([title],i)=>{if(![21,22,23,30].includes(21+i))return;const b=document.createElement('a');b.href='?lv='+(21+i);b.textContent=i===10?'魔王':i+21;b.title=title;b.style='padding:8px 11px;border:1px solid #ffffff66;border-radius:12px;font-size:15px;font-weight:900;text-decoration:none;'+(i===N3-21?'background:'+accent3+';color:#152046':'background:#121934ce;color:white');bar3.append(b)});
+book3.forEach(([title],i)=>{if(![21,22,23,24,30].includes(21+i))return;const b=document.createElement('a');b.href='?lv='+(21+i);b.textContent=i===10?'魔王':i+21;b.title=title;b.style='padding:8px 11px;border:1px solid #ffffff66;border-radius:12px;font-size:15px;font-weight:900;text-decoration:none;'+(i===N3-21?'background:'+accent3+';color:#152046':'background:#121934ce;color:white');bar3.append(b)});
 lobby.querySelector('small').after(bar3);
 const back3=document.createElement('button');back3.textContent='回前兩章';back3.style='min-height:32px;font-size:14px;padding:5px 10px';back3.onclick=()=>parent.leaveDream326(window);document.getElementById('ward').after(back3);
 
