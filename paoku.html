@@ -768,7 +768,7 @@ if(window.parent!==window){
   }
   function musicRefreshGain() {
     if (!music.ready) return;
-    var silent=muted||gone331||away331||document.hidden;
+    var silent=muted||lost343||gone331||away331||document.hidden;
  if(silent||['pause','off','over'].includes(music.mode)){
    clearInterval(music.timer);music.timer=null;
  }else if(!music.timer)music.timer=setInterval(musicTick,25);
@@ -921,8 +921,13 @@ if(window.parent!==window){
 
   /* ================= three setup ================= */
   var container = $('game');
-  var renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // High-density displays already supersample the scene. Avoid a second MSAA buffer.
+  const dense343=(window.devicePixelRatio||1)>=1.75;
+  function pixels343(max){
+    return Math.min(window.devicePixelRatio||1,max,Math.max(1,Math.sqrt(1800000/Math.max(1,innerWidth*innerHeight))));
+  }
+  var renderer = new THREE.WebGLRenderer({ antialias: !dense343 });
+  renderer.setPixelRatio(pixels343(2));
   renderer.setSize(window.innerWidth, window.innerHeight); frozen327=false;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -940,7 +945,7 @@ if(window.parent!==window){
   var sun = new THREE.DirectionalLight(0xfff1cf, 2.1);
   sun.position.set(16, 28, 12);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(dense343?1024:2048);
   sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
   sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -24;
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 80;
@@ -1193,6 +1198,42 @@ if(window.parent!==window){
     g.rotation.y = rand(-0.25, 0.25);
     return g;
   }
+  // Combine only rigid children with identical materials and shadow flags.
+  // Keep UVs and normals, and leave all moving parents/lamps and signs intact.
+  function batch343(group) {
+    const batches=new Map();
+    for(const m of group.children){
+      if(!m.isMesh||m.name||m.children.length||!m.geometry.index||m.material.transparent)continue;
+      const k=m.material.uuid+':'+m.castShadow+':'+m.receiveShadow;
+      if(!batches.has(k))batches.set(k,[]);
+      batches.get(k).push(m);
+    }
+    for(const items of batches.values()){
+      if(items.length<2)continue;
+      const first=items[0],geo=new THREE.BufferGeometry();
+      const pos=[],norm=[],uv=[],idx=[];
+      for(const m of items){
+        m.updateMatrix();
+        const g=m.geometry.clone().applyMatrix4(m.matrix),offset=pos.length/3;
+        for(const i of g.index.array)idx.push(i+offset);
+        pos.push(...g.attributes.position.array);
+        norm.push(...g.attributes.normal.array);
+        uv.push(...g.attributes.uv.array);
+        group.remove(m);
+      }
+      geo.setIndex(idx);
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      geo.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      const joined=new THREE.Mesh(geo,first.material);
+      joined.castShadow=first.castShadow;joined.receiveShadow=first.receiveShadow;
+      group.add(joined);
+    }
+    return group;
+  }
+  // One continuous road, moved by the same six-metre phase as the scenery.
+  const road343=new THREE.Group();
+  const lanePaint343=new THREE.MeshStandardMaterial({color:0xe8d9a8,roughness:0.9});
   function makeSegment(index) {
     var g = new THREE.Group();
     var slab = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.9, SEG_LEN), MAT.floor);
@@ -1216,11 +1257,12 @@ if(window.parent!==window){
     [-1.125, 1.125].forEach(function (x) {
       var line = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 0.035, SEG_LEN - 0.7),
-        new THREE.MeshStandardMaterial({ color: 0xe8d9a8, roughness: 0.9 })
+        lanePaint343
       );
       line.position.set(x, 0.02, 0);
       g.add(line);
     });
+    for(const m of g.children.slice()){m.position.z-=index*SEG_LEN;road343.add(m)}
     // decor on both sides (sits on jungle floor level / bridge edge)
     [-1, 1].forEach(function (s) {
       var r = Math.random();
@@ -1243,11 +1285,17 @@ if(window.parent!==window){
         g.add(bush);
       }
     });
+    g.userData.flames=[];g.userData.detail=[];
+    g.traverse(m=>{
+      if(m.name==='flame')g.userData.flames.push(m);
+      else if(m.isMesh&&!m.name&&m.geometry.parameters?.radius<1)g.userData.detail.push(m);
+    });
     g.position.z = 12 - index * SEG_LEN;
     scene.add(g);
     return g;
   }
   for (var si = 0; si < SEG_COUNT; si++) segments.push(makeSegment(si));
+  road343.position.z=12;scene.add(batch343(road343));
   /* 遠景跑道延伸：高速時障礙在 118m 外就生成（反應時間不縮水），
      近景路段只到約 -120m，這條靜態長跑道補上 -110m 之後的路面，
      貼圖位移隨距離捲動，避免看起來像靜止地面。 */
@@ -1621,6 +1669,11 @@ if(window.parent!==window){
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
   });
+  const shadow343=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.4),
+    new THREE.MeshBasicMaterial({map:glowTex,color:0x141020,transparent:true,depthWrite:false}));
+  shadow343.rotation.x=-Math.PI/2;
+  shadow343.position.y=.055;
+  scene.add(shadow343);
   var sparkTex = fxTex(128, function (ctx) {
     var g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
     g.addColorStop(0, 'rgba(255,255,255,1)');
@@ -2068,7 +2121,7 @@ if(window.parent!==window){
   var fxAcc = {};
   function fxEmit(dt, key, rate, fn) {
     if (rate <= 0) return;
-    fxAcc[key] = (fxAcc[key] || 0) + rate * dt * (reducedMotion ? 0.4 : 1);
+    fxAcc[key] = (fxAcc[key] || 0) + rate * dt * (reducedMotion ? 0.4 : 1) * (quality296>=2?.64:baseSpeed()>55?.84:1);
     while (fxAcc[key] >= 1) { fxAcc[key] -= 1; fn(); }
   }
 
@@ -2638,7 +2691,7 @@ if(window.parent!==window){
       seg.position.x = -w / 2 + (i + 0.5) * (w / n);
       g.add(seg);
     }
-    return g;
+    return batch343(g);
   }
   function buildLaser(variant, freeLane) {
     var g = new THREE.Group();
@@ -2774,7 +2827,7 @@ if(window.parent!==window){
         g.add(post);
       }
     });
-    return g;
+    return batch343(g);
   }
   function pitPlane(len) {
     var pit = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, len), MAT.pit);
@@ -2865,7 +2918,7 @@ if(window.parent!==window){
       var band = stripeBand(8.2, 0.14, 0.45); band.position.set(0, 0.09, fz + (fz > 0 ? 0.45 : -0.45)); g.add(band);
     });
     g.add(mechSign(boost ? '加速帶・衝啊！' : '逆風・速度變慢！', boost ? '#d96a00' : '#2b5ea8', 3.3, len / 2 - 0.6, 4.0));
-    return g;
+    return batch343(g);
   }
   function buildFakeSign() {
     var g = new THREE.Group();
@@ -2912,16 +2965,50 @@ if(window.parent!==window){
    });
    return root
  }
+ // Limit length-dependent variants, with a lease for every active instance.
+ const zones343=new Map(),refs343=new Map();
+ function retain343(key,root){
+   const assets=new Set();
+   root.traverse(m=>{
+     if(m.isMesh)assets.add(m.geometry);
+     if(m.isSprite){assets.add(m.material);if(m.material.map)assets.add(m.material.map)}
+   });
+   for(const a of assets)refs343.set(a,(refs343.get(a)||0)+1);
+   zones343.set(key,{active:0,assets});
+ }
+ function prune343(){
+   if(zones343.size<=18)return;
+   for(const [key,entry] of zones343){
+     if(entry.active)continue;
+     zones343.delete(key);models327.delete(key);free327.delete(key);
+     for(const a of entry.assets){
+       const n=refs343.get(a)-1;
+       if(n){refs343.set(a,n);continue}
+       refs343.delete(a);a.dispose()
+     }
+     for(const [id,g] of parts342)if(!refs343.has(g))parts342.delete(id);
+     if(zones343.size<=18)break;
+   }
+ }
  function take327(key, build){
    var list=free327.get(key);
-   if(!list){list=[];free327.set(key,list);models327.set(key,key.startsWith('mech:')?mechanism342(build()):build())}
-   var mesh=list.pop()||models327.get(key).clone();
-   mesh.poolKey327=key;mesh.visible=true;mesh.rotation.set(0,0,0);
+   if(!list){
+     list=[];free327.set(key,list);
+     const capped=/^mech:(split|wind|narrow):/.test(key);
+     const root=capped?mechanism342(build()):build();
+     models327.set(key,root);
+     if(capped)retain343(key,root);
+   }
+   const entry=zones343.get(key);
+   if(entry){entry.active++;zones343.delete(key);zones343.set(key,entry);prune343()}
+   var mesh=list.pop()||models327.get(key).clone();   mesh.poolKey327=key;mesh.visible=true;mesh.rotation.set(0,0,0);
    return mesh;
  }
  function release327(mesh){
    if(mesh.parent!==scene)return;
    scene.remove(mesh);
+   const entry=zones343.get(mesh.poolKey327);
+   if(entry){entry.active--;prune343()}
    var list=free327.get(mesh.poolKey327);
    if(list&&list.length<(mesh.poolKey327==='coin'||mesh.poolKey327==='fakecoin'?128:mesh.poolKey327.startsWith('chip:')?32:mesh.poolKey327.startsWith('mech:')?4:8))list.push(mesh);
  }
@@ -4410,6 +4497,9 @@ if(window.parent!==window){
     else { sliding = 0.78; sfx.slide(); }
   }
   var swipeStart = null;
+  function bindCanvas343(){
+  renderer.domElement.addEventListener('webglcontextlost',lostFrame343);
+  renderer.domElement.addEventListener('webglcontextrestored',recovered343);
   renderer.domElement.addEventListener('pointerdown', function (e) {
     ensureAudio();
     swipeStart = { x: e.clientX, y: e.clientY, t: performance.now(), fired: false };
@@ -4433,6 +4523,8 @@ if(window.parent!==window){
   });
   renderer.domElement.addEventListener('pointercancel', function () { swipeStart = null; });
 
+  }
+  bindCanvas343();
   function bindBtn(id, fn) {
     var el = $(id);
     el.addEventListener('pointerdown', function (e) {
@@ -4449,7 +4541,7 @@ if(window.parent!==window){
   bindBtn('btnSlide', doSlide);
 
   window.addEventListener('keydown', function (e) {
-    if(mode298)return;
+    if(mode298||lost343)return;
     if ($('guideOverlay').classList.contains('show')) {
       if (e.key === 'Escape') $('guideOverlay').classList.remove('show');
       return;
@@ -4546,6 +4638,7 @@ if(window.parent!==window){
     toast('出發！衝啊！');
   }
   function togglePause() {
+    if(lost343&&state==='paused')return;
     if (state === 'playing') {
       state = 'paused';
       musicSetMode('pause'); // 音樂凍結，繼續時接回原樂句
@@ -4597,8 +4690,59 @@ if(window.parent!==window){
   document.addEventListener('study-pause',()=>{if(state==='playing')togglePause()});
 // One pending frame per viewer. A paused resize paints once.
 var raf331=null, gone331=false, away331=false, idle331=0;
+var lost343=false,timer343=0;
+const cover343=document.createElement('div');
+cover343.style.cssText='position:fixed;inset:0;z-index:9999;background:#102133ed;color:white;text-align:center;padding:26vh 16px 0;font:bold 19px/1.6 sans-serif';
+cover343.innerHTML='<div role="status">已暫停，正在恢復畫面…</div><button style="padding:12px 24px;border-radius:16px;margin-top:16px;background:#ffe69c;color:#513300;font:inherit" hidden>重試恢復畫面</button>';
+cover343.hidden=true;document.body.appendChild(cover343);
+function lostFrame343(e){
+  if(e)e.preventDefault();
+  if(gone331||lost343||(e&&e.target!==renderer.domElement))return;
+  lost343=true;swipeStart=null;
+  if(state==='playing')togglePause();
+  stop331();musicRefreshGain();
+  cover343.firstChild.textContent='已暫停，正在恢復畫面…';
+  cover343.lastChild.hidden=true;cover343.hidden=false;
+  timer343=setTimeout(rebuild343,5000);
+}
+function recovered343(e){
+  if(gone331||!lost343||(e&&e.target!==renderer.domElement))return;
+  clearTimeout(timer343);
+  try{
+    quality296=Math.max(2,quality296);
+    resolution343();
+    renderer.setSize(innerWidth,innerHeight);
+    renderer.render(scene,camera);
+    if(renderer.getContext().isContextLost())throw Error('context unavailable');
+    lost343=false;cover343.hidden=true;
+    sample296=count296=last343=long343=streak343=0;
+    clock.getDelta();frozen327=false;
+    if(state==='playing')togglePause();
+    visible331();
+  }catch{retry343()}
+}
+function retry343(){
+  cover343.firstChild.textContent='畫面還沒恢復，這一局已暫停。';
+  cover343.lastChild.hidden=false;
+}
+function rebuild343(){
+  if(!lost343||gone331)return;
+  if(document.hidden||away331){retry343();return}
+  const old=renderer;
+  try{
+    const next=new THREE.WebGLRenderer({antialias:false});
+    next.outputColorSpace=old.outputColorSpace;
+    next.toneMapping=old.toneMapping;next.toneMappingExposure=old.toneMappingExposure;
+    next.shadowMap.type=old.shadowMap.type;
+    old.domElement.replaceWith(next.domElement);renderer=next;
+    bindCanvas343();
+    try{old.dispose()}catch{}
+    recovered343();
+  }catch{retry343()}
+}
+cover343.lastChild.onclick=rebuild343;
 function queue331(){
- if(!gone331&&!away331&&!document.hidden&&raf331===null)raf331=requestAnimationFrame(animate);
+ if(!lost343&&!gone331&&!away331&&!document.hidden&&raf331===null)raf331=requestAnimationFrame(animate);
 }
 function stop331(){
  if(raf331!==null)cancelAnimationFrame(raf331);
@@ -4612,7 +4756,7 @@ function visible331(){
 }
 function release331(){
  if(gone331)return;
- gone331=true;stop331();clearInterval(music.timer);music.timer=null;
+ gone331=true;clearTimeout(timer343);stop331();clearInterval(music.timer);music.timer=null;
  if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
  for(const gl of [renderer,preview298])if(gl){gl.dispose();gl.forceContextLoss()}
 }
@@ -4623,7 +4767,7 @@ window.addEventListener('pageshow',()=>{if(away331){away331=false;visible331()}}
 window.addEventListener('resize', function () {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight); queue331();frozen327=false;
+    resolution343();renderer.setSize(window.innerWidth, window.innerHeight); queue331();frozen327=false;
   });
 
 
@@ -4804,25 +4948,35 @@ window.addEventListener('resize', function () {
   var camX = 0;
   // Only adjust rendering cost. Simulation time and collision code stay independent.
   var slow327=0, overTimer296, quality296=0, sample296=0, count296=0;
+  let last343=0,long343=0,streak343=0;
+  function resolution343(){
+    const ratio=pixels343([2,1.45,dense343?1.15:1,.85][quality296]);
+    renderer.shadowMap.enabled=quality296<(dense343?1:2);
+    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+  }
   function qualityFrame296(now){
-    if(state!=='playing'||document.hidden){sample296=count296=0;return}
-    if(!sample296){sample296=now;return}
-    count296++;
-    if(now-sample296<2000)return;
-    var fps=count296*1000/(now-sample296);
-    slow327=fps<35?slow327+1:0;
-    if(quality296<2&&(fps<24||slow327>=2)){
-      slow327=0;
-      quality296++;
-      renderer.shadowMap.enabled=false;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality296===1?1:.75));
-      renderer.setSize(innerWidth,innerHeight);
+    if(state!=='playing'||document.hidden){sample296=count296=last343=long343=streak343=0;return}
+    if(dense343&&quality296<2&&baseSpeed()>=55){
+      quality296=2;resolution343();sample296=count296=streak343=0;
     }
-    sample296=now;count296=0
+    if(!sample296){sample296=last343=now;long343=0;return}
+    if(now-last343>55)long343++;
+    last343=now;count296++;
+    const span=now-sample296;
+    if(span<1000)return;
+    const fps=count296*1000/span;
+    streak343=(fps<40||long343>=3)?streak343+1:0;
+    if(quality296<3&&(fps<29||long343>=5||streak343>=2)){
+      const lowRatio=renderer.getPixelRatio()<=1;
+      quality296=quality296===0&&(lowRatio||fps<24)?2:quality296+1;
+      resolution343();streak343=0;
+    }
+    sample296=now;count296=long343=0;
   }
   function animate() {
  raf331=null;
- if(gone331||away331||document.hidden)return;
+ if(gone331||away331||document.hidden||lost343)return;
+ if(renderer.getContext().isContextLost()){lostFrame343();return}
  frozen327=state==='paused';
  if(!frozen327)queue331();
  if(state==='menu'||state==='over'){
@@ -4835,6 +4989,7 @@ window.addEventListener('resize', function () {
       errBox.textContent = '發生錯誤：' + err.message;
     }
     renderer.render(scene, camera);
+    if(renderer.getContext().isContextLost()){lostFrame343();return}
     render298();
   }
 
@@ -4901,6 +5056,7 @@ window.addEventListener('resize', function () {
     /* ---- world movement ---- */
     if (moveSpeed > 0) {
       var dz = moveSpeed * dt;
+      road343.position.z+=dz;while(road343.position.z>12+SEG_LEN)road343.position.z-=SEG_LEN;
       segments.forEach(function (seg) {
         seg.position.z += dz;
         if (seg.position.z > 12 + SEG_LEN) seg.position.z -= SEG_LEN * SEG_COUNT;
@@ -5082,6 +5238,11 @@ window.addEventListener('resize', function () {
       armL.rotation.z = 0.18; armR.rotation.z = -0.18;
     }
     bodyG.rotation.z = clamp((prevX - playerX) * 1.6, -0.4, 0.4) + (isSliding ? 0 : 0);
+    shadow343.visible=!renderer.shadowMap.enabled&&playerY>=0;
+    if(shadow343.visible){
+      shadow343.position.x=playerX;
+      shadow343.material.opacity=.68/(1+playerY*.6);
+    }
     player.position.set(playerX, playerY, 0);
     player.visible = !(invincible > 0 && Math.floor(runTime * 12) % 2 === 0 && state === 'playing');
     var gemMesh = bodyG.getObjectByName('gem');
@@ -5092,13 +5253,14 @@ window.addEventListener('resize', function () {
 
     /* ---- ambient animation: flames, coins, powerups ---- */
     segments.forEach(function (seg) {
-      if (seg.position.z > -60 && seg.position.z < 16) {
-        seg.traverse(function (m) {
-          if (m.name === 'flame') {
-            var s = 1 + Math.sin(runTime * 13 + seg.position.z) * 0.16;
-            m.scale.set(s, 1 + Math.sin(runTime * 17 + seg.position.z * 2) * 0.22, s);
-          }
-        });
+      const near=seg.position.z>-(quality296>=2?60:80)||moveSpeed<55;
+      if(near!==seg.userData.near){
+        seg.userData.near=near;
+        for(const m of seg.userData.detail)m.visible=near
+      }
+      if(seg.position.z>-60&&seg.position.z<16)for(const m of seg.userData.flames){
+        const scale=1+Math.sin(runTime*13+seg.position.z)*.16;
+        m.scale.set(scale,1+Math.sin(runTime*17+seg.position.z*2)*.22,scale)
       }
     });
     obstacles.forEach(function (o) {
