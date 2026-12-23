@@ -431,7 +431,7 @@ else document.body.style.visibility='visible';
         <span data-ic="rocket"></span> <b>其他形態：</b>飛行船長按上升、球點按翻重力、UFO 點按跳飛、波浪長按斜上放開斜下、蜘蛛點按瞬移天花板。<br>
         <span data-ic="gear"></span> <b>機關：</b>旋轉鋸齒、擺錘、上下移動的平台、半透明的假方塊（可以直接衝過去）、地上箭頭加速帶、慢速門與快速門。<br>
         <span data-ic="rainbow"></span> <b>段落變色：</b>跑到新段落，整個場景會漸變成熔岩紅、紫電、冰藍等色調，跟著音樂重拍發光！<br>
-        <span data-ic="star"></span> <b>星星評級：</b>通關 1 顆、收集 60% 金幣再 1 顆、全程不重生再 1 顆。<br>
+        <span data-ic="star"></span> <b>星星評級：</b>通關 1 顆、收集 60% 金幣再 1 顆、一般關零重生再 1 顆。<br>魔王關的挑戰星：重生 5 次以內或收集至少 90% 金幣。零重生拿滿 3 星可獲完美皇冠。<br>
         <span data-ic="gem"></span> <b>自動重生：</b>經過寶石就記住位置。重生後仍能通關、拿星星，撿過的金幣不會再出現。通關後再玩才會重置金幣。<br>
         <span data-ic="infinity"></span> <b>無盡模式：</b>沒有終點，越跑越快，看你能跑多遠！
         </div>
@@ -4082,6 +4082,9 @@ var FEATURES = [['orb','招牌：寶珠＋四色彈跳墊'], ['mirror','招牌�
                 ['wave','招牌：波浪＋翻轉墊'], ['teleport','招牌：傳送迷宮'],
                 ['swing','招牌：鞦韆直升機'], ['crown','Boss：全機制總複習']];
 var bestPct = new Array(22).fill(0), cleared = new Array(22).fill(false);
+var perfect334 = 0;
+function bossBit334(i){return i===10?1:i===21?2:0}
+function crown334(){return '<svg viewBox="0 0 32 28" width="1em" height=".9em" role="img" aria-label="完美皇冠" style="vertical-align:middle"><title>完美皇冠</title><path d="M2 7l8 5 6-10 6 10 8-5-4 18H6Z" fill="#ffb727" stroke="#783310" stroke-width="2" stroke-linejoin="round"/><path d="M4 9l6 4 6-9 6 9 6-4-2 8H6Z" fill="#ffed85"/><path d="M6 21h20" stroke="#fff5ae" stroke-width="2.5"/><path d="M16 9l4 5-4 5-4-5Z" fill="#f33b68" stroke="#a12e42"/><g fill="#fff6aa" stroke="#ed9320"><circle cx="3" cy="7" r="2"/><circle cx="29" cy="7" r="2"/><circle cx="16" cy="3" r="2"/></g></svg>'}
 var unlockPct = new Array(22).fill(0), earnedStars = new Array(22).fill(0);
 var bestCoins = new Array(22).fill(0);
 const canUnlock298=(()=>{
@@ -4392,7 +4395,7 @@ var ticketPending = false;     // 遊戲券檢查進行中（防連點重複扣�
 
 /* ---------------- 平台串接（介面說明見檔頭） ---------------- */
 function progressSnapshot() {
-  return { stars: earnedStars.slice(), bestPct: bestPct.slice(), unlockPct: unlockPct.slice(),
+  return { perfect334: perfect334, stars: earnedStars.slice(), bestPct: bestPct.slice(), unlockPct: unlockPct.slice(),
            cleared: cleared.slice(), bestCoins: bestCoins.slice(),
            bestEndless: bestEndless, totalCoins: totalCoins, skinIdx: skinIdx };
 }
@@ -4477,6 +4480,7 @@ function applyProgress(data) {
     }
   }
   numArr(data.stars, earnedStars, 3);
+    perfect334 = Number.isInteger(data.perfect334) && data.perfect334>=0 && data.perfect334<=3 ? data.perfect334 : 0;
   numArr(data.bestPct, bestPct, 100);
   numArr(data.unlockPct, unlockPct, 100);
   numArr(data.bestCoins, bestCoins, 9999);
@@ -4728,7 +4732,10 @@ function win() {
   cleared[levelIdx] = true;
   level.tries324 = 0;
   var coinPct = level.coins.length ? runCoins / level.coins.length : 0;
-  var starsGot = 1 + (coinPct >= 0.6 ? 1 : 0) + (attempts === 1 ? 1 : 0);
+  var bossBit = bossBit334(levelIdx), challenge = bossBit ? attempts <= 6 || coinPct >= .9 : attempts === 1;
+    var starsGot = 1 + Number(coinPct >= .6) + Number(challenge);
+    var perfect = bossBit && starsGot === 3 && attempts === 1;
+    if (perfect) perfect334 |= bossBit;
   runPct = 100;
   if (starsGot > earnedStars[levelIdx]) earnedStars[levelIdx] = starsGot;
   if (runCoins > bestCoins[levelIdx]) bestCoins[levelIdx] = runCoins;
@@ -4738,18 +4745,19 @@ function win() {
   starEls.forEach(function (el, i) {
     el.classList.remove('earned');
     void el.offsetWidth;
-    el.innerHTML=icon('star')+['通關','金幣 60%','零重生'][i];
-    if ([true,coinPct>=.6,attempts===1][i]) el.classList.add('earned');
+    el.innerHTML=icon('star')+['通關','金幣 60%',bossBit?'挑戰星':'零重生'][i];
+    if ([true,coinPct>=.6,challenge][i]) el.classList.add('earned');
   });
   for (var i = 0; i < 90; i++) {
     particles.push({ x: player.x + (Math.random() - 0.3) * 500, y: player.y + Math.random() * 260,
       vx: (Math.random() - 0.5) * 260, vy: 120 + Math.random() * 320, life: 1.4 + Math.random(),
       max: 2.2, size: 4 + Math.random() * 6, color: CUBE_COLORS[i % CUBE_COLORS.length], grav: -420, shape: 'rect' });
   }
-  document.getElementById('complete-title').textContent = '過關啦！';
+  document.getElementById('complete-title').innerHTML = perfect ? crown334()+' 完美通關！' : '過關啦！';
   document.getElementById('complete-sub').textContent = '「' + level.def.name + '」100% 完成，拿到 ' + starsGot + ' 顆星！' +
-      (starsGot < 3 ? '（' + [coinPct<.6?'收集滿 60% 金幣':'',attempts>1?'從起點一次通關':''].filter(Boolean).join('、')+'）' : '滿星通關，太強了！');
-  if(wonArmor325)document.getElementById('complete-sub').textContent+=' 解鎖「'+(levelIdx===10?'機械巨龍裝甲':'時核星冠')+'」，到選關地圖穿上！';
+      (starsGot < 3 ? '（' + [coinPct<.6?'收集滿 60% 金幣':'',challenge?'':bossBit?'重生 5 次內或收集 90% 金幣':'從起點一次通關'].filter(Boolean).join('、')+'）' : '滿星通關，太強了！');
+  if(bossBit && !perfect && starsGot===3) document.getElementById('complete-sub').textContent+=' 零重生拿滿星可得皇冠！';
+    if(wonArmor325)document.getElementById('complete-sub').textContent+=' 解鎖「'+(levelIdx===10?'機械巨龍裝甲':'時核星冠')+'」，到選關地圖穿上！';
   document.getElementById('st-attempts').textContent = attempts;
   document.getElementById('k-attempts').textContent = '嘗試次數';
   document.getElementById('k-jumps').textContent = '跳躍次數';
@@ -4775,7 +4783,7 @@ function pauseGame() {
   document.getElementById('pause-sub').textContent = endless
     ? '無盡模式・已跑 ' + Math.floor(player.x / T) + ' 公尺'
     : label321(levelIdx) + ' ' + level.def.name + '（' + level.def.diff + '）・進度 ' + Math.floor(runPct) + '%';
-  if(!endless)document.getElementById('pause-sub').textContent+=' · '+(attempts===1&&!pausedFromDead?'零重生挑戰中':'本回已重試');
+  if(!endless)document.getElementById('pause-sub').textContent+=' · '+(bossBit334(levelIdx)?'挑戰星：重生 5 次內或金幣 90%':attempts===1&&!pausedFromDead?'零重生挑戰中':'本回已重試');
   showOverlay('pause');
 }
 function resumeGame() {
@@ -6158,9 +6166,9 @@ function buildCards() {
     const art=i<10?'318-world':i===11?'321-jade':'322-atlas',n=i<10?i:i>=12&&i<=20?i-12:0;
     const pos=i<10?(n%5*25)+'% '+(n>=5?100:0)+'% / 500% 200%':i===11?'center / cover':(n%3*50)+'% '+Math.floor(n/3)*50+'% / 300% 300%';
     btn.style.background=boss?'linear-gradient(115deg,#542048,#34173e 60%,#733414)':'linear-gradient(#080c2c40,#090d2de8 72%),url(img/game/jz'+art+'.webp) '+pos+' no-repeat,#151535';
-    btn.setAttribute('aria-label',label321(i)+' '+lv.def.name+' '+earnedStars[i]+' 顆星'+(locked?' 未解鎖':''));
+    btn.setAttribute('aria-label',label321(i)+' '+lv.def.name+' '+earnedStars[i]+' 顆星'+(perfect334&bossBit334(i)?' 完美皇冠':'')+(locked?' 未解鎖':''));
     btn.innerHTML='<span class="lv-badge">'+label321(i)+'</span><span class="lv-earned">'+
-      [0,1,2].map(s=>'<span class="'+(s<earnedStars[i]?'lit':'dim')+'">'+icon('star')+'</span>').join('')+'</span>'+
+      [0,1,2].map(s=>'<span class="'+(s<earnedStars[i]?'lit':'dim')+'">'+icon('star')+'</span>').join('')+(perfect334&bossBit334(i)?crown334():'')+'</span>'+
       '<div class="lv-name">'+lv.def.name+'</div><div class="lv-best">'+(locked?'前關 50% 解鎖':cleared[i]?'已通關 <span style="white-space:nowrap">'+icon('coin')+bestCoins[i]+'/'+lv.coins.length+'</span>':'最佳進度 '+bestPct[i]+'%')+'</div>'+
       '<div class="play">'+(locked?icon('lock')+' 未解鎖':icon('play')+' 開始挑戰')+'</div>';
     btn.addEventListener('click', function () {
