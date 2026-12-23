@@ -559,6 +559,7 @@ function fitRunView(active){
   SCALE = Math.min(H / 640, W / 560);
   SCALE = Math.max(0.42, Math.min(SCALE, 1.7));
   // 無盡橫向預留上下欄，蜘蛛瞬移時不必等鏡頭追上。
+  if(!active&&level?.def.exp){SCALE=Math.min(W/775,(H-Math.max(88,Math.min(128,H*.17))-26)/CEIL,1.78);return}
   if(!active&&level?.def.score321&&H<=410)SCALE=Math.min(SCALE,H/Math.max(644,396/(1-107/Math.max(H,200))));
   if (active && W>H) SCALE=Math.min(SCALE,Math.max(.30,(H*.85-94)/CEIL));
 }
@@ -1669,7 +1670,220 @@ function railY11(z,x){
   }
   return 0
 }
+// Second chapter trial routes. Geometry and dynamic collision share the same world coordinates.
+function expedition(id,original){
+ const def={...original,exp:id},m={def,solids:[],spikes:[],slopes:[],coins:[],gems:[],portals:[],rivers15:[],wheels:[],currents:[],orbs:[],pads:[],boosts:[],saws:[],movers:[],pendulums:[],hazards:[],sections:[],waters:[],belts:[],channels:[]};
+ const rock=(x,w,h,kind='bank',lift=0)=>m.solids.push({x:x*T,w:w*T,h:h*T,y:0,kind,lift});
+ const coin=(x,y)=>m.coins.push({x:x*T,y:y*T});
+ function section(x,title,save=true){
+  m.sections.push([x,title]);
+  if(x&&save)m.gems.push({x:x*T,y:T,mode:'cube',speedF:1,gdir:1,beat:(x-2.5)/4});
+ }
+ function gate(x,type){m.portals.push({x:x*T,type:type==='flux'?'wave':type,flux:type==='flux',cy:2*T})}
+ function ramp(x,ys,step){for(let i=1;i<ys.length;i++){m.slopes.push({x:(x+(i-1)*step)*T,w:step*T,a:ys[i-1]*T,b:ys[i]*T});coin(x+(i-.5)*step,.75+(ys[i]+ys[i-1])/2)}}
+ function flood(a,b,start,end,tiles){
+  m.waters.push({a,b,start,end});m.rivers15.push([a*T,b*T]);
+  for(const [x,w,h,k] of tiles){rock(x,w,h,k,k==='leaf'?.65:0);coin(x+w*.48,h+.72)}
+ }
+ if(id===11){
+  def.brief='追著漂木上山，避開白浪';
+  section(0,'山洪初至');ramp(3,[0,1.8,2.6,1.2,0],4);
+  flood(21,45,-.85,-.48,[[24,4,.4,'log'],[30,5,.8,'log'],[38,4,.3,'log']]);
+  section(48,'浮葉接力');ramp(50,[0,.8,0],4);
+  flood(60,100,-.72,2.1,[[63,4,1,'leaf'],[69,4,2,'leaf'],[75,5,2.9,'leaf'],[82,4,3.7,'leaf'],[88,5,4.6,'leaf'],[95,6,4.8,'bank']]);
+  ramp(101,[4.8,3.5,1,0],4);
+  section(114,'林冠長短跳');gate(116,'robot');
+  flood(127,171,-.65,.2,[[130,5,1.8,'bank'],[137,5,3.9,'bank'],[144,5,2.5,'log'],[151,5,1.4,'leaf'],[158,5,3.6,'bank'],[165,7,4.6,'bank']]);
+  rock(132,4,2.15,'branch');rock(146,4,2.1,'branch');
+  ramp(172,[4.6,2,0],5);gate(183,'cube');
+  section(185,'瀑頂飛渡');gate(187,'robot');
+  flood(197,246,-.7,2.9,[[200,4,1.4,'leaf'],[206,6,2.8,'bank'],[215,4,4.4,'leaf'],[221,6,4,'log'],[230,5,4.7,'leaf'],[238,9,5,'bank']]);
+  gate(243,'cube');flood(247,252,-.6,-.6,[]);coin(250,8);coin(251.5,6.4);coin(252.6,3.7);
+  m.finishX=265*T
+ }
+ if(id===13){
+  def.brief='跳過貨箱，低壓板下直接跑';
+  const press=(x,h,up=false,w=2.3)=>m.hazards.push({kind:'press',x,w,h,up});
+  const belt=(x,w,s)=>m.belts.push({x,w,s});
+  function rail(a,b,slots){
+   gate(a,'flux');gate(b,'cube');
+   for(const [d,up,w] of slots){press(a+d,5.35,!!up,w*.82);coin(a+d,up?8.4:.6)}
+  }
+  section(0,'出貨輸送線');belt(8,31,1.16);
+  rock(17,2,1.35,'crate');coin(18,3.35);press(25,7.2,false,3);coin(25,.65);
+  rock(32,3,1.7,'crate');coin(33,3.3);rock(41,3,2.0,'crate');coin(42,3.26);
+  section(49,'磁軌接駁');rail(53,106,[[11,1,4],[20,0,3],[28,0,5],[39,1,5],[51,0,2]]);
+  section(109,'吊臂裝配');belt(112,13,.85);
+  rock(119,4,1.4,'crate');coin(121,2.3);
+  m.rivers15.push([124*T,159*T]);
+  for(const [x,w,h] of [[126,5,2.3],[133,5,3.7],[140,4,3.3],[146,6,2],[155,5,1.2]]){rock(x,w,h,'crane',1.25);coin(x+w*.45,h+.7)}
+  section(163,'反向壓床');belt(167,21,1.2);belt(191,18,.8);
+  for(const [x,up] of [[176,0],[183,1],[190,1],[197,0],[204,1],[212,0],[220,1]]){press(x,up?1.38:7.3,!!up,1.6);coin(x,up?3.2:.68)}
+  section(225,'組裝試飛');belt(230,38,1.27);rock(239,3,1.5,'crate');coin(240,3);
+  press(248,7.2,false,3);coin(248,.6);press(256,1.4,true,2);coin(256,3.2);
+  rock(265,5,2,'crane',1.6);rock(273,6,3.9,'crane',2);rock(281,10,4.8,'plane',1.5);
+  coin(267,2.8);coin(275,4.6);coin(285,5.6);m.finishX=289*T
+ }
+ if(id===15){
+  def.brief='跟著金幣連點上升，避開紅色雷區';
+  function bolt(x,h,up,w=1){m.hazards.push({x,w,h,up,kind:'bolt'})}
+  function flight(a,b,steps){
+   gate(a,'ufo');gate(b,'cube');
+   for(const [x,y,r] of steps){coin(a+x,y);if(y>r)bolt(a+x,y-r,true);if(y+r<9)bolt(a+x,9-y-r,false)}
+  }
+  function wave(a,ys,rad){
+   gate(a,'wave');let x=a;
+   const points=[[a,0.45]];
+   for(const y of ys){const start=points.at(-1)[1];x+=Math.abs(y-start)/.62;points.push([x,y]);coin(x,y)}
+   m.channels.push({points,rad});gate(x+3,'cube')
+  }
+  section(0,'踏雷登山');flight(6,75,[[10,1.9,2.25],[16,3.4,2.4],[23,5.6,2.6],[29,7,2.45],[37,5.65,3.55],[44,2,2.45],[53,3.1,2.75],[59,5.6,2.6],[65,1.1,4.45]]);
+  section(79,'折電山脊');wave(83,[6.4,3.2,7.4,1.3,5.4,2.1,7.5,1.2],2.43);
+  section(155,'雷蛇穿梭');wave(159,[7.4,1.8,5.6,3.1,7.3,2.4,6.5,1.6,4.9,1.4],2.23);
+  section(236,'暴風之眼');flight(240,319,[[9,2.2,2.3],[14,4.1,2.3],[19,5.7,2.2],[24,8.1,3.3],[29,6.6,3.55],[36,1.4,3.95],[42,1.5,2],[51,2.5,2.2],[56,4.3,2.18],[61,6.3,2.3],[66,8.2,3.25],[74,6.15,4.1]]);
+  m.finishX=327*T
+ }
+ const fang=(x,h,up=true,w=2,kind='fang')=>m.hazards.push({x,h,up,w,kind});
+ function prism(x,y,w,h){m.solids.push({x:x*T,y:y*T,w:w*T,h:h*T,kind:'prism'})}
+ function spring(x,p=1250){m.pads.push({x:x*T,y:0,dir:1,power:p,type:p===1250?'yellow':'pink',cool:0})}
+ function arc(x,p){spring(x,p);for(const t of [.18,.4,.6])if(t<p/1400)coin(x-.39+def.speed*t/T,(19+p*t-1400*t*t)/T)}
+ function speedDoor(x,value){gate(x,'speed');m.portals.at(-1).value=value}
+ function spikes(x,n,top=false){for(let j=0;j<n;j++)m.spikes.push({x:(x+j)*T,y:top?CEIL:0,dir:top?-1:1})}
+ function jump(x,n=2,top=false){spikes(x-n/2,n,top);coin(x,top?5.9:3.1)}
+ function warp(a,b,flip){gate(a,'teleport');Object.assign(m.portals.at(-1),{destX:b*T,destY:flip?CEIL-19:19,flip});gate(b,'teleportExit')}
+ if(id===12){
+  def.brief='沿著亮青色礦脈，點一下換邊';
+  section(0,'晶洞入口');ramp(3,[0,1.5,2.5,0],4);gate(17,'spider');
+  function teeth(ps){for(const [x,up,w,h] of ps){fang(x,h||3,!!up,w,'quartz');coin(x,up?8.43:.57)}}
+  teeth([[27,1,7],[40,0,8],[53,1,10]]);gate(61,'cube');
+  section(68,'夾層採礦');gate(71,'spider');
+  prism(76,4.4,24,1);fang(87,2.15,true,12,'quartz');coin(83,3.85);coin(91,3.85);coin(98,.6);
+  teeth([[108,1,7]]);prism(115,3.4,24,1);fang(127,2.4,false,13,'quartz');coin(126,5);coin(137,8.4);
+  gate(142,'cube');section(150,'垂直礦井');jump(159);arc(166,1250);fang(169,3.8,true,2.5,'quartz');
+  gate(180,'spider');teeth([[189,1,7,5],[201,0,6,4],[210,1,4],[219,0,4]]);
+  gate(224,'cube');section(227,'鑽心出口');gate(230,'spider');
+  prism(233,5,19,1);fang(242,3,true,10,'quartz');coin(239,4.42);coin(245,4.42);
+  teeth([[258,1,5,5],[266,0,4]]);gate(270,'cube');m.finishX=274*T
+ }
+ if(id===14){
+  def.brief='潛艇按住下潛，鬆開上浮，避開珊瑚';
+  function dive(a,b,ps){gate(a,'ship');m.portals.at(-1).sub=true;gate(b,'cube');
+   for(const [x,y,g,w=2.4] of ps){coin(x,y);if(y>g)fang(x,y-g,true,w===2?1.25:Math.max(w,5.5),'coral');if(y+g<9)fang(x,9-y-g,false,w===2?1.25:Math.max(w,5.5),'coral')}}
+  section(0,'沉船外礁');dive(5,60,[[15,8,3,5],[25,1,3,4],[36,8,3,5],[48,1,3.1,6],[56,1,3]]);
+  section(64,'拱門遺跡');ramp(66,[0,2,1,0],4);jump(83,3);
+  dive(90,135,[[99,8,2.7],[108,1,2.7],[115,4.6,3.48,2],[124,8,2.5],[133,1,2.9]]);
+  section(139,'逆流海溝');
+  for(const [x,w,f] of [[146,22,-950],[171,25,1050],[211,15,-1100]])m.currents.push({x:x*T,w:w*T,force:f});
+  dive(143,195,[[155,8,2.8,6],[166,1,2.5,5],[172,4.5,3.56,2],[177,8,2.6,6],[190,1,2.5,4]]);
+  section(199,'海底天窗');dive(202,246,[[212,8,2.7],[221,1,2.5],[231,8,2.3],[237,4.85,3.55,2],[241,1,2.8]]);
+  arc(249,840);fang(251,1,true,1.1,'coral');m.finishX=259*T
+ }
+ if(id===16){
+  def.brief='看齒輪伸向哪一邊，球碰地再翻轉';
+  const clock=(x,h,up,w=2)=>{fang(x,h,up,w,'clock');coin(x,up?8.45:.55)};
+  section(0,'上弦');gate(6,'ball');
+  clock(18,3.6,true,5);clock(35,5,false,9);clock(49,3,true,5);clock(62,4,false,4);gate(68,'cube');
+  section(71,'鐘擺橋');speedDoor(75,.82);
+  for(const [x,up] of [[83,true],[91,false],[99,true],[109,true],[118,false]]){fang(x,up?1.1:7.4,up,1.7,'clock');coin(x,up?3.35:.6)}
+  speedDoor(121,1);section(126,'逆時針');gate(129,'ball');speedDoor(132,1.21);
+  clock(145,5,true,7);clock(160,5,false,5);clock(173,6,true,4);clock(190,4.25,false,8);
+  speedDoor(198,1);gate(201,'cube');section(204,'十二點');ramp(205,[0,2,4,2,0],4);
+  arc(224,1250);fang(228,4.1,true,3,'clock');jump(237,3);gate(245,'ball');
+  clock(256,5,true,4);clock(267,4.65,false,3.3);clock(278,3.8,true,4);clock(290,6,false,4);gate(294,'cube');m.finishX=298*T
+ }
+ if(id===17){
+  def.brief='虛線能穿過，實線要跳，紅色寶珠按住衝刺';
+  function ghost(...xs){for(const x of xs)fang(x,5,true,2.2,'ghost')}
+  function dash(a,w,y){m.orbs.push({x:a*T,y:y*T,type:'dash'});spikes(a+1,w);for(let j=1;j<w;j+=3)coin(a+j,y)}
+  section(0,'海市蜃樓');ghost(9,28,39,53);jump(18,3);jump(33,2);jump(46,3);spring(55.7,840);dash(58,9,2.4);
+  section(75,'縮小密道');gate(79,'mini');ghost(85,103,122);
+  for(const x of [87,105,129])fang(x,7.97,false,6,'lintel');
+  for(const x of [96,115,137]){spikes(x-1,2);coin(x,2.5)}
+  gate(142,'big');section(146,'穿牆飛廊');ramp(148,[0,1,3,1,0],3);
+  ghost(171,186,212);dash(167,10,3.3);jump(185.4);arc(191,1250);fang(195,4.25,true,3,'lintel');jump(206);
+  section(217,'真偽階梯');ghost(221,239,254,270,289);
+  for(const [x,w,h] of [[228,5,1.7],[235,4,3.4],[242,6,4.6],[250,6,2.4]]){prism(x,0,w,h);coin(x+2,h+.65)}
+  jump(264,3);arc(274,1250);spikes(276,5);ghost(278);jump(294,3);m.finishX=301*T
+ }
+ if(id===18){
+  def.brief='粉紅分身同步跳，兩邊尖刺都要躲';
+  function duet(a,b,seq){gate(a,'dual');gate(b,'dualOff');
+   for(const [x,d,n=2] of seq){if(d>=0)jump(x,n);if(d<=0)jump(x,-d===0?n:2,true)}}
+  section(0,'屋頂對答');duet(7,72,[[17,1],[29,-1],[41,1],[50,-1],[63,0,3]]);
+  section(76,'高架迴圈');ramp(77,[0,1.4,3.2,4,1,0],3);arc(96,1250);spikes(98,5);jump(111,3);
+  duet(118,160,[[127,-1],[135,1],[144,0],[153,-1]]);
+  section(164,'雙城錯拍');gate(168,'dual');speedDoor(171,1.18);
+  for(const x of [182,194,210,220,232]){jump(x-1,x===210?3:1);jump(x+1,1,true)}
+  speedDoor(237,1);gate(241,'dualOff');section(245,'霓虹合奏');
+  gate(248,'mini');duet(252,297,[[261,0],[268,-1],[274,1],[282,0],[290,0]]);
+  gate(299,'big');jump(305,4);m.finishX=313*T
+ }
+ if(id===19){
+  def.brief='傳送門跨越裂縫，留意出口的重力方向';
+  function rift(a,b,rev){warp(a,b,rev);m.portals.at(-2).cy=(rev?2:7)*T;m.portals.at(-1).cy=(rev?7:2)*T;fang((a+b)/2,9,true,b-a-3,'void')}
+  section(0,'貫穿星門');jump(12,3);rift(20,29,true);jump(38,3,true);jump(49,2,true);rift(56,66,false);jump(75,3);
+  section(82,'失重軌道');gate(86,'swing');
+  for(const [x,u,h,w] of [[98,1,4,5],[111,0,5,4],[122,1,6,3],[135,0,4,6],[150,1,5,7],[164,0,5,4]]){
+   fang(x,h*.83,!!u,1.66*h,'planet');coin(x,u?8.5:.5)}
+  gate(169,'cube');section(174,'裂縫跳板');arc(180,1250);spikes(182,6);rift(194,202,true);
+  jump(212,4,true);rift(221,230,false);ramp(232,[0,2,3,0],4);jump(251,3);
+  section(258,'連鎖遷躍');rift(264,271,true);jump(279,3,true);rift(286,294,false);
+  jump(302,2);jump(311,3);rift(319,326,true);jump(334,2,true);jump(343,3,true);gate(350,'normal');m.portals.at(-1).cy=7*T;m.finishX=363*T
+ }
+ if(id===20){
+  def.brief='踩穩碎島，飛船穿過崩落的缺口';
+  function crumble(a,b,tiles){m.rivers15.push([a*T,b*T]);for(const [x,w,h] of tiles){rock(x,w,h,'ruin');coin(x+w*(x===44||x===61?.73:.45),h+(x===96?1.25:.6))}}
+  section(0,'天際斷橋');ramp(3,[0,1.4,2.7,0],4);crumble(19,70,[[22,5,1],[29,5,2.6],[36,6,4],[44,6,2],[53,6,2.7],[61,6,1.3]]);
+  section(75,'岩柱拔升');gate(79,'robot');crumble(85,140,[[88,6,2],[96,5,3.5],[104,6,3.4],[113,6,1.3],[122,5,2.85],[130,7,4.45]]);
+  gate(146,'cube');section(151,'碎島空襲');gate(155,'ship');
+  for(const [x,y,g,w] of [[168,8,2.8,5],[183,1,2.65,6],[199,8,2.9,7],[214,1,2.25,4],[228,8,2.6,4],[241,1,2.5,3]]){
+   fang(x,y>4?y-g:9-y-g,y>4,Math.max(7,w),'shard');coin(x,y)}
+  gate(246,'cube');section(250,'崩塌倒數');arc(256,1250);spikes(258,6);
+  crumble(270,305,[[273,5,1.8],[280,5,3.5],[288,5,2],[296,5,3.8]]);
+  jump(312,4);jump(321,3);m.finishX=329*T
+ }
+ return m
+}
+function dynamic339(r,px){
+ if(r.kind==='branch')return {...r,y:CEIL-r.h};
+ if(r.kind==='ruin')return {...r,h:r.h-T*.6*Math.min(1,Math.max(0,(px-r.x)/r.w))**2};
+ if(!r.lift)return r;
+ const f=Math.min(1,Math.max(0,(r.x-px)/T/8));
+ return {...r,h:r.h-T*r.lift*f*f*(3-2*f)}
+}
+function barrier339(r,x){
+ if(r.kind==='clock')return r.h*(1-.5*Math.min(1,Math.max(0,(Math.abs(x-r.x)-r.w/2-1)/5))**2);
+ if(!['press','bolt'].includes(r.kind))return r.h;
+ const rel=r.x-x,t=Math.min(1,Math.max(0,(8-rel)/5));
+ return r.h*(r.kind==='bolt'?+(rel<=3):.1+.9*t*t*(3-2*t))
+}
+function tide339(z,x){return z.start+(z.end-z.start)*Math.max(0,Math.min(1,(x-z.a)/(z.b-z.a)))}
+function forbidden339(x,y){
+ for(const r of level.hazards)if(r.kind!=='ghost'){
+  const dx=Math.max(0,Math.abs(r.x-x)-.28);
+  if(dx<r.w/2&&(r.up?y:9-y)<barrier339(r,x)*profile339(r,dx)+.31)return true;
+ }
+ for(const z of level.waters)if(x>z.a&&x<z.b&&y-.42<tide339(z,x))return true;
+ for(const z of level.channels){
+  const ps=z.points;
+  for(let j=1;j<ps.length;j++){
+   const [u,a]=ps[j-1],[v,b]=ps[j];
+   if(x<u||x>v)continue;
+   const mid=a+(b-a)*(x-u)/(v-u);
+   if(Math.abs(y-mid)>z.rad-.24)return true;
+   break
+  }
+ }
+ return false
+}
+
+function profile339(r,d){
+ const f=Math.min(1,2*d/r.w);
+ return r.kind==='shard'?1-.84*f:r.kind==='coral'?1-.67*f*f:r.kind==='planet'?Math.sqrt(1-f*f):1
+}
+
 function shape15(r,px){
+  if(r.kind&&level.def.exp)return dynamic339(r,px);
   if(r.blast321){
     const u=Math.min(1,Math.max(0,(7-(r.x-px)/T)/4));
     return {...r,h:r.h*u,y:r.roof11?r.y+r.h*(1-u):r.y}
@@ -2052,8 +2266,8 @@ const worlds12=[
 ["水晶礦坑","蜘蛛貼住最近的岩面，跟著礦脈換邊。","#71faff","#fec6ff","#091639","#345399",132],
 ["天空工廠","磁軌按住向上、放開向下，小心吊臂。","#ecff77","#74ffff","#152345","#336f8f",136],
 ["深海遺跡","潛艇按住下潛，放開上浮。留意洋流。","#6bffdf","#bbfaff","#061a43","#10668a",126],
-["雷鳴峽谷","紅色虛線先預告，實心雷柱要避開。","#ffde68","#ffabff","#1c0a41","#7751aa",150],
-["時鐘高塔","看齒輪的擺幅，利用快慢門改變步幅。","#ffca64","#fff8ac","#2c1237","#a15631",144],
+["雷鳴峽谷","跟著雷光點飛，波浪沿著折線穿越。","#ffde68","#ffabff","#1c0a41","#7751aa",150],
+["時鐘高塔","看齒輪伸縮，利用快慢門改變步幅。","#ffca64","#fff8ac","#2c1237","#a15631",144],
 ["幻影神殿","沿著實線通行，虛線幻影可穿過。","#b3fff4","#eaa3ff","#100e39","#476997",148],
 ["雙生都市","上下同步起跳，先看兩邊的落點。","#ffa35d","#a6c8ff","#200d37","#932b76",152],
 ["星際裂縫","傳送後看重力方向，準備切換跑道。","#7effff","#ccaaff","#090b38","#324498",158],
@@ -2212,6 +2426,7 @@ function gearHeight(s,px){
 function stepPhysics(dt) {
   var speed = (endless ? endlessSpeed : level.def.speed) * player.speedF *
               (totalTime < player.boostUntil ? 1.38 : 1) * (player.dashing ? 1.22 : 1);
+  if(level.def.exp===13){const path=level.belts.find(b=>player.x>=b.x*T&&player.x<(b.x+b.w)*T);if(path&&player.grounded)speed*=path.s}
   var steps = Math.max(1, Math.ceil(dt / (1 / 240)));
   var h = dt / steps;
   for (var s = 0; s < steps; s++) {
@@ -2311,7 +2526,9 @@ function stepPhysics(dt) {
       /* 衝刺中不受重力 */
     } else if(player.sub){
       const flow=level.currents.find(c=>player.x>=c.x&&player.x<c.x+c.w);
-      player.vy=Math.max(-480,Math.min(480,player.vy+((holding?-2850:2550)+(flow?.force||0))*h));
+      const gentle=level.def.exp===14;
+      const accel=holding?-2850:(gentle?2150:2550);
+      player.vy=Math.max(-480,Math.min(gentle?400:480,player.vy+(accel+(flow?.force||0))*h));
     } else if (player.mode === 'ship') {
       player.vy = shipVelocity(player.vy, player.gdir, holding, h);
     } else if (player.flux) {
@@ -2362,7 +2579,8 @@ function stepPhysics(dt) {
     }
     const inLavaGap=(level.def.lava||level.def.score321) && level.rivers15.some(([l,r])=>player.x>l&&player.x<r);
     if(inLavaGap){
-      if(player.y-half<=moltenY(player.x,totalTime)){die();return}
+      if(level.def.exp&&player.y-half<=-10){die();return}
+      if(!level.def.exp&&player.y-half<=moltenY(player.x,totalTime)){die();return}
     }else if (player.y - half < 0) {
       player.y = half;
       if (player.vy < 0) player.vy = 0;
@@ -2396,6 +2614,7 @@ function stepPhysics(dt) {
         if (player.gdir === -1) player.grounded = true;
       } else { die(); return; }
     }
+    if(level.def.exp&&forbidden339(player.x/T,player.y/T)){die();return}
     // 彈跳板
     for (var k = 0; k < level.pads.length; k++) {
       var pad = level.pads[k];
@@ -2519,6 +2738,7 @@ function stepPhysics(dt) {
                : (gem.gdir === -1 ? CEIL - half : half),
             musicTime: level.def.isle?gem.beat*60/level.def.bpm:Math.max(0, musicTime - (player.x - gem.x) / speed)
           };
+          if(level.def.exp){sfx.gem();burst(gem.x,50,'#6fffa1',10,180);continue}
           sfx.gem(); if(!level.def.score321||g>0)showToast('檢查點！');
           burst(gem.x, checkpoint.y + 60, '#4ade80', 16, 260);
         }
@@ -2766,7 +2986,400 @@ function horizon12(d){
  }
  g.restore()
 }
+function paintExp(SX,SY,drawCourseItems,drawCourseOrbs){
+ const g=ctx,id=level.def.exp,t=elapsed,x=player.x/T,z=T*SCALE;
+ const left=-SX(0)/z-2,right=left+W/z+4;
+ const inside=(a,w=0)=>a+w>=left&&a<=right;
+ const clip=v=>Math.max(0,Math.min(1,v));
+ const chip=document.getElementById('chip-level'),title=level.sections.filter(([p])=>x>=p).at(-1)?.[1];
+ if(title&&chip.dataset.part!==title){chip.dataset.part=title;chip.textContent=id+' · '+title}
+ g.save();g.translate(SX(0),SY(0));g.scale(z,-z);g.lineJoin='round';g.lineCap='round';
+ const ink='#141a38',pink='#ff4974',gold='#ffcd53',mint='#83ffcc';
+ function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ function disk(x,y,r,c,h=r){g.beginPath();g.ellipse(x,y,r,h,0,0,7);g.fillStyle=c;g.fill()}
+ function line(ps,c,b=.06,fill=false){
+  g.beginPath();for(const p of ps)g.lineTo(...p);
+  if(fill){g.fillStyle=c;g.fill()}else{g.lineWidth=b;g.strokeStyle=c;g.stroke()}
+ }
+ const poly=(ps,c)=>line(ps,c,0,true);
+ function grad(y,h,c,d){const a=g.createLinearGradient(0,y,0,y-h);a.addColorStop(0,c);a.addColorStop(1,d);return a}
+ function gear(cx,cy,r,a){
+  g.save();g.translate(cx,cy);g.rotate(a);for(let j=0;j<10;j++){g.rotate(Math.PI/5);box(-r*.15,r*.7,.3*r,.37*r,'#778aba')}
+  disk(0,0,r*.87,'#a1b5d8');disk(0,0,r*.7,ink);disk(0,0,r*.38,gold);box(-r*.19,-.04,r*.38,.08,ink);g.restore()
+ }
+ function hazard(a,y,w,up){
+  box(a,y-.06,w,.12,pink);
+  for(let j=.24;j<w;j+=.48)poly([[a+j-.22,y],[a+j,y+up*.21],[a+j+.22,y]],'#ff7594')
+ }
+ const border=id===11?mint:id===13?'#84efff':'#b990ff';
+ function ground(a,b){
+  a=Math.max(left,a);b=Math.min(right,b);if(a>=b)return;
+  box(a,-5,b-a,5,grad(0,3,id===11?'#236053':id===13?'#3a4768':'#432e65','#080e26'));
+  box(a,-.12,b-a,.13,border);box(a,-.30,b-a,.04,border+'77');
+  for(let j=Math.ceil(a+.3);j<b-.4;j+=.85){
+   if(id===11)poly([[j,-.14],[j+.32,-.14],[j+.17,-.4-.23*Math.sin(j*8)]],'#6ac27f88');
+   else if(id===13)disk(j,-.55,.1,'#172749');else line([[j,-.49],[j+.18,-.66],[j+.36,-.49]],'#9470cf',.05)
+  }
+ }
+ let s=-50;
+ for(const [a,b] of level.rivers15){ground(s,a/T);s=b/T}
+ ground(s,level.finishX/T+30);
+ for(const r of level.slopes){
+  const a=r.x/T,b=a+r.w/T,y=r.a/T,h=r.b/T;if(!inside(a,b-a))continue;
+  poly([[a,-.32],[a,y],[b,h],[b,-.32]],grad(Math.max(y,h),5,'#418465','#112d45'));
+  line([[a,y],[b,h]],'#204e3a',.34);line([[a,y+.03],[b,h+.03]],mint,.12)
+ }
+ if(id===11){
+  for(const q of level.waters){
+   if(!inside(q.a,q.b-q.a))continue;
+   const h=tide339(q,x),a=Math.max(left,q.a),b=Math.min(right,q.b);
+   const water=grad(h,3,'#26e9f6','#124794');
+   box(a,-5,b-a,5+h,water);
+   for(let k=0;k<2;k++){
+    const ps=[];for(let u=a;u<=b+.12;u+=.12)ps.push([Math.min(u,b),h-.21*k+.08*Math.sin(u*4+t*5+k*2)]);
+    line(ps,k?'#7fffee':'#eaffff',k?.035:.09)
+   }
+   for(let j=Math.floor(a*3);j<b*3;j++){const p=j/3,dy=(j*3.26+t*.8)%1.7;disk(p,h-dy-.1,.065,'#ffffff66',.026)}
+   const crest=x-4.25;
+   if(x>q.a&&x<q.b&&crest>q.a){
+    const path=[[q.a,-4],[q.a,h+3.2],[crest-1,h+3.2],[crest+.2,h+2.4],[crest-.6,h+1.4],[crest+.65,h],[crest+.65,-4]];
+    poly(path,'#1bbed6cd');line(path.slice(1,6),'#baffff',.12);
+    for(let j=0;j<14;j++)disk(crest-.9+j*.085,h+3.02-.004*j*j+.14*Math.sin(t*7+j),.16,'#ddffffbb')
+   }
+  }
+ }
+ if(id===13){
+  for(const [a,b] of level.rivers15){if(!inside(a/T,(b-a)/T))continue;box(a/T,-4,(b-a)/T,3.7,'#ab204093');hazard(a/T,-.32,(b-a)/T,1)}
+  for(const r of level.belts){
+   if(!inside(r.x,r.w))continue;
+   box(r.x,-.8,r.w,.78,ink);const d=r.s>1?1:-1;
+   for(let u=r.x+.4+(t*r.s*2%1)*d;u<r.x+r.w-.3;u++)if(u>r.x+.26){
+    line([[u-.15*d,-.6],[u+.12*d,-.4],[u-.15*d,-.2]],d>0?gold:'#89eaff',.11)}
+   for(const p of [r.x,r.x+r.w])gear(p,-.43,.4,t*3*d)
+  }
+  if(player.flux){for(const h of [0,9]){box(left,h-.05,right-left,.1,'#83faff');for(let p=Math.ceil(left);p<right;p++)box(p,h===0?-.3:9,.49,.29,'#67d1ff88')}}
+ }
+ if([12,14,16,18,19].includes(id)){
+  box(left,9,right-left,.42,ink);box(left,9,right-left,.1,id===18?'#ffabc8':'#9de9ff');
+  for(let j=Math.ceil(left);j<right;j+=1)box(j,9.21,.45,.055,'#ccedff99')
+ }
+ if(id===20)for(const [u,v] of level.rivers15){
+  const a=Math.max(left,u/T),b=Math.min(right,v/T);if(a>=b)continue;
+  box(a,-5,b-a,4.7,grad(-.3,3,'#ff562f','#851239'));hazard(a,-.29,b-a,1);
+  for(let p=Math.ceil(a);p<b;p++)disk(p,-.52+.16*Math.sin(p*32+5*t),.12,'#ffdb55')
+ }
+ for(const flow of level.currents){
+  const a=flow.x/T,w=flow.w/T,d=Math.sign(flow.force);if(!inside(a,w))continue;
+  box(a,0,w,9,'#16caed26');for(let j=1;j<w;j+=2)for(let k=0;k<3;k++){
+   let h=(k*3+20+d*(t*1.8%9)+j*.43)%9;
+   line([[a+j-.26,h],[a+j,h+d*.32],[a+j+.26,h]],'#82f6ffab',.08);
+   disk(a+j+.24,h-.5*d,.09,'#9defff99')
+  }
+ }
+ for(const r of level.solids){
+  const a=r.x/T,w=r.w/T,k=r.kind;if(!inside(a,w))continue;
+  const b=dynamic339(r,player.x),y=(b.y+b.h)/T,h=b.h/T;
+  if(k==='prism'||k==='ruin'){
+   const bottom=b.y/T;
+   box(a,bottom,w,h,grad(y,Math.max(1,h),k==='ruin'?'#804236':'#25677d','#151831'));
+   for(let j=.15;j<w-.7;j+=.85)poly([[a+j,y],[a+j+.55,y],[a+j+.2,bottom]],'#72e5ff37');
+   if(k==='ruin')for(let j=1;j<w;j+=1.65)line([[a+j,y],[a+j-.28,y-.48],[a+j+.23,y-.88],[a+j,bottom]],'#ff9959',.056);
+   box(a,y-.085,w,.11,mint);if(bottom)box(a,bottom,w,.095,mint);continue
+  }
+  if(k==='branch'){const y=9-h;box(a,y,w,h,grad(9,h,'#251b32','#995837'));for(let j=.2;j<w;j+=.45){line([[a+j,y+.18],[a+j+.14,y+.7],[a+j-.06,9]],'#482634',.09);disk(a+j,8.45+.2*Math.sin(j*3),.51,'#125551',.48);disk(a+j,8.86,.45,'#248669',.36)}hazard(a,y,w,-1);continue}
+  if(id===11){
+   if(k==='leaf'){
+    const cx=a+w/2;
+    line([[cx-.4,-2],[cx+.14,y-.95],[cx,y-.18]],'#358967',.16);
+    disk(cx,y-.3,w*.5,'#10584d',.32);disk(cx,y-.19,w*.5,'#75c641',.2);
+    for(let j=.2;j<w-.3;j+=.6)line([[a+j,y-.06],[cx,y-.33]],'#347a38',.035);
+    for(let j=0;j<3;j++)disk(a+w*.76+.18*j,y+.08,.13,j===1?'#fff5ad':'#ff8eaf');
+   }else if(k==='log'){
+    box(a,y-.65,w,.65,'#753731');box(a,y-.38,w,.27,'#c67841');
+    for(let j=.35;j<w;j+=.84)box(a+j,y-.69,.14,.69,'#ffca71');
+    disk(a+.25,y-.35,.27,'#ffc073');disk(a+.25,y-.35,.15,'#9a5431')
+   }else{
+    box(a,-4,w,y+4,grad(y,5,'#407764','#132742'));
+    for(let j=0;j<w-.6;j+=.77)poly([[a+j,y],[a+j+.72,y],[a+j+.32,y-1.8-.45*Math.sin(j*9)]],'#284754');
+    box(a,y-.22,w,.24,'#6cc26a')
+   }
+   box(a,y-.05,w,.1,mint)
+  }else{
+   if(k==='crane'){
+    const mid=a+w*.5;gear(mid,9.4,.5,t*2);
+    for(const u of [a+.22,a+w-.22]){line([[mid,9.35],[u,y+3.4],[u,y]],'#bce4f888',.05);box(u-.1,y,.2,.21,gold)}
+   }
+   if(k==='plane'){
+    poly([[a-1,y+1.1],[a+1,y],[a+w,y],[a+w+1,y-.45],[a+w-1,y-1],[a+1,y-1]],'#98cbeb');
+    poly([[a+2,y-.4],[a,y-2],[a+6,y-.45]],'#faf3c8');
+    for(let j=0;j<4;j++)disk(a+2+j,y-.43,.18,ink)
+   }else if(k==='crate'){
+    box(a,0,w,y,ink);box(a+.08,.08,w-.16,y-.16,'#ad6338');line([[a+.14,.16],[a+w-.14,y-.13]],'#f3ab5b',.17);line([[a+.14,y-.13],[a+w-.14,.16]],'#f3ab5b',.17)
+   }else box(a,y-.48,w,.48,ink);
+   box(a,y-.14,w,.15,'#8dfdff')
+  }
+ }
+ for(const r of level.hazards){
+  const a=r.x-r.w/2,w=r.w;if(!inside(a,w))continue;
+  const h=barrier339(r,x),d=r.up?1:-1;
+  g.save();g.translate(a,r.up?0:9);g.scale(1,d);
+  if(r.kind==='ghost'){
+   box(0,0,w,h,'#a391ff26');g.setLineDash([.26,.19]);line([[0,0],[0,h],[w,h],[w,0]],'#c9b1ff',.074);g.setLineDash([]);
+   for(let j=.7;j<h;j+=1.25)line([[.75,j-.23],[1.15,j],[.75,j+.23]],'#ddd7ff',.09)
+  }else if(r.kind==='clock'){
+   const radius=Math.min(w*.44,h*.46,1.65);
+   box(0,0,w,h,'#38172bf2');box(w*.5-.09,0,.18,h,'#ffc986');gear(w*.5,h-radius,radius,(r.up?1:-1)*t*2.8);
+   line([[0,0],[0,h],[w,h],[w,0]],'#ff7866',.07);hazard(0,h,w,1)
+  }else if(['coral','planet','shard'].includes(r.kind)){
+   const path=[[0,0]];
+   for(let j=0;j<=32;j++)path.push([w*j/32,h*profile339(r,Math.abs(w*j/32-w/2))]);
+   path.push([w,0]);poly(path,grad(h,h,r.kind==='planet'?'#ae367e':r.kind==='shard'?'#f34435':'#c3376b','#221433'));
+   if(r.kind==='planet'){
+    for(const [u,v,f] of [[.32,.37,.14],[.62,.67,.17],[.77,.28,.1],[.46,.19,.07]]){disk(u*w,v*h,h*f,'#ed7eac');disk(u*w,v*h+.08,h*f,'#63164d')}
+    line([[.02*w,h*.20],[w*.25,h*.35],[w*.68,h*.19],[w*.99,h*.13]],'#ffe795',.092)
+   }else if(r.kind==='coral'){
+    for(let j=.16;j<w-.15;j+=.37){const q=h*profile339(r,Math.abs(j-w/2))*.76;line([[j,.02],[j,q*.65],[j+.12,q]],'#ff8489',.11);disk(j+.12,q,.105,'#ffe0b4')}
+   }else{
+    poly([[w*.1,h*.14],[w*.5,h*.96],[w*.43,h*.23]],'#ffce6e');
+    poly([[w*.49,h*.17],[w*.5,h*.84],[w*.76,h*.37]],'#89113b')
+   }
+   line(path,'#ff426f',.16);line(path,'#ffdfce',.045)
+  }else if(r.kind!=='press'&&r.kind!=='bolt'){
+   box(0,0,w,h,grad(h,h,'#bf3563','#251735'));
+   for(let j=.12;j<w;j+=.7)poly([[j,0],[j+.18,h*.93],[Math.min(w,j+.56),h*.51]],r.kind==='void'?'#602569':'#ff72976e');
+   line([[0,0],[0,h],[w,h],[w,0]],'#ff8a9f',.07);hazard(0,h,w,1)
+  }else if(id===13){
+   box(0,0,w,h,'#1c2440');box(w*.33,0,w*.34,h,'#4c5872');box(w*.41,0,w*.1,h,'#8b9cb3');
+   for(let j=.2;j<h-.28;j+=.48)box(w*.31,j,w*.38,.1,ink);
+   box(0,h-.48,w,.48,'#ffb22c');for(let j=.1;j<w-.27;j+=.49)line([[j,h-.42],[j+.22,h-.06]],ink,.18);
+   hazard(0,h,w,1);disk(w*.5,h-.71,.11,'#ff527e');
+   if(h<r.h-.2){g.setLineDash([.16,.14]);line([[0,h],[0,r.h],[w,r.h],[w,h]],'#ff966b',.066);g.setLineDash([])}
+  }else{
+   const hot=h>0;
+   box(0,0,w,r.h,hot?'#f1327766':'#fb608638');
+   if(!hot)g.setLineDash([.16,.13]);
+   line([[0,0],[0,r.h],[w,r.h],[w,0]],hot?'#ff6388':'#ffabb8',.064);g.setLineDash([]);
+   if(hot){
+    const pts=[];for(let j=0;j<=12;j++)pts.push([w*(.5+.32*Math.sin(t*24+j*12.85+j*j)),h*j/12]);
+    line(pts,'#f94497',.29);line(pts,'#ffec96',.15);line(pts,'white',.061)
+   }else for(let j=0;j<r.h-.3;j+=.86)line([[.24,j],[.5,j+.27],[.76,j]],'#ff95a8',.07);
+   hazard(0,r.h,w,1)
+  }
+  g.restore()
+ }
+ for(const zc of level.channels){
+  const pts=zc.points;if(x+W/z<pts[0][0]||x-W/z>pts.at(-1)[0])continue;
+  for(const dir of [1,-1]){
+   const path=pts.map(([a,b])=>[a,b+dir*zc.rad]);
+   const edge=dir>0?12:-4;
+   poly([...path,[path.at(-1)[0],edge],[path[0][0],edge]],grad(9,9,'#432344','#10102e'));
+   line(path,'#9e335d',.28);line(path,'#ffa0be',.093);
+   for(let j=1;j<path.length;j++){
+    const [a,b]=path[j-1],[c,v]=path[j];
+    for(let p=a+.6;p<c-.2;p+=.8)if(inside(p)){
+     const h=b+(v-b)*(p-a)/(c-a);poly([[p-.18,h+dir*.35],[p+.18,h+dir*.35],[p,h]],'#ff548a')
+    }
+   }
+  }
+ }
+ g.restore();drawCourseItems();drawCourseOrbs();
+   // 角色拖尾光跡
+  if (trail.length > 1 && state !== 'dead') {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var tri = 1; tri < trail.length; tri++) {
+      var tp0 = trail[tri - 1], tp1 = trail[tri];
+      var tAlpha = tri / trail.length;
+      const fxPaint=fxId298===7?'hsl('+((elapsed*130+tri*12)%360)+',90%,68%)':paints298[fxId298];
+      ctx.strokeStyle = player.dashing ? '#ef4444' : fxPaint||cubeColor;
+      ctx.globalAlpha = tAlpha * (player.mode === 'wave' || player.dashing ? 0.8 : 0.42);
+      ctx.lineWidth = Math.max(1.5, (player.mode === 'wave' ? 13 : 9) * SCALE * tAlpha);
+      ctx.shadowColor = player.dashing ? '#ef4444' : fxPaint||cubeColor; ctx.shadowBlur = 12 * tAlpha;
+      ctx.beginPath(); ctx.moveTo(SX(tp0.x), SY(tp0.y)); ctx.lineTo(SX(tp1.x), SY(tp1.y)); ctx.stroke();
+      if(fxId298&&!player.dashing&&tri%2===0){
+        ctx.fillStyle=fxId298%2?'#fff':fxPaint;
+        const x=SX(tp1.x),y=SY(tp1.y)+Math.sin(tri+elapsed*9)*(4+fxId298)*SCALE,r=(2+fxId298*.25)*SCALE;
+        if(fxId298%3===1){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+        else if(fxId298%3===2){ctx.fillRect(x-r,y-.6*r,2*r,r);ctx.fillRect(x-.5*r,y-r,r,2*r)}
+        else ctx.fillRect(x-r,y-r,2*r,2*r)
+      }
+    }
+    ctx.restore();
+  }
+ drawParticles(SX,SY);if(state!=='dead')drawPlayer(SX,SY)
+}
+
+
 function draw() {
+  function drawTrialCourse(){
+    try { paintExp(SX,SY,drawCourseItems,drawCourseOrbs); }
+    finally { if(MIR)ctx.restore(); }
+  }
+  function drawCourseItems(){
+  // 尖刺
+  level.spikes.forEach(function (sp) {
+    if(level.rivers15?.some(a=>sp.x>=a[0]-.01&&sp.x<a[1]-.01))return;
+    if (sp.x + T < camX - 20 || sp.x > camX + vw + 20) return;
+    var x = SX(sp.x), baseY = SY(sp.y), tipY = SY(sp.y + sp.dir * T * 0.92);
+    ctx.beginPath();
+    ctx.moveTo(x + 2 * SCALE, baseY);
+    ctx.lineTo(x + T * SCALE / 2, tipY);
+    ctx.lineTo(x + (T - 2) * SCALE, baseY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(10,10,26,0.92)'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, 3 * SCALE);
+    ctx.shadowColor = def.accent2; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
+  });
+
+  // 彈跳板
+  level.pads.forEach(function (pad) {
+    if (pad.x + T < camX - 20 || pad.x > camX + vw + 20) return;
+    var cxp = SX(pad.x + T / 2), by = SY(pad.y);
+    if(pad.geyser){
+      ctx.save();ctx.translate(cxp,by);ctx.scale(SCALE,SCALE);
+      const flow=Math.max(0,(pad.cool-totalTime)/.4);
+      ctx.fillStyle='#092840';ctx.strokeStyle='#7affff';ctx.lineWidth=3;
+      ctx.beginPath();ctx.ellipse(0,-4,29,10,0,0,7);ctx.fill();ctx.stroke();
+      const v=ctx.createLinearGradient(0,0,0,-65-170*flow);
+      v.addColorStop(0,'#48faff');v.addColorStop(1,'#42cdff00');ctx.fillStyle=v;ctx.fillRect(-20,-65-170*flow,40,65+170*flow);
+      ctx.shadowBlur=7;ctx.shadowColor='#00ffff';ctx.strokeStyle='white';ctx.lineWidth=4;
+      for(let i=0;i<(pad.power>900?2:1);i++){let y=-21-15*i-5*Math.sin(elapsed*9);ctx.beginPath();ctx.moveTo(-11,y);ctx.lineTo(0,y-8);ctx.lineTo(11,y);ctx.stroke()}
+      ctx.restore();return
+    }
+    var pulse = 1 + 0.12 * Math.sin(elapsed * 7 + pad.x);
+    var padCol = pad.type === 'pink' ? '#f472b6' : pad.type === 'blue' ? '#38bdf8' :
+                 pad.type === 'red' ? '#ef4444' : '#facc15';
+    var padDark = pad.type === 'pink' ? '#9d174d' : pad.type === 'blue' ? '#075985' :
+                  pad.type === 'red' ? '#7f1d1d' : '#854d0e';
+    ctx.save(); ctx.translate(cxp, by); ctx.scale(SCALE * pulse, SCALE);
+    ctx.fillStyle = padCol; ctx.shadowColor = padCol; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.ellipse(0, -pad.dir * 5, pad.type === 'red' ? 23 : 20, 8, 0, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = padDark;
+    ctx.beginPath(); ctx.ellipse(0, -pad.dir * 7, 12, 4.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 13px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (MIR) ctx.scale(-1, 1);
+    ctx.fillText(pad.type === 'blue' ? '↕' : pad.type === 'red' ? '▲▲' : '▲', 0, -pad.dir * 16);
+    ctx.restore();
+  });
+
+  // 傳送門
+  var portalStyle = {
+    ship: ['#38bdf8', '飛'], cube: ['#4ade80', '方'], flip: ['#c084fc', '↕'],
+    normal: ['#f472b6', '↕'], speed: ['#fb923c', '»'],
+    ball: ['#f472b6', '球'], ufo: ['#a3e635', 'UFO'], wave: ['#22d3ee', '波'], spider: ['#c084fc', '蛛'],
+    robot: ['#fda4af', '機'], swing: ['#7dd3fc', '鞦'], mini: ['#2dd4bf', '小'], big: ['#4ade80', '大'],
+    mirror: ['#e879f9', '鏡'], mirrorOff: ['#a3e635', '鏡'],
+    dual: ['#f472b6', '雙'], dualOff: ['#4ade80', '雙'],
+    teleport: ['#22d3ee', '傳'], teleportExit: ['#e879f9', '傳']
+  };
+  level.portals.forEach(function (p) {
+    if (p.x < camX - 80 || p.x > camX + vw + 80) return;
+    var st = p.sub?['#7dfffe','潛']:p.flux?['#c8ff51','磁']:(portalStyle[p.type] || portalStyle.cube);
+    if (p.type === 'speed' && p.value < 1) st = ['#38bdf8', '«'];
+    if (p.type === 'speed' && p.value === 1) st = ['#4ade80', '='];
+    var cxp = SX(p.x), cyp = SY(p.cy);
+    if(level.def.isle&&p.type==='teleport'){
+      ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle='#c6faff';
+      ctx.beginPath();ctx.moveTo(cxp,cyp);ctx.lineTo(cxp,SY(p.destY));ctx.stroke();
+      ctx.setLineDash([]);ctx.strokeStyle='#ffd963';ctx.beginPath();ctx.arc(cxp,SY(p.destY),16*SCALE,0,7);ctx.stroke();ctx.restore()
+    }
+    ctx.save(); ctx.translate(cxp, cyp); ctx.scale(SCALE, SCALE);
+    for (var ring = 0; ring < 3; ring++) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 17 + ring * 7, 52 + ring * 9, 0, 0, 7);
+      ctx.strokeStyle = st[0]; ctx.globalAlpha = 0.95 - ring * 0.28;
+      ctx.lineWidth = 4.5 - ring; ctx.shadowColor = st[0]; ctx.shadowBlur = 15;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff'; ctx.font = '900 ' + (st[1].length > 1 ? 17 : 25) + 'px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (MIR) ctx.scale(-1, 1);
+    ctx.fillText(st[1], 0, 1);
+    ctx.restore();
+  });
+
+  // 終點門
+  if (level.finishX > camX - 100 && level.finishX < camX + vw + 100) {
+    var fx2 = SX(level.finishX);
+    ctx.save(); ctx.translate(fx2, SY(0)); ctx.scale(SCALE, SCALE);
+    for (var fy = 0; fy < 8; fy++) for (var fxx = 0; fxx < 2; fxx++) {
+      ctx.fillStyle = (fy + fxx) % 2 ? '#111827' : '#fff';
+      ctx.fillRect(fxx * 17, -fy * 17 - 17, 17, 17);
+    }
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(14, -168, 5, 34);   // 旗桿
+    for (var fy2 = 0; fy2 < 3; fy2++) for (var fx3 = 0; fx3 < 4; fx3++) {
+      ctx.fillStyle = (fy2 + fx3) % 2 ? '#111827' : '#fff';
+      ctx.fillRect(19 + fx3 * 10, -168 + fy2 * 10, 10, 10);
+    }
+    ctx.restore();
+  }
+
+  // 重生寶石
+  if (!endless && state !== 'menu') {
+    level.gems.forEach(function (gem) {
+      if (gem.x < camX - 60 || gem.x > camX + vw + 60) return;
+      var gy2 = ['ship','swing','ufo','wave'].indexOf(gem.mode) >= 0 ? CEIL / 2 : (gem.gdir === -1 ? CEIL - 62 : 62);
+      var bob = Math.sin(elapsed * 3.4 + gem.x * 0.01) * 7;
+      ctx.save(); ctx.translate(SX(gem.x), SY(gy2 + bob)); ctx.scale(SCALE, SCALE);
+      ctx.rotate(Math.sin(elapsed * 2.2 + gem.x) * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(0, -21); ctx.lineTo(15, 0); ctx.lineTo(0, 21); ctx.lineTo(-15, 0); ctx.closePath();
+      ctx.fillStyle = gem.taken ? 'rgba(74,222,128,0.95)' : 'rgba(34,211,238,0.92)';
+      ctx.shadowColor = gem.taken ? '#4ade80' : '#22d3ee'; ctx.shadowBlur = 17; ctx.fill();
+      ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '900 17px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (MIR) ctx.scale(-1, 1);
+      ctx.fillText(gem.taken ? '✓' : '◆', 0, 1);
+      ctx.restore();
+    });
+  }
+
+  level.coins.forEach(function (coin) {
+    if (coin.taken || coin.x < camX - 60 || coin.x > camX + vw + 60) return;
+    var spin = Math.abs(Math.cos(elapsed * 4.2 + coin.x * 0.02));
+    var bobY = Math.sin(elapsed * 3 + coin.x * 0.015) * 4;
+    ctx.save(); ctx.translate(SX(coin.x), SY(coin.y + bobY)); ctx.scale(SCALE, SCALE);
+    ctx.beginPath(); ctx.ellipse(0, 0, 5 + 9 * spin, 14, 0, 0, 7);
+    ctx.fillStyle = '#facc15'; ctx.shadowColor = '#facc15'; ctx.shadowBlur = cap327<2 ? 0 : 13; ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2.6; ctx.stroke();
+    if (spin > 0.45) {
+      ctx.fillStyle = '#a16207'; ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (MIR) ctx.scale(-1, 1);
+      ctx.fillText('$', 0, 1);
+    }
+    ctx.restore();
+  });
+  }
+  function drawCourseOrbs(){
+  // 跳躍寶珠
+  var orbStyle = { yellow:['#facc15','▲'], pink:['#f472b6','△'], blue:['#38bdf8','↕'], green:['#4ade80','↕'], dash:['#ef4444','»'] };
+  (level.orbs || []).forEach(function (orb) {
+    if (orb.x < camX - 70 || orb.x > camX + vw + 70) return;
+    var ost = orbStyle[orb.type] || orbStyle.yellow;
+    var op = 1 + 0.14 * Math.sin(elapsed * 6 + orb.x * 0.02) + 0.1 * beatPulse;
+    ctx.save(); ctx.translate(SX(orb.x), SY(orb.y)); ctx.scale(SCALE * op, SCALE * op);
+    ctx.globalAlpha = orb.used ? 0.22 : 1;
+    for (var oring = 0; oring < 2; oring++) {
+      ctx.beginPath(); ctx.arc(0, 0, 21 + oring * 8, elapsed * (oring ? -2.4 : 3.1), elapsed * (oring ? -2.4 : 3.1) + 4.4);
+      ctx.strokeStyle = ost[0]; ctx.lineWidth = 3.4 - oring;
+      ctx.shadowColor = ost[0]; ctx.shadowBlur = 15; ctx.stroke();
+    }
+    var og = ctx.createRadialGradient(-5, -6, 2, 0, 0, 17);
+    if (orb.type === 'dash') { og.addColorStop(0, '#475569'); og.addColorStop(0.55, '#1e293b'); og.addColorStop(1, '#020617'); }
+    else { og.addColorStop(0, '#ffffff'); og.addColorStop(0.45, ost[0]); og.addColorStop(1, 'rgba(0,0,0,0.35)'); }
+    ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7);
+    ctx.fillStyle = og; ctx.shadowColor = ost[0]; ctx.shadowBlur = 20; ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = orb.type === 'dash' ? '#fff' : '#111827'; ctx.font = '900 16px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (MIR) ctx.scale(-1, 1);
+    ctx.fillText(ost[1], 0, 1);
+    ctx.restore();
+  });
+  }
   var def = currentPalette();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   var grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -2801,6 +3414,7 @@ function draw() {
     ctx.lineTo(mx, SY(mh));
   }
   ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  if(level.def.exp&&level.def.isle){horizon12(level.def);ctx.restore();drawTrialCourse();return}
   if(level.def.isle)horizon12(level.def);else if(level.def.score321&&level.def.lava){
     ctx.save();
     if(vista317.naturalWidth){
@@ -2817,6 +3431,7 @@ function draw() {
       ctx.beginPath();ctx.ellipse(x,H*(.22+.62*((j*.24)%1)) +12*Math.sin(elapsed+j),3,1.4,elapsed+j,0,7);ctx.fill()
     }
     ctx.restore()
+    if(level.def.exp===11){ctx.restore();drawTrialCourse();return}
   }else if(level.def.lava){
     ctx.save();
     if(vista317.complete&&vista317.naturalWidth){
@@ -3377,143 +3992,7 @@ function draw() {
     ctx.globalAlpha = 1;
   });
 
-  // 尖刺
-  level.spikes.forEach(function (sp) {
-    if(level.rivers15?.some(a=>sp.x>=a[0]-.01&&sp.x<a[1]-.01))return;
-    if (sp.x + T < camX - 20 || sp.x > camX + vw + 20) return;
-    var x = SX(sp.x), baseY = SY(sp.y), tipY = SY(sp.y + sp.dir * T * 0.92);
-    ctx.beginPath();
-    ctx.moveTo(x + 2 * SCALE, baseY);
-    ctx.lineTo(x + T * SCALE / 2, tipY);
-    ctx.lineTo(x + (T - 2) * SCALE, baseY);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(10,10,26,0.92)'; ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, 3 * SCALE);
-    ctx.shadowColor = def.accent2; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
-  });
-
-  // 彈跳板
-  level.pads.forEach(function (pad) {
-    if (pad.x + T < camX - 20 || pad.x > camX + vw + 20) return;
-    var cxp = SX(pad.x + T / 2), by = SY(pad.y);
-    if(pad.geyser){
-      ctx.save();ctx.translate(cxp,by);ctx.scale(SCALE,SCALE);
-      const flow=Math.max(0,(pad.cool-totalTime)/.4);
-      ctx.fillStyle='#092840';ctx.strokeStyle='#7affff';ctx.lineWidth=3;
-      ctx.beginPath();ctx.ellipse(0,-4,29,10,0,0,7);ctx.fill();ctx.stroke();
-      const v=ctx.createLinearGradient(0,0,0,-65-170*flow);
-      v.addColorStop(0,'#48faff');v.addColorStop(1,'#42cdff00');ctx.fillStyle=v;ctx.fillRect(-20,-65-170*flow,40,65+170*flow);
-      ctx.shadowBlur=7;ctx.shadowColor='#00ffff';ctx.strokeStyle='white';ctx.lineWidth=4;
-      for(let i=0;i<(pad.power>900?2:1);i++){let y=-21-15*i-5*Math.sin(elapsed*9);ctx.beginPath();ctx.moveTo(-11,y);ctx.lineTo(0,y-8);ctx.lineTo(11,y);ctx.stroke()}
-      ctx.restore();return
-    }
-    var pulse = 1 + 0.12 * Math.sin(elapsed * 7 + pad.x);
-    var padCol = pad.type === 'pink' ? '#f472b6' : pad.type === 'blue' ? '#38bdf8' :
-                 pad.type === 'red' ? '#ef4444' : '#facc15';
-    var padDark = pad.type === 'pink' ? '#9d174d' : pad.type === 'blue' ? '#075985' :
-                  pad.type === 'red' ? '#7f1d1d' : '#854d0e';
-    ctx.save(); ctx.translate(cxp, by); ctx.scale(SCALE * pulse, SCALE);
-    ctx.fillStyle = padCol; ctx.shadowColor = padCol; ctx.shadowBlur = 16;
-    ctx.beginPath(); ctx.ellipse(0, -pad.dir * 5, pad.type === 'red' ? 23 : 20, 8, 0, 0, 7); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = padDark;
-    ctx.beginPath(); ctx.ellipse(0, -pad.dir * 7, 12, 4.5, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '900 13px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (MIR) ctx.scale(-1, 1);
-    ctx.fillText(pad.type === 'blue' ? '↕' : pad.type === 'red' ? '▲▲' : '▲', 0, -pad.dir * 16);
-    ctx.restore();
-  });
-
-  // 傳送門
-  var portalStyle = {
-    ship: ['#38bdf8', '飛'], cube: ['#4ade80', '方'], flip: ['#c084fc', '↕'],
-    normal: ['#f472b6', '↕'], speed: ['#fb923c', '»'],
-    ball: ['#f472b6', '球'], ufo: ['#a3e635', 'UFO'], wave: ['#22d3ee', '波'], spider: ['#c084fc', '蛛'],
-    robot: ['#fda4af', '機'], swing: ['#7dd3fc', '鞦'], mini: ['#2dd4bf', '小'], big: ['#4ade80', '大'],
-    mirror: ['#e879f9', '鏡'], mirrorOff: ['#a3e635', '鏡'],
-    dual: ['#f472b6', '雙'], dualOff: ['#4ade80', '雙'],
-    teleport: ['#22d3ee', '傳'], teleportExit: ['#e879f9', '傳']
-  };
-  level.portals.forEach(function (p) {
-    if (p.x < camX - 80 || p.x > camX + vw + 80) return;
-    var st = p.sub?['#7dfffe','潛']:p.flux?['#c8ff51','磁']:(portalStyle[p.type] || portalStyle.cube);
-    if (p.type === 'speed' && p.value < 1) st = ['#38bdf8', '«'];
-    if (p.type === 'speed' && p.value === 1) st = ['#4ade80', '='];
-    var cxp = SX(p.x), cyp = SY(p.cy);
-    if(level.def.isle&&p.type==='teleport'){
-      ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle='#c6faff';
-      ctx.beginPath();ctx.moveTo(cxp,cyp);ctx.lineTo(cxp,SY(p.destY));ctx.stroke();
-      ctx.setLineDash([]);ctx.strokeStyle='#ffd963';ctx.beginPath();ctx.arc(cxp,SY(p.destY),16*SCALE,0,7);ctx.stroke();ctx.restore()
-    }
-    ctx.save(); ctx.translate(cxp, cyp); ctx.scale(SCALE, SCALE);
-    for (var ring = 0; ring < 3; ring++) {
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 17 + ring * 7, 52 + ring * 9, 0, 0, 7);
-      ctx.strokeStyle = st[0]; ctx.globalAlpha = 0.95 - ring * 0.28;
-      ctx.lineWidth = 4.5 - ring; ctx.shadowColor = st[0]; ctx.shadowBlur = 15;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-    ctx.fillStyle = '#fff'; ctx.font = '900 ' + (st[1].length > 1 ? 17 : 25) + 'px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (MIR) ctx.scale(-1, 1);
-    ctx.fillText(st[1], 0, 1);
-    ctx.restore();
-  });
-
-  // 終點門
-  if (level.finishX > camX - 100 && level.finishX < camX + vw + 100) {
-    var fx2 = SX(level.finishX);
-    ctx.save(); ctx.translate(fx2, SY(0)); ctx.scale(SCALE, SCALE);
-    for (var fy = 0; fy < 8; fy++) for (var fxx = 0; fxx < 2; fxx++) {
-      ctx.fillStyle = (fy + fxx) % 2 ? '#111827' : '#fff';
-      ctx.fillRect(fxx * 17, -fy * 17 - 17, 17, 17);
-    }
-    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(14, -168, 5, 34);   // 旗桿
-    for (var fy2 = 0; fy2 < 3; fy2++) for (var fx3 = 0; fx3 < 4; fx3++) {
-      ctx.fillStyle = (fy2 + fx3) % 2 ? '#111827' : '#fff';
-      ctx.fillRect(19 + fx3 * 10, -168 + fy2 * 10, 10, 10);
-    }
-    ctx.restore();
-  }
-
-  // 重生寶石
-  if (!endless && state !== 'menu') {
-    level.gems.forEach(function (gem) {
-      if (gem.x < camX - 60 || gem.x > camX + vw + 60) return;
-      var gy2 = ['ship','swing','ufo','wave'].indexOf(gem.mode) >= 0 ? CEIL / 2 : (gem.gdir === -1 ? CEIL - 62 : 62);
-      var bob = Math.sin(elapsed * 3.4 + gem.x * 0.01) * 7;
-      ctx.save(); ctx.translate(SX(gem.x), SY(gy2 + bob)); ctx.scale(SCALE, SCALE);
-      ctx.rotate(Math.sin(elapsed * 2.2 + gem.x) * 0.16);
-      ctx.beginPath();
-      ctx.moveTo(0, -21); ctx.lineTo(15, 0); ctx.lineTo(0, 21); ctx.lineTo(-15, 0); ctx.closePath();
-      ctx.fillStyle = gem.taken ? 'rgba(74,222,128,0.95)' : 'rgba(34,211,238,0.92)';
-      ctx.shadowColor = gem.taken ? '#4ade80' : '#22d3ee'; ctx.shadowBlur = 17; ctx.fill();
-      ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = '900 17px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (MIR) ctx.scale(-1, 1);
-      ctx.fillText(gem.taken ? '✓' : '◆', 0, 1);
-      ctx.restore();
-    });
-  }
-
-  level.coins.forEach(function (coin) {
-    if (coin.taken || coin.x < camX - 60 || coin.x > camX + vw + 60) return;
-    var spin = Math.abs(Math.cos(elapsed * 4.2 + coin.x * 0.02));
-    var bobY = Math.sin(elapsed * 3 + coin.x * 0.015) * 4;
-    ctx.save(); ctx.translate(SX(coin.x), SY(coin.y + bobY)); ctx.scale(SCALE, SCALE);
-    ctx.beginPath(); ctx.ellipse(0, 0, 5 + 9 * spin, 14, 0, 0, 7);
-    ctx.fillStyle = '#facc15'; ctx.shadowColor = '#facc15'; ctx.shadowBlur = cap327<2 ? 0 : 13; ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2.6; ctx.stroke();
-    if (spin > 0.45) {
-      ctx.fillStyle = '#a16207'; ctx.font = '900 15px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (MIR) ctx.scale(-1, 1);
-      ctx.fillText('$', 0, 1);
-    }
-    ctx.restore();
-  });
+  drawCourseItems();
   // 假方塊（半透明閃爍）
   (level.fakes || []).forEach(function (r) {
     if (r.x + r.w < camX - 20 || r.x > camX + vw + 20) return;
@@ -3648,31 +4127,7 @@ function draw() {
     ctx.fillStyle = '#facc15'; ctx.fill();
     ctx.restore();
   });
-  // 跳躍寶珠
-  var orbStyle = { yellow:['#facc15','▲'], pink:['#f472b6','△'], blue:['#38bdf8','↕'], green:['#4ade80','↕'], dash:['#ef4444','»'] };
-  (level.orbs || []).forEach(function (orb) {
-    if (orb.x < camX - 70 || orb.x > camX + vw + 70) return;
-    var ost = orbStyle[orb.type] || orbStyle.yellow;
-    var op = 1 + 0.14 * Math.sin(elapsed * 6 + orb.x * 0.02) + 0.1 * beatPulse;
-    ctx.save(); ctx.translate(SX(orb.x), SY(orb.y)); ctx.scale(SCALE * op, SCALE * op);
-    ctx.globalAlpha = orb.used ? 0.22 : 1;
-    for (var oring = 0; oring < 2; oring++) {
-      ctx.beginPath(); ctx.arc(0, 0, 21 + oring * 8, elapsed * (oring ? -2.4 : 3.1), elapsed * (oring ? -2.4 : 3.1) + 4.4);
-      ctx.strokeStyle = ost[0]; ctx.lineWidth = 3.4 - oring;
-      ctx.shadowColor = ost[0]; ctx.shadowBlur = 15; ctx.stroke();
-    }
-    var og = ctx.createRadialGradient(-5, -6, 2, 0, 0, 17);
-    if (orb.type === 'dash') { og.addColorStop(0, '#475569'); og.addColorStop(0.55, '#1e293b'); og.addColorStop(1, '#020617'); }
-    else { og.addColorStop(0, '#ffffff'); og.addColorStop(0.45, ost[0]); og.addColorStop(1, 'rgba(0,0,0,0.35)'); }
-    ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7);
-    ctx.fillStyle = og; ctx.shadowColor = ost[0]; ctx.shadowBlur = 20; ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.fillStyle = orb.type === 'dash' ? '#fff' : '#111827'; ctx.font = '900 16px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (MIR) ctx.scale(-1, 1);
-    ctx.fillText(ost[1], 0, 1);
-    ctx.restore();
-  });
+  drawCourseOrbs();
   // 教學告示牌
   (level.signs || []).forEach(function (sgn) {
     if (sgn.x < camX - 160 || sgn.x > camX + vw + 160) return;
@@ -4049,7 +4504,7 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride) {
 }
 
 
-return {stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
+return {expedition,stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
 for(const lv of chapter321.levels){LEVEL_DATA.push(lv);LEVELS.push(lv.def)}
 // Adjust the story maps once, in tile units. Rendering and collision use these same objects.
 (function tuneStory335(){
@@ -4101,6 +4556,7 @@ for(const lv of chapter321.levels){LEVEL_DATA.push(lv);LEVELS.push(lv.def)}
   }
 })();
 
+for(const i of [11,12,13,14,15,16,17,18,19,20]){const v=chapter321.expedition(i,LEVELS[i]);LEVEL_DATA[i]=v;LEVELS[i]=v.def}
 var FEATURES = [['orb','招牌：寶珠＋四色彈跳墊'], ['mirror','招牌：鏡像世界往左跑'],
                 ['robot','招牌：機器人長按跳高'], ['mini','招牌：迷你鑽洞窟'],
                 ['dash','招牌：衝刺寶珠＋速度門'], ['dual','招牌：雙人同步'],
@@ -4556,12 +5012,13 @@ function resetRun(fromCheckpoint) {
   runPct = cp ? Math.max(0,100*cp.x/level.finishX) : 0;
   level.pads.forEach(function (p) { p.cool = 0; });
   trail = []; rings = []; lastBeat = -1;
+  if(level.def.exp){const reserved=Math.max(88,Math.min(128,H*.17));SCALE=Math.min(W/775,(H-reserved-26)/CEIL,1.78)}
   camX = player.x - viewW() * 0.28; camY = baseCamY();
   updateHUD(); updateModeChip();
 }
 function viewW() { return W / SCALE; }
 function viewH() { return H / SCALE; }
-function baseCamY() { if(level.def.score321&&!endless)return -(viewH()-CEIL)*(H<=410?.244:.32); if(endless && state!=='menu' && W>H)return -viewH()*.15; return -Math.max(80, viewH() * 0.25); }
+function baseCamY() { if(level.def.exp&&!endless)return -(viewH()-CEIL)*.23; if(level.def.score321&&!endless)return -(viewH()-CEIL)*(H<=410?.244:.32); if(endless && state!=='menu' && W>H)return -viewH()*.15; return -Math.max(80, viewH() * 0.25); }
 
 function startLevel(idx) {
   newLives296();
@@ -4577,8 +5034,8 @@ function startLevel(idx) {
   if(!resumeClock323())return;
   showOverlay(null);
   document.getElementById('hud').classList.add('on');
-  showHint(label321(idx) + ' ' + level.def.name + '｜' + (FEATURES[idx]?.[1]||level.def.diff));
-  showToast('第 '+attempts+' 次嘗試');
+  showHint(level.def.brief||label321(idx) + ' ' + level.def.name + '｜' + (FEATURES[idx]?.[1]||level.def.diff));
+  if(!level.def.exp)showToast('第 '+attempts+' 次嘗試');
   musicStart(level.def, 0);
   updateHUD();
 }
@@ -4752,7 +5209,7 @@ function respawn() {
   resetRun(useCp);
   state = 'playing';
   if(!resumeClock323())return;
-  showToast(useCp ? '從檢查點出發！' : '第 ' + attempts + ' 次嘗試');
+  if(!level.def.exp)showToast(useCp ? '從檢查點出發！' : '第 ' + attempts + ' 次嘗試');
   musicStart(level.def, musicTime);
   updateHUD();
 }
