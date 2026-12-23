@@ -349,8 +349,8 @@ else (()=>{
  if(![98,99].includes(seat)||!shop.inventory()?.trial){location.replace('about:blank');return}
  const allowed=()=>!!gate()&&Number(parent.__learn601.seat())===seat;
  const key='learn601_trial341_'+seat,studyConnected=()=>parent.studyConnected(),num=(x,m)=>Math.max(0,Math.min(m,Math.floor(+x||0)));
- const forgeSlots=['hat','hat','hat','hat','hat','hat','hat','hat','ship','ship','ufo','robot','spider','wave','ball','swing'];
- const forgePrice=[60,90,120,180,240,300,480,900,210,750,240,420,420,360,270,540];
+ const forgeSlots=["hat","hat","hat","hat","hat","hat","hat","hat","ship","ship","ufo","robot","spider","wave","ball","swing","ship","ship","ufo","ufo","ufo","robot","robot","robot","spider","spider","spider","wave","wave","wave","ball","ball","ball","swing","swing","swing","sub","sub","sub","sub","flux","flux","flux","flux"];
+ const forgePrice=[60,90,120,180,240,300,480,900,210,540,240,420,420,360,270,540,270,420,270,420,540,210,270,540,210,270,540,210,270,540,210,420,540,210,270,420,210,270,420,540,210,270,420,540];
  function gearMerge(a={},b={}){
   const paid={},worn={};
   for(let i=0;i<forgePrice.length;i++){
@@ -490,7 +490,7 @@ else (()=>{
         <button class="mode-btn play" id="btn-continue">▶ 開始挑戰</button>
         <button class="mode-btn endless" id="btn-endless"><span data-ic="infinity"></span> 無盡模式</button>
       </div>
-      <div style="text-align:center;font-weight:800;margin:8px">闖關用 <span id="jzCost296">1</span> 張券玩 5 分鐘，只算遊玩時間，失誤從最近的寶石重生，每枚金幣只算一次。無盡另扣 1 張，有 3 條命。<strong id="passInfo317"></strong></div>
+      <div style="text-align:center;font-weight:800;margin:8px">闖關用 <span id="jzCost296">1</span> 張券玩 5 分鐘，只算遊玩時間，失誤從最近的寶石重生，每枚金幣只算一次。無盡用 1 張券玩 3 條命，失誤從寶石重生，提早離開也會記下最遠距離。<strong id="passInfo317"></strong></div>
       <div class="menu-row" style="margin-top:12px">
         <button class="toggle-btn" id="btn-menu-sound" aria-pressed="true"><span data-ic="sound"></span> 音樂音效：開</button>
       </div>
@@ -4336,7 +4336,7 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if(player.sub){
+  if(window.Gear324?.form(ctx,player,elapsed)){}else if(player.sub){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
     ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
@@ -4344,7 +4344,7 @@ function drawPlayer(SX, SY) {
     ctx.fillStyle='#8bfcff';ctx.beginPath();ctx.arc(6,-1,8,0,7);ctx.fill();ctx.stroke();
     ctx.fillStyle='#143053';ctx.fillRect(7,-5,3,6);
     for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-27-i*9,-5-i*3+3*Math.sin(elapsed*8+i),3-i*.5,0,7);ctx.fillStyle='#9affffce';ctx.fill()}
-  }else if(window.Gear324?.form(ctx,player,elapsed)){}else if (player.mode === 'ship') {
+  }else if (player.mode === 'ship') {
     var tilt = Math.max(-0.5, Math.min(0.5, -player.vy * player.gdir / 900));
     ctx.rotate(tilt * player.gdir);
     if (holding && state === 'playing') {           // 火焰
@@ -4553,9 +4553,11 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride) {
   ctx.strokeStyle = '#0f172a'; ctx.lineWidth = size * 0.07; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(0, size * 0.08, size * 0.17, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   var face = colorOverride ? 'smile' : SKINS[skinIdx].face;
+  const covered341=!colorOverride&&window.Gear324?.covered();
+  if(covered341&&['crown','devil','ninja'].includes(face))face='smile';
   if (face === 'cat') {
     ctx.fillStyle = faceColor; ctx.strokeStyle = 'rgba(15,23,42,0.9)'; ctx.lineWidth = 2.6;
-    [-1, 1].forEach(function (sgn) {
+    if(!covered341)[-1, 1].forEach(function (sgn) {
       ctx.beginPath();
       ctx.moveTo(sgn * h * 0.85, -h * 0.72); ctx.lineTo(sgn * h * 0.95, -h * 1.38); ctx.lineTo(sgn * h * 0.28, -h * 0.95);
       ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -4580,10 +4582,10 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride) {
     ctx.fillRect(-h * 0.68, -h * 0.36, size * 0.16, size * 0.07);
     ctx.fillRect(h * 0.34, -h * 0.36, size * 0.16, size * 0.07);
   } else if (face === 'robot') {
-    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3.4;
+    if(!covered341){ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(0, -h * 1.42); ctx.stroke();
     ctx.fillStyle = '#ef4444'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.arc(0, -h * 1.5, size * 0.11, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(0, -h * 1.5, size * 0.11, 0, 7); ctx.fill(); ctx.shadowBlur = 0;}
     ctx.fillStyle = '#64748b';
     ctx.fillRect(-h * 1.14, -h * 0.3, size * 0.14, size * 0.42);
     ctx.fillRect(h * 1.0, -h * 0.3, size * 0.14, size * 0.42);
@@ -5107,6 +5109,7 @@ function progressSnapshot() {
 }
 function reportGameEnd(clearedRun, starsGot) {
   if (runReported) return;
+  if(endless)bestEndless=Math.max(bestEndless,far296,Math.floor(player.x/T));
   runReported = true;
   if (typeof window.JieZouOnGameEnd !== 'function') return;
   var result = {
@@ -5232,8 +5235,8 @@ function resetRun(fromCheckpoint) {
     level.gems.forEach(function (g) { g.taken = false; });
     (level.orbs || []).forEach(function (o) { o.used = false; });
   }
-  level.coins.forEach(c=>{c.taken=!endless&&!!c.banked});
-  runCoins = level.coins.filter(c=>c.taken).length;
+  level.coins.forEach(c=>{c.taken=!!c.banked});
+  if(!endless)runCoins = level.coins.filter(c=>c.taken).length;
   runPct = cp ? Math.max(0,100*cp.x/level.finishX) : 0;
   level.pads.forEach(function (p) { p.cool = 0; });
   trail = []; rings = []; lastBeat = -1;
@@ -5322,8 +5325,30 @@ function nextEndless(b) {
   endlessRecent.push(code);if(endlessRecent.length>5)endlessRecent.shift();
   endlessLast=code.slice(-1);
   endlessTurns.push({x:(start-10)*T,stage:tier});
+  // 每組之間有十格安全平地。留八格讓重生後的玩家準備。
+  if(start>12)b.gems.push({x:(start-8)*T,stage:tier,mode:'cube',gdir:1,taken:false,rest341:true});
   endlessBuild(b,code,tier);
   endlessPlanTime+=((b.cx-start)-(code.includes('N')?(tier===5?12:13):0))*T/endlessSpeeds[tier];
+}
+var passed341=[];
+function saveEndless341(){
+  for(const gem of level.gems){
+    if(!gem.rest341||gem.taken||gem.x>player.x)continue;
+    gem.taken=true;
+    checkpoint={x:gem.x,y:19,mode:'cube',gdir:1,speedF:1,stage:gem.stage,musicTime:musicTime};
+    passed341=[];
+    sfx.gem();burst(gem.x,62,'#4ade80',8,145);showToast('復活點 '+Math.floor(gem.x/T)+' 公尺');
+  }
+}
+function reviveEndless341(){
+  // 保留原路線、已收金幣及下一組預告；不重抽地形或累加重跑路程。
+  attempts++;clearHolding();particles.length=0;
+  endlessTurns=passed341.concat(endlessTurns);passed341=[];
+  endlessStage=checkpoint?.stage||0;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage];
+  resetRun(!!checkpoint);
+  state='playing';showOverlay(null);shake=0;
+  showHint('還有 '+lives296+' 條命');showToast(checkpoint?'從復活點出發！':'從起點出發！');
+  musicStart(level.def,musicTime);updateProgress()
 }
 function ensureEndlessAhead() {
   while(endlessCx*T<player.x+2900){
@@ -5332,12 +5357,14 @@ function ensureEndlessAhead() {
     b.cx=endlessCx;nextEndless(b);endlessCx=b.cx;
   }
   while(endlessTurns.length&&endlessTurns[0].x<=player.x){
-    var turn=endlessTurns.shift();
+    var turn=endlessTurns.shift();passed341.push(turn);
     if(turn.tip)showHint('接下來：'+turn.tip);
     else {endlessStage=turn.stage;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage]}
   }
 
-  var cut = player.x - 900;
+  saveEndless341();
+  var cut = (checkpoint?.x||0)-900;
+  level.gems=level.gems.filter(g=>g.rest341&&g.x>=cut);
   level.solids = level.solids.filter(function (r) { return r.x + r.w > cut; });
   level.spikes = level.spikes.filter(function (r) { return r.x > cut; });
   level.pads = level.pads.filter(function (r) { return r.x > cut; });
@@ -5352,18 +5379,18 @@ function ensureEndlessAhead() {
   level.portals = level.portals.filter(function (r) { return r.x > cut; });
   level.ceilSegs = level.ceilSegs.filter(function (r) { return r[1] > cut; });
 }
-function startEndless(retry) {
-  if(!retry)newLives296();
+function startEndless() {
+  newLives296();passed341=[];runCoins=0;
   initAudio();
   endless = true; fitRunView(true);
   level = { def: Object.assign({}, ENDLESS_DEF), solids: [], spikes: [], pads: [],
             portals: [], gems: [], ceilSegs: [], finishX: Infinity, coins: [],
             orbs: [], saws: [], pendulums: [], movers: [], fakes: [], boosts: [], signs: [] };
-  if(!retry){attempts = 1; jumps = 0; totalTime = 0;}else attempts++;
+  attempts = 1; jumps = 0; totalTime = 0;
   runPct = 0; checkpoint = null;
   runReported = false;
   endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
-  if(!retry || !endlessRecent)endlessRecent=[]; endlessTurns=[]; endlessLast=""; endlessPlanTime=0;
+  endlessRecent=[]; endlessTurns=[]; endlessLast=""; endlessPlanTime=0;
   player = newPlayer();
   ensureEndlessAhead();
   resetRun(false);
@@ -5372,7 +5399,7 @@ function startEndless(retry) {
   document.getElementById('hud').classList.add('on');
   camY=baseCamY();
   showHint('無盡模式：留意變身預告，挑戰六段速度！');
-  showToast(retry?'第 '+attempts+' 次嘗試':'無盡模式');
+  showToast('無盡模式');
   musicStart(level.def, 0);
   updateHUD();
 }
@@ -5413,7 +5440,7 @@ function die() {
   clearHolding();
 }
 function lostLife296(){
-  if(lives296>0){if(endless)startEndless(true);else respawn();return}
+  if(lives296>0){if(endless)reviveEndless341();else respawn();return}
   if(endless){showEndlessOver();return}
   state='complete'; document.getElementById('toast').classList.remove('show');musicStop();clearHolding();
   reportGameEnd(false,0);
@@ -6181,7 +6208,7 @@ function draw() {
   }
 
   // 重生寶石
-  if (!endless && state !== 'menu') {
+  if (state !== 'menu') {
     level.gems.forEach(function (gem) {
       if (gem.x < camX - 60 || gem.x > camX + vw + 60) return;
       var gy2 = ['ship','swing','ufo','wave'].indexOf(gem.mode) >= 0 ? CEIL / 2 : (gem.gdir === -1 ? CEIL - 62 : 62);
@@ -6605,9 +6632,11 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride) {
   ctx.strokeStyle = '#0f172a'; ctx.lineWidth = size * 0.07; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(0, size * 0.08, size * 0.17, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   var face = colorOverride ? 'smile' : SKINS[skinIdx].face;
+  const covered341=!colorOverride&&window.Gear324?.covered();
+  if(covered341&&['crown','devil','ninja'].includes(face))face='smile';
   if (face === 'cat') {
     ctx.fillStyle = faceColor; ctx.strokeStyle = 'rgba(15,23,42,0.9)'; ctx.lineWidth = 2.6;
-    [-1, 1].forEach(function (sgn) {
+    if(!covered341)[-1, 1].forEach(function (sgn) {
       ctx.beginPath();
       ctx.moveTo(sgn * h * 0.85, -h * 0.72); ctx.lineTo(sgn * h * 0.95, -h * 1.38); ctx.lineTo(sgn * h * 0.28, -h * 0.95);
       ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -6632,10 +6661,10 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride) {
     ctx.fillRect(-h * 0.68, -h * 0.36, size * 0.16, size * 0.07);
     ctx.fillRect(h * 0.34, -h * 0.36, size * 0.16, size * 0.07);
   } else if (face === 'robot') {
-    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3.4;
+    if(!covered341){ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(0, -h * 1.42); ctx.stroke();
     ctx.fillStyle = '#ef4444'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.arc(0, -h * 1.5, size * 0.11, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(0, -h * 1.5, size * 0.11, 0, 7); ctx.fill(); ctx.shadowBlur = 0;}
     ctx.fillStyle = '#64748b';
     ctx.fillRect(-h * 1.14, -h * 0.3, size * 0.14, size * 0.42);
     ctx.fillRect(h * 1.0, -h * 0.3, size * 0.14, size * 0.42);
@@ -7052,7 +7081,7 @@ function release331(){
 }
 document.addEventListener('game-release331',release331);
 document.addEventListener('visibilitychange',visible331);
-window.addEventListener('pagehide',e=>{away331=true;visible331();if(!e.persisted)release331()});
+window.addEventListener('pagehide',e=>{if(!e.persisted&&endless&&['playing','paused','dead'].includes(state))reportGameEnd(false,0);away331=true;visible331();if(!e.persisted)release331()});
 window.addEventListener('pageshow',()=>{if(away331){away331=false;visible331()}});
 
 document.addEventListener('study-pause',()=>{if(state==='playing'||state==='dead')pauseGame()});
@@ -7063,6 +7092,6 @@ if (typeof window.JieZouLoadProgress === 'function') {
 }
 refreshTicketPill();
 </script>
-<script src="workshop-trial341.js"></script>
+<script src="workshop341.js"></script>
 </body>
 </html>

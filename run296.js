@@ -7,7 +7,7 @@ window.Run296=(()=>{
  const catalog={
   outfit:['叢林探險家','珊瑚海岸','薄荷森林','極地冰川','日落峽谷','月光忍者','熔岩騎士','星雲法師','黃金傳奇'],
   trail:['無拖尾','海浪','焰火','薄荷','蜜糖','櫻花','冰晶','紫電','極光','流螢','泡泡','彩虹流星','黃金星河'],
-  fx:['原始光帶','藍冰','蜜桃','翡翠','琥珀','紫電','櫻花','極光','星河']
+  fx:['原始光帶','冰晶碎片','噴射火焰','翡翠藤蔓','音符跳拍','幻影分身','櫻吹雪','彩虹緞帶','星座連線']
  };
  const counts=(a,b)=>{
   const map={};for(const v of [a,b])for(const [k,n] of Object.entries(v||{}))
@@ -24,9 +24,27 @@ window.Run296=(()=>{
  }
  const add=m=>Object.values(m).reduce((s,x)=>s+x,0);
  const spent=(o,prices)=>Object.keys(o).reduce((s,k)=>s+prices[k],0);
- function balance(r,pk){
+ const forgeSlots=["hat","hat","hat","hat","hat","hat","hat","hat","ship","ship","ufo","robot","spider","wave","ball","swing","ship","ship","ufo","ufo","ufo","robot","robot","robot","spider","spider","spider","wave","wave","wave","ball","ball","ball","swing","swing","swing","sub","sub","sub","sub","flux","flux","flux","flux"];
+ const forgePrice=[60,90,120,180,240,300,480,900,210,540,240,420,420,360,270,540,270,420,270,420,540,210,270,540,210,270,540,210,270,540,210,420,540,210,270,420,210,270,420,540,210,270,420,540];
+ function gearMerge(a={},b={}){
+  const paid={},worn={};
+  for(let i=0;i<forgePrice.length;i++){
+   const price=Math.max(num(a.paid?.[i],100000),num(b.paid?.[i],100000));
+   if(price)paid[i]=price
+  }
+  for(const slot of new Set(forgeSlots)){
+   for(const v of [a.worn?.[slot],b.worn?.[slot]]){
+    if(!v||!Number.isInteger(v.id)||!(v.id===-1||paid[v.id]&&forgeSlots[v.id]===slot))continue;
+    const ts=num(v.ts,1e14),prior=worn[slot];
+    if(!prior||ts>prior.ts||ts===prior.ts&&v.id>prior.id)worn[slot]={id:v.id,ts}
+   }
+  }
+  return {paid,worn}
+ }
+ 
+function balance(r,pk){
   const p=r.pk;
-  return pk?add(p.e)+cfg.refund*add(p.rf)-spent(p.o,cfg.outfit)-cfg.draw*add(p.g):total(r)-spent(r.jz.o,cfg.fx)
+  return pk?add(p.e)+cfg.refund*add(p.rf)-spent(p.o,cfg.outfit)-cfg.draw*add(p.g):total(r)-spent(r.jz.o,cfg.fx)-add(r.jz.gear?.paid||{})
  }
  function lottery(u){
   if(u<cfg.rare)return 11;
@@ -55,6 +73,7 @@ r.coins={};
   for(const d in pk.rf)pk.rf[d]=Math.min(pk.rf[d],pk.g[d]||0);
   pk.outfit=latest(p.outfit,q.outfit,pk.o);pk.trail=latest(p.trail,q.trail,pk.d);
   const jz=r.jz={o:union(j.o,k.o,catalog.fx.length),played:Math.max(num(j.played,1),num(k.played,1))};
+  if(j.gear||k.gear)jz.gear=gearMerge(j.gear,k.gear);
   jz.fx=latest(j.fx,k.fx,jz.o);
 
   return r
@@ -124,7 +143,7 @@ r.coins={};
   if(!valid())return;
   const studio=!pk&&w.location.pathname.endsWith('/'+studioFile);
   if(studio&&(!canStudio324()||vt.f!==studioFile))return;
-  let studioSpent=0;
+
   let active=null,next=null,bank=total(merge(sum.run296));
   const used=new Set(),test=isTest(owner.seat);if(test)bank=50000;
   const passKey='learn601_jz317_'+owner.seat+'_'+DEV;
@@ -164,7 +183,7 @@ r.coins={};
   function inventory(){
    if(blocked())return null;
    const r=read(),v=pk?r.pk:r.jz;
-   return {money:Math.max(0,balance(r,pk)-studioSpent),trial:test,price:pk?cfg.outfit.slice():cfg.fx.slice(),
+   return {money:Math.max(0,balance(r,pk)),trial:test,price:pk?cfg.outfit.slice():cfg.fx.slice(),
     draw:cfg.draw,refund:cfg.refund,names:catalog[pk?'outfit':'fx'].slice(),trails:catalog.trail.slice(),...v}
   }
   function shop(action,kind,id){
@@ -175,7 +194,7 @@ r.coins={};
   }
   function shopStep(action,kind,id,roll){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(blocked()||active||next)return {ok:false,message:'請回平台重新進入'};
-   const r=read(),v=pk?r.pk:r.jz,cash=balance(r,pk)-studioSpent;
+   const r=read(),v=pk?r.pk:r.jz,cash=balance(r,pk);
    const fail=message=>({ok:false,message});
    let message;
    if(action==='draw'&&pk){
@@ -196,24 +215,37 @@ r.coins={};
    }
    if(!test&&action!=='equip')sum.run296=merge(r);else write(merge(r));return {ok:true,id,message}
   }
-  if(studio){
-   const slots=['hat','hat','hat','hat','hat','hat','hat','hat','ship','ship','ufo','robot','spider','wave','ball','swing'];
-   const costs=[300,500,800,1200,1500,2000,3000,5000,1500,3500,1800,2500,2500,2000,1800,3000];
-   const owned=new Set(),worn={};
-   w.Studio324=(action='read',i)=>{
-    if(!canStudio324()||blocked()||!test||active||next||vt.f!==studioFile)return null;
-    if(action!=='read'){
-     if(!Number.isInteger(i)||i<0||i>=slots.length)return null;
-     const slot=slots[i];
-     if(action==='buy'&&!owned.has(i)&&inventory().money>=costs[i]){
-      owned.add(i);studioSpent+=costs[i];worn[slot]=i
-     }else if(action==='equip'&&owned.has(i))worn[slot]=i;
-     else if(action==='off'&&worn[slot]===i)delete worn[slot];
-     else return null
-    }
-    return {money:inventory().money,owned:[...owned],worn:{...worn},costs:costs.slice(),slots:slots.slice()}
+  if(!pk&&(studio||!test&&vt.f==='jiezou.html'&&w.location.pathname.endsWith('/jiezou.html'))){
+   const allowed=()=>!blocked()&&!active&&!next&&(studio?test&&canStudio324()&&vt.f===studioFile:!test&&vt.f==='jiezou.html');
+   let pending=false;
+   const bag=()=>{
+    if(!allowed())return null;
+    const r=read(),g=r.jz.gear||gearMerge(),worn={};
+    for(const [k,v] of Object.entries(g.worn))if(v.id>=0)worn[k]=v.id;
+    return {money:Math.max(0,balance(r,false)),owned:Object.keys(g.paid).map(Number),worn,costs:forgePrice.slice(),slots:forgeSlots.slice(),trial:test}
    };
+   w.Studio324=(action='read',i)=>{
+    if(!allowed())return null;
+    if(action==='read')return bag();
+    if(pending||!Number.isInteger(i)||!forgeSlots[i]||!studyConnected())return null;
+    const slot=forgeSlots[i],ts=Date.now();
+    function change(){
+     if(!allowed()||!studyConnected())return false;
+     const r=read(),g=r.jz.gear||=gearMerge();
+     if(action==='buy'){
+      if(g.paid[i]||balance(r,false)<forgePrice[i])return false;
+      g.paid[i]=forgePrice[i]
+     }else if(!g.paid[i]||!(action==='equip'||action==='off'&&g.worn[slot]?.id===i))return false;
+     g.worn[slot]={id:action==='off'?-1:i,ts:Math.max(ts,(g.worn[slot]?.ts||0)+1)};
+     if(test)trial=r;else sum.run296=r;
+     return {ok:true}
+    }
+    if(test)return change()?bag():null;
+    pending=true;
+    return pay330(change,allowed).then(result=>result&&allowed()?bag():null).finally(()=>pending=false)
+   }
   }
+
   w.RunShop298={inventory,buy:(k,i)=>shop('buy',k,i),equip:(k,i)=>shop('equip',k,i),draw:()=>shop('draw')};
 
   // Extend this run without resetting its identity, picked coins or attempt count.
@@ -267,7 +299,7 @@ r.coins={};
     }
     const snap=v.snapshot||{};
     r.coins[DEV]=(r.coins[DEV]||0)+Math.max(0,num(snap.totalCoins)-bank);bank=num(snap.totalCoins);
-    r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),perfect334:snap.perfect334,bestEndless:snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
+    r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),perfect334:snap.perfect334,bestEndless:v.mode==='endless'?Math.max(log.distance,num(snap.bestEndless)):snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
     Object.assign(log,{mode:v.mode,level:num(v.level,22),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
    write(r);if(!test){
@@ -281,7 +313,14 @@ r.coins={};
   if(pk)Object.assign(w,{ShenMiaoConfig:{...cfg},ShenMiaoQuestionProvider:o=>valid()&&active?question(o,used):null,ShenMiaoTicketCheck:check,ShenMiaoTicketStatus:status,ShenMiaoOnGameEnd:submit});
   else Object.assign(w,{JieZouTicketCheck:check,JieZouRenew333:renew333,JieZouPauseClock:pauseClock,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
    JieZouPicked324:()=>{if(!test&&!blocked()&&active?.ctx.mode==='level')return masks()[active.ctx.level]||null},
-   JieZouArmor325:choice=>{
+   JieZouSkin341:id=>{
+    if(blocked()||pk||active||next||!Number.isInteger(id)||id<0||id>=16)return false;
+    const r=read();
+    if(!test&&r.stars.reduce((a,b)=>a+b,0)<[0,3,6,10,14,18,23,28,32,36,40,45,50,55,60,66][id])return false;
+    if(r.skinIdx!==id){r.skinIdx=id;r.ts=Date.now();write(r)}
+    return true
+  },
+  JieZouArmor325:choice=>{
     if(blocked())return false;
     const k='learn601_jz_armor325_'+owner.seat;
     if(choice===undefined)return test?0:LS.get(k,0);
