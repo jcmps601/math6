@@ -2,7 +2,7 @@
    All event decisions use Taipei dates and bounded event-specific raw evidence. */
 (function(root){
 "use strict";
-const XMAS_CFG=Object.freeze({start:'2026-12-20',end:'2027-01-03',claimEnd:'2027-01-10',creditCap:200,claimMin:30,tree:[4000,9000,15000,20000,25000],treePeople:20,treePersonMin:100,giftChance:.30,honorChance:.20,normalChance:.50,coinChance:.60,waterChance:.20,fertChance:.20,coin:180,water:8,fert:3,fallbackCoin:300,honorCap:3,treeCoins:[150,225,300,450,750],pity:3,gifts:['acc-antler','acc-snowpal','acc-giftpile','fr-wreath'],rewards:['fr-snowflake','acc-xmashat','fm-xmastree','deco-xmaslights','np-xmasstar']});
+const XMAS_CFG=Object.freeze({start:'2026-12-20',end:'2027-01-03',claimEnd:'2027-01-10',creditCap:200,claimMin:30,tree:[4000,9000,13000,16500,20000],treePeople:20,treePersonMin:100,giftChance:.30,honorChance:.20,normalChance:.50,coinChance:.60,waterChance:.20,fertChance:.20,coin:180,water:8,fert:3,fallbackCoin:300,honorCap:3,treeCoins:[150,225,300,450,750],pity:3,gifts:['acc-antler','acc-snowpal','acc-giftpile','fr-wreath'],rewards:['fr-snowflake','acc-xmashat','fm-xmastree','deco-xmaslights','np-xmasstar']});
 const C=XMAS_CFG, dayRe=/^\d{4}-\d{2}-\d{2}$/, num=n=>Math.max(0,Math.floor(+n||0)), inEvent=d=>dayRe.test(d)&&d>=C.start&&d<=C.end, limited=n=>Math.min(15*C.creditCap,num(n));
 const taipeiFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
 function taipeiDay(t=Date.now()){const parts=Object.fromEntries(taipeiFormatter.formatToParts(new Date(t)).map(x=>[x.type,x.value]));return parts.year+'-'+parts.month+'-'+parts.day}
