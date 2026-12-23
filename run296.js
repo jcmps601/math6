@@ -116,7 +116,7 @@ r.coins={};
  }
  const passes317=new Map(), picked324=new Map();
  const canStudio324=()=>!!(typeof testEntrance!=='undefined'&&testEntrance&&user&&[98,99].includes(+user.seat)&&isTest(user.seat));
- const studioFile='jiezou-trial324.html';
+ const studioFile='jiezou-trial339.html';
  function attach(w,id){
   const owner=user,frame=document.getElementById('vframe'),pk=id==='paoku';
   const valid=()=>owner&&owner===user&&sum&&vt?.id===id&&frame.isConnected&&frame.contentWindow===w&&w.document===doc;
@@ -131,6 +131,7 @@ r.coins={};
   // 舊票維持正的到期時間。暫停用負的剩餘毫秒，沿用同一座號與裝置的儲存鍵。
   // 同一張闖關券回平台再進入，沿用尚未過關的金幣位置；不寫入雲端。
   const coinKey=passKey+'_picked324';
+  const maskSlot=(n,ctx)=>ctx?.mapVersion===1&&[1,2,3,10].includes(+n)?n+"@rhythm1":n;
   const masks=()=>picked324.get(coinKey)||LS.get(coinKey,{})||{};
   function saveMasks(m){
    if(LS.set(coinKey,m))picked324.delete(coinKey);
@@ -261,8 +262,8 @@ r.coins={};
    }else{
     if(!test&&v.mode==='level'&&typeof v.picked324==='string'&&/^[01]{0,2048}$/.test(v.picked324)){
      const m=masks();
-     if(v.cleared)delete m[v.level];
-     else m[v.level]={bits:v.picked324,tries:num(v.attempts)};
+     if(v.cleared)delete m[maskSlot(v.level,run.ctx)];
+     else m[maskSlot(v.level,run.ctx)]={bits:v.picked324,tries:num(v.attempts)};
      saveMasks(m);
     }
     const snap=v.snapshot||{};
@@ -280,7 +281,7 @@ r.coins={};
   const key=uid();current={id,key,finish};const submit=v=>window.__learn601.score(id,key,v);
   if(pk)Object.assign(w,{ShenMiaoConfig:{...cfg},ShenMiaoQuestionProvider:o=>valid()&&active?question(o,used):null,ShenMiaoTicketCheck:check,ShenMiaoTicketStatus:status,ShenMiaoOnGameEnd:submit});
   else Object.assign(w,{JieZouTicketCheck:check,JieZouRenew333:renew333,JieZouPauseClock:pauseClock,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
-   JieZouPicked324:()=>{if(!test&&!blocked()&&active?.ctx.mode==='level')return masks()[active.ctx.level]||null},
+   JieZouPicked324:()=>{if(!test&&!blocked()&&active?.ctx.mode==='level')return masks()[maskSlot(active.ctx.level,active.ctx)]||null},
    JieZouArmor325:choice=>{
     if(blocked())return false;
     const k='learn601_jz_armor325_'+owner.seat;
