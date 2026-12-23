@@ -606,6 +606,7 @@ function resize() {
   }
 }
 function fitRunView(active){
+ if(N3===21&&!active){SCALE=Math.min(H/805,W/890);return}
   SCALE = Math.min(H / 640, W / 560);
   if(W<H && !active){
     SCALE=Math.min(W/690,(H-216)/396,1.5);
@@ -1824,21 +1825,43 @@ function makeTrack(b,def){
  const parts=(names,tips)=>{def.parts=names;tips3.push(...tips);for(const t of [0,N3===21?9.55:N3===30?10.55:10.3,N3===30?19.84:20.38])b.gems.push({x:X(t),mode:'cube',speedF:1,gdir:1,beat:t*def.bpm/60,taken:false})};
  b.finishX=X(30);b.rivers15=[];b.currents=[];b.slopes=[];b.wheels=[];
  if(N3===21){
- parts(['鯨背噴泉','漂流列島','乘風越瀑'],['沿鯨背跳過兩道背鰭','踩上島才會向前漂','跳離浮島，進綠門後連點']);
- bed(-2,0,0,0,'whale');bed(0,2,0,62,'whale');bed(2,4.26,62,0,'whale');bed(4.26,4.82,0,0,'whale');
- for(const [t,y] of [[1.2,37],[2.02,61],[3.31,26],[4.11,4]]){arc(t,y);rock(t+.22,t+.39,y-10,y+61,'fin')}
- b.pads.push({x:X(4.65)+17,y:0,dir:1,type:'yellow',power:1250,cool:0});
- tip(3.37,'踩黃墊，搭噴泉上鯨背');for(let q of [.16,.32,.48,.64])coin(4.72+q,19+1250*q-1400*q*q);
- bed(5.02,5.48,154,154,'whale');bed(5.48,6.24,154,82,'whale');arc(6.09,105);bed(6.46,7.43,94,94,'whale');arc(7.31,94);bed(7.72,8.26,110,110,'whale');arc(8.13,110,3);
- tip(6.93,'從鯨尾跳到第一座島');bed(8.56,9.15,55,55,'isle');bed(9.15,9.52,55,0,'whale');
- bed(9.52,10.18,0);arc(10.03,0);
- for(const [a,e,y] of [[10.45,10.98,56],[11.28,11.83,32],[12.09,14.85,67],[15.18,15.73,103],[16.07,17.51,78],[17.86,18.93,114],[21.28,21.81,61],[22.17,23.12,95],[23.48,24.3,65]])bed(a,e,y,y,'isle');
- arc(10.89,56);arc(11.72,32);arc(13.5,67);rock(13.72,13.88,67,138,'fin');tip(12.19,'在寬島上跳過珊瑚，落回原島');arc(14.8,67);arc(15.64,103);arc(17.45,78);arc(18.84,114);
- bed(19.34,20.42,0);bed(20.42,21.07,0,34,'whale');arc(20.82,26);arc(21.72,61);arc(23.02,95);arc(24.18,65);
- bed(24.62,25.74,5,5,'isle');gate(24.99,'ufo',83);tip(23.85,'飛碟連點，避開粉紅瀑頂');
- for(let i=0;i<6;i++){let t=25.58+i*.49;coin(t+.25,112+i*32)}
- for(let [a,e,h] of [[25.77,25.92,34],[26.75,26.9,73],[27.73,27.88,116],[28.22,28.41,161]])rock(a,e,-10,h,'fall');
- tip(26.84,'最後一道瀑頂較高，越過再放手');gate(28.59,'cube',142);bed(28.64,31,42,81,'whale');
+ parts(['鯨脊飛泉','碎晶雲階','瀑頂俯衝'],['連跳兩道背鰭，踩黃墊乘水柱','紫晶踩過會下沉，沿金幣往上跳','踏上漂島，進門連點']);
+ const spine=(...pts)=>{for(let i=1;i<pts.length;i++)bed(...[pts[i-1][0],pts[i][0],pts[i-1][1],pts[i][1],'whale'])};
+ spine([-2,0],[0,0],[.5,86],[.94,112],[1.16,112]);
+ rock(1.25,1.41,60,183,'fin');arc(1.05,112);
+ spine([1.43,196],[1.62,196],[1.82,158],[2.01,158]);
+ rock(2.11,2.27,58,214,'fin');arc(1.89,158);
+ spine([2.36,87],[2.7,87],[2.91,36],[3.04,65],[3.24,65]);arc(3.11,65);
+ spine([3.49,150],[4.1,150]);b.pads.push({x:X(3.94)+17,y:150,dir:1,type:'yellow',power:1250,cool:0});
+ tip(2.45,'踩黃墊乘噴泉，著地再跳');for(let q of [.16,.32,.48,.62])coin(3.94+q,169+1250*q-1400*q*q);
+ spine([4.43,357],[4.66,357],[4.88,398],[5.06,398]);arc(4.95,398);
+ bed(5.32,5.9,479,479,'shard');arc(5.79,479);
+ tip(5.36,'跳下紫晶，落地後先別跳');
+ spine([6.25,319],[6.62,319],[6.98,241],[7.22,241]);
+ rock(6.77,6.92,369,1000,'tunnel');arc(7.1,241);
+ spine([7.48,328],[7.7,328],[8.19,401],[8.51,401]);arc(8.39,401);rock(8.61,8.74,160,453,'fin');
+ tip(7.46,'從鯨尾躍下，落在下方雲階');
+ spine([8.93,83],[9.31,83],[9.51,0],[9.61,0],[10.08,67],[10.29,67]);
+ arc(10.18,67);bed(10.55,11.12,154,154,'shard');arc(11.01,154);
+ bed(11.39,11.87,240,240,'isle');arc(11.81,240);
+ spine([12.18,321],[12.41,321],[13.04,206],[13.49,206],[13.94,261],[14.2,261],[14.83,363],[15.06,363]);
+ tip(12,'沿斜坡下衝，跳過珊瑚');arc(13.17,206);rock(13.39,13.54,196,279,'fin');
+ arc(14.94,363);bed(15.31,15.88,447,447,'shard');arc(15.76,447);
+ spine([16.14,526],[16.43,526],[16.95,427],[17.17,427]);arc(17.05,427);rock(17.27,17.42,180,482,'fin');
+ tip(16.2,'躍下雲層，再跳過最後的深谷');
+ spine([17.53,134],[18,134],[18.31,67],[18.64,151],[18.88,151]);arc(18.76,151);
+ rock(18.12,18.49,190,1000,'tunnel');
+ spine([19.22,0],[20.49,0],[20.64,35],[20.82,35]);arc(20.71,35);
+ bed(21.09,21.6,119,119,'isle');arc(21.53,119);
+ spine([21.95,24],[22.31,24],[22.72,106],[22.93,106]);arc(22.82,106);
+ bed(23.25,24.38,45,45,'isle');gate(23.84,'ufo',115);
+ tip(22.94,'綠門後連點，越過六道瀑布');
+ for(let i=0;i<6;i++){let q=24.32+i*.44;coin(q+.23,149+i*56);rock(q+.2,q+.29,-100,71+i*56+(i===5?6:0),'fall')}
+ gate(26.98,'cube',389);tip(27.21,'沿鯨背滑下，跳過最後裂谷');
+ spine([27.01,195],[27.48,195],[28.17,61],[28.38,61]);arc(28.25,61);
+ spine([28.63,143],[28.93,143],[29.65,0],[31,0]);
+
+
  }else if(N3===23){
  parts(['逆水躍石','一筏兩岸','三筏穿簾'],['跳上木筏，石頭來時再跳','早跳走低岸，留在筏上走高岸','長按換筏，筏上輕點跳石']);
  bed(-2,1.31,0);arc(1.15,0);bed(1.58,4.32,18,107,'raft');arc(2.91,61);rock(3.13,3.3,0,120);arc(4.2,103);tip(3,'到箭頭跳上第二筏');
@@ -1881,6 +1904,7 @@ function makeTrack(b,def){
 }
 
 function prop(o,t){
+ if(o.kind==='shard')return [o.a,o.e,o.y-620*Math.max(0,t-(player.board3?.get(o)??t)-.29)**2,true];
  const k=Math.max(0,Math.min(1,(t-o.a)/(o.e-o.a)));
  const lift=o.kind==='raft'||o.kind==='fork';
  const drift=o.kind==='isle'&&o.a>10?Math.max(0,Math.min(.10,(t-(player.board3?.get(o)??t))*.15)):0;
@@ -1899,7 +1923,7 @@ function collideTrack(t,was,prev){
  let floor=-Infinity;
  for(const o of track.beds){
  if(t<o.a-.2||t>o.e+.22||o.lane&&o.lane!==player.bank3||o.kind==='fork'&&player.bank3==='low')continue;
- const [a,e,y]=prop(o,t);if(t>=a&&t<=e){floor=Math.max(floor,y);if(o.kind==="isle"&&feet<y+4&&player.vy<=0){player.board3??=new Map();if(!player.board3.has(o))player.board3.set(o,t)}}
+ const [a,e,y]=prop(o,t);if(t>=a&&t<=e){floor=Math.max(floor,y);if((o.kind==="isle"||o.kind==="shard")&&feet<y+4&&player.vy<=0){player.board3??=new Map();if(!player.board3.has(o))player.board3.set(o,t)}}
  }
  if(feet<floor-7||feet< -8){die();return true}
  if(player.vy<=0&&feet<=floor+(was?4:0)){player.y=floor+19;player.vy=0;player.grounded=true}
@@ -1918,14 +1942,18 @@ function drawRoute(X,Y){
  if(N3===23){const l=x(29.18);box(l,Y(310),54*u,H,'#77eaff66');for(let i=0;i<5;i++)box(l+i*11*u,Y(310),2,H,'#eaffff99')}
  for(const o of track.beds){
  const [a,e,y,lift]=prop(o,t),l=x(a),r=x(e),w=r-l;if(r<0||l>W)continue;
- const A=Y(lift?y:o.y),B=Y(lift?y:o.z),kind=o.kind,car=['car','engine','detach'].includes(kind),isle=['isle','high'].includes(kind);
- const bottom=lift?A+26*u:car?A+83*u:isle?A+68*u:H;
+ const A=Y(lift?y:o.y),B=Y(lift?y:o.z),kind=o.kind,car=['car','engine','detach'].includes(kind),isle=['isle','high','shard'].includes(kind);
+ const bottom=kind==='shard'?A+88*u:lift?A+26*u:car?A+83*u:isle?A+68*u:H;
  const gr=g.createLinearGradient(0,Math.min(A,B),0,bottom);
- gr.addColorStop(0,lift?'#ecaf68':car?'#564890':isle?'#177b88':kind==='whale'?'#22698a':'#274671');gr.addColorStop(1,lift?'#76392d':'#070e27');
+ gr.addColorStop(0,kind==='shard'?'#823fe5':lift?'#ecaf68':car?'#564890':isle?'#177b88':kind==='whale'?'#22698a':'#274671');gr.addColorStop(1,lift?'#76392d':'#070e27');
  g.fillStyle=gr;g.beginPath();g.moveTo(l,A);g.lineTo(r+.5,B);
  if(isle){g.lineTo(r-14*u,A+30*u);g.lineTo(l+w*.57,bottom);g.lineTo(l+14*u,A+32*u)}
  else{g.lineTo(r+.5,bottom);g.lineTo(l,bottom)}
  g.closePath();g.fill();
+ if(kind==='whale'){
+ for(let j=0;j<2;j++){stroke(l,A+(13+j*7)*u,r,B+(13+j*7)*u,'#72cafe44',1.4*u)}
+ for(let j=16*u;j<w-10*u;j+=34*u){const b=A+(B-A)*j/w;g.beginPath();g.moveTo(l+j-8*u,b+21*u);g.lineTo(l+j,b+34*u);g.lineTo(l+j+8*u,b+21*u);g.fillStyle='#a2edff33';g.fill()}
+ }
  if(car){for(let z=l+8*u;z<r-30*u;z+=38*u)box(z,A+15*u,25*u,22*u,'#ffe3a2');box(l,A+45*u,w,4*u,'#ffa151');
  if(kind==='engine'){
  const nose=x(30.18);
@@ -1935,9 +1963,9 @@ function drawRoute(X,Y){
  const station=x(30.56);stroke(station,A-159*u,station,A,'#9d90cb',6);box(station-62*u,A-186*u,124*u,50*u,'#372c63');label('午夜站',station,A-153*u,'#ffda86');
 }
  if(kind==='detach')label('‹  ›',l+25*u,A+65*u,'#ffd981')}
- if(lift){for(let z=l+8*u;z<r;z+=21*u)box(z,A+4*u,4*u,21*u,'#744934');label('↑',l+16*u,A+22*u)}
- if(isle)label('››',l+w/2,A+26*u,'#84f8ff');
- if(kind==='whale'&&(a===0||a===29.48)){g.fillStyle='#b0fbff';g.beginPath();g.ellipse(l+90*u,A+42*u,14*u,17*u,0,0,7);g.fill();g.fillStyle='#061831';g.beginPath();g.arc(l+95*u,A+43*u,9*u,0,7);g.fill();g.beginPath();g.arc(l+138*u,A+43*u,25*u,.2,2.7);g.strokeStyle='#a5fff9';g.lineWidth=3;g.stroke()}
+ if(lift&&kind!=='shard'){for(let z=l+8*u;z<r;z+=21*u)box(z,A+4*u,4*u,21*u,'#744934');label('↑',l+16*u,A+22*u)}
+ if(kind==='shard'){stroke(l,A+5,r,A+5,'#ba87ff',6);for(let i=1;i<=3;i++){let p=l+w*i/4,m=i===2?50:25;stroke(p,A+9*u,p-10*u,A+m*u*.6,'#e3c6ff',1.6);stroke(p-10*u,A+m*u*.6,p+6*u,A+m*u,'#a982ff',1.6)}}else if(isle)label('››',l+w/2,A+26*u,'#84f8ff');
+ if(kind==='whale'&&(a===0||a===28.63)){g.fillStyle='#b0fbff';g.beginPath();g.ellipse(l+90*u,A+42*u,14*u,17*u,0,0,7);g.fill();g.fillStyle='#061831';g.beginPath();g.arc(l+95*u,A+43*u,9*u,0,7);g.fill();g.beginPath();g.arc(l+138*u,A+43*u,25*u,.2,2.7);g.strokeStyle='#a5fff9';g.lineWidth=3;g.stroke()}
  stroke(l,A,r,B,'#8effd9',3);stroke(l,A+6,r,B+6,'#87f8ff77',1.5);
  }
  for(const o of track.haz){
@@ -1953,13 +1981,17 @@ function drawRoute(X,Y){
  if(o.kind==='fin'){stroke(l,y+10*u,l+w*.46,y+h-4*u,'#ffc6a2',2);stroke(r,y+10*u,l+w*.54,y+h-4*u,'#ffc6a2',2)}
  }
  if(roof)label(N3===30&&o.a>25?'下降':'勿跳',(l+r)/2,y-22*u,'#ffdbaa');
- if(o.kind==='fall')label('↑',(l+r)/2,y-25*u,'#85fff5');
+ if(o.kind==='fall')label('↑',(l+r)/2,y+48*u,'#85fff5');
  }
  if(N3===30&&t>10&&t<15.7){
  const q=x(13.82);box(q-.49*V*u,Y(293),.98*V*u,270*u,'#ffe19918');
  label('天窗',q,Y(215),'#ffdf91')
  }
- if(N3===21){const px=x(4.73);for(let i=-3;i<=3;i++)stroke(px,Y(2),px+i*10*u,Y(95-6*i*i+15*Math.sin(t*12+i)),'#79eeff99',3)}
+ if(N3===21){const px=x(4.02);for(let i=-5;i<=5;i++){g.beginPath();g.moveTo(px,Y(150));g.quadraticCurveTo(px+i*6*u,Y(425+15*Math.sin(t*12+i)),px+i*18*u,Y(285-3*i*i));g.lineWidth=4*u;g.strokeStyle='#79eeff99';g.stroke()}}
+ if(N3===21)for(const [q,h] of [[8.39,401],[17.05,427]]){
+ for(let i=0;i<8;i++){let dt=.49+i*.05;const cy=Y(h+19+860*dt-1400*dt*dt);g.beginPath();g.arc(x(q+dt),cy,(3+2*Math.cos(i-t*14))*u,0,7);g.fillStyle='#fff8a8';g.fill()}
+ }
+
  for(const [q,h,s] of track.marks){
  const a=x(q),b=Y(h);if(a<-20||a>W+20)continue;
  g.beginPath();g.moveTo(a-10*u,b-5*u);g.lineTo(a,b-17*u);g.lineTo(a+10*u,b-5*u);g.strokeStyle='#ffdc6e';g.lineWidth=3;g.stroke();
@@ -3127,7 +3159,7 @@ function stepPhysics(dt) {
       if (player.vy < 0) player.vy = 0;
       if (player.gdir === 1) player.grounded = true;
     }
-    if (player.y + half > CEIL) {
+    if (N3!==21 && player.y + half > CEIL) {
       player.y = CEIL - half;
       if (player.vy > 0) player.vy = 0;
       if (player.gdir === -1) player.grounded = true;
@@ -5602,7 +5634,12 @@ function resetRun(fromCheckpoint) {
 }
 function viewW() { return W / SCALE; }
 function viewH() { return H / SCALE; }
-function baseCamY() { if(W<H&&level.def.score321&&!endless)return -(viewH()-CEIL)*.415; if(level.def.score321&&!endless)return -(viewH()-CEIL)*(H<=410?.244:.32); if(endless && state!=='menu' && W>H)return -viewH()*.15; return -Math.max(80, viewH() * 0.25); }
+function baseCamY() {
+ if(N3===21&&player&&level?.def?.isle===12){
+ const t=(player.x-110)/level.def.speed,points=[[0,0],[1.32,163],[1.98,163],[2.8,52],[3.65,147],[4.52,389],[5.6,460],[6.64,283],[7.03,242],[8.35,389],[9.39,0],[9.58,0],[10.16,80],[12.25,310],[13.2,217],[16.1,527],[17.04,418],[17.98,105],[18.81,138],[19.58,0],[20.38,0],[21.42,117],[22.1,40],[22.9,104],[24.17,45],[26.8,397],[27.52,162],[28.16,65],[28.82,149],[29.84,0]];
+ let y=0;for(let i=1;i<points.length;i++){const [a,b]=points[i-1],[c,d]=points[i];if(t<=c){let s=Math.max(0,(t-a)/(c-a));y=b+(d-b)*s*s*(3-2*s);break}}
+ return y-viewH()*(W<H?.39:.31)-Math.max(0,1-Math.min(Math.abs(t-8.79),Math.abs(t-17.45))/.65)*101
+ } if(W<H&&level.def.score321&&!endless)return -(viewH()-CEIL)*.415; if(level.def.score321&&!endless)return -(viewH()-CEIL)*(H<=410?.244:.32); if(endless && state!=='menu' && W>H)return -viewH()*.15; return -Math.max(80, viewH() * 0.25); }
 
 function startLevel(idx) {
   demoPart=-1;
