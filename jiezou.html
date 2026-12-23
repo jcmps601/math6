@@ -4397,12 +4397,12 @@ function drawPlayer(SX, SY) {
     if(!wear317&&!crown325)window.Gear324?.hat(ctx,player.gdir);
   }
   ctx.restore();
-  if (player.dual && state !== 'dead') {       // 雙人：天花板上的粉紅分身
+  if (player.dual && state !== 'dead') {       // 雙人：天花板上的同造型分身
     ctx.save();
     ctx.translate(SX(player.x), SY(player.twin.y));
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
-    drawCubeFace(0, 0, 38, -1, '#f472b6');
+    drawCubeFace(0, 0, 38, -1);
     if(!wear317&&!crown325)window.Gear324?.hat(ctx,-1);
     ctx.restore();
   }
@@ -6501,12 +6501,12 @@ function drawPlayer(SX, SY) {
     if(!wear317&&!crown325)window.Gear324?.hat(ctx,player.gdir);
   }
   ctx.restore();
-  if (player.dual && state !== 'dead') {       // 雙人：天花板上的粉紅分身
+  if (player.dual && state !== 'dead') {       // 雙人：天花板上的同造型分身
     ctx.save();
     ctx.translate(SX(player.x), SY(player.twin.y));
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
-    drawCubeFace(0, 0, 38, -1, '#f472b6');
+    drawCubeFace(0, 0, 38, -1);
     if(!wear317&&!crown325)window.Gear324?.hat(ctx,-1);
     ctx.restore();
   }
@@ -6909,10 +6909,16 @@ function buildSkins() {
   if (mascot) {
     mascot.style.background = SKINS[skinIdx].color;
     mascot.style.boxShadow = '0 10px 0 rgba(0,0,0,.35), 0 0 34px ' + SKINS[skinIdx].color;
-    mascot.classList.toggle('art341',skinIdx>=8);
+    const bossPreview=wear317||crown325;
+    mascot.classList.toggle('art341',bossPreview||skinIdx>=8);
     mascot.querySelector('canvas')?.remove();
-    if(skinIdx>=8)mascot.append(thumb341(skinIdx,true));
-    document.getElementById('mascot-acc').innerHTML = skinIdx>=8?'':icon(SKINS[skinIdx].icon);
+    if(bossPreview){
+      const preview=document.createElement('canvas');
+      preview.width=preview.height=108;
+      (crown325?crownFace325:chapter321.dragonCore317)(preview.getContext('2d'),54,55,88,1);
+      mascot.append(preview);
+    }else if(skinIdx>=8)mascot.append(thumb341(skinIdx,true));
+    document.getElementById('mascot-acc').innerHTML = bossPreview||skinIdx>=8?'':icon(SKINS[skinIdx].icon);
   }
 }
 
