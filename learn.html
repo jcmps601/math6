@@ -2186,10 +2186,25 @@ async function ensureBind(){
   })().catch(()=>false).finally(()=>{if(trialBind306===op)trialBind306=null});
   return op.promise
 }
-async function bindCurrent306(){if(!user||!db||!fauth)return false;
-  try{if(!fauth.currentUser)await timeout(fauth.signInAnonymously(),10000);const u=fauth.currentUser;if(!u)return false;
-    const k=u.uid+'|'+user.seat+'|'+user.pin;if(boundKey===k)return true;
-    await timeout(db.ref(`${ROOT}/bind/${u.uid}`).set({s:String(user.seat),p:String(user.pin)}),10000);boundKey=k;return true}catch(e){return false}}
+// 同一登入階段的多個功能只共用正在進行的綁定。失敗時下次重新驗證。
+let studentBind336=null;
+async function bindCurrent306(){
+  if(!user||!db||!fauth)return false;
+  const owner=user;
+  if(studentBind336?.owner===owner)return studentBind336.promise;
+  const op={owner};studentBind336=op;
+  op.promise=(async()=>{
+    if(!fauth.currentUser)await timeout(fauth.signInAnonymously(),10000);
+    const u=fauth.currentUser;
+    if(!u||user!==owner)return false;
+    const k=u.uid+'|'+owner.seat+'|'+owner.pin;
+    if(boundKey===k)return true;
+    await timeout(db.ref(ROOT+'/bind/'+u.uid).set({s:String(owner.seat),p:String(owner.pin)}),10000);
+    if(fauth.currentUser?.uid!==u.uid||user!==owner)return false;
+    boundKey=k;return true
+  })().catch(()=>false).finally(()=>{if(studentBind336===op)studentBind336=null});
+  return op.promise
+}
 /* 公開給同學看的（農場、寵物）：進度上傳成功後，用合併好的最新資料檢查一次（2026-11-27：有同學的公開農場停在好幾天前）
    每次打開平台第一次一定重新公開；之後有變才公開 */
 let pubOnce='';function pubSync(){if(!user||!sum)return;const f=pubOnce!==user.seat;pubOnce=user.seat;
@@ -2227,6 +2242,8 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
   try{while(online&&same()){
     /* 只傳目前登入帳號的；空間不足、這一輪存不進失敗清單的先跳過，不擋住後面的 */
     const it=Q.find(x=>qMine(x)&&!qStuck.has(x));if(!it)break;
+    // 到進度這一筆才等候，維持佇列順序。使用者操作或離開畫面就提早送出。
+    if(loginBatch336?.account===account&&it.p===base()+'/sum')break;
     let farmChoice=null;
     const isLb=it.p.startsWith(ROOT+'/lb/')||it.p.startsWith(ROOT+'/xq/')||it.p.startsWith(ROOT+'/boss/')||it.p.startsWith(ROOT+'/stat/')||it.p.startsWith(ROOT+'/pet')||it.p.startsWith(ROOT+'/farm')||it.p.startsWith(ROOT+'/aqua/');   // pet/、petlike/、farm/、farmact/
     if(economyPaused&&(/^learn\/(?:pet(?:\/|like\/)|farm(?:\/|act\/)|aqua\/)/.test(it.p)||it.p.endsWith('/farmSteal'))){qStuck.add(it);continue}
@@ -2781,7 +2798,21 @@ function giftShow(L){if(document.getElementById('giftm'))return;const tc=L.reduc
     toast(c||t?`🎁 收到了！${c?`🪙+${c}`:''}${c&&t?'、':''}${t?`🎟️+${t}`:''}`:'🎁 這份禮物已經領過了')})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(giftCheck,1200)});
 setInterval(()=>{if(document.visibilityState==='visible')giftCheck()},120000);
-function enterHome(verified){aqTry(()=>AQUA.finishWeekly(null,false));cfgApply();show$('home');presence();listenInv();listenSum();amLoad();wfLoad();hpCur(true);hpLoadAssignment();hpSyncWrongbook();setTimeout(resolveXqPending,1500);setTimeout(bkResync,5000);setTimeout(giftCheck,2500);setTimeout(newsCheck,4000);const isT=isTest(user.seat);document.getElementById('meav').textContent=isT?'🧪':user.seat;document.getElementById('menm').innerHTML=isT?'測試<small>不上排行榜</small>':`${user.seat} 號<small>601</small>`;paintNavs();paintMeLook();lkLoad();render();paintSync();
+// 僅合併手動登入第一批進度。每次仍立即存本機並排隊，不延後既有待傳或重連。
+let loginBatch336=null;
+function finishLogin336(){
+  const batch=loginBatch336;if(!batch)return;
+  clearTimeout(batch.timer);loginBatch336=null;
+  if(user===batch.account&&qPend().length)flush()
+}
+function startLogin336(verified){
+  if(loginBatch336)finishLogin336();
+  if(!verified?.ok||!user||verified.pin!==user.pin||!online||flushing||qIdbBusy||qPend().length||document.hidden)return;
+  loginBatch336={account:user,timer:setTimeout(finishLogin336,800)}
+}
+for(const event of ['pointerdown','keydown','pagehide'])addEventListener(event,finishLogin336,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishLogin336()},true);
+function enterHome(verified){startLogin336(verified);aqTry(()=>AQUA.finishWeekly(null,false));cfgApply();show$('home');presence();listenInv();listenSum();amLoad();wfLoad();hpCur(true);hpLoadAssignment();hpSyncWrongbook();setTimeout(resolveXqPending,1500);setTimeout(bkResync,5000);setTimeout(giftCheck,2500);setTimeout(newsCheck,4000);const isT=isTest(user.seat);document.getElementById('meav').textContent=isT?'🧪':user.seat;document.getElementById('menm').innerHTML=isT?'測試<small>不上排行榜</small>':`${user.seat} 號<small>601</small>`;paintNavs();paintMeLook();lkLoad();render();paintSync();
   acctSync(verified)}
 /* 打開平台時讀雲端的進度、錯題本。2026-12-02：學校網路慢、10 秒內沒讀到時，以前要等下次切回畫面才會再讀，
    那台平板整節課都用舊的錯題本（學生看到昨天清掉的題目又跑回來）。改成：沒讀成功的話，一連上網路就再讀一次 */
@@ -6632,7 +6663,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v335';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v336';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
