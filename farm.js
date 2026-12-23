@@ -635,7 +635,8 @@
           if(!answer)return;
           f.u=Math.max(f.u||0,stamp);
           sum.kv=KV();sum.sy=stamp;
-          return fbCleanSum(cloneF(sum));
+          const payload=fbCleanSum(cloneF(sum));
+          return typeof cloudSum338==='function'?cloudSum338(payload):payload;
         }finally{sum=prev;staging=false}
       },undefined,false);
       if(!same())return null;

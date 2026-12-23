@@ -87,16 +87,17 @@ async function transact(kind,i){
   let answer=null;
   const result=await timeout(db.ref(path).transaction(current=>{
    answer=null;if(user!==owner||(+current?.kv||0)>KV())return;
+   const output=s=>typeof cloudSum338==='function'?cloudSum338(s):s;
    const S=current&&typeof current==='object'?sumMergePure(local,current):JSON.parse(JSON.stringify(local));
    S.xm=M().mergeEvent(S.xm);const a=S.xm;
    if(kind==='box'){
-    if(a.bx[d]){answer={ok:false,error:'今天已開過禮物'};return S}
+    if(a.bx[d]){answer={ok:false,error:'今天已開過禮物'};return output(S)}
     if(!M().canOpen(d,tdDoneOf(S,isPreview?actual():d),a.bx))return;
     const id=M().giftRoll({seat,d,bx:a.bx,owned:C().gifts.filter(k=>own(k,S)),hr:a.hr});
     if(!id||!prizeOn(S,id,key,t))return;
     a.bx[d]=id;answer={ok:true,id,name:names[id]};
    }else{
-    if(a.tr[i]){answer={ok:false,error:'此層獎勵已領取'};return S}
+    if(a.tr[i]){answer={ok:false,error:'此層獎勵已領取'};return output(S)}
     if(!M().eligible(d,contribution(S,d),v.level,i))return;
     const id=C().rewards[i];
     if(!grantOn(S,id,t)||!coinOn(S,'xm:tree:'+i,C().treeCoins[i],t))return;
@@ -107,7 +108,7 @@ async function transact(kind,i){
     }
     a.tr[i]=extra;answer={ok:true,id,name:names[id],coins:C().treeCoins[i],extra:i===4?extra:null};
    }
-   S.kv=KV();S.sy=t;return S;
+   S.kv=KV();S.sy=t;return output(S);
   },undefined,false),12000);
   if(user!==owner)return {ok:false,error:'帳號已切換'};
   if(!result.committed)return {ok:false,error:'尚未完成領取，請重新整理後再試'};

@@ -1446,7 +1446,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 </script>
 <script>window.__localModuleFailures=[];window.__localModuleFailed=src=>window.__localModuleFailures.push(src.split("?")[0]);window.__moduleErrorHandler=e=>{try{if(!e.filename)return;const u=new URL(e.filename,location.href),base=new URL('.',location.href);if(u.origin===base.origin&&u.pathname.startsWith(base.pathname)){const f=u.pathname.slice(base.pathname.length);if(/^(?:tank-look|ico|honor-v58-home|pet|farm|aqua|fish|am|bank\/[a-z0-9_]+)\.js$/.test(f))window.__localModuleFailed(f)}}catch(_){}};window.addEventListener('error',window.__moduleErrorHandler);</script>
 <script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-games.css"><link rel="stylesheet" href="tank-look.css"><script src="tank-look.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="ico.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="honor-v58-home.js?view=8" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="pet.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="farm.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><link rel="stylesheet" href="aqua.css"><script src="aqua.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="fish.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><link rel="stylesheet" href="xmas.css"><script src="xmas.js"></script><script src="xmas-ui.js"></script><script src="xmas-bridge.js"></script><link rel="stylesheet" href="xmas-theme.css"><link rel="stylesheet" href="xmas-polish.css"><script src="xmas-polish.js"></script><script src="xmas-theme.js"></script><link rel="stylesheet" href="xmas-eggs.css"><script src="xmas-eggs.js"></script><script src="bank/m5.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/m6.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/zh.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/en.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/sci.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/soc.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="am.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/am_zh.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/am_cy.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script>
-<script src="pako-inflate-2.1.0.js"></script>
+<script src="pako-2.1.0.js"></script>
 <script src="run296.js"></script>
 <script>
 /* v258：學習可繼續；任一必要本地模組不完整時，暫停跨模組經濟與收藏寫入，絕不以空資料代替。 */
@@ -2282,8 +2282,8 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
         const sendSum=()=>timeout(ref.transaction(current=>{
           if((+current?.kv||0)>KV())return;
           const payload=fbCleanSum(JSON.parse(JSON.stringify(it.v)));
-          if(!current||typeof current!=='object')return fbCleanSum(aqTry(()=>AQUA.model.marketSettle(payload),payload));
-          let m;try{m=sumMergePure(payload,current);FARM.alignStealChoice(m.farm,farmChoice)}catch(e){mergeFailed=true;return}m.sy=payload.sy;m.kv=KV();return fbCleanSum(aqTry(()=>AQUA.model.marketSettle(m),m));
+          if(!current||typeof current!=='object')return cloudSum338(fbCleanSum(aqTry(()=>AQUA.model.marketSettle(payload),payload)));
+          let m;try{m=sumMergePure(payload,current);FARM.alignStealChoice(m.farm,farmChoice)}catch(e){mergeFailed=true;return}m.sy=payload.sy;m.kv=KV();return cloudSum338(fbCleanSum(aqTry(()=>AQUA.model.marketSettle(m),m)));
         },undefined,false),12000);
         try{result=await sendSum()}catch(e){
           if(!sumMaxRetry(e))throw e;
@@ -2448,6 +2448,42 @@ function readSum337(src){
   return out
 }
 function localSum337(seat){return readSum337(LS.get('learn601_sum_'+seat,null))}
+
+
+// 只處理已完成合併的雲端快照。本機、待傳和交易計算使用原物件。
+// 以完整內容比對並重用最近一次已驗證的編碼，不依賴時間戳或題目數。
+const packed338=new WeakMap();
+function cloudSum338(src){
+  const plain=readSum337(src);
+  if(!plain||!window.pako?.gzip||!window.TextEncoder)return plain;
+  const owner=user;
+  let memo=owner&&packed338.get(owner);
+  if(owner&&!memo){memo={};packed338.set(owner,memo)}
+  let out=plain;
+  for(const k of ['hw','hwl','rv']){
+    const v=plain[k];if(!v)continue;
+    try{
+      const json=JSON.stringify(v);
+      let enc=memo?.[k]?.json===json?memo[k].enc:null;
+      if(!enc){
+        const bytes=new TextEncoder().encode(json);
+        if(bytes.length<256||bytes.length>4194304)continue;
+        const compressed=window.pako.gzip(bytes);
+        const length=4+4*Math.ceil(compressed.length/3);
+        if(length>1048576||length+2>=bytes.length)continue;
+        let bin='';
+        for(let i=0;i<compressed.length;i+=8192)bin+=String.fromCharCode(...compressed.subarray(i,i+8192));
+        enc='gz1:'+btoa(bin);
+        // 必須通過與 v337 相同的實際還原檢查，才可送出。
+        if(JSON.stringify(readSum337({[k]:enc})[k])!==json)continue;
+        if(memo)memo[k]={json,enc}
+      }
+      if(out===plain)out={...plain};
+      out[k]=enc
+    }catch(_){/* 僅編碼失敗才退回原物件。輸入毀損在迴圈前已拒讀。 */}
+  }
+  return out
+}
 
 
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
@@ -3102,7 +3138,7 @@ async function pay330(change,valid=()=>true,order=''){
     if(result.then)throw Error('async payment callback');
     sum.pay330=receipts330(sum.pay330,{[id]:stamp});
     sum.kv=KV();sum.last=Math.max(stamp,sum.last||0);sum.sy=stamp;
-    return fbCleanSum(JSON.parse(JSON.stringify(sum)))
+    return cloudSum338(fbCleanSum(JSON.parse(JSON.stringify(sum))))
    }finally{sum=prev;stage330=false}
   };
   let snap;
@@ -6698,7 +6734,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v337';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v338';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

@@ -1180,7 +1180,7 @@
           if (!spendBreakthrough(current.pet, sp, stamp)) return;
           current.kv = KV();
           current.sy = stamp;
-          return current;
+          return typeof cloudSum338==='function'?cloudSum338(current):current;
         }, undefined, false), 12000);
         if (user !== account) return;
         const latest = result.snapshot.val();
