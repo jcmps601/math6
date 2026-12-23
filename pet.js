@@ -1776,7 +1776,7 @@
     const me = user.seat, p = P(), seats = allSeats2().filter(s => s !== me);
     const list = seats.map(s => ({ s, v: R.v[s] && Object.assign({}, R.v[s], { lv: Math.min(MAXLV, R.v[s].lv | 0) }) })).filter(x => x.v && SPECIES[x.v.sp])   // 還在用舊版的平板等級算法不一樣，最多顯示 Lv.30.sort((a, b) => (b.v.lv - a.v.lv) || a.s - b.s);
     if (!list.length) { C.innerHTML = '<div class="ld">同學們的寵物還在蛋裡面，快邀請大家一起來練習孵蛋！</div>'; return; }
-    C.innerHTML = `<div class="psec">全班 ${list.length + (p.st === 'pet' ? 1 : 0)} 隻寵物・點一下可以送貼圖給牠 <small>（一天一次）</small></div><div class="pcls">${list.map(x => `<button data-s="${x.s}">${petArt(Object.assign({}, x.v, { mood: 'ok' }))}<b>${NAMES[x.v.nm | 0] || ''}</b><small>${seatName(x.s)}・Lv.${x.v.lv | 0}${x.v.dx > 1 ? `・📖${x.v.dx}` : ''}</small></button>`).join('')}</div>`;
+    C.innerHTML = `<div class="psec">全班 ${list.length + (p.st === 'pet' ? 1 : 0)} 隻寵物・點一下可以送貼圖給牠 <small>（一天一次）</small></div><div class="pcls">${list.map(x => `<button data-s="${x.s}">${petArt(Object.assign({}, x.v, { mood: 'ok' }))}<b>${NAMES[x.v.nm | 0] || ''}</b><small>${seatName(x.s)}・Lv.${x.v.lv | 0}${x.v.dx > 1 ? `・📖${x.v.dx}` : ''}</small>${window.lkTitle346?.(x.v.tt)||''}</button>`).join('')}</div>`;
     C.querySelectorAll('[data-s]').forEach(b => tap(b, () => visit(+b.dataset.s, list.find(x => x.s === +b.dataset.s).v)));
   }
   const allSeats2 = () => [...SEATS.flat(), ...(user && isTest(user.seat) ? TEST_SEATS : [])];

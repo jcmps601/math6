@@ -836,6 +836,43 @@ html.rm .psk,html.rm .psk *{animation:none!important}html.rm .pskfx i{display:no
 @keyframes lkshine{0%{transform:translateX(-110%)}60%,100%{transform:translateX(110%)}}
 .np-candy::after{animation-delay:-1.2s}
 @media (prefers-reduced-motion:reduce){.np-gold::after,.np-candy::after{animation:none;display:none}}
+
+/* 稱號銘牌：使用原有稀有度。座號格只留配色，傳說光澤只移動反光層。 */
+em.lkt[data-tier]{max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.4;text-align:center;text-shadow:none;letter-spacing:0}
+em.lkt[data-tier="0"]{color:#225884;background:#edf7ff;border-color:#9cc8ee}
+em.lkt[data-tier="1"]{color:#6433b9;background:linear-gradient(#fbf8ff,#efe6ff);border-color:#b79ae9}
+em.lkt[data-tier="2"]{color:#ac235f;background:linear-gradient(120deg,#ffdaeb,#fff4f8 49%,#ffd6e7);border-color:#ef85ab;box-shadow:inset 0 0 0 1px white}
+em.lkt[data-tier="3"]{color:#ffdf86;background:linear-gradient(120deg,#352052,#462358 45%,#201537);border-color:#e9a423;box-shadow:0 1px 5px #efa51645,inset 0 0 0 1px #fff1b924;position:relative;overflow:hidden}
+.lkt .lkmark{display:inline-block;width:.97em;height:.97em;vertical-align:-.09em;margin-right:.16em;fill:currentColor}
+@media(max-width:790px){#login #seats .sg{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}}
+/* 字級取決於可用欄寬，保留圖形與完整名稱 */
+em.lkt[data-tier]{text-wrap:balance;overflow-wrap:normal;padding-inline:.22em}
+#lkshop .lkg.tt .lkp{width:100%}
+#lkshop .lkg.tt .lkp em.lkt[data-tier]{font-size:min(1.1rem,var(--fit,1.1rem));padding-inline:.22em}
+#seats .sg button em.lkt[data-tier]{letter-spacing:-.025em;padding-inline:.06em;border-width:1px;font-size:min(.65rem,var(--fit,.55rem))}
+#seats .lkt .lkmark{width:.84em;height:.84em;margin-right:.05em}
+@supports(width:1cqi){
+ #lkshop .lkg.tt .lkp,#seats .sg button,.pcls button,.fvg button{container-type:inline-size}
+ #seats .sg button em.lkt[data-tier]{--fit:max(8px,calc((100cqi - 2px) / (var(--units) + 1.55)))}
+ #lkshop .lkg.tt .lkp em.lkt[data-tier]{--fit:max(12px,calc((100cqi - 4px) / (var(--units) + 1.85)))}
+ .pcls button em.lkt[data-tier],.fvg button .fvid em.lkt[data-tier]{font-size:min(.8rem,max(10px,calc((100cqi - 6px) / (var(--units) + 1.9))))}
+}
+#lkshop .lkt1 em.lkt[data-tier],.lktry .lkt1 em.lkt[data-tier]{margin-left:0;font-size:clamp(12px,calc((100vw - 181px) / (var(--units) + 2)),.72em)}
+#lkshop .lkt1,.lktry .lkt1{display:flex;align-items:center;flex-wrap:wrap;gap:.22rem .4rem}
+:is(.br,.shr) .lkrow em.lkt[data-tier]{padding-inline:.14em;max-width:100%}
+
+#lkshop .lkme2>div,.lktry .lkme2>div{min-width:0}
+#lkshop .lkg.tt .lkp{min-width:0}
+.fvg .fvid>.lkt[data-tier]{order:2}
+.fvg .fvid:has(>.lkt[data-tier])::after{content:"";order:1;flex-basis:100%;height:0}
+.fvg .fvid:has(>.lkt[data-tier]){row-gap:.12rem}
+.pcls button .lkt[data-tier]{margin:.24em 0 0;font-size:.78rem}
+@keyframes lkSheen346{0%{transform:translateX(-120%)}19%,100%{transform:translateX(120%)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.rm) body:not(.lite) em.lkt[data-tier="3"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(113deg,transparent 31%,#ffe89930 43%,#fff8d67a 50%,#ffe89930 57%,transparent 69%);animation:lkSheen346 5s ease-in-out infinite}
+ #lkshop .lkc.lock em.lkt[data-tier]::after{display:none}
+}
+
 .lkt{font-style:normal;display:inline-block;font-size:.72em;font-weight:900;color:#e8590c;background:#fff4e6;border:2px solid #ffd8a8;border-radius:8px;padding:0 .35em;margin-left:.3em;white-space:nowrap;vertical-align:middle;line-height:1.4}
 .lkav{position:relative;display:inline-grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;flex:none;width:2.4rem;height:2.4rem;vertical-align:middle}
 .lkav>i{font-style:normal;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#51cf66,#22b573);color:#fff;font:900 1.1rem/1 'Avenir Next',Arial,sans-serif}
@@ -2686,7 +2723,7 @@ if(!testEntrance)SEATS.forEach((grp,gi)=>{const G=el('div','sg'+(gi?' girl':''))
 async function lkSeats(){let v;try{v=await lkLoad()}catch(e){return}if(!v)return;
   seats.querySelectorAll('button[data-s]').forEach(b=>{const s=+b.dataset.s,L=lkOf(s,v[s]||{});
     b.classList.toggle('lkseat',!!(L.fr||L.np||L.tt));b.classList.toggle('hfr',!!L.fr);b.classList.toggle('htt',!!L.tt);
-    b.innerHTML=`<span class="sn">${lkSeatFace(s,L,'seat',s)}</span>`+(L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:'<em class="lkt e" aria-hidden="true">　</em>')})}   // 每一格都是「上面座號、下面稱號」兩層（沒有稱號也留空位），同一排的座號才會對齊
+    b.innerHTML=`<span class="sn">${lkSeatFace(s,L,'seat',s)}</span>`+(L.tt?lkTitle346(L.tt):'<em class="lkt e" aria-hidden="true">　</em>')})}   // 每一格都是「上面座號、下面稱號」兩層（沒有稱號也留空位），同一排的座號才會對齊
 if(testEntrance){
   const bubble=document.querySelector('#login .bubble');
   bubble.removeAttribute('data-xmp-key');bubble.textContent='老師試玩，請選擇測試帳號';
@@ -3608,6 +3645,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v346',d:'12/24',it:[['','稱號換上新銘牌！普通是藍色、稀有是紫色、史詩是粉色，傳說還有金冠和閃光。','img/look/ach-star.webp']]},
 {v:'v345',d:'12/23',it:[['','601 跑酷可以調整按鍵了！開跑前或暫停時，點「按鍵設定」就能改大小、拖動位置。也可以直接在螢幕中間滑動，左右換道、上滑跳躍、下滑蹲下。','img/ui/run-entry.webp']]},
 {v:'v343',d:'12/23',it:[['','601 跑酷調整了高速時的畫面效果。跑到一半如果畫面中斷，恢復後按「繼續跑」就能接著玩，不會再扣券。','img/ui/run-entry.webp']]},
 {v:'v342',d:'12/23',it:[['','601 跑酷新增 8 種機關！小心假金幣，躲開雷射和大滾石。衣櫃裡的 8 套服裝和 12 款尾跡也換新了，已經買過的不用再買。','img/ui/run-entry.webp']]},
@@ -5051,7 +5089,13 @@ const lkSeatNum=(np,n)=>np?`<span class="lkn ${np}">${n}</span>`:n;
 const lkPlate=(id,text)=>LK_PLATES.has(id)
   ? `<span class="lkplate ${id}"><img src="img/look/${id}.webp" alt="" draggable="false" onerror="this.parentElement.classList.add('lkplate-fallback');this.remove()"><b>${text}</b></span>`
   : lkSeatNum(id,text);
-function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:''}`}
+function lkTitle346(id){
+  const I=LK[id];if(!I||I.k!=='tt')return '';
+  const units=Array.from(I.n).reduce((v,c)=>v+(/[0-9]/.test(c) ? .64 : c===' ' ? .34 : 1),0).toFixed(2);
+  const r=I.t,mark=['','M12 1 21 12 12 23 3 12Z M12 6 8 12 12 18 16 12Z','M10 2Q11 12 20 13Q11 14 10 24Q9 14 0 13Q9 12 10 2M19 0L20.4 4 24 5.5 20.4 7 19 11 17.6 7 14 5.5 17.6 4Z','M1 5 7 10 12 2 17 10 23 5 20 17H4ZM4 19H20V22H4Z'][r];
+  return '<em class="lkt" style="--units:'+units+'" data-tier="'+r+'" aria-label="'+LK_TIER[r][0]+'・'+I.n+'">'+(mark?'<svg aria-hidden="true" class="lkmark" viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+mark+'"/></svg>':'')+I.n+'</em>';
+}
+function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkTitle346(L.tt)}`}
 const lkAvatarNumber=(number,np)=>`<span class="lknum${np?' lkn '+np:''}">${number}</span>`;
 function lkAv(seat,inner,cls,pv,fr,np=''){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I=LK[f];
   return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${I?`<img class="lkfr" src="img/look/${f}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}</span>`}
@@ -5061,7 +5105,7 @@ const lkSeatFace=(seat,L,size,text)=>L.fr
 /* 排行榜沿用登入座號的框和名牌搭配，稱號顯示在座號下。 */
 /* 2026-11-24 帶傳說寵物的人：名字旁邊多一個發光的小寵物（自己的用這台的寵物，同學的讀 learn/pet） */
 const lkPet=seat=>{try{let v=LKC&&LKC.v[seat];if(user&&+seat===user.seat){const p=PET.P();v=p&&p.st==='pet'?{sp:p.sp,lv:PET.lvOf(p.xp||0).lv,bt:!!p.bts?.[p.sp]}:null}return PET.legIcon(v)}catch(e){return ''}};
-const lkRow=(seat,text,after='',L=lkOf(seat))=>`<span class="lkid">${lkSeatFace(seat,L,'mini',text)}${lkPet(seat)}${after}</span>${L.tt?`<em class="lkt">${LK[L.tt].n}</em>`:''}`;
+const lkRow=(seat,text,after='',L=lkOf(seat))=>`<span class="lkid">${lkSeatFace(seat,L,'mini',text)}${lkPet(seat)}${after}</span>${lkTitle346(L.tt)}`;
 function lkPub(){try{const p=PET.P();if(p)PET.pub(p)}catch(e){}}
 function paintMeLook(){if(!user)return;const a=document.getElementById('meav'),n=document.getElementById('menm');if(!a||isTest(user.seat)&&!lkMe().fr)return;
   const L=lkOf(user.seat),I=LK[L.fr];a.classList.toggle('lkme',!!I);a.style.setProperty('--fc',I?LK_TIER[I.t][2]:'transparent');a.className='av'+(I?' lkme g'+I.t+' f-'+L.fr:'');
@@ -5087,7 +5131,7 @@ function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!
       else if(I.k==='np')pv=lkPlate(id,user.seat+' 號');
       else if(I.k==='fx')pv=lkFxPreview(id);
       else if(I.cat==='egg'&&!has)pv=`<img class="lkbg" src="img/look/ach-egg-lock.webp" alt="" draggable="false"><em class="lkt">？？？</em>`;
-      else pv=`${lkBadge(id)}<em class="lkt">${I.n}</em>`;
+      else pv=`${lkBadge(id)}${lkTitle346(id)}`;
       if(I.cat==='egg'&&!has)return `<div class="lkc lock egg"><div class="lkp">${pv}</div><div class="lkhow">${I.hint}</div></div>`;
       const tag=`<i class="lkq" style="--qc:${LK_TIER[I.t][2]}">${LK_TIER[I.t][0]}</i>`;
       const btn=on?`<button class="lkb eq" data-off="${id}">使用中</button>`:has?`<button class="lkb use" data-use="${id}">換上</button>`:
@@ -5110,7 +5154,7 @@ function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!
   box.addEventListener('pointerdown',e=>{if(e.target===box)close()});paint()}
 /* 名片預覽：我的頭像、名牌、稱號換上這件的樣子（名片、排行榜一列），看完再決定買不買 */
 function lkTry(id){const I=LK[id],s=user.seat,L=lkOf(s),fr=I.k==='fr'?id:L.fr,np=I.k==='np'?id:L.np,tt=L.tt,c=(()=>{try{return PET.coinOf(PET.P())}catch(e){return 0}})(),T=isTest(s),lack=!T&&c<I.p?I.p-c:0;
-  const nm=t=>`${lkPlate(np,t)}${tt?`<em class="lkt">${LK[tt].n}</em>`:''}`;
+  const nm=t=>`${lkPlate(np,t)}${lkTitle346(tt)}`;
   return new Promise(res=>{const m=el('div','pmod pask lktry',`<div class="pmc"><div class="pmh2">👀 換上看看：${I.n}</div>
     ${I.k==='fx'?`<div class="lktop lkfxtry">${lkFxPreview(id)}<small>${I.caption}</small></div>`:`<div class="lktop"><div class="lkme2">${lkAv(s,s,'big',null,fr,np)}<div><div class="lkt1">${nm(s+' 號')}</div><div class="lks">同學在排行榜、農場、寵物看得到</div></div></div></div>
     <div class="lktryr"><small>排行榜上</small><div class="br"><b>1</b><span class="lkrow">${lkRow(s,s+' 號','',{fr,np,tt})}</span></div></div>`}
@@ -6769,7 +6813,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v345';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v346';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
