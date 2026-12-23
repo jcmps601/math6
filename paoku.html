@@ -167,7 +167,7 @@
     }
     #menuOverlay .card h1, #menuOverlay .card .sub,
     #menuOverlay .howGrid, #menuOverlay .card .tipLine { grid-column: 1; }
-    #menuOverlay #ticketLine, #menuOverlay #shops298, #menuOverlay #guideBtn,
+    #menuOverlay #ticketLine, #menuOverlay #shops298, #menuOverlay #runTools,
     #menuOverlay #startBtn, #menuOverlay #menuBest { grid-column: 2; }
     #menuOverlay .card h1 { grid-row: 1; }
     #menuOverlay .card .sub { grid-row: 2; }
@@ -175,7 +175,7 @@
     #menuOverlay .card .tipLine { grid-row: 4; }
     #menuOverlay #ticketLine { grid-row: 1; align-self: center; text-align: center; }
     #menuOverlay #shops298 { grid-row: 2; margin: 4px auto 6px; }
-    #menuOverlay #guideBtn { grid-row: 3; margin: 0; }
+    #menuOverlay #runTools { grid-row: 3; margin: 0; }
     #menuOverlay #startBtn { grid-row: 4; }
     #menuOverlay #menuBest { grid-row: 5; text-align: center; }
   }
@@ -457,6 +457,31 @@ if(window.parent!==window){
 }
 </script>
 
+<style>
+  #menuOverlay .sub{color:#126044;font-weight:900}
+  #runTools{display:flex;gap:8px;margin:0 auto 10px;align-self:center}
+  #runTools .ghostBtn{margin:0;flex:1;padding-inline:2px;white-space:nowrap}
+  #keyEditor{position:fixed;inset:0;background:#08291e66;z-index:60;touch-action:none}
+  #keyEditor section{margin:max(6px,env(safe-area-inset-top)) auto 0;width:min(480px,96%);padding:8px;border-radius:18px;background:#fffae8;border:2px solid #936334;text-align:center;color:#523319;box-shadow:0 4px 18px #09231855}
+  #keyEditor strong{display:block;font-size:16px;margin-bottom:5px}
+  #keySizes,.keyActions{display:flex;gap:5px}
+  .keyActions{margin-top:5px}
+  #keyEditor button{flex:1;font-family:inherit;font-size:16px;font-weight:800;min-height:40px;border-radius:12px;background:#f1e5c8;border:0;color:#65431c;cursor:pointer}
+  #keyEditor [aria-pressed=true]{background:#206c52;color:white}
+  #keyEditor #keyDone{background:#ffb332;color:#452800}
+  body.editKeys :is(#menuOverlay,#pauseOverlay){display:none!important}
+  body.editKeys #touchBtns{z-index:61}
+  body.editKeys .bigBtn{opacity:1;cursor:grab;touch-action:none;outline:2px dashed #ffe293;outline-offset:1px}
+  body.editKeys .bigBtn:active{cursor:grabbing;transform:none}
+  #touchBtns .bigBtn{position:fixed;padding:0;box-sizing:border-box}
+  @media(orientation:landscape) and (max-height:520px){
+    #keyEditor section{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(680px,97%);padding:5px}
+    #keyEditor strong{grid-column:1/-1;margin:0;font-size:14px}
+    .keyActions{margin:0}
+    #keyEditor button{font-size:14px;padding:1px}
+    #runTools .ghostBtn{font-size:16px}
+  }
+</style>
 <div id="game"></div>
 <div class="fxEdge" id="slowFx"></div>
 <div class="fxEdge" id="starFx"></div>
@@ -491,6 +516,15 @@ if(window.parent!==window){
 <div id="toast"></div>
 <div id="powerPop" aria-live="polite"><span class="pIcon" id="powerPopIcon"></span><span class="popText"><b id="powerPopName"></b><small id="powerPopEffect"></small></span></div>
 
+<div id="keyEditor" hidden>
+  <section aria-label="按鍵設定">
+    <strong id="keyNote" aria-live="polite">拖曳下方按鍵調整位置</strong>
+    <div id="keySizes" role="group" aria-label="按鍵大小">
+      <button data-size="0.8">小</button><button data-size="1">中</button><button data-size="1.25">大</button><button data-size="1.5">特大</button>
+    </div>
+    <div class="keyActions"><button id="keyReset">還原預設</button><button id="keyCancel">取消</button><button id="keyDone">完成</button></div>
+  </section>
+</div>
 <div id="touchBtns">
   <div class="btnGroup">
     <button class="bigBtn" id="btnLeft" aria-label="往左換道"><span class="uiIco" data-ui-icon="left"></span><small>左</small></button>
@@ -506,9 +540,9 @@ if(window.parent!==window){
 <div class="overlay show" id="menuOverlay">
   <div class="card">
     <h1>601 <span class="gold">跑酷</span></h1>
-    <p class="sub">衝出叢林神廟！越跑越快、速度無上限，你能跑多遠？</p>
+    <p class="sub">在螢幕中間滑動就能操控！</p>
     <div class="howGrid">
-      <div class="howItem"><span class="ico" style="background:#2e8b6e"><span class="uiIco wide" data-ui-icon="leftRight"></span></span><span>左右滑換跑道<small>或按鍵盤左右方向鍵</small></span></div>
+      <div class="howItem"><span class="ico" style="background:#2e8b6e"><span class="uiIco wide" data-ui-icon="leftRight"></span></span><span>左右滑換道<small>或按鍵盤左右方向鍵</small></span></div>
       <div class="howItem"><span class="ico" style="background:#f08c00"><span class="uiIco" data-ui-icon="up"></span></span><span>上滑跳躍<small>跳過矮牆、火焰、斷橋</small></span></div>
       <div class="howItem"><span class="ico" style="background:#3a7bd5"><span class="uiIco" data-ui-icon="down"></span></span><span>下滑蹲下<small>鑽過橫木</small></span></div>
       <div class="howItem"><span class="ico pIcon" data-power-icon="star" style="border-radius:12px"></span><span>收集金幣與 12 種道具<small>星星・寶箱・幽靈斗篷…</small></span></div>
@@ -516,7 +550,10 @@ if(window.parent!==window){
     <p class="tipLine">撞到障礙別慌——答對一題就能復活繼續跑！</p>
     <p id="ticketLine">遊戲券：免費遊玩</p>
     <div id="shops298"><b id="cash298"></b><button id="outfit298">衣櫃</button><button id="trail298btn">扭蛋</button></div>
-    <button class="ghostBtn" id="guideBtn" type="button">圖鑑：道具・負面效果・新機關</button>
+    <div id="runTools">
+      <button class="ghostBtn" id="guideBtn" type="button">遊戲圖鑑</button>
+      <button class="ghostBtn" id="keySetup" type="button">按鍵設定</button>
+    </div>
     <button class="mainBtn" id="startBtn">開始奔跑</button>
     <p class="bestLine" id="menuBest"></p>
   </div>
@@ -586,6 +623,7 @@ if(window.parent!==window){
     <h1 style="font-size:38px">休息一下</h1>
     <p class="sub">先喘口氣，馬上繼續衝……</p>
     <button class="mainBtn" id="resumeBtn">繼續跑</button>
+    <button class="ghostBtn" id="pauseSetup">按鍵設定</button>
     <button class="ghostBtn" id="restartBtn1">重新開始</button>
     <button class="ghostBtn" id="homeBtn1">回到主畫面</button>
   </div>
@@ -4539,8 +4577,125 @@ if(window.parent!==window){
   bindBtn('btnRight', doRight);
   bindBtn('btnJump', doJump);
   bindBtn('btnSlide', doSlide);
+  // Same four scales as Sky. Each seat has separate portrait and landscape coordinates.
+  const keys345 = ['btnLeft','btnRight','btnSlide','btnJump'].map(id=>$(id));
+  const sizeChoices = Array.from($('keySizes').children);
+  let editingKeys=false, dragKey=null, layout345, savedKeys, draftKeys, returnFocus;
+  function seatKey(){
+    try{return 'paoku_keys_'+(parent.__learn601?.seat?.() || 'local')}
+    catch{return 'paoku_keys_local'}
+  }
+  const keyName=seatKey();
+  function readKeys(){
+    try{
+      const v=JSON.parse(localStorage.getItem(keyName));
+      if(v && [.8,1,1.25,1.5].includes(v.s)){
+        for(const dir of ['p','l']){
+          if(!Array.isArray(v[dir])||v[dir].length!==4||!v[dir].every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=1)))delete v[dir];
+        }
+        return v;
+      }
+    }catch{}
+    return {s:1};
+  }
+  function safeKey(x,y,g){
+    return [Math.max(g.left,Math.min(g.right,x)),Math.max(g.top,Math.min(g.bottom,y))];
+  }
+  function clearKey(p,points,d,i){
+    return points.every((q,j)=>i===j||Math.hypot(p[0]-q[0],p[1]-q[1])>=d+6);
+  }
+  function positionKey(el,p){
+    el.style.left=p[0]+'px'; el.style.top=p[1]+'px';
+  }
+  function applyKeys(){
+    dragKey=null;
+    const cfg=editingKeys?draftKeys:savedKeys;
+    const w=innerWidth,h=innerHeight,dir=w>h?'l':'p';
+    const box=getComputedStyle($('touchBtns'));
+    const left=Math.max(7,parseFloat(box.paddingLeft)),bottom=h-Math.max(9,parseFloat(box.bottom));
+    const top=Math.max(w>h&&h<=520?88:154,Math.floor(h*.31));
+    const first=keys345[0];
+    first.style.width='';
+    const base=first.offsetWidth||76;
+    const d=Math.max(1,Math.min(Math.round(base*cfg.s),Math.floor((w-2*left-12)/2),
+      Math.max(Math.floor((bottom-top-9)/2),Math.min(bottom-top,Math.floor((w-2*left-24)/4)))));
+    const g={left,right:w-left-d,top,bottom:bottom-d,d,dir,w,h};
+    const gap=Math.min(12,Math.floor((w-2*left-4*d)/3));
+    const defaults=gap>=7?[[left,g.bottom],[left+d+gap,g.bottom],[g.right-d-gap,g.bottom],[g.right,g.bottom]]:
+      [[left,g.bottom],[left,g.bottom-d-9],[g.right,g.bottom-d-9],[g.right,g.bottom]];
+    const points=[];
+    keys345.forEach((el,i)=>{
+      const pos=cfg[dir]?.[i];
+      let p=pos?safeKey(pos[0]*w-d/2,pos[1]*h-d/2,g):defaults[i];
+      if(!clearKey(p,points,d,i)){
+        let nearest=Infinity,alt;
+        for(let y=g.bottom;y>=top;y-=4)for(let x=left;x<=g.right;x+=4){
+          const dist=(x-p[0])**2+(y-p[1])**2;
+          if(dist<nearest&&clearKey([x,y],points,d,i)){nearest=dist;alt=[x,y]}
+        }
+        p=alt||defaults[i];
+      }
+      points.push(p);
+      el.style.width=el.style.height=d+'px';
+      el.querySelector('.uiIco').style.width=el.querySelector('.uiIco').style.height=Math.min(44,Math.round(d*.4))+'px';
+      el.querySelector('small').style.fontSize=Math.max(12,Math.min(21,Math.round(d*.19)))+'px';
+    });
+    g.points=points.every((p,i)=>clearKey(p,points,d,i))?points:defaults;
+    layout345=g;
+    keys345.forEach((el,i)=>positionKey(el,g.points[i]));
+    sizeChoices.forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.size===cfg.s)));
+  }
+  function openKeys(e){
+    returnFocus=e.currentTarget;
+    draftKeys={...savedKeys};editingKeys=true;swipeStart=null;
+    document.body.classList.add('editKeys');$('keyEditor').hidden=false;
+    $('keyNote').textContent='拖曳按鍵調位置，直向、橫向分開記住';
+    applyKeys();$('keyDone').focus();
+  }
+  function closeKeys(save){
+    if(save){
+      if(keyName!==seatKey())return closeKeys(false);
+      try{localStorage.setItem(keyName,JSON.stringify(draftKeys))}
+      catch{$('keyNote').textContent='無法儲存，請檢查裝置空間或按取消';return}
+      savedKeys=draftKeys;
+    }
+    editingKeys=false;document.body.classList.remove('editKeys');$('keyEditor').hidden=true;
+    applyKeys();returnFocus.focus();
+  }
+  $('keySetup').onclick=$('pauseSetup').onclick=openKeys;
+  $('keyDone').onclick=()=>closeKeys(true);
+  $('keyCancel').onclick=()=>closeKeys(false);
+  $('keyReset').onclick=()=>{draftKeys={s:1};applyKeys()};
+  sizeChoices.forEach(el=>el.onclick=()=>{draftKeys.s=+el.dataset.size;applyKeys()});
+  keys345.forEach((el,i)=>{
+    el.addEventListener('pointerdown',e=>{
+      if(!editingKeys)return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(dragKey)return;
+      const p=layout345.points[i];
+      dragKey={id:e.pointerId,x:e.clientX-p[0],y:e.clientY-p[1]};
+      el.setPointerCapture(e.pointerId);
+    },true);
+    function move(e){
+      if(dragKey?.id!==e.pointerId)return;
+      const g=layout345,p=safeKey(e.clientX-dragKey.x,e.clientY-dragKey.y,g);
+      if(clearKey(p,g.points,g.d,i)){g.points[i]=p;positionKey(el,p)}
+    }
+    el.onpointermove=move;
+    el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
+      if(dragKey?.id!==e.pointerId)return;
+      if(e.type==='pointerup')move(e);
+      dragKey=null;
+      const g=layout345;
+      draftKeys[g.dir]=g.points.map(([x,y])=>[(x+g.d/2)/g.w,(y+g.d/2)/g.h]);
+    };
+  });
+  savedKeys=readKeys();applyKeys();
+  window.addEventListener('resize',applyKeys);
+
 
   window.addEventListener('keydown', function (e) {
+    if(editingKeys){if(e.key==='Escape')closeKeys(false);return}
     if(mode298||lost343)return;
     if ($('guideOverlay').classList.contains('show')) {
       if (e.key === 'Escape') $('guideOverlay').classList.remove('show');
