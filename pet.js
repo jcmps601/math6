@@ -1176,6 +1176,7 @@
         const result = await timeout(ref.transaction(current => {
           if (!current) return null; // 初始快取可能是空的，讓 SDK 向伺服器重試。
           if (!current.pet || (+current.kv || 0) > KV()) return;
+          if(typeof readSum337==='function')current=readSum337(current);
           if (!spendBreakthrough(current.pet, sp, stamp)) return;
           current.kv = KV();
           current.sy = stamp;
