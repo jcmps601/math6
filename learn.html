@@ -2386,11 +2386,14 @@ function qfMsg(r){if(!r||!r.all)return '';if(r.ok===r.all)return '都上傳好�
 /* 重新上傳：只拿目前帳號的失敗紀錄放回待傳佇列（先確定佇列存好，才清掉失敗清單）。
    回傳 {all, ok 收到雲端確認, pend 還在等待（逾時、離線）, fail 又失敗} */
 async function qfRetry(){if(!user)return null;const a=qCur(),L=qfGet(a),track=[],rqIds=[];if(L.length){
-  const back=[],rq=LS.get('learn601_rq',[]);
+  const back=[],keep=[],rq=LS.get('learn601_rq',[]);
   for(const x of L){if(x.rq){if(!rq.some(y=>y.id===x.rq.id))rq.push(x.rq);rqIds.push(x.rq.id);continue}
     const nw=x.rp?Q.find(y=>y.p===x.p&&qMine(y)):null;
     if(nw){   // 同一路徑已經有更新的資料在排隊：進度（sum）先把舊的內容併進來，再交給排隊的那一筆
-      if(x.p===base()+'/sum'&&x.v&&typeof x.v==='object')try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){}
+      if(x.p===base()+'/sum'&&x.v&&typeof x.v==='object')try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){
+        // 同一路徑已有待傳時，不能把解碼失敗的舊進度當作已合併。
+        keep.push(x);track.push({_fail:1});continue
+      }
       track.push({_by:nw});continue}
     let value=x.v;
     // 公開外觀是可重建的投影，不是養成存檔；補傳以當前寵物為準，失敗仍留在佇列。
@@ -2398,7 +2401,7 @@ async function qfRetry(){if(!user)return null;const a=qCur(),L=qfGet(a),track=[]
     const it={p:x.p,v:value,a:x.a,...(x.rp?{rp:1}:{}),...(x.p===base()+'/sum'?{fq:1}:{})};back.push(it);track.push(it)}
   if(!LS.set('learn601_rq',rq)){paintSync();return {all:L.length,ok:0,pend:0,fail:L.length}}
   Q=Q.concat(back);if(!qSave()){Q=Q.filter(x=>!back.includes(x));qSave();paintSync();return {all:L.length,ok:0,pend:0,fail:L.length}}
-  LS.set(QF_K(a),[]);paintSync()}
+  LS.set(QF_K(a),keep);paintSync()}
   await Promise.race([flush(),new Promise(r=>setTimeout(r,20000))]);
   let t0=Date.now();while(flushing&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,200));
   await repFlush().catch(()=>{});paintSync();
@@ -2454,7 +2457,8 @@ function localSum337(seat){return readSum337(LS.get('learn601_sum_'+seat,null))}
 // 以完整內容比對並重用最近一次已驗證的編碼，不依賴時間戳或題目數。
 const packed338=new WeakMap();
 function cloudSum338(src){
-  const plain=readSum337(src);
+  let plain=readSum337(src);
+  if(plain?.rv!=null)plain={...plain,rv:trimRv339(cleanRv339(plain.rv))};
   if(!plain||!window.pako?.gzip||!window.TextEncoder)return plain;
   const owner=user;
   let memo=owner&&packed338.get(owner);
@@ -2487,7 +2491,7 @@ function cloudSum338(src){
 
 
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
-function loadSum(L){pruneUnitRuns();sum=Object.assign(blankSum(),L||{});tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}tdMark()}
+function loadSum(L){pruneUnitRuns();sum=Object.assign(blankSum(),readSum337(L)||{});if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}tdMark()}
 function saveSum(remote){if(!user||!sum||unitCommitting)return;sum.last=Date.now();dvPrune();rvPrune();tdPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
 // Firebase numeric-key lists may arrive as arrays with holes or numeric-key objects.
@@ -2589,7 +2593,10 @@ function relicSync(win,seat,patch){
  if(JSON.stringify(prev)!==JSON.stringify(next)){sum.trialRelic=next;saveSum(true)}
  return relicMerge(next)
 }
-function mergeSum(r,opt){if(!r)return;r=readSum337(r);const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
+function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return}r=readSum337(r);
+  if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);
+  if(r.rv!=null)r={...r,rv:cleanRv339(r.rv)};
+  const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
   for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);tdMerge(r);
   if(r.pay330)sum.pay330=receipts330(sum.pay330,r.pay330);
   if(r.trialRelic)sum.trialRelic=relicMerge(sum.trialRelic,r.trialRelic);
@@ -2648,7 +2655,9 @@ function mergeSum(r,opt){if(!r)return;r=readSum337(r);const mx=(a,b)=>Math.max(a
   if(r.hw||r.hwl)hpMergeInto(sum,r);if(!economyPaused&&r.aq)sum.aq=aqMergeGuard(sum.aq,r.aq,pure);
   if(r.wkp&&!sum.wkp)sum.wkp=r.wkp;if(r.wkb)sum.wkb=mx(sum.wkb,r.wkb);
   for(const q of ['bsr','bss','bsr1'])if(r[q]&&r[q].d===dkey()&&(!sum[q]||sum[q].d!==r[q].d||(r[q].n||0)>(sum[q].n||0)))sum[q]={d:r[q].d,n:r[q].n||0};   // 今天打王拿過幾次金幣（bsr 多人、bsr1 一個人）、一個人打王開了幾場（bss）
-  if(r.rv){sum.rv=sum.rv||{};for(const k in r.rv){const a=sum.rv[k],b=r.rv[k];if(b&&(!a||(b.m||0)>(a.m||0)))sum.rv[k]=b}}   // 延後複習：每一筆看比較新的
+  // 延後複習：先逐題取較新的版本，再依合併後的筆數裁減。
+  if(r.rv){sum.rv=sum.rv||{};for(const k of Object.keys(r.rv)){const a=sum.rv[k],b=r.rv[k];if(!a||b.m>a.m)sum.rv[k]=b}}
+  if(!pure&&sum.rv)sum.rv=trimRv339(sum.rv);
   if(r.dv){sum.dv=sum.dv||{};for(const d in r.dv){const a=sum.dv[d]=sum.dv[d]||{},b=r.dv[d]||{};for(const k in b){a[k]=mx(a[k],b[k]);dvFix(k)}}}
   sum.bossD=sum.bossD||{};for(const k in r.bossD||{})sum.bossD[k]=mx(sum.bossD[k],r.bossD[k]);
   if(r.bossT&&r.bossT.d===dkey()&&(!sum.bossT||sum.bossT.d!==r.bossT.d||(r.bossT.n||0)>(sum.bossT.n||0)))sum.bossT={d:r.bossT.d,n:r.bossT.n||0};   // 2026-11-24 今天打魔王的點數也要跟雲端合併：以前沒合併，登出再登入、換一台平板，今天的 500 點就重新算
@@ -2661,7 +2670,9 @@ function mergeSum(r,opt){if(!r)return;r=readSum337(r);const mx=(a,b)=>Math.max(a
 /* 雲端交易用：把 r 合併進 a，回傳合併結果；不改動目前的 sum、不寫本機、不發獎。
    合併規則跟平常一樣（mergeSum）：各裝置分開記的題數、金幣帳本、遊戲券帳本取各裝置的大值再加總，同一份重送不會多算 */
 function sumMergePure(a,r){a=readSum337(a);const S=sum,T=tkCloudReady,C=tkCachedAt;
-  try{sum=Object.assign(blankSum(),JSON.parse(JSON.stringify(a)));delete sum.fresh;mergeSum(JSON.parse(JSON.stringify(r)),{pure:1});return JSON.parse(JSON.stringify(sum))}
+  try{sum=Object.assign(blankSum(),JSON.parse(JSON.stringify(a)));delete sum.fresh;mergeSum(JSON.parse(JSON.stringify(r)),{pure:1});
+    if(sum.rv)sum.rv=trimRv339(sum.rv);
+    return JSON.parse(JSON.stringify(sum))}
   finally{sum=S;tkCloudReady=T;tkCachedAt=C}}
 /* 2026-12-04 雲端讀到空的進度（還沒上傳過、暫時讀不到、雲端被刪）：一律不清平板上的進度、錯題和待傳，之後照常上傳。
    （以前雲端是空的就把平板歸零，還沒傳上去的進度會不見。老師要清除學生紀錄的功能另外再做） */
@@ -4358,7 +4369,7 @@ function renderWB(P){const h=el('div','h1',`<span class="tag">📕</span>錯題�
    ・只排老師目前設定的分組、題型範圍內的題目；範圍外的先放著，等範圍改了再排
    ・資料在 sum.rv（跟著進度同步）：{原題指紋: {u 單元代號, t 題型, s 第幾次確認(1～3), d 哪天到期, a 上次作答時間, r 上次結果 p 過/f 沒過/w 錯題過關, z 已鞏固, m 最後修改時間, c 成語編號, p 閱讀篇名}}
      兩台平板合併時，每一筆看 m 比較新的；答題時檢查「這題排的是第幾次、今天到期了沒」，別台已經做過就不再算一次 */
-const RV={gap:[2,5,10],perDay:2,keep:120,max:300};
+const RV={gap:[2,5,10],perDay:2,max:300};
 const dAdd=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return dkey(t)};
 const rvAll=()=>sum?(sum.rv=sum.rv||{}):{};
 /* 錯題過關 → 排第一次複習（同一題已經在排的，從頭排） */
@@ -4397,9 +4408,28 @@ function rvAnswer(q,res,det){const e=rvAll()[q.rvk];if(!e||e.z||e.s!==q.rvs||!e.
 /* 首頁、早自修：今天會排幾題複習（和出題用同一套規則） */
 function amSlots(){const cN=CY&&cyDay(dkey())?cyQs().length:0;return amCounts(cN).m}
 const rvTodayN=()=>sum?rvPlan(amSlots()).length:0;
-/* 已鞏固的舊紀錄、太多筆時清掉最舊的 */
-function rvPrune(){const R=sum&&sum.rv;if(!R)return;const old=Date.now()-RV.keep*864e5;for(const k in R){const e=R[k];if(!e||e.z&&(e.a||0)<old)delete R[k]}
-  const K=Object.keys(R);if(K.length>RV.max)K.sort((a,b)=>((R[a].z?0:1)-(R[b].z?0:1))||((R[a].m||0)-(R[b].m||0))).slice(0,K.length-RV.max).forEach(k=>delete R[k])}
+/* v336 可能把 gz1 字串拆成逐字元的物件。壓縮字串仍須先經原解碼器驗證。 */
+function cleanRv339(rv){
+  if(typeof rv==='string')rv=readSum337({rv}).rv;
+  const out={};
+  for(const k of Object.keys(rv||{})){
+    const e=rv[k];
+    if(k!=='__proto__'&&e&&typeof e==='object'&&!Array.isArray(e)&&e.u&&e.t&&Number.isFinite(e.m))out[k]=e;
+  }
+  return out
+}
+/* 300 是軟上限。只淘汰已鞏固者，時間相同按題目代號排序，不依賴裝置時鐘。 */
+function trimRv339(rv){
+  const keys=Object.keys(rv),extra=keys.length-RV.max;
+  if(extra<=0)return rv;
+  const done=keys.filter(k=>rv[k].z===1);
+  if(!done.length)return rv;
+  done.sort((a,b)=>rv[a].m-rv[b].m||(a<b?-1:a>b?1:0));
+  const out={...rv};
+  for(const k of done.slice(0,extra))delete out[k];
+  return out
+}
+function rvPrune(){if(sum?.rv!=null)sum.rv=trimRv339(cleanRv339(sum.rv))}
 
 /* ===================== 遊戲＋排行榜 ===================== */
 let bg='tower';
@@ -6734,7 +6764,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v338';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v339';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
