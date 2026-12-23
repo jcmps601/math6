@@ -4075,6 +4075,55 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride) {
 
 return {stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
 for(const lv of chapter321.levels){LEVEL_DATA.push(lv);LEVELS.push(lv.def)}
+// Adjust the story maps once, in tile units. Rendering and collision use these same objects.
+(function tuneStory335(){
+  const stage=n=>LEVEL_DATA[n<=10?n-1:n]; // chapter 1 boss occupies slot 10
+  // [level, first x, last x, vertical clearance, leading edge inset]
+  const passages=[
+    [3,47,49,.10,0], [7,89,90,.40,0], [7,184,185,.40,0],
+    [10,125,126,.12,.45], [10,324,342,.40,.25],
+    [11,392,393,0,.30], [11,404,405,.45,0],
+    [12,505,506,.30,0], [12,512,513,.40,0], [14,250,251,.40,0], [14,574,575,.45,.50], [14,666,667,.25,.45],
+    [15,288,289,.12,0], [15,304,305,.30,0], [15,392,393,.45,0], [15,414,415,.05,0],
+    [18,536,537,.25,.25], [19,896,897,.30,.20], [19,902,903,.20,0],
+    [20,281,282,.48,0], [20,289,290,.48,0], [20,305,306,.40,0], [20,696,704,.25,.60], [20,762,769,.40,0]
+  ];
+  for(const [n,left,right,margin,inset] of passages){
+    for(const r of stage(n).solids){
+      if(r.x<left*T||r.x>right*T)continue;
+      const roof=Math.abs(r.y+r.h-CEIL)<.01;
+      if(!roof&&r.y!==0)continue;
+      const cut=Math.min(margin*T,r.h*.4);
+      if(roof)r.y+=cut;
+      r.h-=cut;
+      r.x+=inset*T;r.w-=inset*T;
+    }
+  }
+  // Spider paths: narrow the columns and extend selected landing ledges toward the approach.
+  for(const [n,left,right,inset,reach] of [
+    [12,112,144,.25,0],[12,609,655,.25,0],[14,370,392,.25,.65],
+    [17,206,229,.50,.65],[19,574,596,.75,.65],[20,325,353,.75,0]
+  ]){
+    for(const r of stage(n).solids){
+      if(r.x<left*T||r.x>right*T)continue;
+      const dx=Math.abs(r.h-4.15*T)<.01?inset:Math.abs(r.h-.45*T)<.01?-reach:0;
+      r.x+=dx*T;r.w-=dx*T;
+    }
+  }
+  // Move the sinking trigger with the raft nose, leaving its far edge fixed.
+  for(const [n,x] of [[12,422.5],[20,34.5],[20,920.9]]){
+    const lv=stage(n), gap=lv.rivers15.find(g=>Math.abs(g[0]-x*T)<.01);
+    const raft=lv.solids.find(r=>r.raft&&Math.abs(r.x-(x+2.8)*T)<.01);
+    if(!gap||!raft)continue;
+    if(n===12){gap[0]+=.40*T;raft.w+=.40*T}
+    else{raft.x+=.25*T;raft.w-=.25*T}
+  }
+  // Keep all seven spikes together, leaving more room on both sides.
+  for(const sp of stage(3).spikes){
+    const x=sp.x/T;
+    if(x>176&&x<183)sp.x+=(179.3-x)*.13*T;
+  }
+})();
 
 var FEATURES = [['orb','招牌：寶珠＋四色彈跳墊'], ['mirror','招牌：鏡像世界往左跑'],
                 ['robot','招牌：機器人長按跳高'], ['mini','招牌：迷你鑽洞窟'],

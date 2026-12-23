@@ -3495,6 +3495,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v335',d:'12/23',it:[['','節奏跳躍有幾段路變寬了，跳上浮台、穿過障礙時，早一點或晚一點按都更容易過關！','img/ui/jump-entry.webp']]},
 {v:'v334',d:'12/23',it:[['','節奏跳躍魔王關，重生不超過 5 次或撿到至少 90% 金幣，就能拿到挑戰星。一次通關拿滿 3 星，還能獲得完美皇冠！','img/ui/jump-entry.webp']]},
  {v:'v333',d:'12/23',it:[['','節奏跳躍闖關時間到了，現在可以用 1 張遊戲券再玩 5 分鐘，從原地繼續！不想續玩也可以直接結算。','img/ui/jump-entry.webp']]},
   {v:'v325',d:'12/22',it:[['','節奏跳躍第二章魔王有新招！打敗第一章魔王可穿機械巨龍裝甲，第二章可戴時核星冠。想拿滿 3 星，要一次通關並撿到至少 60% 的金幣。以前拿到的星星都保留！','img/ui/jump-entry.webp']]},
@@ -6631,7 +6632,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v334';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v335';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
