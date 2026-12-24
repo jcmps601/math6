@@ -3645,6 +3645,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v349',d:'12/24',it:[['','有幾個稱號的稀有度調整了！『百級莊園主』和『豐收名家』升級成傳說，『節奏大師』改成史詩。『水族館館長』改名為『三缸館主』。已經拿到的稱號都會保留，不用重新解鎖。','img/look/ach-star.webp']]},
 {v:'v348',d:'12/24',it:[['','跑酷的窄橋踩上就會停，道具提示也移到旁邊了！','img/ui/run-entry.webp'],['','節奏跳躍按「重新開始這一關」就能重新挑戰三星！剩餘時間保留，已領過的金幣不重複發。','img/ui/jump-entry.webp']]},
 {v:'v347',d:'12/24',it:[['','全班打魔王只看傷害點數！同分就並列，領到的金幣也一樣，早打晚打都公平。','img/ui/boss-b0.webp']]},
 {v:'v346',d:'12/24',it:[['','稱號換上新銘牌！普通是藍色、稀有是紫色、史詩是粉色，傳說還有金冠和閃光。','img/look/ach-star.webp']]},
@@ -4913,11 +4914,11 @@ const LK_TT=[
   ['t-maxpet','寵物滿級冠軍',3,'pet','寵物養到 Lv.30',()=>lkPetLv()>=30,()=>`Lv.${lkPetLv()} / 30`,'maxpet'],
   ['t-farm','農場小主人',0,'farm','農場升到 Lv.5',()=>lkFarmLv()>=5,()=>`Lv.${lkFarmLv()} / 5`,'farmer'],
   ['t-help','熱心好鄰居',1,'farm','幫同學整理農場 50 次（11/20 起算）',()=>lkA('fh')>=50,lkP(()=>lkA('fh'),50,'次'),'neighbor'],
-  ...[[100,'百級莊園主','img/farm/farm100-farm-badge-lv100.webp'],[125,'豐收名家',FARM.produceSrc?.('starfruit')||'img/ui/nav-farm.webp'],[150,'夢幻莊園主',FARM.produceSrc?.('glass-grape')||'img/ui/nav-farm.webp']].map(([n,name,img])=>['t-estate-'+n,name,n===150?3:2,'farm','農場升到 Lv.'+n,()=>lkFarmLv()>=n,lkP(lkFarmLv,n,'級'),img]),
+  ...[[100,'百級莊園主','img/farm/farm100-farm-badge-lv100.webp'],[125,'豐收名家',FARM.produceSrc?.('starfruit')||'img/ui/nav-farm.webp'],[150,'夢幻莊園主',FARM.produceSrc?.('glass-grape')||'img/ui/nav-farm.webp']].map(([n,name,img])=>['t-estate-'+n,name,3,'farm','農場升到 Lv.'+n,()=>lkFarmLv()>=n,lkP(lkFarmLv,n,'級'),img]),
   ['t-estate-200','雲海領主',3,'farm','農場升到 Lv.200',()=>lkFarmLv()>=200,lkP(lkFarmLv,200,'級'),'img/farm/sky316-manor.webp'],
   ['t-land','農場大地主',2,'farm','農場升到 Lv.10',()=>lkFarmLv()>=10,()=>`Lv.${lkFarmLv()} / 10`,'land'],
   ['t-harvest','豐收達人',2,'farm','農場收成 100 次',()=>lkA('hv')>=100,lkP(()=>lkA('hv'),100,'次'),'harvest'],
-  ['t-aq-rooms','水族館館長',2,'aqua','擁有三座魚缸',()=>lkAq('rooms')>=3,lkP(()=>lkAq('rooms'),3,'缸'),'aq-rooms'],
+  ['t-aq-rooms','三缸館主',2,'aqua','擁有三座魚缸',()=>lkAq('rooms')>=3,lkP(()=>lkAq('rooms'),3,'缸'),'aq-rooms'],
   ['t-aq-forty','海洋收藏家',2,'aqua','全館同時養 40 條魚',()=>lkAq('housed')>=40,lkP(()=>lkAq('housed'),40,'條'),'aq-forty'],
   ['t-aq-sixty','海底大亨',3,'aqua','全館同時養 60 條魚',()=>lkAq('housed')>=60,lkP(()=>lkAq('housed'),60,'條'),'aq-sixty'],
   ['t-aq-start','小小水族員',0,'aqua','水族箱裡同時有 5 條魚',()=>lkAq('tank')>=5,lkP(()=>lkAq('tank'),5,'條'),'aq-start'],
@@ -4933,7 +4934,7 @@ const LK_TT=[
   ['t-jz-dragon','屠龍勇者',2,'game','通過第一章魔王戰',()=>!!sum?.run296?.cleared?.[10],()=>'', 'jz-clear'],
   ['t-jz-second','節奏之巔',3,'game','第 11～20 關拿滿 30 顆星',()=>secondStars321()>=30,lkP(secondStars321,30,'顆'),'jz-30'],
   ['t-jz-final','時空征服者',3,'game','通過第二章魔王戰',()=>!!sum?.run296?.cleared?.[21],()=>'', 'jz-30'],
-  ['t-jz-30','節奏大師',3,'game','節奏跳躍兩章和魔王合計獲得 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
+  ['t-jz-30','節奏大師',2,'game','節奏跳躍兩章和魔王合計獲得 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
   ['t-egg-run601','金幣跑者',2,'egg','跑酷一局撿到 601 枚金幣',()=>sum?.run296?.pk?.mc>=601,()=>'','egg-run601','跑道上的金幣，一局撿到一個很熟悉的數字'],
   ['t-explore','遊戲探險家',0,'game','玩過 8 種不同的遊戲',()=>lkGames()>=8,lkP(lkGames,8,'種'),'explorer'],
   ['t-battle','對戰小勇士',1,'game','對戰贏 10 場',()=>lkWin()>=10,lkP(lkWin,10,'場'),'battle'],
@@ -6813,7 +6814,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v348';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v349';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
