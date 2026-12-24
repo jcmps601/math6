@@ -957,8 +957,9 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   var container = $('game');
   // High-density displays already supersample the scene. Avoid a second MSAA buffer.
   const dense343=(window.devicePixelRatio||1)>=1.75;
+  const light351=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4&&navigator.maxTouchPoints>0);
   function pixels343(max){
-    return Math.min(window.devicePixelRatio||1,max,Math.max(1,Math.sqrt(1800000/Math.max(1,innerWidth*innerHeight))));
+    return Math.min(window.devicePixelRatio||1,max,Math.max(1,Math.sqrt((light351?1450000:1800000)/Math.max(1,innerWidth*innerHeight))));
   }
   var renderer = new THREE.WebGLRenderer({ antialias: !dense343 });
   renderer.setPixelRatio(pixels343(2));
@@ -979,7 +980,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   var sun = new THREE.DirectionalLight(0xfff1cf, 2.1);
   sun.position.set(16, 28, 12);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(dense343?1024:2048);
+  sun.shadow.mapSize.setScalar(dense343||light351?1024:2048);
   sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
   sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -24;
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 80;
@@ -1613,7 +1614,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
    if(!fx298||state!=='playing'){if(!canvas.hidden)canvas.hidden=true;last342=-1;return}
    if(canvas.hidden)canvas.hidden=false;
    if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
-   const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);flight342(c,fx298)
+   const c=canvas.getContext('2d');if(!c){fx298=0;canvas.hidden=true;diag351('trail');return}c.clearRect(0,0,canvas.width,canvas.height);flight342(c,fx298)
   }
   function cash298(){const v=window.RunShop298?.inventory();if(v)$('cash298').textContent=(v.trial?'試用':'跑酷')+'金幣 '+v.money}
   function panel298(msg=''){
@@ -1640,7 +1641,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
    const v=window.RunShop298?.inventory();if(!v)return;
    mode298=k;choice298=v[k].id;$('shop298').hidden=false;panel298()
   };
-  $('close298').onclick=()=>{if(busy298)return;mode298='';$('shop298').hidden=true;dress298(window.RunShop298?.inventory()?.outfit.id||0);cash298()};
+  $('close298').onclick=()=>{if(busy298)return;mode298='';dropPreview351();$('shop298').hidden=true;dress298(window.RunShop298?.inventory()?.outfit.id||0);cash298()};
   $('action298').onclick=async()=>{
    const a=window.RunShop298,v=a.inventory();if(!v||busy298)return;
    if(mode298==='outfit'){busy298=true;try{const r=await a[!choice298||v.o[choice298]?'equip':'buy']('outfit',choice298);busy298=false;if(mode298==='outfit')panel298(r.message)}finally{busy298=false}return}
@@ -3719,7 +3720,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     nextBoulderAt = MECH_UNLOCK.boulder + rand(0, 500);
     boulder.count = 0;
     revivesUsed = 0; questionsCorrect = 0; questionsAnswered = 0;
-    runDuration = 0; endReported = false;
+    runDuration = 0; endReported = false;saved351=-5;failed351=false;
     setGhostVisual(false);
     fxClear();
     spawnIn = 42; powerIn = rand(15, 55); /* 生成在前方 118m，實際吃到約 135–175m */ lastSpeedTier = 0; resumeGrace = 0;
@@ -4248,7 +4249,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   }
 
   function showQuiz() {
-    state = 'quiz';
+    save351(true);state = 'quiz';
     musicSetMode('quiz'); // 音樂降下來，專心答題
     quizLock = true;
     quizLoading = true;
@@ -4406,7 +4407,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   }
   function gameOver() {
     clearTimeout(overTimer296);
-    state = 'over';
+    save351(true);state = 'over';
     endBoulder(true);
     windMul = 1; windTarget = 1; windKind = null;
     hideMechCue();
@@ -4791,9 +4792,54 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     musicSetMode('run', true); // 從第一小節重新起跑
     toast('出發！衝啊！');
   }
-  function togglePause() {
+  let saved351=-5,failed351=false;
+  function diag351(reason){
+    try{
+      const k='learn601_runner_health351',old=JSON.parse(localStorage.getItem(k)||'[]');
+      const rows=Array.isArray(old)?old.slice(-19):[];
+      rows.push({minute:Math.floor(Date.now()/60000),reason,quality:quality296||0,orientation:innerWidth>innerHeight?'wide':'tall'});
+      localStorage.setItem(k,JSON.stringify(rows))
+    }catch{}
+  }
+  function save351(force=false){
+    if(!window.RunSave351||endReported||distance<1||(!force&&runDuration-saved351<5))return;
+    saved351=runDuration;
+    try{
+      const ok=window.RunSave351.save({distance:Math.floor(distance),score,coins:coinCount,revivesUsed,questionsCorrect,questionsAnswered});
+      if(ok===false&&!failed351){failed351=true;diag351('storage');toast('儲存空間不足，這局可能無法找回',3000)}
+    }catch{if(!failed351){failed351=true;diag351('storage')}}
+  }
+  function resize351(){
+    if(gone331||lost343||innerWidth<1||innerHeight<1)return;
+    const a=innerWidth/innerHeight;
+    if(camera.aspect!==a){camera.aspect=a;camera.updateProjectionMatrix()}
+    resolution343();
+    const size=renderer.getSize(new THREE.Vector2());
+    if(size.x!==innerWidth||size.y!==innerHeight)renderer.setSize(innerWidth,innerHeight);
+    frozen327=false;queue331()
+  }
+  function dropPreview351(){
+    if(!preview298)return;
+    const old=preview298;preview298=null;
+    const el=old.domElement;el.replaceWith(el.cloneNode(false));
+    try{old.dispose();old.forceContextLoss()}catch{}
+  }
+  window.addEventListener('error',e=>{if(e.error)diag351('script')});
+  window.addEventListener('unhandledrejection',()=>diag351('async'));
+  window.RunSave351?.status().then(n=>{
+    if(n>0){diag351('recovered');cash298();$('ticketLine').textContent='已找回上一局 '+n+' 公尺，金幣已計入'}
+    else if(n<0)$('ticketLine').textContent='請關閉其他跑酷分頁，再回平台重新進入'
+  }).catch(()=>diag351('storage'));
+
+
+  function togglePause(reason) {
     if(lost343&&state==='paused')return;
     if (state === 'playing') {
+      const why=typeof reason==='string'?reason:'manual';
+      const msg={net:'剛才網路中斷，連線恢復後可以繼續跑。',away:'剛才離開了遊戲畫面，準備好再繼續。',gpu:'剛才畫面中斷，已降低顯示負擔。',error:'畫面暫時出錯，請按繼續跑。'};
+      $('pauseOverlay').querySelector('.sub').textContent=msg[why]||'先喘口氣，馬上繼續衝……';
+      if(why!=='manual')diag351(why);
+      save351(true);swipeStart=null;
       state = 'paused';
       musicSetMode('pause'); // 音樂凍結，繼續時接回原樂句
       $('pauseOverlay').classList.add('show');
@@ -4805,6 +4851,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     }
   }
   function goHome() {
+    window.RunSave351?.discard();
     $('pauseOverlay').classList.remove('show');
     $('overOverlay').classList.remove('show');
     $('quizOverlay').classList.remove('show');
@@ -4841,7 +4888,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     $('muteBtn').style.opacity = muted ? 0.55 : 1;
     $('muteBtn').setAttribute('aria-label', muted ? '開啟音效與音樂' : '關閉音效與音樂');
   });
-  document.addEventListener('study-pause',()=>{if(state==='playing')togglePause()});
+  document.addEventListener('study-pause',()=>{if(state==='playing')togglePause('net')});
 // One pending frame per viewer. A paused resize paints once.
 var raf331=null, gone331=false, away331=false, idle331=0;
 var lost343=false,timer343=0;
@@ -4853,7 +4900,7 @@ function lostFrame343(e){
   if(e)e.preventDefault();
   if(gone331||lost343||(e&&e.target!==renderer.domElement))return;
   lost343=true;swipeStart=null;
-  if(state==='playing')togglePause();
+  if(state==='playing')togglePause('gpu');else diag351('gpu');
   stop331();musicRefreshGain();
   cover343.firstChild.textContent='已暫停，正在恢復畫面…';
   cover343.lastChild.hidden=true;cover343.hidden=false;
@@ -4904,13 +4951,13 @@ function stop331(){
 }
 function visible331(){
  if(gone331)return;
- if(document.hidden||away331){if(state==='playing')togglePause();stop331()}
+ if(document.hidden||away331){if(state==='playing')togglePause('away');stop331()}
  else{frozen327=false;sample296=count296=slow327=0;if(clock)clock.getDelta();queue331()}
  musicRefreshGain();
 }
 function release331(){
  if(gone331)return;
- gone331=true;clearTimeout(timer343);stop331();clearInterval(music.timer);music.timer=null;
+ gone331=true;if(resizeFrame351)cancelAnimationFrame(resizeFrame351);clearTimeout(timer343);stop331();clearInterval(music.timer);music.timer=null;
  if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
  for(const gl of [renderer,preview298])if(gl){gl.dispose();gl.forceContextLoss()}
 }
@@ -4918,12 +4965,10 @@ document.addEventListener('game-release331',release331);
 document.addEventListener('visibilitychange',visible331);
 window.addEventListener('pagehide',e=>{away331=true;visible331();if(!e.persisted)release331()});
 window.addEventListener('pageshow',()=>{if(away331){away331=false;visible331()}});
-window.addEventListener('resize', function () {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    resolution343();renderer.setSize(window.innerWidth, window.innerHeight); queue331();frozen327=false;
-  });
-
+let resizeFrame351=0;
+window.addEventListener('resize',()=>{
+ if(!resizeFrame351)resizeFrame351=requestAnimationFrame(()=>{resizeFrame351=0;resize351()})
+});
 
   /* ---------- 新機關每幀更新、車道提示與判定 ---------- */
   var cueKey = '';
@@ -5141,12 +5186,18 @@ window.addEventListener('resize', function () {
  qualityFrame296(performance.now());
     var dt = Math.min(clock.getDelta(), 0.05);
     try { step(dt); } catch (err) {
+      if(state==='playing')togglePause('error');
       errBox.style.display = 'block';
       errBox.textContent = '發生錯誤：' + err.message;
     }
-    renderer.render(scene, camera);
-    if(renderer.getContext().isContextLost()){lostFrame343();return}
-    render298();
+    try{renderer.render(scene,camera);
+      if(renderer.getContext().isContextLost()){lostFrame343();return}
+      render298()
+    }catch(e){
+      if(renderer.getContext().isContextLost()){lostFrame343();return}
+      if(mode298==='outfit'){dropPreview351();$('close298').click();diag351('preview');return}
+      if(state==='playing')togglePause('error');else stop331()
+    }
   }
 
   function step(dt) {
@@ -5188,7 +5239,7 @@ window.addEventListener('resize', function () {
       if (spawnIn <= 0) {
         spawnIn = spawnRow() * spawnSpacingFactor();
       }
-      updateHUD(); updateChips();
+      updateHUD(); updateChips();save351();
     }
 
     if (state === 'quiz' && !quizLock) {
@@ -5532,7 +5583,7 @@ window.addEventListener('resize', function () {
       coinCount -= deducted;
       shake = Math.max(shake, 0.28);
       sfx.fake();
-      toast(deducted > 0 ? '假金幣！本局金幣 -' + deducted : '假金幣！沒有金幣可扣', 1500);
+      save351(true);toast(deducted > 0 ? '假金幣！本局金幣 -' + deducted : '假金幣！沒有金幣可扣', 1500);
       updateHUD();
       return;
     }

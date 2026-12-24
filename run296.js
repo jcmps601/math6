@@ -128,7 +128,7 @@ r.coins={};
  function pick(a){return a[Math.floor(Math.random()*a.length)]}
  // 每個 iframe 獨立保管該局。節奏重開會先驗券，原局交卷後才切到新局。
  let current=null;
- function release(){current=null}
+ function release(){current?.leave351?.(true);current=null}
  function submit(id,key,result){
   if(!current||current.id!==id||current.key!==key)return null;
   return current.finish(result)
@@ -180,6 +180,46 @@ r.coins={};
   const blocked=()=>!valid()||current?.key!==key||unitCommitting||verForce||qVerHold||num(sum.kv)>KV();
   const read=()=>merge(test?trial:sum.run296);
   const write=r=>{if(test)trial=r;else{sum.run296=r;saveSum(true)}};
+  // 同一座號與裝置只由一個跑酷頁管理未結算的快照。
+  const slot351='learn601_run351_'+owner.seat+'_'+DEV;
+  let unlock351,closed351=false,restored351=0;
+  function clear351(run){
+   if(!test&&pk&&run&&LS.get(slot351,null)?.rid===run.rid)LS.del(slot351);
+  }
+  function leave351(discard){
+   if(discard)clear351(active);
+   closed351=true;unlock351?.();
+  }
+  function snap351(v){
+   if(!pk||test||closed351||!active||blocked()||!v)return;
+   const data={rid:active.rid,base:active.base351,ts:Date.now()};
+   for(const k of ['distance','coins','score','revivesUsed','questionsCorrect','questionsAnswered'])data[k]=num(v[k]);
+   if(data.distance>0)return LS.set(slot351,data)
+  }
+  function restore351(){
+   if(blocked()||closed351)return false;
+   const v=LS.get(slot351,null);if(!v)return true;
+   if(!/^[a-zA-Z0-9_-]{6,80}$/.test(v.rid||'')||!Number.isSafeInteger(v.ts)||!['distance','coins','score','base'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0&&v[k]<=1e9)||!v.distance)return true;
+   const before=num(read().pk.e[DEV]);
+   if(before<v.base)return false;
+   active={rid:v.rid,ctx:{},base351:v.base};
+   const res=finish({...v,game:'shenmiao-runner'});
+   if(res)restored351=v.distance;
+   return !!res
+  }
+  async function open351(){
+   if(!pk||test)return true;
+   if(!navigator.locks?.request)return restore351();
+   return new Promise(resolve=>{
+    navigator.locks.request(slot351,{ifAvailable:true},lock=>{
+     if(!lock||closed351){resolve(false);return}
+     const held=new Promise(done=>unlock351=done);
+     resolve(restore351());return held
+    }).catch(()=>resolve(false))
+   })
+  }
+
+
   function inventory(){
    if(blocked())return null;
    const r=read(),v=pk?r.pk:r.jz;
@@ -268,6 +308,7 @@ r.coins={};
   }finally{renewing333=false}
  }
  async function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
+   if(pk&&(!await ready351||closed351))return {ok:false,message:'請先關閉其他跑酷分頁，再回平台重新進入'};
    if(blocked()||next||renewing333)return {ok:false,message:'請回平台重新進入'};
    const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=22;
    const reuse=timed&&readPass();
@@ -279,7 +320,7 @@ r.coins={};
     if(!await ticket330(cfg.cost,()=>!blocked()&&!next)||blocked())return {ok:false,message:'請確認遊戲券和連線'};
     if(timed){saveMasks({});writePass(ctx.playClock323?-300000:Date.now()+300000)}
     saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
-   if(pk){active=run;used.clear()}else next=run;
+   if(pk){clear351(active);run.base351=num(read().pk.e[DEV]);active=run;used.clear()}else next=run;
    return {ok:true,...status()}
   }
   function finish(v){
@@ -289,7 +330,7 @@ r.coins={};
    let r=read();const log={k:'gs',game:id,score:num(v.score),distance:num(v.distance),coins:num(v.coins)};
    if(pk){
     r.distance=Math.max(r.distance,log.distance);Object.assign(log,{revivesUsed:num(v.revivesUsed),questionsCorrect:num(v.questionsCorrect),questionsAnswered:num(v.questionsAnswered)});
-    r.pk.played=1;const earn=num(v.coins,3000);r.pk.e[DEV]=num(r.pk.e[DEV])+earn;r.pk.mc=Math.max(r.pk.mc,earn);
+    r.pk.played=1;const earn=num(v.coins,3000);r.pk.e[DEV]=Math.max(num(r.pk.e[DEV]),num(run.base351+earn));r.pk.mc=Math.max(r.pk.mc,earn);
    }else{
     if(!test&&v.mode==='level'&&typeof v.picked324==='string'&&/^[01]{0,2048}$/.test(v.picked324)){
      const m=masks();
@@ -303,13 +344,20 @@ r.coins={};
     Object.assign(log,{mode:v.mode,level:num(v.level,22),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
    write(r);if(!test){
+    clear351(run);
     logPush(log,run.rid+'_end');
     if(!pk&&stars(r)>=30&&!sum.look?.ach?.['t-jz-30'])lkAch();
     statPush()
    }
    return {message:'個人最遠 '+r.distance+' 公尺'}
   }
-  const key=uid();current={id,key,finish};const submit=v=>window.__learn601.score(id,key,v);
+  const key=uid();current?.leave351?.(false);current={id,key,finish,leave351:pk?leave351:null};
+  const ready351=open351();
+  if(pk){
+   w.addEventListener('pagehide',e=>{if(!e.persisted)leave351(false)});
+   w.RunSave351={save:snap351,discard:()=>{if(!blocked()){clear351(active);active=null}},status:()=>ready351.then(ok=>ok?restored351:-1)};
+  }
+  const submit=v=>window.__learn601.score(id,key,v);
   if(pk)Object.assign(w,{ShenMiaoConfig:{...cfg},ShenMiaoQuestionProvider:o=>valid()&&active?question(o,used):null,ShenMiaoTicketCheck:check,ShenMiaoTicketStatus:status,ShenMiaoOnGameEnd:submit});
   else Object.assign(w,{JieZouTicketCheck:check,JieZouRenew333:renew333,JieZouPauseClock:pauseClock,JieZouTicketStatus:()=>({...status(),isTest:test&&!blocked()}),JieZouOnGameEnd:submit,
    JieZouPicked324:()=>{if(!test&&!blocked()&&active?.ctx.mode==='level')return masks()[active.ctx.level]||null},
