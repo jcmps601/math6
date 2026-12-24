@@ -92,13 +92,13 @@ push('極地星門','水晶門柱與星環鎖定軌道。',2,ice,orbit(42)+orbit
 
 const grades=['普通','稀有','史詩','傳說'],tone=['#7cebd8','#77caff','#d69eff','#ffd06b'],names={sub:'潛艇',flux:'磁軌',hat:'方塊',ship:'飛行船',ufo:'飛碟',ball:'重力球',swing:'鞦韆',wave:'波浪',robot:'機器人',spider:'蜘蛛'};
 const ready=i=>merch[i]?.[3].naturalWidth>0;
-function hat(c,d,i=bag.worn.hat){
+function hat(c,d,i=bag.worn.hat,skin=skinIdx){
  if(!ready(i))return;
  c.save();c.scale(1,d<0?-1:1);const width=i===2?56:50;
- const top=[-44,-44,-35,-48,-43,-42,-43,-44][i]-(skinIdx===8&&i!==2?5:0);
+ const top=[-44,-44,-35,-48,-43,-42,-43,-44][i]-(skin===8&&i!==2?5:0);
  c.drawImage(merch[i][3],-width/2,top,width,width);c.restore()
 }
-function form(c,p,t,i=bag.worn[p.sub?'sub':p.flux?'flux':p.mode]){
+function form(c,p,t,i=bag.worn[p.sub?'sub':p.flux?'flux':p.mode],held=holding){
  const m=p.sub?'sub':p.flux?'flux':p.mode;if(!ready(i)||p.wheel||bag.slots[i]!==m)return false;
  c.save();
 
@@ -115,14 +115,23 @@ function form(c,p,t,i=bag.worn[p.sub?'sub':p.flux?'flux':p.mode]){
  c.drawImage(merch[i][3],-z/2,-z/2,z,z);
  if(m==='sub'){c.fillStyle='#a9efff';for(let j=0;j<3;j++){c.beginPath();c.arc(-26-j*7,-3-j*3+Math.sin(t*8+j)*2,2.6-j*.65,0,7);c.fill()}}
  if(m==='flux'){
-  const up=p.flux?holding:p.vy>0;
+  const up=p.flux?held:p.vy>0;
   c.fillStyle='#11152e';c.beginPath();c.arc(0,0,12,0,7);c.fill();c.strokeStyle=up?'#fff663':'#96ffff';c.lineWidth=2;c.stroke();
   c.scale(1,up?1:-1);c.fillStyle=c.strokeStyle;c.beginPath();c.moveTo(0,-8);c.lineTo(8,5);c.lineTo(-8,5);c.fill()
  }
  c.restore();return true
 }
 let fitting341;
-window.Gear324={hat,form,covered:()=>ready(fitting341??bag.worn.hat)};
+window.Gear324={hat,form,covered:()=>ready(fitting341??bag.worn.hat),
+ snapshot349(){
+  const worn=Object.freeze({...bag.worn}),skin=skinIdx;
+  return Object.freeze({
+   hat:(c,d)=>hat(c,d,worn.hat??-1,skin),
+   covered:()=>ready(worn.hat),
+   form:(c,p,t,held=holding)=>form(c,p,t,worn[p.sub?'sub':p.flux?'flux':p.mode]??-1,held)
+  });
+ }
+};
 const style=document.createElement('style');
 style.textContent=`
 #forgeOpen{margin:10px auto 0;display:flex;align-items:center;justify-content:center;gap:10px;color:#15133a;font-weight:950;font-size:19px;border:2px solid #fff3c8;border-radius:16px;min-height:48px;padding:5px 22px;background:linear-gradient(115deg,#ffe679,#ffb855);box-shadow:0 4px #b64d28,0 4px 18px #ef9c3233}

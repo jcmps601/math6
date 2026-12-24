@@ -5285,7 +5285,7 @@ function drawPlayer(SX, SY) {
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
   if(forms3[player.mode]){drawForm3();ctx.restore();return}
-  if(player.sub){
+  if(trialLook349?.gear?.form(ctx,player,elapsed,holding)){}else if(player.sub){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
     ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
@@ -5438,6 +5438,7 @@ function drawPlayer(SX, SY) {
   } else {
     ctx.rotate(player.rot);
     drawCubeFace(0, 0, 38, player.gdir);
+    if(!wear317&&!crown325)trialLook349?.gear?.hat(ctx,player.gdir);
   }
   ctx.restore();
   if (player.dual && state !== 'dead') {       // 雙人：天花板上的粉紅分身
@@ -5445,7 +5446,8 @@ function drawPlayer(SX, SY) {
     ctx.translate(SX(player.x), SY(player.twin.y));
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
-    drawCubeFace(0, 0, 38, -1, (wear317||crown325)?undefined:'#f472b6');
+    drawCubeFace(0, 0, 38, -1);
+    if(!wear317&&!crown325)trialLook349?.gear?.hat(ctx,-1);
     ctx.restore();
   }
 }
@@ -5477,6 +5479,7 @@ function dragonCore317(c,x,y,size,dir){
 function drawCubeFace(cx, cy, size, gdir, colorOverride) {
   if(crown325&&!colorOverride)return crownFace325(ctx,cx,cy,size,gdir);
   if(wear317&&!colorOverride)return dragonCore317(ctx,cx,cy,size,gdir);
+  if(trialLook349&&!colorOverride)return trialLook349.face(ctx,cx,cy,size,gdir);
   var h = size / 2;
   var faceColor = colorOverride || cubeColor;
   ctx.save(); ctx.translate(cx, cy);
@@ -7168,7 +7171,7 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if (player.mode === 'ship') {
+  if(trialLook349?.gear?.form(ctx,player,elapsed,holding)){}else if (player.mode === 'ship') {
     var tilt = Math.max(-0.5, Math.min(0.5, -player.vy * player.gdir / 900));
     ctx.rotate(tilt * player.gdir);
     if (holding && state === 'playing') {           // 火焰
@@ -7307,6 +7310,7 @@ function drawPlayer(SX, SY) {
   } else {
     ctx.rotate(player.rot);
     drawCubeFace(0, 0, 38, player.gdir);
+    if(!wear317&&!crown325)trialLook349?.gear?.hat(ctx,player.gdir);
   }
   ctx.restore();
   if (player.dual && state !== 'dead') {       // 雙人：天花板上的粉紅分身
@@ -7314,13 +7318,15 @@ function drawPlayer(SX, SY) {
     ctx.translate(SX(player.x), SY(player.twin.y));
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
-    drawCubeFace(0, 0, 38, -1, (wear317||crown325)?undefined:'#f472b6');
+    drawCubeFace(0, 0, 38, -1);
+    if(!wear317&&!crown325)trialLook349?.gear?.hat(ctx,-1);
     ctx.restore();
   }
 }
 function drawCubeFace(cx, cy, size, gdir, colorOverride) {
   if(crown325&&!colorOverride)return crownFace325(ctx,cx,cy,size,gdir);
   if(wear317&&!colorOverride)return chapter321.dragonCore317(ctx,cx,cy,size,gdir);
+  if(trialLook349&&!colorOverride)return trialLook349.face(ctx,cx,cy,size,gdir);
   var h = size / 2;
   var faceColor = colorOverride || cubeColor;
   ctx.save(); ctx.translate(cx, cy);
@@ -7767,6 +7773,13 @@ function enterD(n=-1){
     checkpoint={...gem,y:19,musicTime:gem.beat*60/level.def.bpm};
     resetRun(true);musicStart(level.def,musicTime);showToast(level.def.parts[n]);showHint(tips3[n]||['鬆手搭浮島，升高再跳','順著坡道，跟節拍跨過鼓點','機器人 · 長按跳高，短按跳低','踩浮島開上層，穿過島下開下層','絲蛾：按住懸停，放開吸向對面','飛碟 · 連點向上飛','上下同時踩金線開門，先放手','按住斜上，放開斜下，穿越稜鏡'][n]);updateProgress()
   }
+}
+var trialLook349=null;
+try{trialLook349=window.parent.dreamLook349?.(window)}catch{}
+if(trialLook349){
+ cubeColor=trialLook349.cubeColor;
+ wear317=trialLook349.armor===1;crown325=trialLook349.armor===2;
+ for(const b of document.querySelectorAll('#ward button'))b.setAttribute('aria-pressed',String(+b.dataset.gear===trialLook349.armor));
 }
 for(const btn of document.querySelectorAll('#ward button'))btn.onclick=()=>{
  wear317=btn.dataset.gear==='1';crown325=btn.dataset.gear==='2';
