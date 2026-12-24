@@ -2681,7 +2681,7 @@ function stepPhysics(dt) {
     // 金幣收集
     for (var ci = 0; ci < level.coins.length; ci++) {
       var coin = level.coins[ci];
-      if (coin.taken || (!endless && coin.banked) || Math.abs(coin.x - player.x) > 70) continue;
+      if (coin.taken || Math.abs(coin.x - player.x) > 70) continue;
       var cdx = coin.x - player.x, cdy = coin.y - player.y;
       if (cdx * cdx + cdy * cdy < 42 * 42) {
         coin.taken = true; runCoins++;
@@ -2721,7 +2721,7 @@ function stepPhysics(dt) {
       }
       for (var tc = 0; tc < level.coins.length; tc++) {
         var tcoin = level.coins[tc];
-        if (tcoin.taken || (!endless && tcoin.banked) || Math.abs(tcoin.x - player.x) > 70) continue;
+        if (tcoin.taken || Math.abs(tcoin.x - player.x) > 70) continue;
         var tcdx = tcoin.x - player.x, tcdy = tcoin.y - twin.y;
         if (tcdx * tcdx + tcdy * tcdy < 42 * 42) {
           tcoin.taken = true; runCoins++;
@@ -5140,7 +5140,7 @@ function resetRun(fromCheckpoint) {
     level.gems.forEach(function (g) { g.taken = false; });
     (level.orbs || []).forEach(function (o) { o.used = false; });
   }
-  level.coins.forEach(c=>{c.taken=!!c.banked});
+  if(endless)level.coins.forEach(c=>{c.taken=!!c.banked});
   if(!endless)runCoins = level.coins.filter(c=>c.taken).length;
   runPct = cp ? Math.max(0,100*cp.x/level.finishX) : 0;
   level.pads.forEach(function (p) { p.cool = 0; });
@@ -5158,9 +5158,11 @@ function startLevel(idx) {
   initAudio();
   endless = false;
   levelIdx = idx; level = LEVEL_DATA[idx];mapPage=idx>=11?1:0;fitRunView();
-  // 在同一次遊戲中，重開未通關的關卡仍沿用原來的拾取紀錄。
+  // 從頭挑戰重算評星。taken 記本次拾取，banked 保留未過關前的入帳紀錄。
+  pausedFromDead=false;clearHolding();shake=0;particles.length=0;
+  level.coins.forEach(c=>{c.taken=false});
   if(!level.tries324)level.coins.forEach(c=>{c.banked=false});
-  attempts = level.tries324 = (level.tries324||0)+1; jumps = 0; totalTime = 0; runPct = 0;
+  attempts = level.tries324 = 1; jumps = 0; totalTime = 0; runPct = 0;
   checkpoint = null; runReported = false;
   resetRun(false);
   state = 'playing';
@@ -5662,7 +5664,7 @@ function stepPhysics(dt) {
     // 金幣收集
     for (var ci = 0; ci < level.coins.length; ci++) {
       var coin = level.coins[ci];
-      if (coin.taken || (!endless && coin.banked) || Math.abs(coin.x - player.x) > 70) continue;
+      if (coin.taken || Math.abs(coin.x - player.x) > 70) continue;
       var cdx = coin.x - player.x, cdy = coin.y - player.y;
       if (cdx * cdx + cdy * cdy < 42 * 42) {
         coin.taken = true; runCoins++;
@@ -5702,7 +5704,7 @@ function stepPhysics(dt) {
       }
       for (var tc = 0; tc < level.coins.length; tc++) {
         var tcoin = level.coins[tc];
-        if (tcoin.taken || (!endless && tcoin.banked) || Math.abs(tcoin.x - player.x) > 70) continue;
+        if (tcoin.taken || Math.abs(tcoin.x - player.x) > 70) continue;
         var tcdx = tcoin.x - player.x, tcdy = tcoin.y - twin.y;
         if (tcdx * tcdx + tcdy * tcdy < 42 * 42) {
           tcoin.taken = true; runCoins++;
