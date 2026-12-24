@@ -351,7 +351,7 @@ function snow(box,opt,level=0){
  }else W.visibility();
 }
 async function fetchTree(read){if(cache&&Date.now()-cache.at<300000)return cache.tree;if(pending)return pending;pending=Promise.resolve().then(read).then(v=>{if(v){const tree=root.XMAS_MODEL.treeState(v);cache={at:Date.now(),tree};return tree}cache=null;return null}).catch(()=>{cache=null;return null}).finally(()=>{pending=null});return pending}
-const art=id=>id.startsWith('acc-')?'img/pet/'+id+(['acc-snowpal','acc-giftpile'].includes(id)?'-shop':'')+'.webp':id==='fm-xmastree'?'img/pet/'+id+'.webp':id==='deco-xmaslights'?'img/aqua/'+id+'.webp':id==='honor'?'img/ui/xmas-reward-honor-free.webp':(id==='coin'||id==='coin300')?'img/ui/xmas-reward-coinbag.webp':id==='water'?'img/ui/ic-water-drop.webp':id==='fert'?'img/ui/ic-fertilizer-bag.webp':'img/look/'+id+'.webp';
+const art=id=>id.startsWith('acc-')?'img/pet/'+(id==='acc-xmashat'?'acc-xmashat-v2':id)+(['acc-snowpal','acc-giftpile'].includes(id)?'-shop':'')+'.webp':id==='fm-xmastree'?'img/pet/'+id+'.webp':id==='deco-xmaslights'?'img/aqua/'+id+'.webp':id==='honor'?'img/ui/xmas-reward-honor-free.webp':(id==='coin'||id==='coin300')?'img/ui/xmas-reward-coinbag.webp':id==='water'?'img/ui/ic-water-drop.webp':id==='fert'?'img/ui/ic-fertilizer-bag.webp':'img/look/'+id+'.webp';
 const node=(tag,c,t)=>{const e=document.createElement(tag);if(c)e.className=c;if(t!=null)e.textContent=t;return e};
 function picture(src,alt=''){const e=node('img');e.src=src;e.alt=alt;return e}
 function button(text,action,disabled=false){const b=node('button','go',text);b.type='button';b.disabled=disabled;b.onclick=action;return b}

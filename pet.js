@@ -470,7 +470,7 @@
     const sp = SPECIES[o.sp] ? o.sp : 'chick', st = o.stage != null ? o.stage : artStage(sp, o.lv, o.bt), mood = o.mood || 'ok', id = 'p' + (++uid);
     const pic = ART.has(sp), q = pic && PA[sp] && PA[sp][st], T = pic ? '' : `translate(100 182) scale(${SC[st]}) translate(-100 -182)`, xs = XS[o.x | 0] || XS[0];
     const AJ = o.sil ? null : ajOf(o, sp, st);
-    const AC = (id, k) => { const U = AJ && k && Array.isArray(AJ[k]) ? (ajClean(AJ[k]) || [0, 0, 1, 0, 0, 0]) : null; return q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st, U) : acc(id, sp); };
+    const AC = (id, k) => { const U = AJ && k && Array.isArray(AJ[k]) ? (ajClean(AJ[k]) || [0, 0, 1, 0, 0, 0]) : null; const layer = q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st, U) : acc(id, sp); return id === 'xmashat' ? layer.replace('acc-xmashat', 'acc-xmashat-v2') : layer; };
     const fil = o.sil ? 'brightness(0) opacity(.2)' : xs.f;
     const L = [];
     if (st === 2 && !o.sil && !pic) L.push(`<svg class="pal" viewBox="0 0 200 200"><defs><radialGradient id="${id}a"><stop offset=".55" stop-color="#fff7c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff7c2" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="118" r="84" fill="url(#${id}a)"/></svg>`);
@@ -609,7 +609,7 @@
   function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; }
   /* 一個配件單獨畫在小框框裡（商店用） */
   function itemSVG(k) {
-    if(ITEMS[k]?.xmas)return `<img class="isvg" src="${IMG}acc-${k}${['snowpal','giftpile'].includes(k)?'-shop':''}.webp" alt="" draggable="false">`;
+    if(ITEMS[k]?.xmas)return `<img class="isvg" src="${IMG}acc-${k==='xmashat'?'xmashat-v2':k}${['snowpal','giftpile'].includes(k)?'-shop':''}.webp" alt="" draggable="false">`;
     if (k === 'goggle') return `<img class="isvg" src="${IMG}acc-goggle-round.webp" alt="" draggable="false">`;   // 潛水鏡：商店圖示用新的圓臉款
     if (VM[k + '-a'] || VM[k + '-wide']) return `<img class="isvg" src="${IMG}acc-${k}-${VM[k + '-a'] ? 'a' : 'wide'}.webp" alt="" draggable="false">`;   // 新的三款：商店用正戴款、寬臉款
     if (AR[k]) return `<img class="isvg" src="${IMG}acc-${k}.webp" alt="" draggable="false">`;
