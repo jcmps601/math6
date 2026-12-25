@@ -481,15 +481,21 @@ else (()=>{
         window.leaveDream326=w=>{if(frame&&w===frame.contentWindow){frame.remove();frame=null;window.covered327=false;queue331();btn.focus()}};
         if(!window.Studio324?.())return;
         btn.hidden=false;
-        btn.onclick=()=>{
+        const openTide=trial=>{
           if(frame||!window.Studio324?.())return;
           frame=document.createElement('iframe');
-          frame.title='第三章試玩 · 夢境群島';
+          frame.title=trial?'無盡時空':'第三章試玩 · 夢境群島';
           frame.allow='autoplay; fullscreen';
           frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147483000;background:#141136;border:0;display:block';
-          frame.src='jiezou-dream326.html?lv=21';
+          frame.src=trial?'jiezou-tide352.html':'jiezou-dream326.html?lv=21';
           document.body.append(frame);window.covered327=true;stop331();frame.focus()
         };
+        const row=document.createElement('div'),tide=btn.cloneNode(false);
+        row.style.cssText='display:flex;gap:6px;width:100%;align-items:stretch';
+        btn.before(row);row.append(btn,tide);btn.textContent='第三章 · 夢境群島';
+        tide.id='tide352';tide.textContent='試玩 · 無盡時空';tide.style.background='linear-gradient(115deg,#066662,#2163ac)';
+        for(const b of [btn,tide]){b.style.flex='1';b.style.fontSize='clamp(14px,3.7vw,17px)';b.style.padding='4px'}
+        btn.onclick=()=>openTide(false);tide.onclick=()=>openTide(true);
       })();
       </script>
       <div class="mode-row">
