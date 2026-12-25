@@ -4883,7 +4883,7 @@ function capture349(){
  return Object.freeze(look);
 }
 var endless = false, endlessCx = 9, endlessSpeed = 360, bestEndless = 0;
-var runCoins = 0, totalCoins = 0;
+var runCoins = 0, totalCoins = 0, walletStart354 = 0;
 var fxId298=0;
 const paints298=['','#38bdf8','#fc795c','#36e592','#f8b22b','#ad71ff','#fa79be','#68f5d9','#ffdb54'];
 function buildFx298(){
@@ -5033,7 +5033,7 @@ function reportGameEnd(clearedRun, starsGot) {
     levelName: level.def.name, cleared: !!clearedRun,
     progress: endless ? 0 : Math.max(0, Math.min(100, Math.floor(Math.max(bestRun296,runPct)))),
     distance: Math.max(far296,Math.floor(player.x / T)),
-    stars: starsGot || 0, coins: runCoins,
+    stars: starsGot || 0, coins: runCoins, earned354: Math.max(0,totalCoins-walletStart354),
     coinTotal: endless ? runCoins : level.coins.length,
     picked324: endless || clearedRun ? '' : level.coins.map(c=>c.banked?'1':'0').join(''),
     lives:lives296, attempts: attempts, jumps: jumps, timeSec: Math.round(totalTime),
@@ -5074,6 +5074,7 @@ function requestStart(kind, idx, retryLook349=null) {
   function go(v) {
     if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
     held322=kind==='level'?v?.heldMs||0:0;until317=v?.levelUntil||0;
+    walletStart354 = totalCoins;
     window.JieZouBegin296?.();
     if(kind==='level' && window.JieZouPicked324){
       const old=window.JieZouPicked324(), stage=LEVEL_DATA[idx];
@@ -5120,7 +5121,11 @@ function applyProgress(data) {
   if (Array.isArray(data.cleared))
     for (var i = 0; i < 33; i++) cleared[i] = !!data.cleared[i];
   if (isFinite(Number(data.bestEndless))) bestEndless = Math.max(0, Math.floor(Number(data.bestEndless)));
-  if (isFinite(Number(data.totalCoins))) totalCoins = Math.max(0, Math.floor(Number(data.totalCoins)));
+  if (isFinite(Number(data.totalCoins))) {
+    const synced354 = Math.max(0, Math.floor(Number(data.totalCoins)));
+    walletStart354 += synced354-totalCoins; // 同步差額不算本局拾取
+    totalCoins = synced354;
+  }
   var si = Math.floor(Number(data.skinIdx));
   if (isFinite(si) && SKINS[si] && totalStars() >= SKINS[si].cost) {
     skinIdx = si; cubeColor = SKINS[si].color;

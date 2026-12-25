@@ -344,7 +344,9 @@ r.coins={};
      saveMasks(m);
     }
     const snap=v.snapshot||{};
-    r.coins[DEV]=(r.coins[DEV]||0)+Math.max(0,num(snap.totalCoins)-bank);bank=num(snap.totalCoins);
+    // 新頁面只回報本局淨拾取。舊頁面的總額差最多只認本局拾取數。
+    const earned=Number.isSafeInteger(v.earned354)?num(v.earned354):Math.min(log.coins,Math.max(0,num(snap.totalCoins)-bank));
+    r.coins[DEV]=num(num(r.coins[DEV])+earned);bank=num(snap.totalCoins);
     r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),perfect334:snap.perfect334,bestEndless:v.mode==='endless'?Math.max(log.distance,num(snap.bestEndless)):snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
     Object.assign(log,{mode:v.mode,level:num(v.level,33),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
@@ -431,6 +433,6 @@ r.coins={};
   const all=typeof readBoard==='function'?await readBoard():(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{};
   return Object.fromEntries(SEATS.flat().map(s=>[s,stat(all[s])]))
  }
- return {attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
+ return {sync354:true,attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
 })();
 

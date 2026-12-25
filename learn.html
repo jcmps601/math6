@@ -2188,7 +2188,7 @@ function qIdbRestore(){try{if(!window.indexedDB)return}catch(e){return}
 qIdbRestore();
 /* 從備份救回的進度（ib）：被新的一份取代之前，先把它的內容併進目前的進度，才不會被本機那份比較舊的蓋掉 */
 /* 2026-12-04 從「同步失敗」清單補傳的進度（fq）也一樣：先併進目前的進度，不能被本機比較舊、甚至被清空的那份取代 */
-function qAbsorb(x){if(!x||!(x.ib||x.fq)||!user||!sum||x.p!==base()+'/sum'||!x.v||typeof x.v!=='object')return true;try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){return false}delete x.ib;delete x.fq;return true}
+function qAbsorb(x){if(!x||!(x.ib||x.fq)||!user||!sum||x.p!==base()+'/sum'||!x.v||typeof x.v!=='object')return true;try{if(mergeSum(x.v)===false)throw Error("version");LS.set('learn601_sum_'+user.seat,sum)}catch(e){return false}delete x.ib;delete x.fq;return true}
 function enqueue(p,v,replace){if(replace){const failed=new Set();Q.forEach(x=>{if(x.p===p&&!qAbsorb(x))failed.add(x)});Q=Q.filter(x=>x.p!==p||failed.has(x))}const it={p,v};const a=qCur();if(a)it.a=a;if(replace)it.rp=1;Q.push(it);qSave();paintSync();flush()}
 const QF_K=a=>'learn601_qf_'+a;
 const qfGet=a=>a?LS.get(QF_K(a),[]):[];
@@ -2292,14 +2292,15 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
     /* 進度（sum）上傳前先讀雲端合併：別台平板做的（例如週末在家）不會被這台舊的紀錄蓋掉 */
     if(user&&sum&&it.p===base()+'/sum'){let newer=false,merging=false;
       /* 失敗清單裡還有這條路徑的舊進度：先併進來，這次上傳就包含它（上傳成功後 qfObsolete 才會把它移掉） */
-      let blockedMerge=false;for(const x of qfGet(qCur()))if(x.p===it.p&&x.v&&typeof x.v==='object')try{mergeSum(x.v)}catch(e){blockedMerge=true;break}
+      let blockedMerge=false;for(const x of qfGet(qCur()))if(x.p===it.p&&x.v&&typeof x.v==='object')try{if(mergeSum(x.v)===false){blockedMerge=true;break}}catch(e){blockedMerge=true;break}
+      if(blockedMerge&&qVerHold)break;
       if(blockedMerge){qErr(it,'merge');qStuck.add(it);continue}
       try{const cv=(await timeout(db.ref(it.p).get(),10000)).val();
       if(!same())break;
       if(cv?.farm||sum.farm||it.v?.farm){farmChoice=await FARM.syncStealChoice();if(!same())break}
       /* 2026-11-27 舊版平台不能蓋掉新版存的進度：雲端是比較新的版本存的，這台先不上傳（進度留在平板上），請學生更新後再送 */
       if(!qAbsorb(it)){qErr(it,'merge');qStuck.add(it);continue}   // 從備份救回來的進度：先併進這台的進度（本機那份可能是空間滿之前的舊資料）
-      if(cv&&(+cv.kv||0)>KV()){newer=true}else{if(cv){merging=true;mergeSum(cv);merging=false;LS.set('learn601_sum_'+user.seat,sum)}FARM.alignStealChoice(sum.farm,farmChoice);it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){if(merging&&same()){qErr(it,'merge');qStuck.add(it);continue}break}
+      if(!runSafe354(cv)||!runSafe354(sum)||!runSafe354(it.v)){newer=true}else{if(cv){merging=true;mergeSum(cv);merging=false;LS.set('learn601_sum_'+user.seat,sum)}FARM.alignStealChoice(sum.farm,farmChoice);it.v=JSON.parse(JSON.stringify(sum));it.v.sy=Date.now();it.v.kv=KV()}}catch(e){if(merging&&same()){qErr(it,'merge');qStuck.add(it);continue}break}
       if(newer){qVerHold=true;verMust();break}}   // sy：這台平板最後一次把進度傳上雲端的時間（老師頁看誰很久沒同步）
     try{
       const ref=db.ref(it.p);
@@ -2317,7 +2318,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
            合併只用傳進來的兩份資料（sumMergePure），Firebase 重跑幾次結果都一樣；不在這裡發獎、不寫其他資料 */
         let mergeFailed=false,result;
         const sendSum=()=>timeout(ref.transaction(current=>{
-          if((+current?.kv||0)>KV())return;
+          if(!runSafe354(current)||!runSafe354(it.v))return;
           const payload=fbCleanSum(JSON.parse(JSON.stringify(it.v)));
           if(!current||typeof current!=='object')return cloudSum338(fbCleanSum(aqTry(()=>AQUA.model.marketSettle(payload),payload)));
           let m;try{m=sumMergePure(payload,current);FARM.alignStealChoice(m.farm,farmChoice)}catch(e){mergeFailed=true;return}m.sy=payload.sy;m.kv=KV();return cloudSum338(fbCleanSum(aqTry(()=>AQUA.model.marketSettle(m),m)));
@@ -2329,7 +2330,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
           try{
             const remote=(await timeout(ref.get(),10000)).val();
             if(!same())break;
-            if((+remote?.kv||0)>KV()){qVerHold=true;verMust();break}
+            if(!runSafe354(remote)){qVerHold=true;verMust();break}
             readSum337(remote);
             const patch={};
             fbCleanSum(remote,patch);
@@ -2427,7 +2428,7 @@ async function qfRetry(){if(!user)return null;const a=qCur(),L=qfGet(a),track=[]
   for(const x of L){if(x.rq){if(!rq.some(y=>y.id===x.rq.id))rq.push(x.rq);rqIds.push(x.rq.id);continue}
     const nw=x.rp?Q.find(y=>y.p===x.p&&qMine(y)):null;
     if(nw){   // 同一路徑已經有更新的資料在排隊：進度（sum）先把舊的內容併進來，再交給排隊的那一筆
-      if(x.p===base()+'/sum'&&x.v&&typeof x.v==='object')try{mergeSum(x.v);LS.set('learn601_sum_'+user.seat,sum)}catch(e){
+      if(x.p===base()+'/sum'&&x.v&&typeof x.v==='object')try{if(mergeSum(x.v)===false)throw Error("version");LS.set('learn601_sum_'+user.seat,sum)}catch(e){
         // 同一路徑已有待傳時，不能把解碼失敗的舊進度當作已合併。
         keep.push(x);track.push({_fail:1});continue
       }
@@ -2487,13 +2488,22 @@ function readSum337(src){
   }
   return out
 }
-function localSum337(seat){return readSum337(LS.get('learn601_sum_'+seat,null))}
+function localSum337(seat){
+  const local=readSum337(LS.get('learn601_sum_'+seat,null));
+  if(!runSafe354(local)){verMust();throw Error('version')}
+  return local
+}
 
 
 // 只處理已完成合併的雲端快照。本機、待傳和交易計算使用原物件。
 // 以完整內容比對並重用最近一次已驗證的編碼，不依賴時間戳或題目數。
 const packed338=new WeakMap();
+function runSafe354(s){
+  return window.Run296?.sync354===true && !(+s?.kv>KV()) && !(+s?.run296?.perfect334>7) &&
+    ['stars','cleared','unlockPct','bestPct','bestCoins'].every(k=>!Object.keys(s?.run296?.[k]||{}).some(i=>+i>=33));
+}
 function cloudSum338(src){
+  if(!runSafe354(src))return undefined;
   let plain=readSum337(src);
   if(plain?.rv!=null)plain={...plain,rv:trimRv339(cleanRv339(plain.rv))};
   if(!plain||!window.pako?.gzip||!window.TextEncoder)return plain;
@@ -2631,13 +2641,18 @@ function relicSync(win,seat,patch){
  return relicMerge(next)
 }
 function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return}r=readSum337(r);
+  if(!runSafe354(sum)||!runSafe354(r)){
+    if(opt?.pure)throw Error('newer progress');
+    qVerHold=true;verMust();return false
+  }
+  if(+r.kv>(+sum.kv||0))sum.kv=+r.kv;
   if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);
   if(r.rv!=null)r={...r,rv:cleanRv339(r.rv)};
   const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
   for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);tdMerge(r);
   if(r.pay330)sum.pay330=receipts330(sum.pay330,r.pay330);
   if(r.trialRelic)sum.trialRelic=relicMerge(sum.trialRelic,r.trialRelic);
-  if(r.run296&&window.Run296)sum.run296=Run296.merge(sum.run296,r.run296);
+  if(r.run296)sum.run296=Run296.merge(sum.run296,r.run296);
   for(const k in r.tv||{})sum.tv[k]=mx(sum.tv[k],r.tv[k]);sum.total=mx(sum.total,r.total);sum.first=mx(sum.first,r.first);
   /* 2026-11 做題數改成「每台各記各的再加起來」：同一個人用兩台平板（或 iPad 的主畫面＋Safari）輪流做題，兩邊的題數都算（以前取大的，會少算一邊） */
   if(r.cb&&typeof r.cb==='object'){const c=sum.cb||{};sum.cb={n:mx(c.n,r.cb.n),f:mx(c.f,r.cb.f)}}
@@ -2757,7 +2772,7 @@ async function pinKey(k){if(pinBusy||!pinSeat||isTest(pinSeat)!==testEntrance)re
     if(r.ok)LS.del('learn601_test_lock_'+pinSeat);
     else {const msg=r.msg||testLock(pinSeat,r.why==='bad');if(msg)return pinMsg(msg,true)}
   }
-  if(r.ok){let local;try{local=localSum337(pinSeat)}catch(e){pinVal='';paintPin();return pinMsg(progressMsg337,true)}user={seat:pinSeat,pin:r.pin};boundKey='';if(!testEntrance)LS.set('learn601_user',user);loadSum(local);resetIfCleared(r.val);mergeSum(r.val);saveSum(false);document.getElementById('pinbox').classList.remove('on');enterHome(r);return}
+  if(r.ok){if(!runSafe354(r.val)){verMust();pinVal='';paintPin();return pinMsg('請先更新平台，再登入',true)}let local;try{local=localSum337(pinSeat)}catch(e){pinVal='';paintPin();return pinMsg(progressMsg337,true)}user={seat:pinSeat,pin:r.pin};boundKey='';if(!testEntrance)LS.set('learn601_user',user);loadSum(local);resetIfCleared(r.val);mergeSum(r.val);saveSum(false);document.getElementById('pinbox').classList.remove('on');enterHome(r);return}
   const D=document.getElementById('pindots');D.classList.remove('no');void D.offsetWidth;D.classList.add('no');
   pinMsg(r.msg|| (r.why==='bad'?'密碼不對，再試一次':r.why==='rules'?'平台還沒開通，請告訴老師':'連不上網路，第一次登入要有網路'),true);pinVal='';setTimeout(paintPin,350)}
 /* ===== 自己設的密碼 =====
@@ -2938,7 +2953,7 @@ function enterHome(verified){startLogin336(verified);aqTry(()=>AQUA.finishWeekly
 function acctSync(verified){const account=user;if(!account||acctSync.busy===account||acctSync.ok===account)return;acctSync.busy=account;
   // 手動登入已驗證並合併同一個帳號，重開網頁或重連仍須重新驗證。
   const reuse=verified?.ok===true&&verified.pin===account.pin;
-  (reuse?Promise.resolve(verified):verify(account.seat,account.pin)).then(r=>{if(acctSync.busy===account)acctSync.busy=null;if(user!==account)return;if(r.ok){acctSync.ok=account;if(!reuse){resetIfCleared(r.val);mergeSum(r.val)}try{fishRecoverPending()}catch(e){}saveSum(true);wbPull();listenSum();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
+  (reuse?Promise.resolve(verified):verify(account.seat,account.pin)).then(r=>{if(acctSync.busy===account)acctSync.busy=null;if(user!==account)return;if(r.ok){if(!runSafe354(r.val)){verMust();return}acctSync.ok=account;if(!reuse){resetIfCleared(r.val);mergeSum(r.val)}checkJz354();try{fishRecoverPending()}catch(e){}saveSum(true);wbPull();listenSum();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
 /* 選單（2026-11-05 改版）
    ・寬版左側：首頁、學習、寵物、農場、遊戲，下面「其他」放錯題
    ・窄版（手機、直拿平板）：上方只留頭像和資源（金幣、水、遊戲券），底部固定 5 個：首頁、學習、寵物、農場、更多
@@ -3190,10 +3205,10 @@ async function pay330(change,valid=()=>true,order=''){
  try{
   const initial=(await timeout(ref.get(),10000)).val();
   if(!same()||!studyConnected()||!initial)return false;
-  if(+initial.kv>KV()){verMust();return false}
+  if(!runSafe354(initial)||!runSafe354(sum)){verMust();return false}
   const update=remote=>{
    ack=false;
-   if(!same()||!studyConnected()||!remote||+remote.kv>KV())return;
+   if(!same()||!studyConnected()||!remote||!runSafe354(remote)||!runSafe354(src))return;
    if(remote.pay330?.[id]){ack=true;return}
    const prev=sum;
    try{
@@ -3441,10 +3456,10 @@ function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
 let sumRef=null,sumCb=null;
 function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p){FARM.listenStealChoice();return}unlistenSum();listenWb();FARM.listenStealChoice();
   sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat,a0=user;
-  sumCb=sumRef.on('value',sn=>{if(!user||!sum||user!==a0)return;let v;try{v=readSum337(sn.val())}catch(e){toast(progressMsg337);return}if(!v)return;   // 換了人（就算同座號）就不套用
+  sumCb=sumRef.on('value',sn=>{if(!user||!sum||user!==a0)return;let v;try{v=readSum337(sn.val())}catch(e){toast(progressMsg337);return}if(!v)return;if(!runSafe354(v)){verMust();return}   // 換了人（就算同座號）就不套用
     const before=JSON.stringify([sum.days,sum.amr||0,sum.amc||0,amPlan()]),beforeXM=JSON.stringify(sum.xm||null),beforeAM=amDone(),beforeTickets=tkN(),beforeAqua=JSON.stringify(sum.aq||null),beforeEggs=xmEggCount(sum.egg?.xm);
     const beforeSteal=!!sum.farm?.sm, beforeStage=!!sum.pet?.bts?.[sum.pet?.sp];
-    mergeSum(v);LS.set('learn601_sum_'+user.seat,sum);try{window.XMAS_BRIDGE?.checkAch()}catch(e){}sharpUnlock();hpCur(true);hpPushStat();hpRefresh();
+    mergeSum(v);if(acctSync.ok===user)checkJz354();LS.set('learn601_sum_'+user.seat,sum);try{window.XMAS_BRIDGE?.checkAch()}catch(e){}sharpUnlock();hpCur(true);hpPushStat();hpRefresh();
     if(FARM.stealNeedsSync(v.farm)){saveSum(true);FARM.pub(true)}
     else if(beforeSteal!==!!sum.farm?.sm){FARM.paintStealMode?.();FARM.pub()}
     if(JSON.stringify(sum.aq||null)!==beforeAqua){
@@ -4885,8 +4900,8 @@ const lkU3=s=>{try{return UN.filter(u=>u.g&&!u.hid&&u.s===s&&((sum.best||{})[u.k
   lkAm=()=>Object.keys((sum&&sum.amd)||{}).length,lkWin=()=>(sum&&sum.look&&sum.look.vw)||0,
   lkGames=()=>{if(!sum)return 0;const g=new Set(Object.keys(sum.gb2||{}));Object.keys(sum.gb3||{}).forEach(k=>g.add(k.slice(0,k.lastIndexOf('_'))));((sum.look&&sum.look.vg)||[]).forEach(x=>g.add('vs-'+x));window.Run296?.played(sum.run296||{}).forEach((v,i)=>{if(v)g.add(i?'run-jiezou':'run-paoku')});return g.size};
 const dreamStars353=()=>Array.from({length:10},(_,i)=>Math.min(3,Math.max(0,Math.floor(+sum?.run296?.stars?.[22+i]||0)))).reduce((a,b)=>a+b,0);
-const secondStars321=()=>Array.from(sum?.run296?.stars||[]).slice(11,21).reduce((n,v)=>n+(+v||0),0);
-const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from(sum?.run296?.cleared||[]).filter(Boolean).length,runStars=()=>Array.from({length:33},(_,i)=>Math.min(3,Math.max(0,Math.floor(Number(sum?.run296?.stars?.[i])||0)))).reduce((n,v)=>n+v,0);
+const secondStars321=()=>Array.from({length:10},(_,i)=>sum?.run296?.stars?.[11+i]).reduce((n,v)=>n+(+v||0),0);
+const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from({length:33},(_,i)=>sum?.run296?.cleared?.[i]).filter(Boolean).length,runStars=()=>Array.from({length:33},(_,i)=>Math.min(3,Math.max(0,Math.floor(Number(sum?.run296?.stars?.[i])||0)))).reduce((n,v)=>n+v,0);
 const LK_CAT=[['xmas','聖誕限定','xmas-gift-icon'],['study','學習','pr-pen'],['pet','寵物','nav-pet'],['farm','農場','nav-farm'],['aqua','水族','nav-aqua'],['game','遊戲','nav-game'],['all','總成就','rw-star'],['egg','隱藏成就','egg-lock']];
 const lkP=(a,n,u)=>()=>`${Math.min(a(),n).toLocaleString()} / ${n.toLocaleString()} ${u}`;
 const SHARP_TOTAL=500,SHARP_WINDOW=50,SHARP_NEED=45;
@@ -5092,6 +5107,15 @@ function lkAqNotify(explicit=false){
     const reveal=()=>{pending.timer=0;if(!safe())return;if(document.querySelector('.pmod,.aq-modal')){lkAqNotify(explicit);return}pending.rows=pending.rows.filter(x=>!hidden.includes(x));eggFound(hidden)};
     if(hidden.length){if(ordinary.length)pending.timer=setTimeout(reveal,2600);else reveal()}
   },900)
+}
+// 登入及跨裝置同步後單獨核對，其他稱號的條件異常也不影響節奏紀錄。
+function checkJz354(){
+  if(!user||!sum?.run296||isTest(user.seat)||verForce||qVerHold||economyPaused||unitCommitting||!runSafe354(sum))return;
+  const missing=LK_TT.filter(x=>x[0].startsWith('t-jz-')&&!sum.look?.ach?.[x[0]]&&x[5]());
+  if(!missing.length)return;
+  const look=lkMe(),a=look.ach||(look.ach={}),stamp=srvNow();
+  for(const [id] of missing)a[id]=stamp;
+  STATC=null;saveSum(true);statPush()
 }
 let lkRfT=0;function lkAch(showAq=false){if(economyPaused||!user||!sum||vt?.id==='fish')return;
   lkAqUnlockNow();lkAqNotify(showAq);if(isTest(user.seat))return;const L=lkMe();
@@ -6847,7 +6871,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v353';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v354';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
