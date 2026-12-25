@@ -4538,6 +4538,11 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
     [mi,nv,pl].forEach(x=>st.appendChild(x));if(tn>1){st.appendChild(al);sr.appendChild(st)}sr.appendChild(go);upd();c.appendChild(sr)}
   P.appendChild(c);
   P.appendChild(skyCard());window.Run296?.cards(P);
+  if(dragonAccess316()){
+    const lab=el('div','cd'),play=el('button','go','去試釣');
+    lab.innerHTML='<img class="ski" src="img/ui/fish-entry.webp" alt=""><div class="xi"><div class="t">試玩・601 釣魚尋潮</div><div class="s">瞄準魚群、控竿破招，挑戰三大神話魚！不扣券、不存檔。</div></div>';
+    tap(play,()=>{if(dragonAccess316())openTool({id:'tide352',n:'試玩・釣魚尋潮',f:'fish-tide352.html'})});lab.append(play);P.appendChild(lab)
+  }
   aqTry(()=>{const card=fishCard();if(card)P.appendChild(card)});if(economyPaused)P.appendChild(failedModuleCard('601 釣魚'));
   const x=el('div','cd');x.id='xqcard';x.innerHTML='<div class="tkn">'+ico('vs-vs','tki')+'</div><div class="xi"><div class="t">雙人對戰</div><div class="s"><span>跟同學連線對戰</span><span>輸的人用 1 張遊戲券</span><span>中途離開算輸</span></div><div class="xr" id="xqrec"></div></div>';
   const xw=el('div');xw.className='xbtns';const xv=el('button','go',ico('vs-inv','bi')+'邀請同學');tap(xv,()=>openTool({...XQ_TOOL,f:'chess.html?pick=1'}));
@@ -5461,6 +5466,7 @@ window.__learn601={
   },
   relicSync,trialGarage:win=>window.__learn601.tankTrial306(win)&&garage(win),
   dragonTrial316:win=>!!(dragonAccess316()&&studyConnected()&&vt?.id==='dragon316'&&vt.f==='dragon-trial316.html'&&document.getElementById('vframe')?.contentWindow===win),
+  tide352:win=>!!(dragonAccess316()&&vt?.id==='tide352'&&document.getElementById('vframe')?.contentWindow===win),
   tankTrial306:win=>!!(testEntrance&&user&&isTest(user.seat)&&vt?.trial306&&document.getElementById('vframe')?.contentWindow===win),
   xmasOn:()=>xmasOn(),
   seat:()=>user?user.seat:null,
@@ -5622,7 +5628,7 @@ function closeToolNow(){if(!vt)return;
   window.Run296?.release();
   if(vt.id==='paoku'||vt.id==='jiezou')try{document.getElementById('vframe').contentDocument?.dispatchEvent(new Event('game-release331'))}catch{}
  const fromFishing=vt.id==='fish',sec=Math.round((Date.now()-vtStart)/1000);
-  if(!vt.trial306&&vt.id!=='dragon316'){sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec})}vt=null;
+  if(!vt.trial306&&vt.id!=='dragon316'&&vt.id!=='tide352'){sum.tv[vt.id]=(sum.tv[vt.id]||0)+1;saveSum(true);logPush({k:'v',tool:vt.id,sec})}vt=null;
   document.getElementById('viewer').classList.remove('on');document.body.classList.remove('vw');frameGo('about:blank');xmasVisualSync();if(vtFrom==='home')render();else lkAch();if(fromFishing)lkAqNotify(true);setTimeout(resolveXqPending,2500)}
 tap(document.getElementById('vback'),()=>{if(!fishLeaving)history.back()});
 addEventListener('popstate',()=>{if(vt){
