@@ -2108,7 +2108,7 @@ const fbReady=(async()=>{try{
   await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),15000);
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();fauth=firebase.auth();
   if(testEntrance)trialSignIn306();else fauth.signInAnonymously().catch(()=>{});
-  db.ref('.info/connected').on('value',s=>{online=!!s.val();if(!online)resetStats329();studyRefresh();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
+  db.ref('.info/connected').on('value',s=>{online=!!s.val();if(!online)resetStats329();studyRefresh();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum();if(acctSync.ok===user&&!verForce&&!qVerHold&&!isTest(user.seat)&&sum?.xm)statPush()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
   db.ref('.info/serverTimeOffset').on('value',s=>{const o=s.val();if(!Number.isFinite(o))return;SRV_O=o;if(online&&window.__timeFix)__timeFix(o)});
  }catch(e){db=null}paintSync();return !!db})();
 /* 要讀雲端時:等連上線(最多 ms 毫秒)。剛打開網頁時 SDK 載好了但還沒連上,直接讀會被當成「離線」 */
@@ -2361,7 +2361,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
       }
       const rankedBoss=it.p.startsWith(ROOT+'/boss/')&&it.p.split('/')[2]>=BOSS_ORDER;
       await timeout(rankedBoss?ref.transaction(current=>bossBest(current,it.v),undefined,false):
-        it.p.startsWith(ROOT+'/stat/')?ref.transaction(current=>statPayload(current,it.v),undefined,false):ref.set(it.v),12000);it._ok=1;drop();qfObsolete(it);}
+        it.p.startsWith(ROOT+'/stat/')?sendStat356(ref,it.v,account):ref.set(it.v),12000);it._ok=1;drop();qfObsolete(it);}
     catch(e){const em=String(e&&(e.code||e.message)),kind=qKind(em);
       if(!kind)break;   // 離線、逾時、網路不穩：留在佇列，之後自動再傳
       if(kind==='perm'&&isLb&&!it.r){it.r=1;boundKey='';continue}
@@ -2821,7 +2821,7 @@ async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.r
 tap(document.getElementById('pwBtn'),()=>pwChange());
 tap(document.getElementById('offBtn'),()=>offPrep());
 tap(document.getElementById('logout'),()=>studentLogout(false));
-function studentLogout(confirmed){if(paying330){toast('交易確認中，請稍候');return}if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;logoutT=0;window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(teacherApp)location.reload();else if(testEntrance)location.replace('learn.html')}
+function studentLogout(confirmed){if(paying330){toast('交易確認中，請稍候');return}if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;logoutT=0;statPush.k='';window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(teacherApp)location.reload();else if(testEntrance)location.replace('learn.html')}
 function mobileLogout(){
   closeMore();
   if(qCounts().n)return offLogoutWarn();
@@ -4212,6 +4212,31 @@ function cleanAchievement(o){
   return Number.isInteger(n)&&n>0&&n<=LK_TT.length&&Number.isSafeInteger(t)&&t>=0?{n,t}:{n:0,t:0};
 }
 const compareAchievement=(a,b)=>b.n-a.n||a.t-b.t;
+// 沿用同一筆排行榜交易；已確認的貢獻不必再等 61 秒重送。
+async function sendStat356(ref,next,owner){
+  let quick=false;
+  const tx=v=>ref.transaction(current=>{
+    const payload=statPayload(current,v);
+    quick=!!current?.xm?.u&&payload.xm?.c>current.xm.c&&payload.xm.u-current.xm.u<60000;
+    return payload
+  },undefined,false);
+  let result;
+  try{result=await tx(next)}catch(e){
+    // 若雲端限制短時間更新，其他欄位仍按原流程上傳，保留舊貢獻後再補送。
+    if(!quick||!isPerm(e)||owner!==user)throw e;
+    const rest={...next};delete rest.xm;result=await tx(rest)
+  }
+  if(!result?.committed)throw Error('stat not committed');
+  if(owner===user&&next.xm?.c){
+    const saved=result?.snapshot?.val()?.xm;
+    if(!(saved?.c>=next.xm.c))window.XMAS_BRIDGE?.scheduleStat(next);
+    if(saved?.c&&board329?.owner===owner&&board329.rows){
+      const row=board329.rows[owner.seat];
+      if(row&&saved.c>(row.xm?.c||0))row.xm=saved
+    }
+  }
+  return result
+}
 function statPayload(current,next){
   const a=cleanAchievement(current?.ach),b=cleanAchievement(next.ach);
   const best=compareAchievement(a,b)<0?a:b;
@@ -4221,7 +4246,7 @@ function statPayload(current,next){
 }
 function statMine(){const H=hpCur(true),P=hpStats(sum,H,bossWk());return {hw:H?.w||bossWk(),hc:P.both?1:0,w:bossWk(),tw:weekQ(),tf:weekF(),n:sum.total||0,f:Math.min(sum.first||0,sum.total||0),st:streak(),cd:doneDays(),ach:achievementScore(),...fishStatMine(),...(window.Run296?.mine()||{}),...(window.XMAS_BRIDGE?.statMine()||{}),...(!isTest(user.seat)&&xmEggCount(sum.egg?.xm)?{xe:xmEggCount(sum.egg.xm)}:{}),t:Date.now()}}
 /* 練完一輪、打開平台時更新（數字沒變就不送） */
-function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.r296,v.j296,v.e296,v.w,v.tw,v.tf,v.n,v.f,v.st,v.cd,v.ach.n,v.ach.t,v.hw,v.hc,v.fw,v.fs,v.fr,JSON.stringify(v.fz||null),JSON.stringify(v.fmy||null),v.xm?.c||0,v.xh||0,v.xe||0].join('|');try{window.XMAS_BRIDGE?.scheduleStat(v)}catch(e){}if(statPush.k===user.seat+k)return;statPush.k=user.seat+k;
+function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.r296,v.j296,v.e296,v.w,v.tw,v.tf,v.n,v.f,v.st,v.cd,v.ach.n,v.ach.t,v.hw,v.hc,v.fw,v.fs,v.fr,JSON.stringify(v.fz||null),JSON.stringify(v.fmy||null),v.xm?.c||0,v.xh||0,v.xe||0].join('|');if(statPush.k===user.seat+'|'+k)return;statPush.k=user.seat+'|'+k;
   enqueue(`${ROOT}/stat/${user.seat}`,v,true)}
 let STATC=null;
 // 共用公開榜單，不快取個人 sum、錯題、付款或獎勵交易。不同登入、日期、重連隔離。
@@ -6871,7 +6896,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v355';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v356';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

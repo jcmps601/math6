@@ -48,7 +48,7 @@ function mergeEvent(a={},b={}){a=a||{};b=b||{};
 }
 function eventDays(S){return dayTotals(S?.xm?.days,S?.days)}
 function eventMission(S,units,level,until=C.end,doneOf=()=>false){const a=S?.xm||{};return mission({days:eventDays(S),doneOf,fv:maxNested(a.fv,S?.fv),rounds:a.rh,units,wb0:a.wb0,wbEnd:a.we,wbz:a.wbz,level:Math.max(num(a.tl),num(level)),until})}
-function statMerge(a,b){const old=limited(a?.c),n=limited(b?.c),u=num(a?.u),v=num(b?.u);if(n>old&&(!u||v-u>=60000))return {c:n,u:v};return old?{c:old,u}:null}
+function statMerge(a,b){const old=limited(a?.c),n=limited(b?.c),u=num(a?.u),v=num(b?.u);if(n>old)return {c:n,u:Math.max(u,v)};return old?{c:old,u}:null}
 function mission({days={},doneOf=()=>false,fv={},rounds={},units=[],wb0=null,wbEnd=0,wbz={},level=0,until=C.end}){
  const done=completedDays(doneOf,until),focus=focusDays(fv,until),credit=contribution(days,until),fin=finishUnits(rounds,units,until),cleaned=wb0!=null&&Math.max(0,num(wbEnd)-num(wb0))>=15||Object.keys(wbz||{}).some(d=>inEvent(d)&&d<=until&&wbz[d]&&doneOf(d));
  const points=[Number(done>=6)+Number(done>=8),Number(focus>=5),Number(cleaned),fin.points,Number(level>=3&&credit>=60)+Number(level>=5&&credit>=100)];
