@@ -312,7 +312,8 @@ r.coins={};
    if(blocked()||next||renewing333)return {ok:false,message:'請回平台重新進入'};
    if(!pk&&ctx.mode==='level'&&ctx.level>22){
     const r=read(),i=ctx.level-1;
-    if(!Number.isInteger(i)||i>32||!(r.cleared[i]||r.stars[i]||r.bestPct[i]||r.unlockPct[i]||r.cleared[i-1]||r.unlockPct[i-1]>=50))
+    const teacherAll=test&&canStudio324()&&w.unlockAll===true;
+    if(!Number.isInteger(i)||i>32||!(teacherAll||r.cleared[i]||r.stars[i]||r.bestPct[i]||r.unlockPct[i]||r.cleared[i-1]||r.unlockPct[i-1]>=50))
      return {ok:false,message:'先把前一關跑到 50%！'}
    }
    const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=33;
@@ -395,7 +396,12 @@ r.coins={};
    ['jiezou','601 節奏跳躍','jump-entry','三章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / 99</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
-   const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id==='jiezou'&&canStudio324()?studioFile:id+'.html'}));c.append(b);P.append(c)
+   const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);
+   if(id==='jiezou'&&canStudio324()){
+    const trial=el('button','go','試玩版');
+    tap(trial,()=>{if(canStudio324())openTool({id,n,k:'遊戲',f:studioFile})});c.append(trial)
+   }
+   P.append(c)
   }
  }
  async function rankings(P){
