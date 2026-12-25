@@ -2391,6 +2391,30 @@ async function excelPaste(){
   save(); renderAll(); toast(`已更新 ${okRows.length} 位學生`,{label:'復原',fn:undo});
 }
 $('#bSchoolPaste').onclick=schoolPaste;
+// 只靠聖誕專用紀錄核算，不把平常加點或已兌換點數算進來。
+function xmPaid357(st){return (st?.history||[]).reduce((n,h)=>n+(h.xmasSchool2026===true?num(h.school):0),0)}
+function xmPreview357(text){
+ const rows=[],seen=new Set();
+ for(const line of text.trim().split(/\r?\n/)){
+  const a=line.trim().split(/[\t,]/).map(v=>v.trim());
+  if(a.length!==2||!xmSeats.includes(a[0])||seen.has(a[0])||!/^([0-9]|10)$/.test(a[1]))throw Error('請貼上 28 人聖誕清單，每人一列，合計 0～10 點。');
+  const seat=a[0],st=state.students[seat];if(!st)throw Error(seat+' 號尚未建帳號，未加點。');
+  seen.add(seat);const paid=xmPaid357(st),cur=num(st.schoolPoints),due=+a[1],add=Math.max(0,due-paid);
+  rows.push({seat,paid,cur,due,add});
+ }
+ if(rows.length!==28)throw Error('須有完整 28 人，請重新複製。');
+ return rows;
+}
+async function xmSchool357(text){
+ const rows=xmPreview357(text),total=rows.reduce((n,r)=>n+r.add,0);
+ if(!total)return confirmBox('聖誕點數已發足','沒有需要補發的差額，不會重複加點或扣回。','知道了');
+ const ok=await confirmBox('聖誕補差額・共補 '+total+' 點','只補差額，不扣回已發點數。若曾用舊版一般加點，請先取消並核對。\n'+rows.map(r=>r.seat+' 號　應得 '+r.due+'／已發 '+r.paid+'　補 '+r.add+' 點（'+r.cur+' → '+(r.cur+r.add)+'）').join('\n'),'確認補發');
+ if(!ok)return;
+ if(rows.some(r=>{const st=state.students[r.seat];return !st||num(st.schoolPoints)!==r.cur||xmPaid357(st)!==r.paid}))return toast('資料已變動，請重新預覽');
+ snapshot('聖誕補差額');
+ for(const r of rows)if(r.add)apply(r.seat,{id:uid(),date:curDate(),dateText:'',type:'schooladj',xmasSchool2026:true,label:'聖誕任務補發 +'+r.add,cost:0,delta:0,fund:0,school:r.add,done:true});
+ save();renderAll();toast('聖誕任務共補發 '+total+' 點');
+}
 async function schoolPaste(){
   if(!Object.keys(state.students).length) return toast('還沒有學生資料');
   let mode='add';
@@ -2400,13 +2424,18 @@ async function schoolPaste(){
           <button type="button" data-m="set">取代總點數</button>
           <button type="button" data-m="add" class="on">加減點數</button></div></div>
       <div class="field"><label>從 Excel 貼上</label>
-        <textarea id="spIn" placeholder="1&#9;260&#10;2&#9;132&#10;3&#9;55"></textarea></div>
+        <label><input type="checkbox" id="spXmas357"> 舊版無標題聖誕清單（只補差額）</label><textarea id="spIn" placeholder="1&#9;260&#10;2&#9;132&#10;3&#9;55"></textarea></div>
       <p class="desc" style="margin:0">取第一個數字當座號、最後一個數字當點數，中間夾姓名沒關係。<br>
         也可以只貼一欄點數，會依座號順序對應。</p>`,
     onReady(){ $$('#spMode button').forEach(b=>b.onclick=()=>{ mode=b.dataset.m;
       $$('#spMode button').forEach(x=>x.classList.toggle('on',x===b)); }); },
-    validate(){ const v=$('#spIn').value.trim(); if(!v) return '請貼上資料'; if(/座號[,，\t](?:聖誕免費抽應得|點數[,，\t]小幫手)/.test(v)) return '這份清單不可加點，請改用「複製座號＋合計」'; return {v,mode}; }});
+    validate(){ const v=$('#spIn').value.trim(); if(!v) return '請貼上資料'; if(/座號[,，\t](?:聖誕免費抽應得|點數[,，\t]小幫手)/.test(v)) return '這份清單不可加點，請改用「複製座號＋合計」'; if(v.includes('聖誕')||$('#spXmas357').checked){
+      const text=v.replace(/^座號[\t,]聖誕合計\r?\n/,'');
+      try{xmPreview357(text)}catch(e){return e.message}
+      return {xmas:text};
+    }return {v,mode}; }});
   if(!r) return;
+  if(r.xmas)return xmSchool357(r.xmas);
   const seats=seatsSorted();
   const rows=[], bad=[];
   const raw=r.v.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
@@ -6870,6 +6899,7 @@ function xmasFreeGrantDialog(){
  list.innerHTML='<table><thead><tr><th>座號</th><th>姓名</th><th>應得</th><th>已發</th><th>本次</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.seat)+'</td><td>'+esc(r.name)+'</td><td>'+r.due+'</td><td>'+r.granted+'</td><td>'+r.add+'</td></tr>').join('')+'</tbody></table><p>共 '+n+' 次</p><button class="btn pri" data-apply '+(n?'':'disabled')+'>確定補發 '+n+' 次</button>';status.textContent='請確認 28 人資料';
  list.querySelector('[data-apply]').onclick=async e=>{e.currentTarget.disabled=true;const fresh=xmGrantRows(values),count=fresh.reduce((a,r)=>a+r.add,0);
  if(!count){status.textContent='全部已補發';return}
+ if(Date.now()>=Date.parse('2027-01-11T00:00:00+08:00')&&!window.confirm('聖誕領獎已於 1/10 截止。確定要逾期補發 '+count+' 次免費抽嗎？')){status.textContent='已取消逾期補發';e.currentTarget.disabled=false;return}
  try{const added=xmGrantApply(values);save();renderAll();status.textContent='已送出 '+added+' 次，請確認雲端同步狀態';list.replaceChildren();}catch(err){status.textContent=err.message;e.currentTarget.disabled=false}
  }
  }catch(e){status.textContent=e.message;list.replaceChildren()}};
@@ -7060,6 +7090,9 @@ window.HONOR_V58_REHEARSAL.onMerge((base,theirs)=>{
     for(const k of NUM){const d=n(t[k])-n(b[k]);if(d)out[k]=n(m[k])+d;}
     const bx=xmN(b.xmasFreeGranted),mx=xmN(m.xmasFreeGranted),tx=xmN(t.xmasFreeGranted),overlap=Math.max(0,Math.min(mx,tx)-bx);
     if(mx||tx||bx){out.xmasFreeGranted=Math.max(mx,tx,bx);out.freeDraws=Math.max(0,n(out.freeDraws)-overlap)}
+    // 兩台同時補發時，點數與歷程都扣除交集。
+    let shared357=Math.max(0,Math.min(xmPaid357(m),xmPaid357(t))-xmPaid357(b));
+    if(shared357)out.schoolPoints=n(out.schoolPoints)-shared357;
     const bh=new Map((b.history||[]).map(x=>[x.id,x])),th=t.history||[],mh=m.history||[];
     const tm=new Map(th.map(x=>[x.id,x])),mine=new Set(mh.map(x=>x.id));
     const h=mh.map(x=>{
@@ -7070,7 +7103,10 @@ window.HONOR_V58_REHEARSAL.onMerge((base,theirs)=>{
       return o;
     });
     for(const x of th)if(!bh.has(x.id)&&!mine.has(x.id)){
-      if(x.type==='freegrant'&&x.xmasFrom&&x.xmasTo){
+      if(x.xmasSchool2026===true&&shared357){
+        const cut=Math.min(shared357,x.school);shared357-=cut;
+        if(x.school>cut)h.push({...x,school:x.school-cut,label:'聖誕任務補發 +'+(x.school-cut)});
+      }else if(x.type==='freegrant'&&x.xmasFrom&&x.xmasTo){
         const from=Math.max(mx+1,x.xmasFrom),to=xmN(x.xmasTo);
         if(from<=to)h.push({...x,id:x.id.split(':').slice(0,2).join(':')+':'+from+'-'+to,xmasFrom:from,xmasTo:to,label:'聖誕免費抽獎 ×'+(to-from+1)});
       }else h.push(x)

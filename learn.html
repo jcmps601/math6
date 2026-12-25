@@ -1404,7 +1404,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
  </div>
  <div class="cd" id="xmteacher" data-tab="reward" hidden>
   <div class="dhead"><b><img class="ico hi2" src="img/ui/xmas-mission.webp" alt=""> 聖誕任務結算</b><button id="xmload">讀取全班</button><span id="xmmsg" role="status"></span></div>
-  <p>12/20～1/3，最多 10 點，與每週榮譽任務分開計算。</p><button id="xmpoints" disabled>複製座號＋合計（供榮譽卡加點）</button><textarea id="xmpointsout" readonly hidden rows="5"></textarea><p>貼到榮譽卡的「學校點數批次貼上」，先預覽再確認。請勿重複加點。</p><button id="xmcopy" disabled>複製明細 CSV（不可加點）</button><button id="xmhonorcopy" disabled>複製聖誕免費抽清單（不可加點）</button><textarea id="xmhonorexport" readonly hidden rows="5"></textarea><div id="xmout"></div><textarea id="xmexport" readonly hidden rows="5"></textarea>
+  <p>12/20～1/3，最多 10 點，與每週榮譽任務分開計算。</p><button id="xmpoints" disabled>複製座號＋合計（供榮譽卡加點）</button><textarea id="xmpointsout" readonly hidden rows="5"></textarea><p>貼到榮譽卡的「學校點數批次貼上」，請連同聖誕標題列一起貼上，確認預覽顯示「聖誕補差額」後再加點。</p><button id="xmcopy" disabled>複製明細 CSV（不可加點）</button><button id="xmhonorcopy" disabled>複製聖誕免費抽清單（不可加點）</button><textarea id="xmhonorexport" readonly hidden rows="5"></textarea><div id="xmout"></div><textarea id="xmexport" readonly hidden rows="5"></textarea>
  </div>
  <div class="cd" id="bkc" data-tab="acct">
   <div class="dhead"><b>還原寵物、農場</b></div>
@@ -6721,13 +6721,20 @@ function hpTeacherBind(){
 
 hpTeacherBind();
 function xmasTeacherPaint(rows,stats={}){const model=window.XMAS_MODEL;if(!model)return [];
+ const counts=new Map(),missing=[];
+ for(const [n] of rows)counts.set(+n,(counts.get(+n)||0)+1);
+ for(let n=1;n<=33;n++)if(model.normalSeat(n)&&counts.get(n)!==1)missing.push(n);
+ rows=rows.map(([n,v])=>[n,v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length?v:'err']);
  const stat={};for(const [seat,S] of rows)if(model.normalSeat(seat)&&S&&S!=='err')stat[seat]={xm:{c:model.contribution(model.eventDays(S))}};
  const level=model.treeState(stat),out=rows.filter(([seat])=>model.normalSeat(seat)).map(([seat,S])=>({seat:+seat,err:S==='err',xh:S==='err'?null:Math.min(model.XMAS_CFG.honorCap,Math.max(model.honorCount(S?.xm),+stats?.[seat]?.xh||0)),p:S&&S!=='err'?model.eventMission(S,hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf(S,d)):model.eventMission({},hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf({},d))})).sort((a,b)=>a.seat-b.seat);
- $('#xmmsg').textContent='全班 '+level.total+' 題・第 '+level.level+' 層'+(out.some(x=>x.err)?'；有讀取失敗，請重新讀取':'');
+ const invalid=[...new Set([...missing,...out.filter(x=>x.err).map(x=>x.seat)])].sort((a,b)=>a-b);
+ $('#xmmsg').textContent=invalid.length?'資料空白、缺漏、重複或讀取失敗：'+invalid.join('、')+' 號。請核對後重新讀取，暫停匯出。':'全班 '+level.total+' 題・第 '+level.level+' 層';
  $('#xmout').innerHTML='<div style="overflow:auto"><table class="hptab"><thead><tr>'+['座號','小幫手','認真答題','錯題','期末','聖誕樹','合計','聖誕免費抽：應得'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+out.map(x=>'<tr><td>'+x.seat+'</td>'+ (x.err?'<td colspan="7">讀取失敗</td>':x.p.points.concat(x.p.total,x.xh).map(n=>'<td>'+n+'</td>').join(''))+'</tr>').join('')+'</tbody></table></div>';
  const ready=out.length===28&&new Set(out.map(x=>x.seat)).size===28&&out.every(x=>!x.err&&Number.isInteger(x.p.total)&&x.p.total>=0&&x.p.total<=10);
  $('#xmpoints').disabled=!ready;$('#xmpointsout').hidden=true;
- $('#xmpointsout').value=ready?out.map(x=>[x.seat,x.p.total].join('\t')).join('\n'):'';
+ $('#xmpointsout').value=ready?'座號\t聖誕合計\n'+out.map(x=>[x.seat,x.p.total].join('\t')).join('\n'):'';
+ if(!ready){for(const id of ['#xmcopy','#xmhonorcopy'])$(id).disabled=true;
+  for(const id of ['#xmexport','#xmhonorexport']){$(id).value='';$(id).hidden=true}return out}
  $('#xmexport').value=['座號,點數,小幫手,認真答題,錯題,期末,聖誕樹',...out.filter(x=>!x.err).map(x=>[x.seat,x.p.total,...x.p.points].join(','))].join('\n');$('#xmcopy').disabled=out.some(x=>x.err)||!out.length;$('#xmhonorexport').value=['座號,聖誕免費抽應得',...out.filter(x=>!x.err).map(x=>[x.seat,x.xh].join(','))].join('\n');$('#xmhonorcopy').disabled=out.some(x=>x.err)||out.length!==28;return out
 }
 tap($('#xmpoints'),async()=>{const x=$('#xmpointsout');if($('#xmpoints').disabled||!x.value)return;
@@ -6896,7 +6903,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v356';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v357';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

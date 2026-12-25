@@ -387,8 +387,14 @@ function mountEntry(parent,opt){
  const info=node('p','xm-entry-progress','讀取全班進度中…'),today=opt.data;
  body.append(info);
  if(phase==='active'){const note=node('span','xm-entry-notice'+(today?.done&&!today?.bx?.[opt.day]?' ready':''));note.append(picture('img/ui/xmas-tab-gift.webp'),document.createTextNode(today?.bx?.[opt.day]?'今日禮物已領取':today?.done?'今日禮物可以領取！':'完成今日任務即可開禮物'));body.append(note)}
- const open=button(phase==='claim'?'前往領取限定獎勵':'進入聖誕樂園',()=>opt.open?.());open.classList.add('xm-entry-open');body.append(open);section.append(body);parent.append(section);
- resolveTree(opt,tree=>{if(!section.isConnected)return;if(!tree){info.textContent='暫時無法讀取全班進度';return}opt.onTree?.(tree);info.textContent='全班聖誕樹：已點亮 '+tree.level+' / 5 層'});
+ const open=button(phase==='claim'?'查看限定獎勵':'進入聖誕樂園',()=>opt.open?.());open.classList.add('xm-entry-open');body.append(open);section.append(body);parent.append(section);
+ resolveTree(opt,tree=>{if(!section.isConnected)return;if(!tree){info.textContent='暫時無法讀取全班進度';return}opt.onTree?.(tree);info.textContent='全班聖誕樹：已點亮 '+tree.level+' / 5 層';
+  if(phase==='claim'){
+   const data=opt.readData?.()||today;if(!data?.mission)return;
+   const available=model.XMAS_CFG.rewards.map((_,i)=>i).filter(i=>model.eligible(opt.day,data.mission.credit,tree.level,i));
+   if(available.length)open.textContent=available.some(i=>!data.tr?.[i])?'前往領取限定獎勵':'已領完所有可領獎勵';
+  }
+ });
 }
 function mount(parent,opt){
  const model=root.XMAS_MODEL;if(!model||!parent)return;const phase=model.phase(opt.day);if(phase==='before'||phase==='closed')return;
