@@ -264,9 +264,10 @@
 #complete #complete-stars .cstar.earned{color:#ffdf83;background:#ffc34419;border-color:#deb167}
 #complete-stars .ic{height:1.2em;width:1.2em;vertical-align:middle;margin-right:4px}
 
+@media(max-width:600px){#chapters button:last-child{grid-column:1/-1}body #chapters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}body #chapters button{font-size:clamp(13px,3.9vw,16px)}body #chapters small{font-size:clamp(11px,3.2vw,14px)}}
 </style>
 <style>
-#chapters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#chapters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 #chapters button,#armor321{border-radius:14px;padding:12px 4px;color:#dde6ff;background:#141938;border:2px solid #424875;font-weight:800;font-size:16px}
 #chapters button[aria-pressed=true]{color:white;border-color:#5eead4;background:linear-gradient(110deg,#0c5865,#233372)}
 #chapters small{display:block;color:#ffe18b;font-size:14px;margin-top:4px}
@@ -374,7 +375,7 @@ if(window.parent!==window){
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
-          <span class="res-pill" id="res-stars"><span data-ic="star"></span> 0 / 66</span>
+          <span class="res-pill" id="res-stars"><span data-ic="star"></span> 0 / 99</span>
           <span class="res-pill" id="res-coins"><span data-ic="coin"></span> 0</span>
         </div>
         <span class="res-pill" id="res-endless"><span data-ic="infinity"></span> 無盡最佳 0 m</span>
@@ -399,9 +400,9 @@ if(window.parent!==window){
       <div class="menu-row" style="margin-top:12px">
         <button class="toggle-btn" id="btn-menu-sound" aria-pressed="true"><span data-ic="sound"></span> 音樂音效：開</button>
       </div>
-      <h2 class="section-title"><span data-ic="map"></span> 選關地圖 <small>20 關＋2 場魔王戰，前一關跑到 50% 就解鎖下一關</small></h2>
+      <h2 class="section-title"><span data-ic="map"></span> 選關地圖 <small>30 關＋3 場魔王戰，前一關跑到 50% 就解鎖下一關</small></h2>
       <div id="chapters"></div><div class="cards" id="cards"></div>
-      <h2 class="section-title"><span data-ic="palette"></span> 我的造型 <small>通關賺星星，解鎖新造型（兩章共 66 顆星）</small></h2>
+      <h2 class="section-title"><span data-ic="palette"></span> 我的造型 <small>通關賺星星，解鎖新造型（三章共 99 顆星）</small></h2>
       <div class="skins" id="skins"></div>
       <h2 class="section-title"><span data-ic="star"></span> 跳躍特效 <small id="money298"></small></h2>
       <div class="skins" id="fx298"></div><div id="fxMsg298" role="status"></div>
@@ -512,8 +513,8 @@ if(window.parent!==window){
           //   coins:本局金幣, coinTotal:該關金幣總數（無盡 coinTotal=coins）,
           //   attempts:嘗試次數, jumps:跳躍次數, timeSec:秒數,
           //   practice:false,
-          //   snapshot:{ stars:[22], bestPct:[22], unlockPct:[22],
-          //              cleared:[22], bestCoins:[22], bestEndless,
+          //   snapshot:{ stars:[33], bestPct:[33], unlockPct:[33],
+          //              cleared:[33], bestCoins:[33], bestEndless,
           //              totalCoins, skinIdx }  // 存進平台，下次用 (4) 還原
           // }
         };
@@ -4578,12 +4579,12 @@ var FEATURES = [['orb','招牌：寶珠＋四色彈跳墊'], ['mirror','招牌�
                 ['dash','招牌：衝刺寶珠＋速度門'], ['dual','招牌：雙人同步'],
                 ['wave','招牌：波浪＋翻轉墊'], ['teleport','招牌：傳送迷宮'],
                 ['swing','招牌：鞦韆直升機'], ['crown','Boss：全機制總複習']];
-var bestPct = new Array(22).fill(0), cleared = new Array(22).fill(false);
+var bestPct = new Array(33).fill(0), cleared = new Array(33).fill(false);
 var perfect334 = 0;
-function bossBit334(i){return i===10?1:i===21?2:0}
+function bossBit334(i){return i===10?1:i===21?2:i===32?4:0}
 function crown334(){return '<svg viewBox="0 0 32 28" width="1em" height=".9em" role="img" aria-label="完美皇冠" style="vertical-align:middle"><title>完美皇冠</title><path d="M2 7l8 5 6-10 6 10 8-5-4 18H6Z" fill="#ffb727" stroke="#783310" stroke-width="2" stroke-linejoin="round"/><path d="M4 9l6 4 6-9 6 9 6-4-2 8H6Z" fill="#ffed85"/><path d="M6 21h20" stroke="#fff5ae" stroke-width="2.5"/><path d="M16 9l4 5-4 5-4-5Z" fill="#f33b68" stroke="#a12e42"/><g fill="#fff6aa" stroke="#ed9320"><circle cx="3" cy="7" r="2"/><circle cx="29" cy="7" r="2"/><circle cx="16" cy="3" r="2"/></g></svg>'}
-var unlockPct = new Array(22).fill(0), earnedStars = new Array(22).fill(0);
-var bestCoins = new Array(22).fill(0);
+var unlockPct = new Array(33).fill(0), earnedStars = new Array(33).fill(0);
+var bestCoins = new Array(33).fill(0);
 const canUnlock298=(()=>{
   const status=window.JieZouTicketStatus;
   return ()=>status?.()?.isTest===true
@@ -5061,6 +5062,7 @@ function showTicketMessage(msg) {
   document.getElementById('ticket-msg').classList.add('on');
 }
 function requestStart(kind, idx, retryLook349=null) {
+  if(kind==='level'&&idx>=22&&idx<=32){if(state==='complete')toMenu();return open353(idx)}
   if(offer333)return;
   if(kind==='level'&&(!Number.isInteger(idx)||!LEVEL_DATA[idx]||!isUnlocked(idx)))return showToast('前一關跑到 50% 就能解鎖！');
   if (ticketPending) return;
@@ -5105,18 +5107,18 @@ function applyProgress(data) {
   if (!data || typeof data !== 'object') return;
   function numArr(src, dst, max) {
     if (!Array.isArray(src)) return;
-    for (var i = 0; i < 22; i++) {
+    for (var i = 0; i < 33; i++) {
       var v = Number(src[i]);
       if (isFinite(v)) dst[i] = Math.max(0, Math.min(max, Math.floor(v)));
     }
   }
   numArr(data.stars, earnedStars, 3);
-    perfect334 = Number.isInteger(data.perfect334) && data.perfect334>=0 && data.perfect334<=3 ? data.perfect334 : 0;
+    perfect334 = Number.isInteger(data.perfect334) && data.perfect334>=0 && data.perfect334<=7 ? data.perfect334 : 0;
   numArr(data.bestPct, bestPct, 100);
   numArr(data.unlockPct, unlockPct, 100);
   numArr(data.bestCoins, bestCoins, 9999);
   if (Array.isArray(data.cleared))
-    for (var i = 0; i < 22; i++) cleared[i] = !!data.cleared[i];
+    for (var i = 0; i < 33; i++) cleared[i] = !!data.cleared[i];
   if (isFinite(Number(data.bestEndless))) bestEndless = Math.max(0, Math.floor(Number(data.bestEndless)));
   if (isFinite(Number(data.totalCoins))) totalCoins = Math.max(0, Math.floor(Number(data.totalCoins)));
   var si = Math.floor(Number(data.skinIdx));
@@ -5427,8 +5429,8 @@ function win() {
   document.getElementById('btn-again').textContent = '↻ 再玩一次';
   document.getElementById('st-jumps').textContent = jumps;
   document.getElementById('st-time').textContent = Math.round(totalTime) + ' 秒';
-  document.getElementById('btn-next').style.display = levelIdx < 21 ? '' : 'none';
-  document.getElementById('btn-next').textContent = levelIdx < 21 ? '下一關 ' + label321(levelIdx+1) + ' ' + LEVELS[levelIdx + 1].name + ' →' : '';
+  document.getElementById('btn-next').style.display = levelIdx < 32 ? '' : 'none';
+  document.getElementById('btn-next').textContent = levelIdx < 32 ? '下一關 ' + label321(levelIdx+1) + ' ' + (levelIdx===21?dreamCards353()[0].def.name:LEVELS[levelIdx + 1].name) + ' →' : '';
   setTimeout(function () { if (state === 'complete') showOverlay('complete'); }, 650);
   buildCards();
 }
@@ -5456,6 +5458,7 @@ function resumeGame() {
   musicStart(level.def, musicTime);
 }
 function toMenu() {
+  if(chapter353){chapter353.contentWindow.toMenu?.();return}
   runLook349=null;
   if(state==='playing'||state==='dead')holdClock323();
   offer333=null;
@@ -6762,18 +6765,18 @@ function syncResources() {
   document.getElementById('res-endless').innerHTML = icon('infinity') + ' 無盡最佳 ' + bestEndless + ' m';
   refreshTicketPill();
   var next = -1;
-  for (var i = 0; i < 22; i++) if (!cleared[i] && isUnlocked(i)) { next = i; break; }
+  for (var i = 0; i < 33; i++) if (!cleared[i] && isUnlocked(i)) { next = i; break; }
   document.getElementById('btn-continue').innerHTML = next >= 0
-    ? icon('play') + ' 繼續挑戰 ' + label321(next) + ' ' + LEVELS[next].name
-    : icon('trophy') + ' 全部通關！再戰時空吞噬者';
-  document.getElementById('btn-continue').dataset.level = next >= 0 ? next : 21;
+    ? icon('play') + ' 繼續挑戰 ' + label321(next) + ' ' + (next>=22?dreamCards353()[next-22].def.name:LEVELS[next].name)
+    : icon('trophy') + ' 全部通關！再戰月蛾';
+  document.getElementById('btn-continue').dataset.level = next >= 0 ? next : 32;
   syncTeacher298();
   var ub = document.getElementById('btn-unlock-all');if(!ub)return;
   ub.innerHTML = icon(unlockAll ? 'unlock' : 'lock') + ' 老師模式：全部解鎖（' + (unlockAll ? '開' : '關') + '）';
   ub.setAttribute('aria-pressed', unlockAll ? 'true' : 'false');
 }
 var mapPage=0,wear317=false;
-function label321(i){return i===10?'第一章魔王':i===21?'第二章魔王':'Lv.'+(i<10?i+1:i)}
+function label321(i){return i===32?'第三章魔王':i>=22?'Lv.'+(i-1): i===10?'第一章魔王':i===21?'第二章魔王':'Lv.'+(i<10?i+1:i)}
 var crown325=false;
 function crownFace325(c,x,y,size,dir){
  c.save();c.translate(x,y);c.scale(size/40,(dir===-1?-1:1)*size/40);c.lineJoin='round';
@@ -6817,22 +6820,64 @@ function armorRow325(box){
  }
 }
 
+var chapter353;
+function access353(w,n){
+ return !!(chapter353?.isConnected&&chapter353.contentWindow===w&&n===+chapter353.dataset.n&&isUnlocked(n+1)&&window.JieZouLoadProgress?.());
+}
+function open353(i){
+ if(chapter353||!isUnlocked(i)||state!=='menu'||!window.JieZouTicketCheck)return;
+ if(window.JieZouLoadProgress?.()?.stars?.length!==33){showTicketMessage('請回平台重新整理，再開啟第三章。');return}
+ mapPage=2;window.covered327=true;stop331();
+ const f=chapter353=document.createElement('iframe');
+ f.dataset.n=i-1;f.title='夢境群島';f.allow='autoplay; fullscreen';
+ f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#121537';
+ f.addEventListener('load',()=>{
+ if(chapter353!==f)return;
+ if(typeof f.contentWindow?.exit353!=='function'){leave353(f.contentWindow);showTicketMessage('第三章尚未載入，請檢查連線並重新整理。')}
+ });
+ f.src='jiezou-isles353.html?lv='+(i-1);document.body.append(f);f.focus()
+}
+function leave353(w,next){
+ if(!chapter353||w!==chapter353.contentWindow)return;
+ chapter353.remove();chapter353=null;window.covered327=false;
+ applyProgress(window.JieZouLoadProgress?.());refreshTicketPill();queue331();
+ if(next)open353(next)
+}
+function dreamLook349(w){
+ if(!chapter353||chapter353.contentWindow!==w)return;
+ const look=capture349(),base={...look,wear317:false,crown325:false};
+ return {cubeColor:look.cubeColor,armor:look.wear317?1:look.crown325?2:0,
+ gear:look.gear349,face:(g,x,y,size,d)=>drawCubeFace(x,y,size,d,undefined,base,g)}
+}
+function finish353(w,n,v){
+ if(!access353(w,n))return;
+ const i=n+1,s=v.snapshot;
+ const full=progressSnapshot();
+ for(const key of ['stars','bestPct','bestCoins','unlockPct','cleared'])
+   full[key][i]=key==='cleared'?!!(full[key][i]||v.cleared):Math.max(full[key][i]||0,s[key][12]||0);
+ if(n===31&&v.cleared&&v.stars===3&&v.attempts===1)full.perfect334|=4;
+ full.totalCoins=s.totalCoins;
+ window.JieZouOnGameEnd({...v,level:i+1,levelIndex:i,snapshot:full});
+ applyProgress(window.JieZouLoadProgress?.())
+}
+function dreamCards353(){return ["浮空夢島","星鈴鐘樓","逆流瀑布","月蝕盆地","懸根森林","熔晶鑄造廠","雙潮水壩","碎晶稜線","極光轉轍站","午夜列車","織夢者・月蛾"].map((name,i)=>({def:{name},coins:{length:[95,131,117,112,136,139,122,97,117,85,164][i]}}))}
 function buildCards() {
   const nav=document.getElementById('chapters');nav.replaceChildren();
-  for(let c=0;c<2;c++){
+  for(let c=0;c<3;c++){
     const tab=document.createElement('button'),start=c*11;
-    tab.innerHTML=(c?'第二章 · 11～20':'第一章 · 1～10')+'<small>闖關 '+earnedStars.slice(start,start+10).reduce((n,x)=>n+x,0)+'/30 ・ 魔王 '+earnedStars[start+10]+'/3</small>';
+    tab.innerHTML=(c===2?'第三章 · 21～30':c?'第二章 · 11～20':'第一章 · 1～10')+'<small>闖關 '+earnedStars.slice(start,start+10).reduce((n,x)=>n+x,0)+'/30 ・ 魔王 '+earnedStars[start+10]+'/3</small>';
     tab.setAttribute('aria-pressed',String(mapPage===c));tab.onclick=()=>{mapPage=c;buildCards()};nav.append(tab)
   }
   var box = document.getElementById('cards');
   box.innerHTML = '';
-  LEVEL_DATA.forEach(function (lv, i) {
+  LEVEL_DATA.concat(dreamCards353()).forEach(function (lv, i) {
     if(Math.floor(i/11)!==mapPage)return;
     var locked=!isUnlocked(i), boss=i%11===10, btn=document.createElement('button');
     btn.className='card'+(locked?' locked':'')+(boss?' boss321':'');
     const art=i<10?'318-world':i===11?'321-jade':'322-atlas',n=i<10?i:i>=12&&i<=20?i-12:0;
     const pos=i<10?(n%5*25)+'% '+(n>=5?100:0)+'% / 500% 200%':i===11?'center / cover':(n%3*50)+'% '+Math.floor(n/3)*50+'% / 300% 300%';
     btn.style.background=boss?'linear-gradient(115deg,#542048,#34173e 60%,#733414)':'linear-gradient(#080c2c40,#090d2de8 72%),url(img/game/jz'+art+'.webp) '+pos+' no-repeat,#151535';
+    if(i>=22)btn.style.background='radial-gradient(ellipse at 82% 12%,#ffffff50,transparent 38%),linear-gradient(135deg,hsl('+((i*39)%360)+' 62% 31%),#181435 86%)';
     btn.setAttribute('aria-label',label321(i)+' '+lv.def.name+' '+earnedStars[i]+' 顆星'+(perfect334&bossBit334(i)?' 完美皇冠':'')+(locked?' 未解鎖':''));
     btn.innerHTML='<span class="lv-badge">'+label321(i)+'</span><span class="lv-earned">'+
       [0,1,2].map(s=>'<span class="'+(s<earnedStars[i]?'lit':'dim')+'">'+icon('star')+'</span>').join('')+(perfect334&bossBit334(i)?crown334():'')+'</span>'+
@@ -6874,7 +6919,7 @@ document.getElementById('btn-resume').addEventListener('click', function () { sf
 document.getElementById('btn-restart').addEventListener('click', function () { sfx.click(); requestStart(endless ? 'endless' : 'level', levelIdx,runLook349); });
 document.getElementById('btn-quit').addEventListener('click', function () { sfx.click(); toMenu(); });
 document.getElementById('btn-again').addEventListener('click', function () { sfx.click(); requestStart(endless ? 'endless' : 'level', levelIdx); });
-document.getElementById('btn-next').addEventListener('click', function () { sfx.click(); if (!endless) requestStart('level', Math.min(21, levelIdx + 1)); });
+document.getElementById('btn-next').addEventListener('click', function () { sfx.click(); if (!endless) requestStart('level', Math.min(22, levelIdx + 1)); });
 document.getElementById('btn-complete-menu').addEventListener('click', function () { sfx.click(); toMenu(); });
 document.getElementById('btn-pause-sound').addEventListener('click', toggleSound);
 document.getElementById('btn-continue').addEventListener('click', function () {
@@ -7011,7 +7056,7 @@ document.addEventListener('visibilitychange',visible331);
 window.addEventListener('pagehide',e=>{if(!e.persisted&&endless&&['playing','paused','dead'].includes(state))reportGameEnd(false,0);away331=true;visible331();if(!e.persisted)release331()});
 window.addEventListener('pageshow',()=>{if(away331){away331=false;visible331()}});
 
-document.addEventListener('study-pause',()=>{if(state==='playing'||state==='dead')pauseGame()});
+document.addEventListener('study-pause',()=>{if(chapter353)chapter353.contentWindow.pauseGame?.();if(state==='playing'||state==='dead')pauseGame()});
 buildCards(); syncSoundButtons(); updateHUD();
 /* 平台還原進度（選用，見檔頭介面 4） */
 if (typeof window.JieZouLoadProgress === 'function') {

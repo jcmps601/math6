@@ -3662,6 +3662,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v353',d:'12/26',it:[['','節奏跳躍第三章「夢境群島」開放了！挑戰第 21～30 關和月蛾魔王，三章共 99 顆星，還能收集兩個新稱號。','img/ui/jump-entry.webp']]},
 {v:'v351',d:'12/24',it:[['','跑酷遇到短暫斷線可以繼續跑。意外關閉後，用同一台裝置再進跑酷，會嘗試找回上次的距離和金幣。','img/ui/run-entry.webp']]},
 {v:'v350',d:'12/24',it:[['','英語「讀句子選圖」答完後，不會再出現奇怪的聲音了。','img/ui/ic-sound-on.webp'],['','國語第 10 課「還來就菊花」的讀音題，答案更正為ㄏㄞˊ，意思是「再」。以前存進錯題本的這一題也會用新答案。','img/ui/pr-pen.webp']]},
 {v:'v349',d:'12/24',it:[['','有幾個稱號的稀有度調整了！『百級莊園主』和『豐收名家』升級成傳說，『節奏大師』改成史詩。『水族館館長』改名為『三缸館主』。已經拿到的稱號都會保留，不用重新解鎖。','img/look/ach-star.webp']]},
@@ -4883,8 +4884,9 @@ const lkU3=s=>{try{return UN.filter(u=>u.g&&!u.hid&&u.s===s&&((sum.best||{})[u.k
   lkTot=()=>(sum&&sum.total)||0,lkFmx=()=>(sum&&sum.fmx)||0,
   lkAm=()=>Object.keys((sum&&sum.amd)||{}).length,lkWin=()=>(sum&&sum.look&&sum.look.vw)||0,
   lkGames=()=>{if(!sum)return 0;const g=new Set(Object.keys(sum.gb2||{}));Object.keys(sum.gb3||{}).forEach(k=>g.add(k.slice(0,k.lastIndexOf('_'))));((sum.look&&sum.look.vg)||[]).forEach(x=>g.add('vs-'+x));window.Run296?.played(sum.run296||{}).forEach((v,i)=>{if(v)g.add(i?'run-jiezou':'run-paoku')});return g.size};
+const dreamStars353=()=>Array.from({length:10},(_,i)=>Math.min(3,Math.max(0,Math.floor(+sum?.run296?.stars?.[22+i]||0)))).reduce((a,b)=>a+b,0);
 const secondStars321=()=>Array.from(sum?.run296?.stars||[]).slice(11,21).reduce((n,v)=>n+(+v||0),0);
-const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from(sum?.run296?.cleared||[]).filter(Boolean).length,runStars=()=>Array.from({length:22},(_,i)=>Math.min(3,Math.max(0,Math.floor(Number(sum?.run296?.stars?.[i])||0)))).reduce((n,v)=>n+v,0);
+const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from(sum?.run296?.cleared||[]).filter(Boolean).length,runStars=()=>Array.from({length:33},(_,i)=>Math.min(3,Math.max(0,Math.floor(Number(sum?.run296?.stars?.[i])||0)))).reduce((n,v)=>n+v,0);
 const LK_CAT=[['xmas','聖誕限定','xmas-gift-icon'],['study','學習','pr-pen'],['pet','寵物','nav-pet'],['farm','農場','nav-farm'],['aqua','水族','nav-aqua'],['game','遊戲','nav-game'],['all','總成就','rw-star'],['egg','隱藏成就','egg-lock']];
 const lkP=(a,n,u)=>()=>`${Math.min(a(),n).toLocaleString()} / ${n.toLocaleString()} ${u}`;
 const SHARP_TOTAL=500,SHARP_WINDOW=50,SHARP_NEED=45;
@@ -4958,7 +4960,9 @@ const LK_TT=[
   ['t-jz-dragon','屠龍勇者',2,'game','通過第一章魔王戰',()=>!!sum?.run296?.cleared?.[10],()=>'', 'jz-clear'],
   ['t-jz-second','節奏之巔',3,'game','第 11～20 關拿滿 30 顆星',()=>secondStars321()>=30,lkP(secondStars321,30,'顆'),'jz-30'],
   ['t-jz-final','時空征服者',3,'game','通過第二章魔王戰',()=>!!sum?.run296?.cleared?.[21],()=>'', 'jz-30'],
-  ['t-jz-30','節奏大師',2,'game','節奏跳躍兩章和魔王合計獲得 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
+  ['t-jz-dream','夢境領航員',3,'game','第 21～30 關拿滿 30 顆星',()=>dreamStars353()>=30,lkP(dreamStars353,30,'顆'),'jz-30'],
+  ['t-jz-moth','破繭勇者',3,'game','通過第三章月蛾魔王戰',()=>!!sum?.run296?.cleared?.[32],()=>'', 'jz-30'],
+  ['t-jz-30','節奏大師',2,'game','節奏跳躍三章和魔王合計獲得 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
   ['t-egg-run601','金幣跑者',2,'egg','跑酷一局撿到 601 枚金幣',()=>sum?.run296?.pk?.mc>=601,()=>'','egg-run601','跑道上的金幣，一局撿到一個很熟悉的數字'],
   ['t-explore','遊戲探險家',0,'game','玩過 8 種不同的遊戲',()=>lkGames()>=8,lkP(lkGames,8,'種'),'explorer'],
   ['t-battle','對戰小勇士',1,'game','對戰贏 10 場',()=>lkWin()>=10,lkP(lkWin,10,'場'),'battle'],
@@ -6843,7 +6847,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v352';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v353';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

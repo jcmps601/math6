@@ -41,7 +41,7 @@ window.Run296=(()=>{
   }
   return {paid,worn}
  }
- 
+
 function balance(r,pk){
   const p=r.pk;
   return pk?add(p.e)+cfg.refund*add(p.rf)-spent(p.o,cfg.outfit)-cfg.draw*add(p.g):total(r)-spent(r.jz.o,cfg.fx)-add(r.jz.gear?.paid||{})
@@ -58,12 +58,12 @@ function balance(r,pk){
  function merge(a={},b={}){
   a=a||{};b=b||{};
   const r={};
-  for(const [key,max] of Object.entries(fields))r[key]=Array.from({length:22},(_,i)=>{
+  for(const [key,max] of Object.entries(fields))r[key]=Array.from({length:33},(_,i)=>{
    const n=Math.max(num(a[key]?.[i],max),num(b[key]?.[i],max));return key==='cleared'?!!n:n
   });
   for(const key of ['distance','bestEndless'])r[key]=Math.max(num(a[key]),num(b[key]));
   // One bit per chapter. Older star totals alone do not record respawns.
-r.perfect334=num(a.perfect334,3)|num(b.perfect334,3);
+r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
 r.coins={};
   for(const v of [a,b])for(const [id,n] of Object.entries(v.coins||{}))if(/^d[a-z0-9]+$/.test(id))r.coins[id]=Math.max(num(r.coins[id]),num(n));
   const skin=(+a.ts||0)>(+b.ts||0)?a:b;
@@ -310,7 +310,12 @@ r.coins={};
  async function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
    if(pk&&(!await ready351||closed351))return {ok:false,message:'請先關閉其他跑酷分頁，再回平台重新進入'};
    if(blocked()||next||renewing333)return {ok:false,message:'請回平台重新進入'};
-   const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=22;
+   if(!pk&&ctx.mode==='level'&&ctx.level>22){
+    const r=read(),i=ctx.level-1;
+    if(!Number.isInteger(i)||i>32||!(r.cleared[i]||r.stars[i]||r.bestPct[i]||r.unlockPct[i]||r.cleared[i-1]||r.unlockPct[i-1]>=50))
+     return {ok:false,message:'先把前一關跑到 50%！'}
+   }
+   const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=33;
    const reuse=timed&&readPass();
    // 新畫面在角色可以操作時才開始計時。舊畫面仍取得絕對到期時間。
    if(reuse&&!ctx.playClock323)resumePass(reuse);
@@ -341,12 +346,12 @@ r.coins={};
     const snap=v.snapshot||{};
     r.coins[DEV]=(r.coins[DEV]||0)+Math.max(0,num(snap.totalCoins)-bank);bank=num(snap.totalCoins);
     r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),perfect334:snap.perfect334,bestEndless:v.mode==='endless'?Math.max(log.distance,num(snap.bestEndless)):snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
-    Object.assign(log,{mode:v.mode,level:num(v.level,22),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
+    Object.assign(log,{mode:v.mode,level:num(v.level,33),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
    write(r);if(!test){
     clear351(run);
     logPush(log,run.rid+'_end');
-    if(!pk&&stars(r)>=30&&!sum.look?.ach?.['t-jz-30'])lkAch();
+    if(!pk&&v.mode==='level'&&v.cleared)lkAch();
     statPush()
    }
    return {message:'個人最遠 '+r.distance+' 公尺'}
@@ -385,7 +390,7 @@ r.coins={};
   const r=merge(sum.run296);
   for(const [id,n,img,desc,record,label] of [
    ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
-   ['jiezou','601 節奏跳躍','jump-entry','兩章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / 66</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
+   ['jiezou','601 節奏跳躍','jump-entry','三章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / 99</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id==='jiezou'&&canStudio324()?studioFile:id+'.html'}));c.append(b);P.append(c)
@@ -403,7 +408,7 @@ r.coins={};
    box.replaceChildren();
    for(const [key,title,unit,img,color] of [
     ['r296','跑酷最遠距離',' 公尺','run-entry','#e77a2e'],
-    ['j296','節奏星星（滿分 66）',' 顆','jump-entry','#795bca'],
+    ['j296','節奏星星（滿分 99）',' 顆','jump-entry','#795bca'],
     ['e296','節奏無盡距離',' 公尺','jump-entry','#3973c7']]){
     const col=el('div','bcol'),seats=SEATS.flat().filter(s=>!isTest(s)&&num(data[s]?.[key])).sort((a,b)=>data[b][key]-data[a][key]||a-b);
     col.style.setProperty('--dc',color);col.dataset.rank=key;
