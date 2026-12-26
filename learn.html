@@ -712,6 +712,20 @@ img.ico{display:inline-block;vertical-align:middle;object-fit:contain;-webkit-us
 /* 今日任務＋連續天數 */
 #today{flex-wrap:wrap;row-gap:.6rem}
 /* 2026-12-06 首頁首屏：最重要的按鈕（早自修／繼續練習）和錯題再練放最上面，不用往下滑就看得到 */
+.sc-entry,.sc-heading,.sc-start{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sc-entry[hidden]{display:none}
+.sc-entry{box-sizing:border-box;width:100%;text-align:left;border:2px solid #ddd5fc;border-radius:20px;background:linear-gradient(110deg,#fff,#f3efff);color:#392d6c;padding:12px 16px;margin:12px 0;cursor:pointer;font:900 clamp(19px,2.4vw,24px)/1.4 system-ui}
+.sc-entry img{width:clamp(48px,7vw,72px)}
+.sc-entry span{flex:1 1 184px}
+.sc-entry small{display:block;color:#615680;font:700 16px/1.5 system-ui}
+.sc-entry b{background:#e4dcff;color:#5132a6;border-radius:14px;padding:6px 10px;font-size:16px}
+.sc-start{margin-left:auto}#practice:has(.sc-start){flex-wrap:wrap}
+#practice .sc-start .go,.sc-heading .go,.sc-wait .go{margin:0;min-height:46px;font-size:18px;padding:8px 14px}
+#practice .sc-start .go+button{background:#6245be}
+.sc-heading{justify-content:space-between;font-size:22px;font-weight:900}
+.sc-wait{border:0;border-radius:18px;padding:24px}.sc-wait::backdrop{background:#1a163c77}
+@media(max-width:560px){.sc-entry{gap:6px;padding:10px}.sc-entry img{width:43px}.sc-entry b{padding:5px;font-size:14px}.sc-entry span{flex-basis:144px}.sc-entry small{font-size:14px}.sc-start{margin:0 auto}}
+
 #hmain{display:flex;flex-direction:column;gap:.55rem;background:linear-gradient(135deg,#fff,#fff4e6)}
 #hmain .hmh{display:flex;align-items:center;gap:.6rem;font-weight:900}
 #hmain .hmh .ami{font-size:2.2rem;line-height:1;flex:none}#hmain .hmh .ii{width:2.4rem;height:2.4rem;flex:none}
@@ -1351,6 +1365,7 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   <div id="wqout"><div class="dnone">按「讀取全班錯題本」，看學生還沒訂正的題目：題目內容、正確答案、他選了什麼</div></div>
   <div class="amnote">資料來自每位學生的錯題本：答錯、或第二次才答對的題目會存進去，在「錯題再練」一次就答對才會拿掉。所以這裡是「還沒學會」的題目。學生選錯的答案是這一版上線以後才開始記錄。</div>
  </div>
+ <div class="cd" id="scTeacher" data-tab="learn"><div class="sc-heading">學習卡 <button id="scRead" class="go">讀取</button></div><div id="scReport" aria-live="polite"></div></div>
  <div class="cd" id="dash" data-tab="learn">
   <div class="dhead"><b>📊 班級儀表板</b>
    <div class="dper" id="dper"><button data-p="w" class="on">本週</button><button data-p="7">最近 7 天</button><button data-p="30">最近 30 天</button><button data-p="0">全部</button></div>
@@ -2505,6 +2520,7 @@ function runSafe354(s){
 function cloudSum338(src){
   if(!runSafe354(src))return undefined;
   let plain=readSum337(src);
+  if(plain?.cards)plain={...plain,kv:KV()};
   if(plain?.rv!=null)plain={...plain,rv:trimRv339(cleanRv339(plain.rv))};
   if(!plain||!window.pako?.gzip||!window.TextEncoder)return plain;
   const owner=user;
@@ -2640,6 +2656,80 @@ function relicSync(win,seat,patch){
  if(JSON.stringify(prev)!==JSON.stringify(next)){sum.trialRelic=next;saveSum(true)}
  return relicMerge(next)
 }
+/* 入口只需日期、卡數。圖文及測驗進入後才讀。 */
+const cardsIndex359=/* cards-index */{"math":{"name":"數學","exam":"2027-01-13","src":"bank/cards-math.js","units":[{"id":"m5","uk":"u5","open":"2026-12-26","ids":["m5-1","m5-2","m5-3","m5-4","m5-5","m5-6","m5-7"]},{"id":"m6","uk":"u6","open":"2026-12-26","ids":["m6-1","m6-2","m6-3","m6-4","m6-5","m6-6","m6-7","m6-8"]},{"id":"m7","uk":"","open":"2026-12-26","ids":["m7-1","m7-2","m7-3","m7-4","m7-5","m7-6","m7-7","m7-8"]},{"id":"m8","uk":"","open":"2027-01-04","ids":["m8-1","m8-2","m8-3","m8-4","m8-5","m8-6","m8-7"]}]}}/* end-cards */;
+const cardsDay=()=>new Date(srvNow()+28800000).toISOString().slice(0,10);
+function cardsMerge359(a,b){
+ const out={...a};
+ for(const [id,r] of Object.entries(b||{})){
+  if(!r||typeof r!=='object'||!/^[-\w]+$/.test(id)||id==='__proto__')continue;
+  const l=out[id];if(!l){out[id]={...r};continue}
+  // 同毫秒時固定以會了、首次答錯優先，兩台互換順序結果相同。
+  const last=(+l.m>+r.m||(+l.m===+r.m&&(l.k>r.k||l.k===r.k&&l.v>=r.v)))?l:r;
+  const first=(l.ft&&(!r.ft||l.ft<r.ft||l.ft===r.ft&&l.f>=r.f))?l:r;
+  out[id]={k:last.k,v:last.v,m:last.m,f:first.f,ft:first.ft}
+ }
+ return out
+}
+function cardsEntry359(home,key){
+ const btn=el('button','sc-entry');btn.type='button';btn.dataset.place=home?'home':'learn';btn.dataset.subject=key;
+ btn.onclick=()=>cardsOpen359(null,false,key);cardsLabel359(btn);return btn
+}
+function cardsLabel359(btn){
+ const meta=cardsIndex359[btn.dataset.subject],day=cardsDay(),n=(Date.parse(meta.exam)-Date.parse(day))/86400000,home=btn.dataset.place==='home';
+ btn.hidden=home&&n<0;if(btn.hidden){btn.replaceChildren();return}
+ let total=0,count=0;
+ for(const u of meta.units)if(day>=u.open||isTest(user.seat)){
+  total+=u.ids.length;for(const id of u.ids)if(sum.cards?.[id]?.k)count++
+ }
+ const note=home?(n?'距離'+meta.name+'期末考還有 '+n+' 天':'今天考'+meta.name+'，加油！'):meta.name+'重點與小測驗';
+ const label=meta.name+note+count+'/'+total;if(btn.dataset.label===label&&btn.childElementCount)return;
+ btn.dataset.label=label;
+ btn.innerHTML='<img src="img/ui/cards-entry.webp" alt=""><span>考前學習卡<small></small></span><b>會了 '+count+'／'+total+'</b>';
+ btn.querySelector('small').textContent=note
+}
+function cardsRefresh359(){if(user&&sum)document.querySelectorAll('.sc-entry').forEach(cardsLabel359)}
+function cardsMidnight359(){
+ clearTimeout(cardsMidnight359.timer);
+ cardsMidnight359.timer=setTimeout(()=>{cardsRefresh359();cardsMidnight359()},86400000-(srvNow()+28800000)%86400000+50)
+}
+const cardsFiles359=new Map();
+async function cardsLoad359(keys){
+ const files=['study-cards.css','study-cards.js',...keys.map(k=>cardsIndex359[k].src)];
+ await Promise.all(files.map(src=>{
+  if(!cardsFiles359.has(src)){
+   const request=src.endsWith('.js')?loadJS(src):new Promise((ok,no)=>{
+    const link=document.createElement('link');link.rel='stylesheet';link.href=src;
+    link.onload=ok;link.onerror=()=>{link.remove();no()};document.head.append(link)
+   });
+   cardsFiles359.set(src,request.catch(e=>{cardsFiles359.delete(src);throw e}))
+  }
+  return cardsFiles359.get(src)
+ }));
+ if(!window.StudyCards){cardsFiles359.delete('study-cards.js');throw Error('cards')}
+ for(const k of keys)if(!window.STUDY_CARDS?.[k]?.units?.length){cardsFiles359.delete(cardsIndex359[k].src);throw Error('cards')}
+}
+async function cardsOpen359(unit,teacher=false,key){
+ const owner=user,target=teacher?$('#scReport'):null;
+ const valid=()=>teacher?$('#setup').classList.contains('on')&&!$('#scTeacher').classList.contains('toff'):owner&&user===owner&&$('#home').classList.contains('on');
+ if(!valid()||document.getElementById('studyCards'))return;
+ const wait=teacher?target:el('dialog','sc-wait');wait.textContent='讀取中…';
+ if(!teacher){wait.id='studyCards';document.body.append(wait);wait.onclose=()=>wait.remove();wait.showModal()}
+ try{await cardsLoad359(teacher?Object.keys(cardsIndex359):[key])}catch{
+  if(!valid()){wait.removeAttribute('open');if(!teacher)wait.remove();return}
+  const retry=el('button','go','重新載入');wait.replaceChildren(retry);
+  retry.onclick=()=>{if(!teacher)wait.remove();cardsOpen359(unit,teacher,key)};retry.focus();
+  if(!teacher){const close=el('button','go gray','關閉');close.onclick=()=>wait.close();wait.append(close)}return
+ }
+ if(!teacher){if(!wait.open)return;wait.remove()}
+ if(!valid())return;
+ if(teacher)await StudyCards.report(target,valid);else StudyCards.start(unit,key)
+}
+$('#scRead').onclick=()=>cardsOpen359(null,true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){cardsRefresh359();cardsMidnight359()}});
+cardsMidnight359();
+
+
 function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return}r=readSum337(r);
   if(!runSafe354(sum)||!runSafe354(r)){
     if(opt?.pure)throw Error('newer progress');
@@ -2652,6 +2742,7 @@ function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return
   for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);tdMerge(r);
   if(r.pay330)sum.pay330=receipts330(sum.pay330,r.pay330);
   if(r.trialRelic)sum.trialRelic=relicMerge(sum.trialRelic,r.trialRelic);
+  if(r.cards){sum.cards=cardsMerge359(sum.cards,r.cards);if(!pure)cardsRefresh359()}
   if(r.run296)sum.run296=Run296.merge(sum.run296,r.run296);
   for(const k in r.tv||{})sum.tv[k]=mx(sum.tv[k],r.tv[k]);sum.total=mx(sum.total,r.total);sum.first=mx(sum.first,r.first);
   /* 2026-11 做題數改成「每台各記各的再加起來」：同一個人用兩台平板（或 iPad 的主畫面＋Safari）輪流做題，兩邊的題數都算（以前取大的，會少算一邊） */
@@ -3436,6 +3527,7 @@ function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
     const w=el('button','hmb wb'+(WN?'':' off'),`${ico('nav-wb','ii')}<span>錯題再練<small>${WN?`${WN} 題待練`:'沒有錯題'}</small></span>`);tap(w,()=>WN?startPractice('wb'):goView('wb'));r.appendChild(w);
     const o=amOn?el('button','hmb',`${ico('pr-pen','ii')}<span>繼續練習<small>今日任務 ${Math.min(n,999)} / ${GOAL}</small></span>`):el('button','hmb',`${ico('rw-ticket','ii')}<span>遊戲券 × ${tkN()}<small>${tkInfo()}</small></span>`);
     tap(o,()=>amOn?pr():goView('game'));r.appendChild(o);m.appendChild(r);P.appendChild(m)}
+  for(const key of Object.keys(cardsIndex359))P.appendChild(cardsEntry359(true,key));
   /* 今日任務＋連續天數：同一張卡片（主按鈕移到上面的主卡） */
   const t=el('div','cd');t.id='today';t.innerHTML=ringSVG(n/GOAL)+`<div class="tinfo"><div class="t1">今日任務</div><div class="t2">${Math.min(n,999)} <small>/ ${GOAL} 題</small></div></div>`;if(!TP.old)t.querySelector('.tinfo').appendChild(tdSlotsEl(TP));
   const tk=el('button','tkc',`${ico('rw-ticket','ii')}遊戲券 × ${tkN()}　<small>${tkInfo()}</small>`);tap(tk,()=>goView('game'));t.querySelector('.tinfo').appendChild(tk);
@@ -3677,6 +3769,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v359',d:'12/26',it:[['','考前學習卡來了！一張卡看一個數學重點，馬上做一題。答錯會換一題再練。一個單元全部會了，就能拿到 100 金幣和 1 張遊戲券！','img/ui/cards-entry.webp']]},
 {v:'v358',d:'12/26',it:[['','節奏跳躍的無盡模式換新路線了！跟著音樂穿越三章場景，越跑越快。每局一張券、三條命，原本的最遠紀錄和排名都會保留。','img/ui/jump-entry.webp']]},
 {v:'v353',d:'12/26',it:[['','節奏跳躍第三章「夢境群島」開放了！挑戰第 21～30 關和月蛾魔王，三章共 99 顆星，還能收集兩個新稱號。','img/ui/jump-entry.webp']]},
 {v:'v351',d:'12/24',it:[['','跑酷遇到短暫斷線可以繼續跑。意外關閉後，用同一台裝置再進跑酷，會嘗試找回上次的距離和金幣。','img/ui/run-entry.webp']]},
@@ -4326,13 +4419,16 @@ function statCardHome(){const c=el('div','cd');c.id='shome';c.innerHTML='<div cl
   return c}
 /* 學習頁：科目 → 單元 */
 function renderLearn(P){if(moduleFailures.has('bank/'+subj+'.js')||subj==='math'&&(moduleFailures.has('bank/m5.js')||moduleFailures.has('bank/m6.js')))P.appendChild(failedModuleCard('部分題庫'));const h=el('div','h1',`<span class="tag">✏️</span>學習`);h.style.setProperty('--c','#1c7ed6');P.appendChild(h);
-  P.appendChild(subjBar());P.appendChild(unitCards());P.appendChild(statCard());
+  P.appendChild(subjBar());if(cardsIndex359[subj])P.appendChild(cardsEntry359(false,subj));P.appendChild(unitCards());P.appendChild(statCard());
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}學習排行榜<small>（測試帳號不上榜）</small>`));
   const sb=el('div','cd');sb.id='sboard';sb.innerHTML='<div class="ld">讀取中…</div>';P.appendChild(sb);statPush();loadStatBoard(sb);ldWatch(sb,()=>loadStatBoard(sb))}
 function renderUnit(P,u,ui){const h=el('div','h1',`<span class="tag">${isMix(u)?'★':uTag(u)}</span>${u.name}`);h.style.setProperty('--c',u.c);P.appendChild(h);
   if(u.g||isMix(u)){const c=el('div','cd');c.id='practice';c.style.setProperty('--c',u.c);const b=sum.best[u.key]||0;
     c.innerHTML=`<div class="bi">✏️</div><div><div class="t">練習 ${N} 題</div><div class="s">${b?`最佳 ${b} / ${N}　${stars(b)}`:'還沒練習過'}</div></div>`;
-    const g=el('button','go','開始 ▶');tap(g,()=>startPractice(isMix(u)?u.key:ui));c.appendChild(g);P.appendChild(c)}
+    const g=el('button','go','開始 ▶');tap(g,()=>startPractice(isMix(u)?u.key:ui));c.appendChild(g);
+    const key=u.s||'math',deck=cardsIndex359[key]?.units.find(s=>s.uk&&s.uk===u.key);
+    if(deck){const row=el('div','sc-start'),b=el('button','go','先看學習卡');b.onclick=()=>cardsOpen359(deck.id,false,key);row.append(g,b);c.append(row)}
+    P.appendChild(c)}
   return;   // 教具先不放
   const tools=isMix(u)?[]:u.tools;if(!tools.length)return;
   const SH=el('div','sec','📺 教具');P.appendChild(SH);const G=el('div');G.id='tools';
@@ -6904,7 +7000,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v358';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v359';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

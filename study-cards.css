@@ -1,0 +1,82 @@
+/* 原生對話框保留鍵盤焦點，底下的學習頁不跟著捲動。 */
+body:has(#studyCards[open]){overflow:hidden}
+#studyCards,#scReport{font:600 clamp(16px,1.5vw,20px)/1.55 system-ui,"Microsoft JhengHei",sans-serif;color:#30294b;overflow-wrap:anywhere}
+#studyCards{width:min(96vw,760px);max-width:96vw;max-height:94vh;max-height:94dvh;border:0;border-radius:22px;padding:0;background:#fff9eb;margin:auto;box-shadow:0 20px 60px #17123340}
+#studyCards[open]{display:flex;flex-direction:column}
+#studyCards::backdrop{background:#17133194}
+#studyCards *{min-width:0;box-sizing:border-box}
+#studyCards button{font-family:inherit;font-size:inherit;font-weight:800;line-height:1.35;padding:8px 14px;min-height:46px;border:2px solid #dfdbed;background:#fff;color:#40345c;border-radius:14px;touch-action:manipulation}
+#studyCards button:focus-visible,.sc-entry:focus-visible{outline:3px solid #0c65ae;outline-offset:2px}
+#studyCards button:not(:disabled):hover{border-color:#6844d2}
+#studyCards .sc-head,#studyCards .sc-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#studyCards .sc-head{padding:10px 18px;background:white;border-bottom:1px solid #ece5d9;flex:none}
+#studyCards .sc-head img{width:42px}
+#studyCards h2,#studyCards h3,#scReport h3{font-size:1.25em;line-height:1.35;margin:0;font-weight:900}
+#studyCards h2{flex:1}
+#studyCards .sc-body{padding:16px;overflow:auto;overscroll-behavior:contain;outline:none}
+#studyCards p,#scReport p{margin:7px 0 12px}
+#studyCards .sc-grid,#scReport .sc-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#studyCards .sc-grid button{display:grid;text-align:left;gap:5px;border-top:6px solid var(--unit);padding:14px}
+#studyCards .sc-grid b{font-size:1.12em}
+#studyCards .sc-grid span:first-child,#studyCards strong{color:color-mix(in srgb,var(--unit) 84%,#141123)}
+#studyCards .sc-grid button:disabled{background:#f0eee8;color:#635f6b;border-color:#ccc}
+#studyCards progress{display:block;margin:8px 0 12px;width:100%;height:12px;appearance:none;border:none;accent-color:var(--unit)}
+#studyCards progress::-webkit-progress-bar{background:#e9e3f0;border-radius:10px}
+#studyCards progress::-webkit-progress-value{background:var(--unit);border-radius:10px}
+#studyCards .sc-grid progress{margin:4px 0}
+#studyCards article{border-radius:17px;background:white;border:1px solid #e6dfd6;overflow:hidden}
+#studyCards article h3{background:var(--unit);color:white;padding:10px 16px}
+#studyCards .sc-in{padding:8px 17px 16px}
+#studyCards .sc-key{font-size:1.12em;font-weight:800}
+#studyCards .sc-pic{background:#fffaf0;border-radius:14px;padding:8px}
+#studyCards svg{display:block;width:100%;height:auto;max-height:196px}
+#studyCards .sc-warn{background:#fff1c5;padding:8px 12px;border-radius:10px}
+#studyCards .sc-quiz{border-top:2px dashed #e1dce9;padding-top:4px;font-weight:800}
+#studyCards .sc-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#studyCards .sc-opts button{padding:8px 4px;min-height:52px;opacity:1}
+#studyCards .sc-opts .sc-ok{border-color:#16966a;background:#dff9ec;color:#096245}
+#studyCards .sc-opts .sc-no{border-color:#d14258;background:#ffeaec;color:#b5253d}
+#studyCards .sc-right{color:#06774e}#studyCards .sc-wrong{color:#b5253d}
+#studyCards .sc-next{width:100%;background:var(--unit);color:white;border:0}
+#studyCards .sc-next:disabled{opacity:.55}
+#studyCards .sc-done{text-align:center;max-width:460px;margin:12px auto}
+#studyCards .sc-done img{width:min(116px,22vh)}
+#studyCards .sc-fr,#scReport .sc-fr{display:inline-grid;vertical-align:middle;line-height:1.15;text-align:center;margin:0 3px}
+.sc-fr span:first-child{border-bottom:2px solid currentColor}
+#scReport .sc-miss{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid #e7e1ec;padding:9px 0}
+#scReport .sc-miss div{grid-column:1/-1;color:#625a75}
+#scReport .sc-seats{display:grid;grid-template-columns:.8fr repeat(var(--cols),minmax(0,1fr));text-align:center;gap:1px;background:#eeeaf9;margin-top:10px}
+#scReport .sc-seats>*{background:white;padding:6px 0}
+#scReport .sc-seats b{background:#f6f2ff}
+@media(max-width:1000px){#scReport .sc-cols{grid-template-columns:1fr}}
+@media(max-width:560px){
+ #studyCards .sc-head{padding:6px 10px}#studyCards .sc-body{padding:10px}
+ #studyCards .sc-grid{gap:8px}#studyCards .sc-grid button{padding:10px}
+ #studyCards .sc-grid b{font-size:16px;min-height:44px}
+ #studyCards .sc-row{gap:4px}#studyCards .sc-row button,#studyCards .sc-row span{flex:none}
+ #studyCards .sc-in{padding:6px 11px 12px}#studyCards button{padding:8px}
+ #scReport .sc-seats{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ #studyCards{width:97vw;max-height:97dvh}
+ #studyCards .sc-head{padding:3px 12px}#studyCards .sc-head img{width:34px}
+ #studyCards .sc-body{padding:7px 12px}#studyCards .sc-pic{float:left;width:46%;margin:0 15px 6px 0}
+ #studyCards .sc-quiz{clear:both}#studyCards .sc-done img{display:none}
+}
+@media(prefers-reduced-motion:reduce){#studyCards *,#studyCards,.sc-entry,#scReport *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+#scReport .sc-switch{display:flex;gap:10px}#scReport .sc-switch button{min-height:44px}#scReport .sc-switch button[aria-pressed=false]{background:#eeeaf9;color:#392d6c}
+#studyCards .sc-pic:empty{display:none}
+
+@media(min-width:760px) and (max-height:530px){
+ #studyCards .sc-grid{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px}
+ #studyCards .sc-grid button{padding:8px}
+ #studyCards .sc-grid b{font-size:16px;min-height:44px}
+ #studyCards .sc-pic{margin-right:16px}
+ #studyCards .sc-pic svg{max-height:128px}
+}
+#studyCards .sc-row b{flex:1;text-align:center}
+#studyCards .sc-row span,#studyCards .sc-back{flex:none}
+#studyCards .sc-head button,#studyCards .sc-back{white-space:nowrap}
+#studyCards button{appearance:none}
+#studyCards .sc-note{color:#625579}
+#scReport .sc-seats b:nth-child(-n+1){color:#5132a6}
