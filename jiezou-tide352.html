@@ -7,7 +7,7 @@
 'use strict';
 const STEP=1/120,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const worlds=['霓虹都市','熔岩地心','天空神殿'],events=['天橋連鎖崩塌','熔岩噴泉','雷雲落擊'];
-const forms={c:['方塊','點按跳躍'],r:['機器人','長按高跳，輕點小跳'],s:['蜘蛛','點按切換上下'],w:['波浪','按住斜上，放開斜下'],f:['飛行船','按住上升，放開下降'],u:['飛碟','每點一下，往上跳飛']};
+const forms={b:['重力球','貼地後點按翻轉'],q:['鞦韆','點按翻重力'],d:['雙人','上下同步跳躍'],c:['方塊','點按跳躍'],r:['機器人','長按高跳，輕點小跳'],s:['蜘蛛','點按切換上下'],w:['波浪','按住斜上，放開斜下'],f:['飛行船','按住上升，放開下降'],u:['飛碟','每點一下，往上跳飛']};
 // Each blueprint specifies its own sequence of terrain, including slopes, linked wall jumps and alternate planes.
 const plans=[
 [
@@ -32,20 +32,24 @@ const plans=[
 
 function pace(t){let a=[[0,340],[30,360],[60,390],[120,420],[180,450],[300,480],[480,510],[720,540],[960,560]];
 for(let i=1;i<a.length;i++)if(t<a[i][0])return mix(a[i-1][1],a[i][1],(t-a[i-1][0])/(a[i][0]-a[i-1][0]));return 560}
-function make(world,id,start=0,offset=0,event=false){
+function make(world,id,start=0,offset=0,event=false,variant=0){
  const [name,pattern]=plans[world][id],obs=[],gates=[],coins=[],track=[];
- let t=0,y=0,mode='c';
+ let t=0,y=0,mode='c',mirror=null,warp=null,feature='',eventGate=Infinity;
+ const tier=offset/44,alt=variant%3;
+ // Replace complete beats, never cut a jump or a landing in half.
+ const change=[{}, {h:'k',k:'h','^':'v',v:'^',j:'h'}, {h:'j',j:'k',k:'h',a:'o'}][alt];
  function ground(d,to=y,kind='land'){track.push({a:t,b:t+d,y,to,kind,mode});t+=d;y=to}
  function token(k,x,h,w,v=0){obs.push({k,x,h,w,v})}
  function coin(x,v){coins.push({x,y:v,taken:false})}
- function gate(m){mode=m;gates.push({x:t,m,y});ground(.94-.16*cl(start/400,0,1))}
+ function gate(m){mode=m;gates.push({x:t,m,y});ground(1.06-.08*cl(start/400,0,1))}
  const groups=pattern.split(' ');
  for(let [i,group] of groups.entries()){
  let [m,seq]=group.split(':');gate(m);
+ if(m==='c')seq=[...seq].map((k,j)=>j%2===variant%2?(change[k]||k):k).join('');
  if('wfu'.includes(m)){
    for(let j=0;j<seq.length;j++){
-    let d=[1.06,.84,1.18,.95,1.13][j]-.045*cl(start/400,0,1),x=t+d*.59,up=seq[j]==='b',height=(m==="w"?92:119)+(j%2)*10;
-    let dy=(up?1:-1)*(m==='w'?63:89);ground(d*.44,y+dy,'bend');token(up?'bottom':'top',x,y,.19,height);
+    let d=[1.06,.84,1.18,.95,1.13][j]-.045*cl(start/400,0,1),x=t+d*.59,up=seq[j]==='b',height=(m==='w'?92:m==='u'?99:119)+(j%2)*10;
+    let dy=(up?1:-1)*(m==='w'?63:m==='u'?64:89);ground(d*.44,y+dy,'bend');token(up?'bottom':'top',x,y,.19,height);
     coin(x,y+(up?225:75));ground(d*.56)
    }
    ground(.46);continue
@@ -56,7 +60,7 @@ function make(world,id,start=0,offset=0,event=false){
  const d=[.73,1.05,.64,.91,1.16][j%5],dy=k==='b'?109:-109;
  ground(.23,y+dy,'rail');token(k==='b'?'bottom':'top',t+.05,y,.24,161);
  coin(t+.15,y+(k==='b'?279:21));ground(d-.23);continue}
- if(k==='^'||k==='v'){let diff=k==='^'?104:-128;ground(.52,y+diff,'slope');coin(beat+.3,y-diff*.42+19);continue}
+ if(k==='^'||k==='v'){let diff=(k==='^'?104:-128)*(1-alt*.09);ground(.52,y+diff,'slope');coin(beat+.3,y-diff*.42+19);continue}
  if(k==='o'){
  token('orb',t+.31,y+148,.01,0);coin(t+.55,y+222);
  ground(.155);ground(.585,y+72,'pit');ground(.49,y,'island');continue}
@@ -66,11 +70,11 @@ function make(world,id,start=0,offset=0,event=false){
  if(k==='a'){
  token('loft',t+.22,y,.76,88);for(let u of [.56,.74,.92])coin(t+u,y+107);
  ground(1.45,y,'arch');continue}
- if(k==='='){token('roof',t+.1,y,.49,79);coin(t+.34,y+19);ground(.78,y,'tunnel');continue}
+ if(k==='='){token('roof',t+.1,y,.49,112);coin(t+.34,y+19);ground(.78,y,'tunnel');continue}
  if(m==='r'){
   const high=k==='h',span=high?1.08:.73;
   token('spike',t+(high?.26:.14),y,high?.23:.09,high?86:22);
-  if(!high)token('roof',t+.08,y,.35,112);
+  if(!high)token('roof',t+.08,y,.35,179);
   coin(t+(high?.36:.17),y+(high?172:60));ground(span-.23);ground(.23,y+(high?55:-48),"lift");continue
  }
  let diff=k==='h'?62:k==='k'?-72:0,delay=k==='k'?.45:k==='h'?.36:.39;
@@ -81,14 +85,54 @@ function make(world,id,start=0,offset=0,event=false){
  ground(.24)
  }
  if(event){
- gate(world===2?'s':'c');
+ eventGate=t;
+ const type=event===true?1:event;
+ if(type===2||type===3){
+  const ball=type===2;feature=ball?'極性磁軌':'星環風洞';gate(ball?'b':'q');
+  const course=ball?['btbt','bttbb','tbbt'][alt]:['btbt','tbtb','bttbt'][alt];
+  for(let j=0;j<course.length;j++){
+   let up=course[j]==='b',d=(ball?[1.04,.89,1.25,.97,1.1]:[1.22,1.11,1.36,1.07,1.23])[j];
+   ground(.28,y+(up?1:-1)*(ball?65:48),'rail');
+   token(up?'bottom':'top',t+.06,y,.205,ball?151:143);
+   coin(t+.13,y+(up?281:19));ground(d-.28)
+  }
+  if(!ball){
+   // Finish between two teeth instead of riding either rail.
+   ground(.48,y-68,'rail');
+   token('top',t+.4,y,.105,42);token('bottom',t+.4,y,.105,42);
+   coin(t+.45,y+150);ground(.99);
+  }
+ }else if(type===4){
+  feature='雙星合拍';gate('d');
+  for(let [j,d] of [1.14,.85,1.35,1].entries()){
+   let k=j%2===alt%2?'top':'bottom';
+   token(k,t+.22,y,.16,48);if(j===3)token('top'===k?'bottom':'top',t+.22,y,.16,48);
+   coin(t+.33,y+(j%2?196:145));ground(d-.28);ground(.28,y+(j%2?-84:61),'lift')
+  }
+ }else if(type===5||type===6){
+  let reverse=type===6;feature=reverse?'鏡中折返':'穿越斷層';
+  gate('c');if(reverse)mirror={a:eventGate,b:Infinity};
+  ground(.48,y+92,'slope');ground(.14);ground(.26,y-55,'pit');ground(.57,y,'island');
+  if(!reverse){
+   ground(.55);warp={a:t,b:t+.76,y,to:y+140};
+   ground(.76,y+140,'pit');ground(.68,y,'island')
+  }else{ground(.52,y-122,'slope')}
+  token('spike',t+.22,y,.15,48);coin(t+.34,y+146);ground(.84);
+  if(reverse){
+   ground(.16,y,'pad');for(let u of [.16,.35,.54,.7])coin(t+u,y+19+1250*u-1400*u*u);
+   ground(.59,y+115,'pit');ground(.88,y,'island')
+  }else{ground(.15);ground(.24,y+45,'pit');ground(.85,y,'island')}
+  if(reverse)mirror.b=t+.2;
+ }else{
+ feature=events[world];gate(world===2?'s':'c');
  for(let [i,d] of [1.02,.79,1.2].entries()){
  if(world===0){ground(.145);ground(.28,y+(i===1?55:-50),'pit');ground(d-.425,y,'island')}
  else{token(world===1?'geyser':i===1?'top':'bottom',t+.22,y,world===1?.145:.24,world===1?65:185);ground(d)}
  coin(t-d+.3,y+(world===2?i===1?24:276:150));
  }}
+ }
  const end=t;ground(.48);if(mode!=='c'){mode='c';gates.push({x:t,m:'c',y})}ground(Math.max(.44,Math.abs(y)/420),0,'slide');ground(.18);
- let L={eventGate:event?gates.findLast(g=>g.x<end).x:Infinity,world,id,name,start,offset,obs,gates,coins,track,end,duration:t,event};
+ let L={eventGate,feature,warp,mirror,variant,world,id,name,start,offset,obs,gates,coins,track,end,duration:t,event};
  // Local tempo ramps change the horizontal scale as well as player velocity.
  L.speed=x=>Math.min(560,pace(start+x)*(x>1.65&&x<end-.5?1+(.085*Math.sin((x-1.65)*1.73+id)*Math.min(1,x-1.65,end-.5-x)):1));
  const xs=[0];for(let i=0;i<Math.ceil(t*120)+1;i++)xs.push(xs[i]+STEP*L.speed(i*STEP));
@@ -99,26 +143,39 @@ function make(world,id,start=0,offset=0,event=false){
 }
 function player(){return {t:0,y:19,vy:0,m:'c',ground:true,last:0,hold:0,gate:0,inv:false,angle:0,dead:'',count:0,hit:0}}
 function tick(L,p,down,press){
+ if(L.warp&&p.t<L.warp.a&&p.t+STEP>=L.warp.a){
+  p.t+=L.warp.b-L.warp.a;p.y=L.warp.to+19;p.ground=true;p.vy=0;p.release=down;press=false;
+ }
  const dt=STEP,t=p.t+=dt,q=L.at(t),floor=L.floor(t),speed=L.speed(t);
  let g=L.gates[p.gate];
  if(g&&t>=g.x){
+ if((p.m!==g.m||g.x===L.eventGate)&&down&&!press&&!'fw'.includes(g.m))p.release=true;
  p.gate++;p.m=g.m;p.inv=false;p.ground=true;p.vy=0;p.y=g.y+('wfu'.includes(g.m)?150:19);p.angle=0;p.last=t;p.hold=0
  }
+ if(!down||press)p.release=false;
+ if(p.release)down=false;
  const m=p.m;let prev=p.y;
- if(m==='s'){
+ if(m==='b'||m==='q'){
+ if(press&&(m==='q'||p.ground)){p.inv=!p.inv;p.hit++;p.vy=m==='b'?(p.inv?190:-190):p.vy*.22;p.ground=false}
+ const v=m==='b'?1250:520;
+ p.vy=cl(p.vy+(p.inv?1:-1)*(m==='b'?2800:2050)*dt,-v,v);
+ p.y+=floor-L.floor(t-dt)+p.vy*dt;
+ if(p.y<=floor+19||p.y>=floor+281){p.y=cl(p.y,floor+19,floor+281);p.vy=0;p.ground=true}
+ p.angle+=dt*(p.inv?-5:5)
+ }else if(m==='s'){
  if(press){p.inv=!p.inv;p.hit++}p.y=floor+(p.inv?281:19)
  }else if('wfu'.includes(m)){
  if(m==='w')p.vy+=((down?1:-1)*speed*.62-p.vy)*Math.min(1,dt*26);
  if(m==='f')p.vy=cl(p.vy+(down?p.vy<0?2350:1900:-2350)*dt,-450,370);
- if(m==='u'){if(press)p.vy=520;p.vy-=2800*dt}
+ if(m==='u'){if(press)p.vy=650;p.vy-=2800*dt}
  p.y+=p.vy*dt;
  if(p.y<floor+19||p.y>floor+281){p.y=cl(p.y,floor+19,floor+281);p.vy=0}
  }else if(press&&m==='c'&&!p.ground&&L.obs.some(o=>o.k==='orb'&&Math.abs(t-o.x)<.117&&Math.abs(p.y-o.h)<50&&p.orb!==o.x&&(p.orb=o.x))){
  p.vy=710;p.hit++
- }else if((down||press)&&(p.ground||(m==='c'&&press&&t-p.last<.09))){
+ }else if((down||press)&&(p.ground||('cd'.includes(m)&&press&&t-p.last<.09))){
  p.ground=false;p.vy=m==='r'?520:860;p.hold=m==='r'?.36:0;p.last=-9;p.hit++
  }
- if('cr'.includes(m)){
+ if('crd'.includes(m)){
  let solid=q.kind!=='pit';
  if(q.kind==='pit'&&t-dt<q.a&&L.at(q.a-.01).kind==='pad'&&p.ground){p.ground=false;p.vy=1250;p.hit++}
  const ledge=L.obs.find(o=>o.k==='loft'&&t>=o.x&&t<=o.x+o.w&&prev>=o.h+o.v+18);
@@ -137,25 +194,42 @@ function tick(L,p,down,press){
  if(o.k==='orb'||o.k==='loft'||t<o.x-13/speed||t>o.x+o.w+13/speed)continue;
  let h=p.y-o.h,die=false;
  switch(o.k){
- case 'top':die=h>300-o.v-13;break;
+ case 'top':die=m==='d'?h<o.v+13:h>300-o.v-13;break;
  case 'bottom':die=h<o.v+13;break;
  case 'roof':die=h>o.v-13;break;
  default:die=h<o.v+12
  }
  if(die)p.dead=({roof:'壓低跳躍高度'})[o.k]||'碰到紅色危險區'
  }
- if(p.dead)return; if(!p.ground)p.angle+=dt*5.15;else p.angle=0;
- if(!p.dead)for(let k of L.coins)if(!k.taken&&Math.abs(k.x-t)<.12&&Math.hypot(L.X(k.x)-L.X(t),k.y-p.y)<42){k.taken=true;p.count++}
+ if(p.dead)return; if(!p.ground&&m!=='b'&&m!=='q')p.angle+=dt*5.15;else p.angle=0;
+ if(!p.dead)for(let k of L.coins)if(!k.taken&&Math.abs(k.x-t)<.12&&(Math.hypot(L.X(k.x)-L.X(t),k.y-p.y)<42||m==='d'&&Math.hypot(L.X(k.x)-L.X(t),k.y-(2*floor+300-p.y))<42)){k.taken=true;p.count++}
 }
 function route(seed=1){
- let order=[],pool=[[],[],[]],n=0,start=0,offset=0,last=-1;
+ let pool=[[],[],[]],recent=[],world=-1,left=0,start=0,offset=0,n=0,until=3,lastEvent=0,played={};
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
- function shuffle(a){for(let j=a.length-1;j;j--){let k=Math.floor(rand()*(j+1));[a[k],a[j]]=[a[j],a[k]]}return a}
- return ()=>{if(n%9===0){order=n?shuffle([0,1,2]):[0,1,2];if(order[0]===last)order.push(order.shift())}
- const w=order[Math.floor(n%9/3)];last=w;
- if(!pool[w].length){pool[w]=shuffle(Array.from({length:14},(_,i)=>i));if(n<9){const first=w===0?[0,1,6][Math.floor(rand()*3)]:0;pool[w].push(pool[w].splice(pool[w].indexOf(first),1)[0])}}
- let id=pool[w].pop(),L=make(w,id,start,offset,n%3===2);
- start+=L.duration;offset+=L.length;n++;return L}
+ const pick=a=>a[Math.floor(rand()*a.length)];
+ return ()=>{
+  const meters=offset/44;
+  if(!left){
+   world=n===0?0:pick([0,1,2].filter(x=>x!==world));
+   left=meters<800?3:meters<3000?pick([2,3,4]):pick([2,3])
+  }
+  const w=world;left--;
+  if(!pool[w].length)pool[w]=Array.from({length:14},(_,i)=>i);
+  const allowed=pool[w].filter(i=>!recent.includes(w*14+i));
+  const id=!n?pick([0,1,6]):pick(allowed);
+  pool[w].splice(pool[w].indexOf(id),1);
+  const key=w*14+id;recent.push(key);if(recent.length>6)recent.shift();
+  let event=0;
+  if(!--until){
+   const choices=meters<400?[1]:meters<850?[1,2]:meters<1450?[1,2,5]:meters<2100?[1,2,3,5]:[1,2,3,4,5,6];
+   event=pick(choices.filter(x=>choices.length===1||x!==lastEvent));lastEvent=event;
+   until=meters<1000?pick([2,3,4]):meters<2500?pick([2,3]):pick([1,2,3])
+  }
+  let variant=meters<450?0:pick([0,1,2].filter(v=>played[key]!==v));played[key]=variant;
+  const L=make(w,id,start,offset,event,variant);
+  start+=L.duration-(L.warp ? .76 : 0);offset+=L.length;n++;return L
+ }
 }
 const $=s=>document.getElementById(s),cv=$('game'),c=cv.getContext('2d',{alpha:false}),tau=Math.PI*2;
 let W,H,z,base,cam,buf;
@@ -195,7 +269,7 @@ function field(A,dx,t){
  for(let q of A.track){
  let x=X(q.a),u=X(q.b),y=Y(q.y),v=Y(q.to);if(x>W||u<0)continue;
  if(q.kind==='pit'){
- if(A.world===0&&A.event&&q.a>A.eventGate){
+ if(A.world===0&&A.event===1&&q.a>A.eventGate){
  const age=cl(t-q.a+1.05,0,1);
  for(let i=0;i<4;i++){
  const drop=Math.max(0,age-.08*i)**2*520;
@@ -214,7 +288,7 @@ function field(A,dx,t){
  box(x,y-10,u-x,17,'#ff9620',6);box(x,y-12,u-x,6,'#fff17c',3);
  for(let a=0;a<2;a++)path([x+6,y-20-a*13,(x+u)/2,y-32-a*13,u-6,y-20-a*13],'#ffe968',5)
  }
- if('swfu'.includes(q.mode)){
+ if('swfubqd'.includes(q.mode)){
  path([x,0,u+.5,0,u+.5,v-300,x,y-300],grad(Math.min(y,v)-420,120,bg,fg));
  path([x,y-300,u,v-300],gl,6);path([x,y-309,u,v-309],gl+'80',3)
  }
@@ -225,17 +299,24 @@ function field(A,dx,t){
  if(o.k==='loft'){
  box(x,y-88,w,19,'#29317c',5);box(x,y-88,w,6,gl,3);
  path([x,y-69,x+w*.22,y-46,x+w*.78,y-46,x+w,y-69],gl+'88',3);continue}
- let top=o.k==='top'||o.k==='roof',h=o.k==='roof'?188:o.v;
+ let top=o.k==='top'||o.k==='roof',h=o.k==='roof'?300-o.v:o.v;
  if(top)y-=300;
  c.save();c.translate(x,y);if(top)c.scale(1,-1);
  if(h>72){box(0,18-h,w,h-18,grad(-h,h,'#da2056','#4b153e'));box(0,16-h,w,5,'#ffc1a6')}
  let n=Math.max(1,Math.ceil(w/42)),v=h>72?20:h;
  for(let i=0;i<n;i++){let l=i*w/n,r=(i+1)*w/n;path([l,v-h,(l+r)/2,-h,r,v-h],red);path([l,v-h,(l+r)/2,-h,r,v-h],'#ffe2e5',2)}
  if(o.k==='geyser'){for(let i=0;i<4;i++)box(i*w/4,-h+6+10*Math.sin(t*22+i*3),6,h,'#ffe785')}
- if(A.event&&o.x>A.eventGate&&A.world===2&&top)path([w*.5,0,w*.33,-66,w*.67,-60,w*.46,-122],'#fff190',7);
+ if(A.event===1&&o.x>A.eventGate&&A.world===2&&top)path([w*.5,0,w*.33,-66,w*.67,-60,w*.46,-122],'#fff190',7);
  c.restore()
  }
- for(let g of A.gates){let x=X(g.x),y=Y(g.y)-83;if(x<-70||x>W+70)continue;c.beginPath();c.ellipse(x,y,29,84,0,0,tau);c.fillStyle='#39ffa92a';c.fill();c.strokeStyle='#72ffbf';c.lineWidth=5;c.stroke();txt(forms[g.m][0],x,y,23)}
+ if(A.warp)for(let end of [false,true]){
+  let u=A.warp,x=X(end?u.b:u.a),y=Y(end?u.to:u.y)-88;
+  c.save();c.translate(x,y);
+  for(let j=3;j>=0;j--){c.beginPath();c.ellipse(0,0,27+j*5,84+j*5,0,0,tau);c.strokeStyle=['#fffbdd','#60eeff','#6741dc','#8850c979'][j];c.lineWidth=5;c.stroke()}
+  for(let i=-1;i<=1;i++)path([-9,i*32-10,6,i*32,-9,i*32+10],'#fff',5);
+  c.restore()
+ }
+ for(let g of A.gates){let x=X(g.x),y=Y(g.y)-83;if(x<-70||x>W+70)continue;c.beginPath();c.ellipse(x,y,29,84,0,0,tau);c.fillStyle='#39ffa92a';c.fill();c.strokeStyle='#72ffbf';c.lineWidth=5;c.stroke();c.save();c.translate(x,y);if(mirrored)c.scale(-1,1);txt(A.mirror?.a===g.x?'鏡':forms[g.m][0],0,0,23);c.restore()}
  for(let k of A.coins){let x=X(k.x);if(!k.taken&&x>0&&x<W){let y=Y(k.y);orb(x,y,14,'#ff9d19');orb(x,y,11,'#ffef80',4);box(x-2,y-6,4,12,'#fff7b9')}}
 }
 const ok=()=>{try{return parent!==window&&!!parent.dreamAccess326?.(window)}catch{return false}};
@@ -243,15 +324,22 @@ function leave(){if(parent!==window&&parent.leaveDream326)parent.leaveDream326(w
 $('back').onclick=$('exit').onclick=leave;
 if(!ok())return;
 const look=parent.dreamLook349?.(window);
-let p,L,next,ahead,life,coins,best,down=false,press=false,last=0,acc=0,stage,mode='menu',raf=0,ptr=null;
-function hero(x,y){
- c.save();c.translate(x,y);const m=p.m;
+let mirrored=false;let p,L,next,ahead,life,coins,best,down=false,press=false,last=0,acc=0,stage,mode='menu',raf=0,ptr=null;
+function hero(x,y,twin=false){
+ c.save();c.translate(x,y);const m=p.m==='d'?'c':p.m;
+ if(twin){orb(0,0,28,'#d790ff',3);c.scale(1,-1)}
  if(m==='s'&&p.inv)c.scale(1,-1);
  if(m==='c'||m==='r')c.rotate(p.angle);
  const ink='#070828',white='#f0ffff',color=({r:'#eceafd',w:'#8dffff',f:'#fc8dc7',u:'#91e6ff',s:'#ff7dab'})[m]||'#ffde50';
  if(m==='c'&&look?.face){look.face(c,0,0,38,1);c.restore();return}
  if(m==='w'){path([-24,-16,26,0,-24,16,-13,0],color);path([-14,-9,10,0,-14,9],ink,4);c.restore();return}
- if(m==='g'&&down)c.globalAlpha=.62;
+ if(m==='b'||m==='q'){
+  c.rotate(p.angle);const ink2=m==='b'?'#ff9ae6':'#71faff';
+  if(m==='q')for(let i of [-1,1])path([i*8,-12,i*28,-19,i*18,5,i*6,10],ink2);
+  orb(0,0,22,ink);orb(0,0,18,ink2);orb(0,0,13,'#322466');
+  if(m==='b')for(let j=0;j<6;j++){c.rotate(tau/6);path([-5,-15,0,-21,5,-15],white)}
+  path([-8,0,0,-12,8,0,0,12],white);c.restore();return
+ }
  if(m==='s')for(let i of [-1,1])for(let j of [0,1])path([i*8,0,i*(20+j*5),-7+j*8,i*(22+j*7),16+3*Math.sin(p.t*23+j*3)],color,5);
  if(m==='f')path([-14,-8,-35,-18,-27,7,-38,15,27,12,14,-3],color);
  box(-21,-21,42,42,ink,m==='u'?19:9);box(-18,-18,36,36,color,m==='u'?18:7);
@@ -265,18 +353,28 @@ function render(){
  base=H*.755;
  const floor=L.floor(p.t),lookY=(L.floor(p.t-.32)+floor*2+L.floor(p.t+.45))/4;
  cam=cl(lookY,floor-40,floor+42);
- sky(L.world,L.offset+D);field(L,x-D,p.t);if(x-D+L.length<W)field(ahead,x-D+L.length,0);
- hero(x,base+cam-p.y);
- let font=cl(W*.021,22,31),g=L.gates[p.gate],m=g&&g.x-p.t<.85?g.m:p.m;
+ sky(L.world,L.offset+D);
+ mirrored=!!(L.mirror&&p.t>=L.mirror.a&&p.t<L.mirror.b);
+ c.save();if(mirrored){c.translate(W,0);c.scale(-1,1)}
+ field(L,x-D,p.t);if(x-D+L.length<W)field(ahead,x-D+L.length,0);
+ if(p.m==='d'){
+  let y1=base+cam-p.y,y2=base+cam-2*floor-300+p.y;
+  c.save();c.setLineDash([4,8]);path([x,y1,x,y2],'#ffdcff88',3);c.restore();hero(x,y2,true)
+ }
+ hero(x,base+cam-p.y);c.restore();
+ let font=cl(W*.021,22,31),g=L.gates[p.gate],m=g&&g.x-p.t<1.05?g.m:p.m;
  box(0,0,W,70,grad(0,70,'#080926e6','#08092600'));
  txt(worlds[L.world]+'  /  '+L.name,20,32,font,'#fff','left');
  txt(Math.floor(best/44)+' m',W*.5,32,font*1.15,'#fff');
  txt('生命 '+life+'    金幣 '+coins+'    '+'速度 '+Math.round(L.speed(p.t)),W*.85,32,font*.88,'#ffebac','right');
  let tip=(m!==p.m?'即將變身 · ':'')+forms[m].join('　');
- if(L.duration-p.t<.9)tip='下一段　'+ahead.name+' · '+forms[ahead.gates[0].m][0];
+ if(L.duration-p.t<1.2)tip='下一段　'+ahead.name+' · '+forms[ahead.gates[0].m][0];
  if(L.obs.some(o=>o.k==='orb'&&o.x>p.t&&o.x-p.t<1.56))tip='跨谷　起跳後碰到黃球再點一次';
  let event=L.event&&p.t>L.eventGate-1.4&&p.t<L.end;
- if(event)tip=events[L.world]+'　'+forms[m][1];
+ if(event)tip=L.feature+'　'+forms[p.t<L.eventGate?L.gates.find(v=>v.x===L.eventGate).m:m][1];
+ if(L.event===3&&p.t>L.end-2.3&&p.t<L.end-.4)tip='翻轉重力 · 穿過中央';
+ if(L.mirror&&p.t>L.mirror.a-1.4&&p.t<L.mirror.b)tip=mirrored?'鏡像 · 向左跑':'即將鏡像 · 向左跑';
+ if(L.warp&&p.t>L.warp.a-1.35&&p.t<L.warp.a)tip='傳送門 · 自動穿越';
  let width=Math.min(W-14,tip.length*font+40);box((W-width)/2,H-53,width,47,'#090b26ec',19);txt(tip,W/2,H-30,font,event?'#ffb8a0':'#c6fff9')
 }
 function reset(){next=route(crypto.getRandomValues(new Uint32Array(1))[0]);L=next();ahead=next();life=3;coins=best=0;stage=1;p=player()}
@@ -290,9 +388,9 @@ function loop(now){
  while(acc>=STEP){
  const before=p.count,hit=p.hit,g=p.gate;tick(L,p,down,press);if(g!==p.gate)parent.sfx?.portal();else if(p.count>before)parent.sfx?.coin();else if(hit!==p.hit||press&&p.m==="u")parent.sfx?.jump();press=false;coins+=p.count-before;acc-=STEP;
  best=Math.max(best,L.offset+L.X(p.t));
- if(p.dead){life--;render();if(life)menu('dead',p.dead,'剩下 '+life+' 條命　從「'+L.name+'」開頭繼續\n'+forms[p.m].join(' · '),'再出發');
+ if(p.dead){life--;render();if(life)menu('dead',p.dead,'剩下 '+life+' 條命　從「'+L.name+'」開頭繼續\n'+forms[L.gates[0].m].join(' · '),'再出發');
  else menu('over','穿越了 '+Math.floor(best/44)+' 公尺','第 '+stage+' 段　金幣 '+coins+' 枚　試玩不寫入正式紀錄','再跑一次');return}
- if(p.t>=L.duration){L=ahead;ahead=next();p=player();stage++}
+ if(p.t>=L.duration){L=ahead;ahead=next();p=player();p.release=down&&!'fw'.includes(L.gates[0].m);stage++}
  }
  render();raf=requestAnimationFrame(loop)
 }
@@ -305,5 +403,5 @@ $('pause').onclick=pause;$('play').onclick=start;
 onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()};
 onresize=()=>{if(innerHeight>innerWidth)pause();resize();render()};
 setInterval(()=>{if(!ok()){pause();location.replace('about:blank')}},850);
-resize();reset();render();menu('menu','無盡時空 · 越嶺篇','霓虹都市　／　熔岩地心　／　天空神殿\n黃墊自動彈跳，紅色危險。上層橋面有額外金幣。\n三條命，每段自動設重生點。試玩不扣券、不存戰績。','開始穿越')
+resize();reset();render();menu('menu','無盡時空 · 星軌篇','霓虹都市　／　熔岩地心　／　天空神殿\n黃墊自動彈跳，避開紅色障礙。跑得越遠，機關越多！\n三條命，每段自動設重生點。試玩不扣券、不存戰績。','開始穿越')
 })();</script></html>
