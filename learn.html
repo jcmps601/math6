@@ -3677,6 +3677,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v358',d:'12/26',it:[['','節奏跳躍的無盡模式換新路線了！跟著音樂穿越三章場景，越跑越快。每局一張券、三條命，原本的最遠紀錄和排名都會保留。','img/ui/jump-entry.webp']]},
 {v:'v353',d:'12/26',it:[['','節奏跳躍第三章「夢境群島」開放了！挑戰第 21～30 關和月蛾魔王，三章共 99 顆星，還能收集兩個新稱號。','img/ui/jump-entry.webp']]},
 {v:'v351',d:'12/24',it:[['','跑酷遇到短暫斷線可以繼續跑。意外關閉後，用同一台裝置再進跑酷，會嘗試找回上次的距離和金幣。','img/ui/run-entry.webp']]},
 {v:'v350',d:'12/24',it:[['','英語「讀句子選圖」答完後，不會再出現奇怪的聲音了。','img/ui/ic-sound-on.webp'],['','國語第 10 課「還來就菊花」的讀音題，答案更正為ㄏㄞˊ，意思是「再」。以前存進錯題本的這一題也會用新答案。','img/ui/pr-pen.webp']]},
@@ -6903,7 +6904,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v357';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v358';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

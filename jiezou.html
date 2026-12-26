@@ -540,6 +540,7 @@ var ctx = canvas.getContext('2d');
 var W = 0, H = 0, DPR = 1, SCALE = 1;
 
 // Only the backing bitmap changes. Keep camera, collision and touch coordinates intact.
+var tourLite=false,tourFast=0;
 var cap327=2, sample327=0, count327=0, slow327=0, frozen327=false;
 function tune327(ts){
   if(state!=='playing'){sample327=count327=slow327=0;return}
@@ -548,10 +549,16 @@ function tune327(ts){
   if(ts-sample327<2000)return;
   var fps=count327*1000/(ts-sample327);
   sample327=ts;count327=0;
+  if(endless){
+    // Shed only decorative work first. Hysteresis prevents repeated quality changes.
+    tourFast=fps>55?tourFast+1:0;
+    if(tourFast>=5)tourLite=false;
+    if(fps<47){tourLite=true;tourFast=0}
+  }
   slow327=fps<40?slow327+1:0;
   if(slow327<2)return;
   if(DPR<=1){cap327=1;return}
-  slow327=0;cap327=DPR>1.5?1.5:1;
+  slow327=0;cap327=endless&&DPR>1.25?Math.max(1.25,DPR-.25):DPR>1.5?1.5:1;
   DPR=cap327;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
 }
 function resize() {
@@ -2911,9 +2918,9 @@ const vista317=new Image();vista317.src='img/game/jz321-jade.webp';
 
 // 第二章用獨立的遠景和節拍層。遠景不加入碰撞清單。
 const atlas322=new Image();atlas322.src='img/game/jz322-atlas.webp';
-function horizon12(d){
- const g=ctx,id=d.isle,t=elapsed,k=H/540,w=W/k,scroll=camX*.12;
- const beat=Math.pow(.5+.5*Math.cos(musicTime*d.bpm*Math.PI/30),5);
+function horizon12(d,still=false,tile=null){
+ const g=ctx,id=d.isle,t=still?0:elapsed,k=H/540,w=W/k,scroll=camX*.12;
+ const beat=still?0:Math.pow(.5+.5*Math.cos((endless?tourBeat():musicTime*d.bpm/60)*Math.PI*2),5);
  const c=d.accent,q=d.accent2,ink=d.night;
  const {sin,cos,PI}=Math;
  function line(points,color,size=1,fill=false){
@@ -2944,7 +2951,9 @@ function horizon12(d){
    const sw=atlas322.naturalWidth/3,sh=atlas322.naturalHeight/3;
    const scale=Math.max(w/(sw-10),540/(sh-10))*1.10;
    const dw=(sw-10)*scale,dh=(sh-10)*scale;
-   g.drawImage(atlas322,sw*col+5,sh*row+5,sw-10,sh-10,(w-dw)*(.5-.47*cos(camX/2600)),(540-dh)*.39,dw,dh);
+   const dx=(w-dw)*(.5-.47*cos(camX/2600)),dy=(540-dh)*.39;
+   if(tile)g.drawImage(tile.img,tile.x,tile.y,sw-10,sh-10,dx,dy,dw,dh);
+   else g.drawImage(atlas322,sw*col+5,sh*row+5,sw-10,sh-10,dx,dy,dw,dh);
    const veil=g.createLinearGradient(0,0,0,540);
    veil.addColorStop(0,'#030c26be');veil.addColorStop(.36,'#03051f62');veil.addColorStop(1,'#050619cc');
    g.fillStyle=veil;g.fillRect(0,0,w,540);
@@ -2955,7 +2964,7 @@ function horizon12(d){
    if(id===13||id===16)repeat(420,.44,(x,i)=>gear(x,370+120*sin(i),68,18,t*(i%2?.32:-.32)));
    if(id===15)for(let r=0;r<33;r++){let x=(w*2+137*r-(scroll*.5+t*130)%w)%w,y=(r*61+t*410)%540;line([x,y,x-6,y+14],c+'59',1)}
    if(id===18)line([0,270,w,270],q+'55',2);
-   for(let n=0;n<36;n++){
+   for(let n=0;n<(endless&&tourLite?12:36);n++){
      let x=(n*113.3+w*2-(scroll*.72)%w)%w,y=(n*47+540-(t*(id===14?35:10))%540)%540;
      oval(x,y,id===14?4:2,id===14?4:1.3,n%3?c+'80':q+'8a',id===14?1:0)
    }
@@ -4521,7 +4530,7 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride, look=runLook349||curren
 }
 
 
-return {expedition,stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
+return {atlas322,horizon12,expedition,stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
 for(const lv of chapter321.levels){LEVEL_DATA.push(lv);LEVELS.push(lv.def)}
 // Adjust the story maps once, in tile units. Rendering and collision use these same objects.
 (function tuneStory335(){
@@ -4637,9 +4646,19 @@ function noise(t, dur, vol, filterType, freq) {
 var ARP = [0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 1, 2, 4, 3, 2, 1];
 var LEAD = [12,-1,-1,15,-1,12,-1,-1, 17,-1,15,-1,12,-1,-1,-1,
             12,-1,-1,15,-1,19,-1,17, 15,-1,12,-1,-1,-1,-1,-1];
-function scheduleStep(step, t) {
-  if(level.def.score321&&!level.def.isle){
-    const leaf=level.def.lava,i=step%16,bar=Math.floor(step/16),d=15/music.bpm;
+function scheduleStep(step, t, score=level.def) {
+  if(score.dream){
+    const N3=score.dream,i=step%16,b=Math.floor(step/16),z=15/music.bpm,root=[50,57,59,55,50,54,55,57][(b+N3-21)%8]+[0,2,-2,-5,3,-3,5,-4,1,-1,-7][N3-21];
+    const melody=[12,19,23,26,28,26,23,19,16,23,26,31,28,26,23,19];
+    if(i%4===0)tone(134,t,.17,'sine',.34,41);
+    if(i%8===4)noise(t,.09,.09,'bandpass',2400);
+    if(i%4===2)noise(t,.032,.044,'highpass',6200);
+    if(i%8===0){tone(midiHz(root-12),t,z*7,'triangle',.2);for(const a of [7,12,16])tone(midiHz(root+a),t+.02*a,z*7,'sine',.036)}
+    if(i%2===0){let f=midiHz(root+melody[((step/2|0)+3*(N3-21))%16]);tone(f,t,z*1.65,'sine',.12);tone(f*2.003,t,z*.65,'sine',.029)}
+    return
+  }
+  if(score.score321&&!score.isle){
+    const leaf=score.lava,i=step%16,bar=Math.floor(step/16),d=15/music.bpm;
     const root=(leaf?[50,55,52,57,50,47,55,45]:[38,38,34,36,38,41,39,33])[bar%8];
     const phrase=leaf?[0,4,7,9,12,9,7,4]:[0,0,7,3,12,7,10,3];
     const fill=bar%4===3, late=step*T>level.finishX*.57;
@@ -4654,8 +4673,8 @@ function scheduleStep(step, t) {
     }
     return
   }
-  if(level.def.isle){
-    const i=step%16,j=level.def.isle-12,bar=Math.floor(step/16),beat=15/music.bpm;
+  if(score.isle){
+    const i=step%16,j=score.isle-12,bar=Math.floor(step/16),beat=15/music.bpm;
     const root=[50,45,48,52,47,46,49,50,44,43][j]+[0,-4,3,-2,0,5,3,-2][bar%8];
     const scale=[[0,2,4,7,9,12],[0,3,7,10,12,15],[0,2,5,7,10,14]][j%3];
     const line=['02435312','00415243','02315432','04321452','52431023','05134203','05321240','00245343','05432135','05343120'][j];
@@ -4702,6 +4721,10 @@ function scheduleStep(step, t) {
 }
 function musicStart(def, fromTime) {
   if (!AC) return;
+  if(endless && tourClock){
+    tourNext=Math.ceil(tourBeat()*4-1e-6);
+    music.playing=true;syncMusic331();return
+  }
   music.bpm = def.bpm; music.chords = def.chords;
   var stepDur = 60 / def.bpm / 4;
   music.step = Math.max(0, Math.floor((fromTime || 0) / stepDur));
@@ -4716,6 +4739,19 @@ function syncMusic331(){
 }
 function musicTick() {
   if (!music.playing || !AC) return;
+  if(endless && tourClock){
+    if(!soundOn||state!=='playing'||document.hidden||away331||gone331)return;
+    const now=tourBeat()*4;
+    if(tourNext<now-1)tourNext=Math.ceil(now);
+    for(let n=0;n<4;n++){
+      const c=tourPending&&tourNext>=tourPending.beat*4?tourPending:tourClock;
+      const offset=c.at+(tourNext/4-c.beat)*60/c.bpm-musicTime;
+      if(offset>.105)break;
+      music.bpm=c.bpm;music.chords=c.score.chords;
+      scheduleStep(tourNext++,AC.currentTime+Math.max(.003,offset),c.score);
+    }
+    return
+  }
   var stepDur = 60 / music.bpm / 4;
   if(music.nextTime<AC.currentTime-.2){
    const skipped=Math.ceil((AC.currentTime-music.nextTime)/stepDur);
@@ -5195,14 +5231,148 @@ function startLevel(idx,retryLook349=null) {
 // J/D 單刺／多刺，R 節拍，S 樓梯，P 柱，W 牆，T 雙平台，A 高台，V 浮台，L 鋸齒。
 // Y/K/H/Q 黃粉紅藍墊，O/^ 寶珠，! 擺錘，> 衝刺，+ 加速帶，N 傳送。
 // B 機器人，F 飛船，G 翻轉，U 飛碟，I 蜘蛛，M 鏡像，Z 雙人，C 波浪，X 球，E 鞦韆，m 迷你。
+var endlessSection=0,endlessScene=0;
 var endlessBooks = [
-  ['J J Y S R P','S J J T Y J','Y P R J S J','R Y J A J T','P J S Y T J','T J Y R P J','A Y S J P J','J R P T J Y'],
-  ['O J T K S W','B K P R T','T W O A K P','R P B Y J','H T K O W J','K A S ! O D','W O Y B J','D R K T H A'],
-  ['F D L J','L T A F P','V K L A R W','D H F V P J','O F T L D','S L V O W T','A B L R J','T + F W'],
-  ['G L U','U O G','I D V P','M L U T','Q J m L K','D G R V H','L M O T W','W U G'],
-  ['Z > N H','C V T L','N W X R','X H Q D','Z L K C','H I N V','D C ^ M','V X W N L'],
-  ['E D Z','X N L H','V I L','C T L O','U X','M Z N','B W G','I E','D F Z','N + M L','V U Q >','C G','Z I K','X Q V','E N R','W B ^ L']
+ ['a J K','Y b D','c P Y','T e J','K S g','b Y R','P a L','g T K','R c Y','e L A'],
+ ['B a','c O b','T f H','g B K','H d D','f T K','b W O','e H S','A O a','d J g'],
+ ['F a O','b U K','c F H','f B L','T i R','H j A','i P g','U e T','j L W','d F J'],
+ ['I c H','M f Y','a G R','e X H','b j O','i T g','k D A','h P K','Q d I','U f M'],
+ ['k N H','h B Q','Z a D','i G K','f E T','N g C','M d O','j X R','C b >','l H I'],
+ ['n Z','h E Y','N i H','k X D','l U T','C d M','Z f B','j G N','I l O','E b k','m n R','a C >']
 ];
+function tourPiece(b,key,tier){
+ const x=b.cx, hard=tier>=4, beat=b.def.speed/T;
+ function bed(n){for(let j=0;j<n;j++)b.spikes.push({x:(x+j)*T,y:0,dir:1})}
+ function shelf(at,h,w){b.block(x+at,h-.68,w,.68);b.coin(x+at+w*.53,h+.95)}
+ function finish(n){b.cx=x+n}
+ function vault(m,cols,gap){
+  b.portal(m,null,4.5);b.flat(8);
+  for(const [i,v] of cols.entries()){
+   // Keep the landing ledge and horizontal rhythm; relieve high-speed bottlenecks only.
+   const relief=hard?(m==='ship'&&i>0?[0,.46,.22,.32,.2][i]:m==='swing'?[.32,.24,.34,.28,.18][i]:0):0;
+   const h=Math.abs(v)-relief;b.block(b.cx,v>0?0:9-h,1.8,h);
+   b.coin(b.cx+.9,v>0?h+1.5:7.5-h);b.flat(1.8+gap[i%gap.length]);
+  }
+  b.portal('cube',null,4.5);b.ceilSegs.push([x*T,b.cx*T]);b.flat(9)
+ }
+ switch(key){
+ case 'a': // A broken rising staircase with a long landing.
+  bed(17);shelf(0,1.6,4.8);shelf(6,3,4.8);shelf(12,4.35,5.5);finish(26);break;
+ case 'b': // Split bridge: descend, then jump over the far lip.
+  bed(19);shelf(0,2.2,5.6);shelf(7,1.3,5.6);shelf(14,2.8,5.8);finish(28);break;
+ case 'c': // A sunken arcade, with the floor open between two piers.
+  b.block(x,0,3.8,1.7);b.coin(x+2,2.7);b.flat(4.6);b.spikeRow(2,0,1);
+  b.flat(5.6);b.block(b.cx,0,4,1.8);b.coin(b.cx+1.5,2.8);b.flat(5);b.spikeRow(2,0,1);b.flat(7);break;
+ case 'd': // Rising robot steps end in a leap over a bed of spikes.
+  b.portal('robot',null,1.2);b.flat(7);
+  for(const [w,h] of [[5,2.7],[5.5,1.25],[5,3.5]]){
+   b.block(b.cx,0,w,h);b.coin(b.cx+2,h+.9);b.flat(w+2.2)
+  }
+  b.spikeRow(3,0,1);b.flat(7);b.portal('cube',null,1.2);b.flat(5);break;
+ case 'e':
+  for(const k of [.77,.83,1.24,.74]){b.coin(b.cx,2.7);b.spikeRow(1,0,1);b.flat(beat*k-1)}b.flat(2);break;
+ case 'f':
+  b.padPlay('red');b.flat(2);b.block(b.cx,0,4,1.7);b.coin(b.cx+2,2.6);b.flat(5.5);b.spikeRow(2,0,1);b.flat(7);break;
+ case 'g':
+  b.portal('mini',null,1.2);b.flat(6);
+  for(const n of [4,6,3]){b.block(b.cx,1.55,n,1.2);b.coinLine(b.cx+.7,.65,2,1.6);b.flat(n+2.7);b.spikeRow(1,0,1);b.flat(5)}
+  b.portal('big',null,1.3);b.flat(6);break;
+ case 'h': // Read two lanes while the view is mirrored.
+  b.portal('mirror',null,2.2);b.flat(4);b.dualSection(false);b.portal('mirrorOff',null,2.2);b.flat(6);break;
+ case 'i':vault('ship',[2.3,3.8,-2.9,-4.2,2.8],[5.8,8.2,6.5,8.3]);break;
+ case 'j':vault('ufo',[-2.8,2.2,3.6,-3.6,2.3],[7.5,5.8,8.4]);break;
+ case 'k': // Alternating ceiling and floor, short and long catches.
+  b.portal('spider',null,1.2);b.flat(7);
+  for(const [j,n] of [2,4,3,2,4,3].entries()){
+   b.coin(b.cx+.7,j%2?.6:8.4);b.spikeRow(n,j%2?9:0,j%2?-1:1);b.flat([4,6,3.8,6.2][j%4])
+  }
+  b.portal('cube',null,1.2);b.ceilSegs.push([x*T,b.cx*T]);b.flat(7);break;
+ case 'l':vault('swing',[2.6,-3.3,-4.3,3.5,-2.3],[8,7.2,8.5]);break;
+ case 'n':
+  b.portal('mirror',null,2.2);b.flat(4);vault('wave',[2.1,-2.7,2.9,3.5,-3.1],[7.8,7.1,8.3]);
+  b.portal('mirrorOff',null,2.2);b.flat(6);break;
+ default:throw Error('Unknown tour segment '+key)
+ }
+}
+
+// Use the existing chapter arrangers and palettes without setting gameplay flags.
+let tourClock,tourPending,tourNext,tourFade=-5;
+function tourBeat(){return tourClock.beat+(musicTime-tourClock.at)*tourClock.bpm/60}
+function tourScore(scene,stage,beat,at){
+ const lap=Math.floor(scene/3),ch=scene%3,bpm=[112,124,132,142,152,160][stage];
+ const score=ch===0?LEVELS[(lap*2)%9]:ch===1?chapter321.levels[2+(lap*5)%9].def:
+   {dream:21+lap%10,sky:['#100c40','#452675','#241352'],accent:'#7af9ee',accent2:'#ffadcf',block:'#302455'};
+ return {scene,stage,beat,at,bpm,score}
+}
+function applyTour(c){
+ if(tourClock&&c.scene!==tourClock.scene)tourFade=c.at;
+ tourClock=c;tourPending=null;
+ if(c.scene%3===0)prepareIsland(c.scene+1);
+ const d=c.score;
+ Object.assign(level.def,{bpm:c.bpm,sky:d.night?[d.night,d.haze,d.night]:d.sky,accent:d.accent,accent2:d.accent2,block:d.night||d.block})
+}
+function initTourClock(beat=0,at=0){
+ tourClock=null;tourFade=-5;lastBeat=-1;
+ applyTour(tourScore(endlessScene,endlessStage,beat,at))
+}
+function cueTour(){
+ if(tourPending&&musicTime>=tourPending.at)applyTour(tourPending);
+ const c=tourClock;
+ if(!tourPending&&(c.scene!==endlessScene||c.stage!==endlessStage)){
+  const beat=Math.ceil(tourBeat()+.16*c.bpm/60);
+  tourPending=tourScore(endlessScene,endlessStage,beat,c.at+(beat-c.beat)*60/c.bpm)
+ }
+}
+const tourArt=[],tourTiles=new Map();
+let tileJob=0;
+function prepareIsland(scene){
+ const id=tourScore(scene,0,0,0).score.isle;
+ if(tourTiles.has(id)||tileJob===id||typeof createImageBitmap!=='function')return;
+ tileJob=id;
+ const prep=async()=>{
+  try{
+   const a=chapter321.atlas322;
+   if(a.decode)await a.decode();
+   if(!a.naturalWidth||gone331||tileJob!==id)return;
+   // Only the visible atlas cell crosses the GPU boundary. Keep fractional edges.
+   const w=a.naturalWidth/3,h=a.naturalHeight/3;
+   const x=(id-12)%3*w+5,y=Math.floor((id-12)/3)*h+5;
+   const sx=Math.floor(x)-1,sy=Math.floor(y)-1;
+   const img=await createImageBitmap(a,sx,sy,Math.ceil(w-10)+3,Math.ceil(h-10)+3);
+   if(gone331||tileJob!==id){img.close();return}
+   tourTiles.set(id,{img,x:x-sx,y:y-sy});
+   if(tourTiles.size>2){const first=tourTiles.keys().next().value;tourTiles.get(first).img.close();tourTiles.delete(first)}
+  }catch{}finally{if(tileJob===id)tileJob=0}
+ };
+ if(window.requestIdleCallback)window.requestIdleCallback(prep,{timeout:1200});else setTimeout(prep,90)
+}
+function loadTourArt(){
+ if(tourArt.length)return;
+ const dream=new Image();dream.decoding='async';tourArt.push(dream);
+ dream.src='img/game/jz-tour-dream.webp';
+ if(dream.decode)dream.decode().catch(()=>{});
+}
+function tourBackdrop(){
+ const d=tourClock.score,still=quiet341.matches||cap327<2||tourLite;
+ if(d.isle){chapter321.horizon12(d,still||tourLite,tourTiles.get(d.isle));return true}
+ const img=tourArt[0];if(!d.dream||!img?.naturalWidth)return false;
+ const scale=Math.max(W/img.naturalWidth,H/img.naturalHeight)*1.085,w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+ ctx.drawImage(img,-(w-W)*(still?.5:.5-.48*Math.cos(camX/3000)),(H-h)*.44,w,h);
+ const a=ctx.createLinearGradient(0,0,0,H);a.addColorStop(0,'#100c4080');a.addColorStop(.42,'#25135716');a.addColorStop(1,'#1a114fcc');ctx.fillStyle=a;ctx.fillRect(0,0,W,H);
+ const t=still?0:elapsed;
+ for(let i=0;i<(still?12:36);i++){
+   let x=((i*297.15-(still?0:camX*.17))%(W+80)+W+80)%(W+80)-40,y=(i*79%99)/100*H+Math.sin(i+t)*8;
+   let r=1.6+1.3*Math.cos(i+t*2);
+   ctx.fillStyle=i%3?'#ffedb8bf':'#9affef';ctx.beginPath();ctx.moveTo(x-r*1.5,y);ctx.lineTo(x,y-r*2);ctx.lineTo(x+r*1.5,y);ctx.lineTo(x,y+r*2);ctx.fill()
+ }
+ return true
+}
+function tourVeil(){
+ if(quiet341.matches)return;
+ const age=tourPending&&tourPending.scene!==tourClock.scene?(tourPending.at-musicTime)/.16:(musicTime-tourFade)/.34;
+ if(age<0||age>=1)return;
+ ctx.save();ctx.globalAlpha=1-smooth01(age);ctx.fillStyle='#100e30';ctx.fillRect(0,0,W,H);ctx.restore()
+}
 var endlessSpeeds = [360,380,400,420,440,460];
 var endlessStage, endlessRecent, endlessTurns, endlessLast, endlessPlanTime;
 var endlessTips = {
@@ -5230,7 +5400,7 @@ function endlessBuild(b,code,tier) {
   };
   var portals=b.portals.length;
   code.split(' ').forEach(function(k) {
-    ops[k]();
+    if(ops[k])ops[k]();else tourPiece(b,k,tier);
     // 從高處落下與空中變身需要額外的落地距離。
     b.flat(({S:6,V:6,K:5,H:4,O:7,'!':4,'>':10,'+':10,m:3,'^':4,Y:5,A:3,T:3,Q:4,B:3,G:3,N:4,F:3,U:3,C:3,E:3})[k]||0);
   });
@@ -5245,12 +5415,16 @@ function nextEndless(b) {
   var tier=[30,60,90,120,180].filter(function(t){return endlessPlanTime>=t}).length;
   // 每次只抽整組，最近五組不重複，也不讓相鄰兩組首尾接同一機關。
   var options=endlessBooks[tier].filter(function(c){return !endlessRecent.includes(c)&&c[0]!==endlessLast});
+  const lastMoves=(endlessRecent[endlessRecent.length-1]||'').split(' ');
+  const fresh=options.filter(c=>c.split(' ').every(k=>!lastMoves.includes(k)));
+  if(fresh.length)options=fresh;
   var code=options[Math.floor(Math.random()*options.length)],start=b.cx;
   endlessRecent.push(code);if(endlessRecent.length>5)endlessRecent.shift();
   endlessLast=code.slice(-1);
-  endlessTurns.push({x:(start-10)*T,stage:tier});
+  const scene=Math.floor(endlessSection++/2);
+  endlessTurns.push({x:(start-10)*T,stage:tier,scene});
   // 每組之間有十格安全平地。留八格讓重生後的玩家準備。
-  if(start>12)b.gems.push({x:(start-8)*T,stage:tier,mode:'cube',gdir:1,taken:false,rest341:true});
+  if(start>12)b.gems.push({x:(start-8)*T,stage:tier,scene,mode:'cube',gdir:1,taken:false,rest341:true});
   endlessBuild(b,code,tier);
   endlessPlanTime+=((b.cx-start)-(code.includes('N')?(tier===5?12:13):0))*T/endlessSpeeds[tier];
 }
@@ -5259,7 +5433,7 @@ function saveEndless341(){
   for(const gem of level.gems){
     if(!gem.rest341||gem.taken||gem.x>player.x)continue;
     gem.taken=true;
-    checkpoint={x:gem.x,y:19,mode:'cube',gdir:1,speedF:1,stage:gem.stage,musicTime:musicTime};
+    checkpoint={x:gem.x,y:19,mode:'cube',gdir:1,speedF:1,stage:gem.stage,scene:gem.scene,beatAV:tourBeat(),musicTime:musicTime};
     passed341=[];
     sfx.gem();burst(gem.x,62,'#4ade80',8,145);showToast('復活點 '+Math.floor(gem.x/T)+' 公尺');
   }
@@ -5268,8 +5442,9 @@ function reviveEndless341(){
   // 保留原路線、已收金幣及下一組預告；不重抽地形或累加重跑路程。
   attempts++;clearHolding();particles.length=0;
   endlessTurns=passed341.concat(endlessTurns);passed341=[];
-  endlessStage=checkpoint?.stage||0;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage];
+  endlessScene=checkpoint?.scene||0;endlessStage=checkpoint?.stage||0;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage];
   resetRun(!!checkpoint);
+  initTourClock(checkpoint?.beatAV||0,musicTime);
   state='playing';showOverlay(null);shake=0;
   showHint('還有 '+lives296+' 條命');showToast(checkpoint?'從復活點出發！':'從起點出發！');
   musicStart(level.def,musicTime);updateProgress()
@@ -5283,9 +5458,10 @@ function ensureEndlessAhead() {
   while(endlessTurns.length&&endlessTurns[0].x<=player.x){
     var turn=endlessTurns.shift();passed341.push(turn);
     if(turn.tip)showHint('接下來：'+turn.tip);
-    else {endlessStage=turn.stage;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage]}
+    else {endlessScene=turn.scene;endlessStage=turn.stage;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage]}
   }
 
+  cueTour();
   saveEndless341();
   var cut = (checkpoint?.x||0)-900;
   level.gems=level.gems.filter(g=>g.rest341&&g.x>=cut);
@@ -5314,7 +5490,7 @@ function startEndless(retryLook349=null) {
   attempts = 1; jumps = 0; totalTime = 0;
   runPct = 0; checkpoint = null;
   runReported = false;
-  endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
+  endlessSection=endlessScene=endlessStage=0;initTourClock();loadTourArt();endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
   endlessRecent=[]; endlessTurns=[]; endlessLast=""; endlessPlanTime=0;
   player = newPlayer();
   ensureEndlessAhead();
@@ -5324,7 +5500,7 @@ function startEndless(retryLook349=null) {
   document.getElementById('hud').classList.add('on');
   camY=baseCamY();
   showHint('無盡模式：留意變身預告，挑戰六段速度！');
-  showToast('無盡模式');
+  showToast('章節巡遊 · 霓虹起跑');
   musicStart(level.def, 0);
   updateHUD();
 }
@@ -5464,6 +5640,7 @@ function resumeGame() {
 }
 function toMenu() {
   if(chapter353){chapter353.contentWindow.toMenu?.();return}
+  if(endless){tourLite=false;tourFast=0;if(cap327!==2){cap327=2;resize()}}
   runLook349=null;
   if(state==='playing'||state==='dead')holdClock323();
   offer333=null;
@@ -5842,14 +6019,7 @@ function currentPalette() {
   var def = level.def;
   if (state === 'menu') return def;
   var base = { sky: def.sky, accent: def.accent, accent2: def.accent2, block: def.block };
-  if (endless) {
-    var zone = Math.floor(player.x / T / 130);
-    var frac = (player.x / T / 130) % 1;
-    var cur = zone === 0 ? base : ZONE_PALETTES[(zone - 1) % ZONE_PALETTES.length];
-    var nxt = ZONE_PALETTES[zone % ZONE_PALETTES.length];
-    var pal = mixPalette(cur, nxt, smooth01((frac - 0.92) / 0.08));
-    return Object.assign({}, def, pal);
-  }
+  if (endless) return def;
   var pct = level.finishX > 0 ? player.x / level.finishX : 0;
   var z1 = ZONE_PALETTES[(levelIdx + 1) % ZONE_PALETTES.length];
   var z2 = ZONE_PALETTES[(levelIdx + 3) % ZONE_PALETTES.length];
@@ -5882,6 +6052,7 @@ function draw() {
   function SX(x) { return (x - camX) * SCALE + shakeX; }
   function SY(y) { return H - (y - camY) * SCALE + shakeY; }
 
+  if(!endless||!tourBackdrop()){
   // 背景星星與遠山（視差）
   ctx.save();
   for (var i = 0; i < 70; i++) {
@@ -5950,6 +6121,8 @@ function draw() {
   }
   ctx.restore();
 
+  }
+  if(endless)tourVeil();
   // 背景格線
   ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
   ctx.beginPath();
@@ -6643,7 +6816,7 @@ function frame(ts) {
 
   beatPulse = Math.max(0, beatPulse - dt * 3.4);
   if (state === 'playing') {
-    var beatIdx = Math.floor(musicTime * level.def.bpm / 60);
+    var beatIdx = Math.floor(endless?tourBeat():musicTime * level.def.bpm / 60);
     if (beatIdx !== lastBeat) {
       lastBeat = beatIdx; beatPulse = 1;
       if (beatIdx % 4 === 0) shake = Math.max(shake, 1.7);
@@ -6659,7 +6832,7 @@ function frame(ts) {
     if (trail.length > (player.mode === 'wave' ? 42 : 26)) trail.shift();
   } else if (state === 'dead') trail = [];
   // 環境浮塵／火星
-  if (particles.length < 380 && Math.random() < 0.55) {
+  if (particles.length < (endless&&tourLite?80:380) && Math.random() < (endless&&tourLite?.22:.55)) {
     particles.push({ x: camX + Math.random() * viewW(), y: Math.random() * CEIL * 0.85,
       vx: -26 - Math.random() * 40, vy: 22 + Math.random() * 46,
       life: 1.6 + Math.random() * 1.6, max: 3, size: 2 + Math.random() * 3.4,
@@ -6677,7 +6850,7 @@ function frame(ts) {
     if (endless) ensureEndlessAhead();
     stepPhysics(dt);
     // 尾跡粒子
-    if (state === 'playing' && Math.random() < 0.75) {
+    if (state === 'playing' && Math.random() < (endless&&tourLite?.5:.75)) {
       particles.push({ x: player.x - 17, y: player.y - 12 + Math.random() * 22,
         vx: -90 - Math.random() * 70, vy: (Math.random() - 0.5) * 50,
         life: 0.34, max: 0.34, size: 3.5 + Math.random() * 3.5,
@@ -7052,7 +7225,7 @@ function visible331(){
 }
 function release331(){
  if(gone331)return;
- gone331=true;stop331();clearInterval(music.timer);music.timer=null;
+ gone331=true;tileJob=0;for(const v of tourTiles.values())v.img.close();tourTiles.clear();stop331();clearInterval(music.timer);music.timer=null;
  if(AC&&AC.state!=='closed')AC.close().catch(()=>{});
  canvas.width=canvas.height=1;
 }
@@ -7063,6 +7236,8 @@ window.addEventListener('pageshow',()=>{if(away331){away331=false;visible331()}}
 
 document.addEventListener('study-pause',()=>{if(chapter353)chapter353.contentWindow.pauseGame?.();if(state==='playing'||state==='dead')pauseGame()});
 buildCards(); syncSoundButtons(); updateHUD();
+// Decode while in the game menu, never on the learning home page.
+loadTourArt();prepareIsland(1);
 /* 平台還原進度（選用，見檔頭介面 4） */
 if (typeof window.JieZouLoadProgress === 'function') {
   try { applyProgress(window.JieZouLoadProgress()); } catch (e) { /* 平台端錯誤不影響遊戲 */ }
