@@ -823,6 +823,10 @@
     WK = walker(C.querySelector('#fbox'), () => { const p = PET.P(); return p && p.st === 'pet' ? p : null; }, { own: 1, zoom: zoomOn, zone: () => activeZone, auto: () => autoHelp() }); paintPetInfo();
     tap(C.querySelector('#fbox'), e => {   // tap：用手指捲動畫面時不會按到田
       if (e.target.closest('.xe-farm-snowman')) return e.target.closest('.xe-farm-snowman').clickSnow();
+      if (!e.target.closest('button,[data-k],#fbarn') && WK) {
+        const r=WK.el.getBoundingClientRect(), pt=e.changedTouches?.[0]||e;
+        if(pt.clientX>=r.left&&pt.clientX<=r.right&&pt.clientY>=r.top&&pt.clientY<=r.bottom)return petTap(true);
+      }
       if (!e.target.closest('button,[data-k],#fbarn') && window.XMAS_EGG?.snowAt?.(e)) return;
       if (e.target.closest('#fbarn')) return lvOf(F().xp).lv >= 30 ? orderModal() : storeModal();
       const g = e.target.closest('[data-k]'); if (!g) return; tapPlot(+g.dataset.k);
@@ -834,6 +838,7 @@
     if (!zones[area] || area === activeZone || lvOf(F().xp).lv < zones[area].level) return;
     const old = document.getElementById('ffx');
     if (old) old.replaceChildren();
+    if(WK)WK.busy(0);
     activeZone = area;
     curK = -1;
     paint();
@@ -1529,7 +1534,7 @@
     }
     function stop() { alive = 0; clearTimeout(T); clearTimeout(go.t); }
     place(0); redraw(); sched(900);
-    return { place: () => place(0), redraw, go, say, hop, stop, busy: v => { busy = v; }, el: w, pos: () => pos.slice() };
+    return { place: () => place(0), redraw, go, say, hop, stop, working: () => busy, busy: v => { busy = v; }, el: w, pos: () => pos.slice() };
   }
   /* 哪塊田需要照顧（給寵物提醒用） */
   function needPlot(Fm) {
@@ -1542,41 +1547,56 @@
     return S.bug ? `${i('bug')} 這裡有蟲！` : S.weed ? `${i('weed')} 長雜草了！` : S.ripe ? `${i('spark')} 可以收成了！` : S.thirsty ? `${i('drop')} 口渴了～` : '♪';
   }
   /* 寵物能幫忙的田：蟲、雜草；最終進化還會澆水 */
-  function helpPlot(f, st) {
+  function modeOf(f,lv) {
+    const m=f.helpMode?.mode;
+    return lv>=AUTO_LV && (m==='auto'||(m==='water'&&PET.stageOf(lv)>=2)) ? m : 'manual';
+  }
+  function helpPlot(f, st, waterOnly) {
     const Z = zones[activeZone], n = Math.min(Z.end, plotsFor(lvOf(f.xp).lv));
-    for (let k = Z.start; k < n; k++) { const S = stat(f.p[k]); if (!S.empty && (S.bug || S.weed)) return k; }
+    if (!waterOnly) for (let k = Z.start; k < n; k++) { const S = stat(f.p[k]); if (!S.empty && (S.bug || S.weed)) return k; }
     if (st >= 2) for (let k = Z.start; k < n; k++) { const S = stat(f.p[k]); if (!S.empty && S.thirsty) return k; }
     return -1;
   }
   const helpLeft = (f, st) => { const today = dkey(); if (!f.ph || f.ph.d !== today) f.ph = { d: today, n: 0 }; return Math.max(0, HELP_N[st] - f.ph.n); };
   /* 寵物去 k 這塊田幫忙（點牠、或 Lv.12 起自己去） */
   function doHelp(k, st, auto) {
-    const f = F(), p = PET.P(); WK.busy(1); WK.say(auto ? (window.XMAS_POLISH?.text('helper','我來幫忙！') || '我來幫忙！') : '交給我！', 1500); const [x, y] = plotC(k);
+    const f = F(), p = PET.P(), worker=WK, seat=user.seat, zone=activeZone, planted=f.p[k]?.t;
+    if(!availableOnline()||worker.working()||user?.seat!==farmSeat)return;
+    const mode=modeOf(f,PET.lvOf(p.xp).lv), stamp=f.helpMode?.ts, start=stat(f.p[k]);
+    const job={}, task=mode==='water'?'water':start.bug?'bug':start.weed?'weed':'water';
+    WK.busy(job); WK.say(auto ? (window.XMAS_POLISH?.text('helper','我來幫忙！') || '我來幫忙！') : '交給我！', 1500); const [x, y] = plotC(k);
     WK.go(x, y + 26, () => {
+      if(worker.working()!==job)return;
+      worker.busy(0);
+      if(WK!==worker||!worker.el.isConnected||user?.seat!==seat||activeZone!==zone||!availableOnline()||document.hidden||F()!==f||f.p[k]?.t!==planted||f.helpMode?.ts!==stamp)return;
+      const now=PET.P();
+      if(now?.st!=='pet'||PET.stageOf(PET.lvOf(now.xp).lv)!==st||modeOf(f,PET.lvOf(now.xp).lv)!==mode)return;
       const P2 = f.p[k], S = stat(P2); let t = '';
-      if (!S.empty && !night() && helpLeft(f, st) > 0) { if (S.bug) { P2.b = 2; t = '🐛 捉到蟲了'; } else if (S.weed) { P2.g = 2; t = '🌿 拔掉雜草了'; } else if (st >= 2 && S.thirsty) { P2.w = (P2.w || 0) + 1; P2.wt = Date.now(); t = '💧 澆好水了'; } }
+      if (!S.empty && !night() && helpLeft(f, st) > 0) { if (task==='bug' && S.bug) { P2.b = 2; t = '🐛 捉到蟲了'; } else if (task==='weed' && S.weed) { P2.g = 2; t = '🌿 拔掉雜草了'; } else if (task==='water' && st >= 2 && S.thirsty) { P2.w = (P2.w || 0) + 1; P2.wt = Date.now(); t = '💧 澆好水了'; } }
       if (t) { f.ph.n++; addXp(1); if (auto) { logAdd(`🐾 ${PET.nameOf(p)}自己去幫忙：${t}`); paintLog(); } fx(k, `🐾 ${t}`, t[0] === '💧' ? 'water' : ''); snd(760); save(); paint(); if (curK === k) info(k); WK.hop(); WK.say(t + '！'); paintPetInfo(); }
-      WK.busy(0);
+
     });
   }
   function autoHelp() {
     const p = PET.P(); if (!p || p.st !== 'pet' || !WK || night()) return false;
-    const lv = PET.lvOf(p.xp).lv; if (lv < AUTO_LV) return false;
-    const st = PET.stageOf(lv), f = F(), k = helpPlot(f, st); if (k < 0 || helpLeft(f, st) <= 0) return false;
+    const lv = PET.lvOf(p.xp).lv; if (lv < AUTO_LV || document.hidden || !availableOnline() || user?.seat!==farmSeat) return false;
+    const mode=modeOf(F(),lv); if(mode==='manual')return false;
+    const st = PET.stageOf(lv), f = F(), k = helpPlot(f, st, mode==='water'); if (k < 0 || helpLeft(f, st) <= 0) return false;
     doHelp(k, st, true); return true;
   }
-  function petTap() {
+  function petTap(patOnly=false) {
     const p = PET.P(); if (!p || p.st !== 'pet' || !WK) return;
     if (night()) { WK.say('💤 呼嚕…明天見'); return; }
-    const st = PET.stageOf(PET.lvOf(p.xp).lv), f = F(), left = helpLeft(f, st), k = helpPlot(f, st);
-    if (st >= 1 && k >= 0 && left > 0) return doHelp(k, st, false);
+    const st = PET.stageOf(PET.lvOf(p.xp).lv), f = F(), left = helpLeft(f, st), k = helpPlot(f, st, modeOf(f,PET.lvOf(p.xp).lv)==='water');
+    if(!patOnly && st>=1 && left>0 && k<0)return WK.say('目前沒有需要幫忙的田喔！');
+    if (!patOnly && st >= 1 && k >= 0 && left > 0) return doHelp(k, st, false);
     WK.hop(); PET.patJoy(); snd(880);
     WK.say(st === 0 && needPlot(f) >= 0 ? `有田要照顧喔！<small>我 Lv.${PET.EVO[0]} 進化以後就能幫忙</small>`
-      : st >= 1 && k >= 0 && left <= 0 ? '今天幫好多次了～明天再幫你！' : pick(['💗 嘿嘿～', '今天也一起加油！', '農場好漂亮！', PET.SPECIES[p.sp].say]), 2800);
+      : !patOnly && st >= 1 && k >= 0 && left <= 0 ? '今天幫好多次了～明天再幫你！' : pick(['💗 嘿嘿～', '今天也一起加油！', '農場好漂亮！', PET.SPECIES[p.sp].say]), 2800);
   }
   /* 收成的時候寵物跑過來一起開心 */
   function cheer(k) {
-    if (!WK || night() || zoneOf(k) !== activeZone) return; const [x, y] = plotC(k);
+    if (!WK || WK.working() || night() || zoneOf(k) !== activeZone) return; const [x, y] = plotC(k);
     WK.go(x - 70, y + 40, () => { WK.hop(); WK.say('🎉 豐收！', 1800); });
   }
   function paintPetInfo() {
@@ -1586,10 +1606,27 @@
       hb.innerHTML = `<span class="fphi">${PET.petArt(PET.look(p, { mood: 'happy' }))}</span>${st0 >= 1 ? `請${PET.nameOf(p)}幫忙 <b>${l0}</b>` : `摸摸${PET.nameOf(p)}`}`; } }
     if (!p || p.st !== 'pet') { e.innerHTML = '🥚 孵出寵物以後，牠會來農場陪你、幫你顧田！'; return; }
     const st = PET.stageOf(PET.lvOf(p.xp).lv), nm = PET.nameOf(p), left = helpLeft(F(), st);
-    const lv = PET.lvOf(p.xp).lv, au = lv >= AUTO_LV;
-    e.innerHTML = st === 0 ? `🐾 ${nm}會在農場走來走去，提醒你哪塊田要照顧。<b>Lv.${PET.EVO[0]} 進化</b>以後會幫忙捉蟲、拔草！`
-      : `🐾 ${au ? `${nm}會自己去` : `按田地左上角的「請${nm}幫忙」，牠會`}幫忙捉蟲、拔草${st >= 2 ? '、澆水' : ''}（今天還能 <b>${left}</b> 次）${!au ? `。<b>Lv.${AUTO_LV}</b> 以後會自己去幫忙！` : st < 2 ? `。Lv.${PET.EVO[1]} 最終進化以後還會幫忙澆水！` : ''}`;
+    const lv=PET.lvOf(p.xp).lv, mode=modeOf(F(),lv);
+    const signature=JSON.stringify([nm,st,left,mode,lv>=AUTO_LV]);
+    if(e.dataset.helper===signature&&e.querySelector('.fp-pat'))return;
+    e.dataset.helper=signature;
+    e.innerHTML='<button type="button" class="fp-pat">摸摸寵物</button> '+(st===0?'進化後可以幫忙捉蟲、拔草。':
+      '今日剩餘 <b>'+left+'／'+HELP_N[st]+'</b> 次'+
+      '<label>幫忙模式<select id="fpMode"><option value="manual">手動幫忙</option><option value="auto" '+(lv<AUTO_LV?'disabled':'')+'>自動幫忙'+(lv<AUTO_LV?'（Lv.12）':'')+'</option><option value="water" '+(st<2?'disabled':'')+'>只幫忙澆水'+(st<2?'（Lv.18）':'')+'</option></select></label>'+
+      '<small>'+(mode==='water'?'自動澆水，不花你的水滴。捉蟲、拔草留給你。':(mode==='auto'?'寵物會自己巡田，':'按田地左上角的幫忙按鈕，才會')+'捉蟲、拔草'+(st>=2?'或免費澆水':'')+'。')+'</small>');
     e.innerHTML += '<small>倉庫裡的菜也可以拿去餵牠</small>';
+    tap(e.querySelector('.fp-pat'),()=>petTap(true));
+    const select=e.querySelector('#fpMode');
+    if(select){
+      select.value=mode;
+      select.onchange=()=>{
+        if(!select.isConnected||user?.seat!==farmSeat||!needConnection()||unitCommitting||verForce||economyPaused){select.value=mode;return}
+        const f=F(), next=select.value, actual=PET.P();
+        if(actual?.st!=='pet'||modeOf({helpMode:{mode:next}},PET.lvOf(actual.xp).lv)!==next){select.value=mode;return}
+        f.helpMode={mode:next,ts:Math.max(srvNow(),n0(f.helpMode?.ts)+1)};
+        saveSum(true);paintPetInfo();
+      }
+    }
   }
 
   /* 偷菜模式的開關：一天只能切換一次（不能先開著去偷、再關掉保護自己） */
@@ -1878,7 +1915,10 @@
   .fpet.zz .fpa>.pa{animation:fpz 3.6s ease-in-out infinite}@keyframes fpz{50%{transform:scale(1.04,.96)}}
   .fpb{position:absolute;left:50%;bottom:88%;transform:translateX(-50%) scale(.6);opacity:0;transition:opacity .2s,transform .2s;background:#fff;border-radius:14px;padding:.25rem .6rem;font-size:clamp(.8rem,1.5vw,1.1rem);font-weight:900;color:#555;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.18);pointer-events:none;text-align:center;line-height:1.3}
   .fpb.on{opacity:1;transform:translateX(-50%) scale(1)}.fpb small{display:block;font-size:.75em;color:#999}.fpb .fbi{width:1.5em;height:1.5em;vertical-align:-.4em}
-  .fpinfo{margin-top:.5rem;background:#fff0f6;border-radius:14px;padding:.5rem .8rem;font-size:1.05rem;font-weight:900;color:#d6336c}.fpinfo b{color:#ae3ec9}.fpinfo small{display:block;color:#f783ac;font-size:.9rem;margin-top:.15rem}
+  .fpinfo label{display:flex;align-items:center;gap:.45rem;margin:.4rem 0;flex-wrap:wrap}
+  .fpinfo select,.fpinfo .fp-pat{min-height:44px;max-width:100%;background:white;border:2px solid #efaaca;border-radius:12px;padding:.3rem .55rem;color:#852550;font:inherit;font-size:max(16px,1rem)}
+  .fpinfo select{flex:1 1 9rem}
+  .fpinfo{margin-top:.5rem;background:#fff0f6;border-radius:14px;padding:.5rem .8rem;font-size:1.05rem;font-weight:900;color:#d6336c}.fpinfo b{color:#ae3ec9}.fpinfo small{display:block;color:#90345c;font-size:.95rem;margin-top:.15rem}
   .fsi .fpf{background:#ffdeeb;color:#d6336c}
 
   .fmain{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:.8rem;align-items:start}
@@ -2123,6 +2163,12 @@
     if(L.aqg||R.aqg||L.rl.ga||R.rl.ga||L.rl.gp||R.rl.gp){M.aqg={w:guardianWater(maxMap(local.aqg?.w,remote.aqg?.w))};guardSplit(M,maxMap(guardAllF(L),guardAllF(R)),mergeGuardPrefix(L.rl.gp,R.rl.gp))}
     M.xl={b:local.xl&&!remote.xl?n0(L.xl.b):remote.xl&&!local.xl?n0(R.xl.b):Math.max(n0(L.xl.b),n0(R.xl.b)),e:maxMap(L.xl.e,R.xl.e)};M.xp=M.xl.b+totalMap(M.xl.e)+harvestXP(M);const oldXp=Math.max(local.xl?0:n0(local.xp),remote.xl?0:n0(remote.xp));if(oldXp>M.xp){M.xl.b+=oldXp-M.xp;M.xp=oldXp}
     M.orders={};for(const id of [...new Set([...Object.keys(L.orders||{}),...Object.keys(R.orders||{})])].sort()){const a=L.orders?.[id],b=R.orders?.[id];M.orders[id]=!a?b:!b?a:n0(a.at)!==n0(b.at)?(n0(a.at)>n0(b.at)?a:b):stableF(a)>stableF(b)?a:b}
+    // 幫忙偏好獨立於農場其他操作，同時更改時固定取同一筆。
+    if(L.helpMode||R.helpMode){
+      const choices=[L.helpMode,R.helpMode].filter(x=>x&&['manual','auto','water'].includes(x.mode)&&Number.isSafeInteger(x.ts)&&x.ts>0);
+      choices.sort((a,b)=>b.ts-a.ts||['manual','water','auto'].indexOf(a.mode)-['manual','water','auto'].indexOf(b.mode));
+      if(choices.length)M.helpMode=choices[0];else delete M.helpMode;
+    }
     if(L.ph||R.ph){const a=L.ph||{},b=R.ph||{};M.ph=(a.d||'')>(b.d||'')?a:(b.d||'')>(a.d||'')?b:{d:a.d||b.d||'',n:Math.max(n0(a.n),n0(b.n))}}
     if(L.hd||R.hd){M.hd=[L.hd||'',R.hd||''].sort().at(-1);for(const k of ['hc','tk'])M[k]=Math.max(L.hd===M.hd?n0(L[k]):0,R.hd===M.hd?n0(R[k]):0)}
     if(L.uh||R.uh)M.uh=[L.uh||'',R.uh||''].sort().at(-1);
