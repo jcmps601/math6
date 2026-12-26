@@ -646,6 +646,7 @@ var ctx = canvas.getContext('2d');
 var W = 0, H = 0, DPR = 1, SCALE = 1;
 
 // Only the backing bitmap changes. Keep camera, collision and touch coordinates intact.
+var tourLite=false,tourFast=0;
 var cap327=2, sample327=0, count327=0, slow327=0, frozen327=false;
 function tune327(ts){
   if(state!=='playing'){sample327=count327=slow327=0;return}
@@ -654,10 +655,16 @@ function tune327(ts){
   if(ts-sample327<2000)return;
   var fps=count327*1000/(ts-sample327);
   sample327=ts;count327=0;
+  if(endless){
+    // Shed only decorative work first. Hysteresis prevents repeated quality changes.
+    tourFast=fps>55?tourFast+1:0;
+    if(tourFast>=5)tourLite=false;
+    if(fps<47){tourLite=true;tourFast=0}
+  }
   slow327=fps<40?slow327+1:0;
   if(slow327<2)return;
   if(DPR<=1){cap327=1;return}
-  slow327=0;cap327=DPR>1.5?1.5:1;
+  slow327=0;cap327=endless&&DPR>1.25?Math.max(1.25,DPR-.25):DPR>1.5?1.5:1;
   DPR=cap327;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
 }
 function resize() {
@@ -3017,7 +3024,7 @@ const vista317=new Image();vista317.src='img/game/jz321-jade.webp';
 
 // 第二章用獨立的遠景和節拍層。遠景不加入碰撞清單。
 const atlas322=new Image();atlas322.src='img/game/jz322-atlas.webp';
-function horizon12(d,still=false){
+function horizon12(d,still=false,tile=null){
  const g=ctx,id=d.isle,t=still?0:elapsed,k=H/540,w=W/k,scroll=camX*.12;
  const beat=still?0:Math.pow(.5+.5*Math.cos((endless?tourBeat():musicTime*d.bpm/60)*Math.PI*2),5);
  const c=d.accent,q=d.accent2,ink=d.night;
@@ -3050,7 +3057,9 @@ function horizon12(d,still=false){
    const sw=atlas322.naturalWidth/3,sh=atlas322.naturalHeight/3;
    const scale=Math.max(w/(sw-10),540/(sh-10))*1.10;
    const dw=(sw-10)*scale,dh=(sh-10)*scale;
-   g.drawImage(atlas322,sw*col+5,sh*row+5,sw-10,sh-10,(w-dw)*(.5-.47*cos(camX/2600)),(540-dh)*.39,dw,dh);
+   const dx=(w-dw)*(.5-.47*cos(camX/2600)),dy=(540-dh)*.39;
+   if(tile)g.drawImage(tile.img,tile.x,tile.y,sw-10,sh-10,dx,dy,dw,dh);
+   else g.drawImage(atlas322,sw*col+5,sh*row+5,sw-10,sh-10,dx,dy,dw,dh);
    const veil=g.createLinearGradient(0,0,0,540);
    veil.addColorStop(0,'#030c26be');veil.addColorStop(.36,'#03051f62');veil.addColorStop(1,'#050619cc');
    g.fillStyle=veil;g.fillRect(0,0,w,540);
@@ -3061,7 +3070,7 @@ function horizon12(d,still=false){
    if(id===13||id===16)repeat(420,.44,(x,i)=>gear(x,370+120*sin(i),68,18,t*(i%2?.32:-.32)));
    if(id===15)for(let r=0;r<33;r++){let x=(w*2+137*r-(scroll*.5+t*130)%w)%w,y=(r*61+t*410)%540;line([x,y,x-6,y+14],c+'59',1)}
    if(id===18)line([0,270,w,270],q+'55',2);
-   for(let n=0;n<36;n++){
+   for(let n=0;n<(endless&&tourLite?12:36);n++){
      let x=(n*113.3+w*2-(scroll*.72)%w)%w,y=(n*47+540-(t*(id===14?35:10))%540)%540;
      oval(x,y,id===14?4:2,id===14?4:1.3,n%3?c+'80':q+'8a',id===14?1:0)
    }
@@ -4627,7 +4636,7 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride, look=runLook349||curren
 }
 
 
-return {horizon12,expedition,stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
+return {atlas322,horizon12,expedition,stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
 for(const lv of chapter321.levels){LEVEL_DATA.push(lv);LEVELS.push(lv.def)}
 // Adjust the story maps once, in tile units. Rendering and collision use these same objects.
 (function tuneStory335(){
@@ -5338,7 +5347,9 @@ function tourPiece(b,key,tier){
  function vault(m,cols,gap){
   b.portal(m,null,4.5);b.flat(8);
   for(const [i,v] of cols.entries()){
-   const h=Math.abs(v);b.block(b.cx,v>0?0:9-h,1.8,h);
+   // Keep the landing ledge and horizontal rhythm; relieve high-speed bottlenecks only.
+   const relief=hard?(m==='ship'&&i>0?[0,.46,.22,.32,.2][i]:m==='swing'?[.32,.24,.34,.28,.18][i]:0):0;
+   const h=Math.abs(v)-relief;b.block(b.cx,v>0?0:9-h,1.8,h);
    b.coin(b.cx+.9,v>0?h+1.5:7.5-h);b.flat(1.8+gap[i%gap.length]);
   }
   b.portal('cube',null,4.5);b.ceilSegs.push([x*T,b.cx*T]);b.flat(9)
@@ -5395,6 +5406,7 @@ function tourScore(scene,stage,beat,at){
 function applyTour(c){
  if(tourClock&&c.scene!==tourClock.scene)tourFade=c.at;
  tourClock=c;tourPending=null;
+ if(c.scene%3===0)prepareIsland(c.scene+1);
  const d=c.score;
  Object.assign(level.def,{bpm:c.bpm,sky:d.night?[d.night,d.haze,d.night]:d.sky,accent:d.accent,accent2:d.accent2,block:d.night||d.block})
 }
@@ -5410,19 +5422,38 @@ function cueTour(){
   tourPending=tourScore(endlessScene,endlessStage,beat,c.at+(beat-c.beat)*60/c.bpm)
  }
 }
-const tourArt=[];
+const tourArt=[],tourTiles=new Map();
+let tileJob=0;
+function prepareIsland(scene){
+ const id=tourScore(scene,0,0,0).score.isle;
+ if(tourTiles.has(id)||tileJob===id||typeof createImageBitmap!=='function')return;
+ tileJob=id;
+ const prep=async()=>{
+  try{
+   const a=chapter321.atlas322;
+   if(a.decode)await a.decode();
+   if(!a.naturalWidth||gone331||tileJob!==id)return;
+   // Only the visible atlas cell crosses the GPU boundary. Keep fractional edges.
+   const w=a.naturalWidth/3,h=a.naturalHeight/3;
+   const x=(id-12)%3*w+5,y=Math.floor((id-12)/3)*h+5;
+   const sx=Math.floor(x)-1,sy=Math.floor(y)-1;
+   const img=await createImageBitmap(a,sx,sy,Math.ceil(w-10)+3,Math.ceil(h-10)+3);
+   if(gone331||tileJob!==id){img.close();return}
+   tourTiles.set(id,{img,x:x-sx,y:y-sy});
+   if(tourTiles.size>2){const first=tourTiles.keys().next().value;tourTiles.get(first).img.close();tourTiles.delete(first)}
+  }catch{}finally{if(tileJob===id)tileJob=0}
+ };
+ if(window.requestIdleCallback)window.requestIdleCallback(prep,{timeout:1200});else setTimeout(prep,90)
+}
 function loadTourArt(){
  if(tourArt.length)return;
- // Only the image from the existing chapter, never execute its HTML.
- const dream=new Image();tourArt.push(dream);
- fetch('jiezou-isles353.html').then(r=>r.ok?r.text():'').then(text=>{
-  const uri=text.match(/dreamSky[.]src='(data:image\/png;base64,[A-Za-z0-9+/=]+)'/);
-  if(uri)dream.src=uri[1]
- }).catch(()=>{});
+ const dream=new Image();dream.decoding='async';tourArt.push(dream);
+ dream.src='img/game/jz-tour-dream.webp';
+ if(dream.decode)dream.decode().catch(()=>{});
 }
 function tourBackdrop(){
- const d=tourClock.score,still=quiet341.matches||cap327<2;
- if(d.isle){chapter321.horizon12(d,still);return true}
+ const d=tourClock.score,still=quiet341.matches||cap327<2||tourLite;
+ if(d.isle){chapter321.horizon12(d,still||tourLite,tourTiles.get(d.isle));return true}
  const img=tourArt[0];if(!d.dream||!img?.naturalWidth)return false;
  const scale=Math.max(W/img.naturalWidth,H/img.naturalHeight)*1.085,w=img.naturalWidth*scale,h=img.naturalHeight*scale;
  ctx.drawImage(img,-(w-W)*(still?.5:.5-.48*Math.cos(camX/3000)),(H-h)*.44,w,h);
@@ -5707,6 +5738,7 @@ function resumeGame() {
   musicStart(level.def, musicTime);
 }
 function toMenu() {
+  if(endless){tourLite=false;tourFast=0;if(cap327!==2){cap327=2;resize()}}
   runLook349=null;
   if(state==='playing'||state==='dead')holdClock323();
   offer333=null;
@@ -6898,7 +6930,7 @@ function frame(ts) {
     if (trail.length > (player.mode === 'wave' ? 42 : 26)) trail.shift();
   } else if (state === 'dead') trail = [];
   // 環境浮塵／火星
-  if (particles.length < 380 && Math.random() < 0.55) {
+  if (particles.length < (endless&&tourLite?80:380) && Math.random() < (endless&&tourLite?.22:.55)) {
     particles.push({ x: camX + Math.random() * viewW(), y: Math.random() * CEIL * 0.85,
       vx: -26 - Math.random() * 40, vy: 22 + Math.random() * 46,
       life: 1.6 + Math.random() * 1.6, max: 3, size: 2 + Math.random() * 3.4,
@@ -6916,7 +6948,7 @@ function frame(ts) {
     if (endless) ensureEndlessAhead();
     stepPhysics(dt);
     // 尾跡粒子
-    if (state === 'playing' && Math.random() < 0.75) {
+    if (state === 'playing' && Math.random() < (endless&&tourLite?.5:.75)) {
       particles.push({ x: player.x - 17, y: player.y - 12 + Math.random() * 22,
         vx: -90 - Math.random() * 70, vy: (Math.random() - 0.5) * 50,
         life: 0.34, max: 0.34, size: 3.5 + Math.random() * 3.5,
@@ -7249,7 +7281,7 @@ function visible331(){
 }
 function release331(){
  if(gone331)return;
- gone331=true;stop331();clearInterval(music.timer);music.timer=null;
+ gone331=true;tileJob=0;for(const v of tourTiles.values())v.img.close();tourTiles.clear();stop331();clearInterval(music.timer);music.timer=null;
  if(AC&&AC.state!=='closed')AC.close().catch(()=>{});
  canvas.width=canvas.height=1;
 }
@@ -7260,6 +7292,8 @@ window.addEventListener('pageshow',()=>{if(away331){away331=false;visible331()}}
 
 document.addEventListener('study-pause',()=>{if(state==='playing'||state==='dead')pauseGame()});
 buildCards(); syncSoundButtons(); updateHUD();
+// Teacher trial only. Decode independently of the start button and the game clock.
+if(window.Studio324?.()){loadTourArt();prepareIsland(1)}
 /* 平台還原進度（選用，見檔頭介面 4） */
 if (typeof window.JieZouLoadProgress === 'function') {
   try { applyProgress(window.JieZouLoadProgress()); } catch (e) { /* 平台端錯誤不影響遊戲 */ }
