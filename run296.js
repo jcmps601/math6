@@ -404,7 +404,41 @@ r.coins={};
    JieZouBegin296:()=>{active=next;next=null},
    JieZouLoadProgress:()=>{if(!blocked()){const r=read();return {...r,totalCoins:total(r)}}}})
  }
+ function chaseButton367(card,id){
+  if(!card||!canStudio324())return;
+  const sky=id==='sky',b=el('button','go',sky?'雲階追逐試玩':'無盡追逐試玩');
+  tap(b,()=>{
+   if(!canStudio324())return;
+   const owner=user,t={id,n:'試玩・'+(sky?'雲階':'無盡')+'紀錄追逐',k:'遊戲',f:id+'.html'};
+   openTool(t);
+   if(vt!==t)return;
+   const fr=document.getElementById('vframe');
+   fr.addEventListener('load',()=>{
+    const w=fr.contentWindow,doc=fr.contentDocument;
+    const valid=()=>vt===t&&user===owner&&canStudio324()&&fr.isConnected&&fr.contentDocument===doc;
+    if(!valid()||!doc||!w.location.pathname.endsWith('/'+t.f))return;
+    const script=doc.createElement('script');
+    script.src='record-chase367.js';
+    script.onerror=()=>{if(valid())toast('追逐提示載入失敗，請回平台再試')};
+    script.onload=()=>{
+     if(!valid())return;
+     w.startChase367({sky,valid,read:async()=>{
+      if(!valid())return [];
+      const api=window.__learn601;
+      const board=sky?await api.skyBoard():await api.board('jiezou');
+      if(!valid()||!board)return [];
+      const scores=sky?Object.fromEntries(board.all.map(r=>[r.seat,r.s])):null;
+      return SEATS.flat().filter(s=>!isTest(s)).map(s=>({seat:+s,d:sky?scores[s]:board[s]?.e296}))
+       .filter(r=>Number.isSafeInteger(r.d)&&r.d>0).sort((a,b)=>a.d-b.d||a.seat-b.seat)
+     }})
+    };
+    doc.head.appendChild(script)
+   },{once:true})
+  });
+  card.append(b)
+ }
  function cards(P){
+  chaseButton367(P.querySelector("#skycard"),"sky");
   const r=merge(sum.run296);
   for(const [id,n,img,desc,record,label] of [
    ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
@@ -416,6 +450,7 @@ r.coins={};
     const pace=el('button','go','紀錄追逐試玩');
     tap(pace,()=>{if(canStudio324())openTool({id,n:'試玩・跑酷紀錄追逐',k:'遊戲',f:paceFile})});c.append(pace)
    }
+   if(id==='jiezou')chaseButton367(c,id);
    if(id==='jiezou'&&canStudio324()){
     const trial=el('button','go','試玩版');
     tap(trial,()=>{if(canStudio324())openTool({id,n,k:'遊戲',f:studioFile})});c.append(trial)
