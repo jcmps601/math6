@@ -135,12 +135,27 @@ r.coins={};
  }
  const passes317=new Map(), picked324=new Map();
  const canStudio324=()=>!!(typeof testEntrance!=='undefined'&&testEntrance&&user&&[98,99].includes(+user.seat)&&isTest(user.seat));
+ const paceFile='paoku-trial366.html';
  const studioFile='jiezou-trial324.html';
  function attach(w,id){
   const owner=user,frame=document.getElementById('vframe'),pk=id==='paoku';
   const valid=()=>owner&&owner===user&&sum&&vt?.id===id&&frame.isConnected&&frame.contentWindow===w&&w.document===doc;
   const doc=w.document;
   if(!valid())return;
+  const pace=pk&&w.location.pathname.endsWith('/'+paceFile);
+  if(pace){
+   const allowed=()=>valid()&&canStudio324()&&vt.f===paceFile;
+   if(!allowed())return;
+   w.Pace366={allowed,read:async()=>{
+    if(!allowed())return [];
+    const rows=await window.__learn601.board('paoku');
+    if(!allowed()||!rows)return [];
+    return SEATS.flat().filter(s=>!isTest(s)&&num(rows[s]?.r296)).map(s=>{
+     const {fr,tt}=lkOf(s);
+     return {seat:+s,d:num(rows[s].r296),title:LK[tt]?.n||'',fr}
+    })
+   }}
+  }
   const studio=!pk&&w.location.pathname.endsWith('/'+studioFile);
   if(studio&&(!canStudio324()||vt.f!==studioFile))return;
 
@@ -397,6 +412,10 @@ r.coins={};
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);
+   if(id==='paoku'&&canStudio324()){
+    const pace=el('button','go','紀錄追逐試玩');
+    tap(pace,()=>{if(canStudio324())openTool({id,n:'試玩・跑酷紀錄追逐',k:'遊戲',f:paceFile})});c.append(pace)
+   }
    if(id==='jiezou'&&canStudio324()){
     const trial=el('button','go','試玩版');
     tap(trial,()=>{if(canStudio324())openTool({id,n,k:'遊戲',f:studioFile})});c.append(trial)
