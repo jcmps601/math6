@@ -2123,7 +2123,7 @@ const fbReady=(async()=>{try{
   await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),15000);
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();fauth=firebase.auth();
   if(testEntrance)trialSignIn306();else fauth.signInAnonymously().catch(()=>{});
-  db.ref('.info/connected').on('value',s=>{online=!!s.val();if(!online)resetStats329();studyRefresh();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum();if(acctSync.ok===user&&!verForce&&!qVerHold&&!isTest(user.seat)&&sum?.xm)statPush()}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
+  db.ref('.info/connected').on('value',s=>{online=!!s.val();if(!online)resetStats329();studyRefresh();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum();if(acctSync.ok===user){checkOnline362(user);if(!verForce&&!qVerHold&&!isTest(user.seat)&&sum?.xm)statPush()}}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
   db.ref('.info/serverTimeOffset').on('value',s=>{const o=s.val();if(!Number.isFinite(o))return;SRV_O=o;if(online&&window.__timeFix)__timeFix(o)});
  }catch(e){db=null}paintSync();return !!db})();
 /* 要讀雲端時:等連上線(最多 ms 毫秒)。剛打開網頁時 SDK 載好了但還沒連上,直接讀會被當成「離線」 */
@@ -3044,7 +3044,7 @@ function enterHome(verified){startLogin336(verified);aqTry(()=>AQUA.finishWeekly
 function acctSync(verified){const account=user;if(!account||acctSync.busy===account||acctSync.ok===account)return;acctSync.busy=account;
   // 手動登入已驗證並合併同一個帳號，重開網頁或重連仍須重新驗證。
   const reuse=verified?.ok===true&&verified.pin===account.pin;
-  (reuse?Promise.resolve(verified):verify(account.seat,account.pin)).then(r=>{if(acctSync.busy===account)acctSync.busy=null;if(user!==account)return;if(r.ok){if(!runSafe354(r.val)){verMust();return}acctSync.ok=account;if(!reuse){resetIfCleared(r.val);mergeSum(r.val)}checkJz354();try{fishRecoverPending()}catch(e){}saveSum(true);wbPull();listenSum();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
+  (reuse?Promise.resolve(verified):verify(account.seat,account.pin)).then(r=>{if(acctSync.busy===account)acctSync.busy=null;if(user!==account)return;if(r.ok){if(!runSafe354(r.val)){verMust();return}acctSync.ok=account;if(!reuse){resetIfCleared(r.val);mergeSum(r.val)}checkOnline362(account);checkJz354();try{fishRecoverPending()}catch(e){}saveSum(true);wbPull();listenSum();paintMeLook();render();ensureBind().then(()=>flush());pwCheck()}else if(r.why==='bad'){LS.del('learn601_user');user=null;show$('login')}})}
 /* 選單（2026-11-05 改版）
    ・寬版左側：首頁、學習、寵物、農場、遊戲，下面「其他」放錯題
    ・窄版（手機、直拿平板）：上方只留頭像和資源（金幣、水、遊戲券），底部固定 5 個：首頁、學習、寵物、農場、更多
@@ -3441,6 +3441,11 @@ function xmasApplyTheme(screen){const d=document.body;if(!d)return;let login=fal
 function xmasThemeClock(){if(document.hidden)return;try{const screen=document.querySelector('.scr.on')?.id||'';const on=screen==='login'?!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay())||new URLSearchParams(location.search).get('xmasPreview')==='1'):!!user&&xmasOn();if(xmasThemeLast===null){xmasThemeLast=on;return}const rollover=user&&screen==='home'&&!document.body.classList.contains('vw')&&xmasRenderedDay&&xmasRenderedDay!==xmasDay()&&window.XMAS_MODEL&&[xmasRenderedDay,xmasDay()].some(d=>['active','claim'].includes(XMAS_MODEL.phase(d)));
  if(on!==xmasThemeLast||rollover){xmasThemeLast=on;xmasApplyTheme(screen);xmEggView(screen);paintSync();if(user&&screen==='home'&&!document.body.classList.contains('vw')){paintNavs();if(['home','xmas','game','pet','farm','aqua'].includes(view)&&(!rollover||['home','xmas'].includes(view)||XMAS_MODEL.inEvent(xmasRenderedDay)!==on))render();else if(rollover)xmasRenderedDay=xmasDay()}}}catch(_){}}
 setInterval(xmasThemeClock,60000);document.addEventListener('visibilitychange',xmasThemeClock);
+function refreshPlaza362(){
+ if(!document.hidden&&online&&user&&view==='xmas'&&$('#home').classList.contains('on')&&!document.body.classList.contains('vw')&&xmasAvailable())window.XMAS_VIEW?.refreshTree?.()
+}
+document.addEventListener('visibilitychange',refreshPlaza362);
+setInterval(refreshPlaza362,60000);
 setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('vw')&&view==='xmas'&&$('#home').classList.contains('on'))xmEggView('home')},40000);
 function xmasMascot(done){const mood=PET.night()?'sleep':done?'yay':'hi';return (xmasOn()?'xmas-mascot-':'mascot-')+mood}
 function xmasPreviewTree(day){try{if(!user||!isTest(user.seat)||day===XMAS_MODEL.taipeiDay())return null;const n=LS.get('learn601_xmas_test_tree_'+user.seat,-1);return Number.isInteger(n)&&n>=0&&n<=5?{level:n,total:n?XMAS_MODEL.XMAS_CFG.tree[n-1]:0,people:n===5?20:0}:null}catch(e){return null}}
@@ -3457,7 +3462,7 @@ async function xmasPetCircle(owner){
   return {seat,mine:seat===mine,name:egg?'寵物蛋':PET.nameOf(p),art:egg?PET.eggSVG(0):PET.petArt({...p,mood:'ok'})}
  }).filter(Boolean)
 }
-function xmasOptions(){const day=xmasDay(),owner=user,previewTree=xmasPreviewTree(day);return {day,previewTree,petCircle:()=>xmasPetCircle(owner),days:XMAS_MODEL.eventDays(sum),seat:owner.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>user===owner?window.XMAS_BRIDGE?.data():null,onTree:v=>{if(user===owner)window.XMAS_BRIDGE?.acceptTree(v)},gift:()=>user===owner?window.XMAS_BRIDGE?.gift():null,claim:i=>user===owner?window.XMAS_BRIDGE?.claim(i):null,sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='xmas')render()},open:()=>{if(user===owner)goView('xmas')},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=await readStats329(owner,true);return user===owner?v:null}}}
+function xmasOptions(){const day=xmasDay(),owner=user,previewTree=xmasPreviewTree(day);return {day,previewTree,petCircle:()=>xmasPetCircle(owner),days:XMAS_MODEL.eventDays(sum),seat:owner.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>user===owner?window.XMAS_BRIDGE?.data():null,onTree:v=>{if(user===owner)window.XMAS_BRIDGE?.acceptTree(v)},gift:()=>user===owner?window.XMAS_BRIDGE?.gift():null,claim:i=>user===owner?window.XMAS_BRIDGE?.claim(i):null,sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='xmas')render()},open:()=>{if(user===owner)goView('xmas')},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=await readStats329(owner,view==='xmas');if(user!==owner)return null;reconcile362(owner,v?.[owner.seat]?.xm);return v}}}
 function xmasHome(P){try{if(!xmasAvailable())return;window.XMAS_BRIDGE?.checkAch();XMAS_VIEW.mountEntry(P,xmasOptions())}catch(e){}}
 function xmasPage(P){try{
  if(!window.XMAS_VIEW||!window.XMAS_MODEL||!user||!sum)return;
@@ -4328,7 +4333,10 @@ async function sendStat356(ref,next,owner){
     if(!(saved?.c>=next.xm.c))window.XMAS_BRIDGE?.scheduleStat(next);
     if(saved?.c&&board329?.owner===owner&&board329.rows){
       const row=board329.rows[owner.seat];
-      if(row&&saved.c>(row.xm?.c||0))row.xm=saved
+      if(saved.c>(row?.xm?.c||0)){
+        board329.rows[owner.seat]={...row,xm:saved};
+        if(view==='xmas'&&xmasAvailable()&&!document.hidden)window.XMAS_VIEW?.refreshTree?.();
+      }
     }
   }
   return result
@@ -4348,6 +4356,23 @@ let STATC=null;
 // 共用公開榜單，不快取個人 sum、錯題、付款或獎勵交易。不同登入、日期、重連隔離。
 var board329;
 function resetStats329(){board329=null;STATC=null}
+// 核對只讀自己的公開貢獻，差額走現有排行榜佇列，不寫其他人的資料。
+function reconcile362(owner,posted){
+  if(!owner||owner!==user||acctSync.ok!==owner||!online||!sum||verForce||qVerHold||economyPaused||
+     !runSafe354(sum)||isTest(owner.seat)||!xmasAvailable())return;
+  const credit=XMAS_BRIDGE.contribution();
+  if(!credit||credit<=(+posted?.c||0)||Q.some(it=>it.p===ROOT+'/stat/'+owner.seat&&it.v?.xm?.c>=credit))return;
+  statPush.k='';statPush();
+}
+async function checkOnline362(owner){
+  if(!owner||owner!==user||acctSync.ok!==owner||!online||!db)return;
+  if(!/[?&]qa=1/.test(location.search))verCheck();
+  if(isTest(owner.seat)||!xmasAvailable()||!XMAS_BRIDGE.contribution())return;
+  try{
+    const snap=await timeout(db.ref(ROOT+'/stat/'+owner.seat+'/xm').get(),8000);
+    reconcile362(owner,snap.val());
+  }catch(_){/* 開啟聖誕樹或重新連線時再核對 */}
+}
 async function readStats329(owner,fresh=false){
   if(!owner||owner!==user||!db||!online)throw Error('offline');
   const day=dkey();
@@ -6819,16 +6844,29 @@ function hpTeacherBind(){
 }
 
 hpTeacherBind();
-function xmasTeacherPaint(rows,stats={}){const model=window.XMAS_MODEL;if(!model)return [];
+function xmasTeacherPaint(rows,stats=null){const model=window.XMAS_MODEL;if(!model)return [];
  const counts=new Map(),missing=[];
  for(const [n] of rows)counts.set(+n,(counts.get(+n)||0)+1);
  for(let n=1;n<=33;n++)if(model.normalSeat(n)&&counts.get(n)!==1)missing.push(n);
  rows=rows.map(([n,v])=>[n,v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length?v:'err']);
  const stat={};for(const [seat,S] of rows)if(model.normalSeat(seat)&&S&&S!=='err')stat[seat]={xm:{c:model.contribution(model.eventDays(S))}};
- const level=model.treeState(stat),out=rows.filter(([seat])=>model.normalSeat(seat)).map(([seat,S])=>({seat:+seat,err:S==='err',xh:S==='err'?null:Math.min(model.XMAS_CFG.honorCap,Math.max(model.honorCount(S?.xm),+stats?.[seat]?.xh||0)),p:S&&S!=='err'?model.eventMission(S,hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf(S,d)):model.eventMission({},hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf({},d))})).sort((a,b)=>a.seat-b.seat);
+ // 學生與老師以同一份公開統計判斷層級；個人紀錄另列，避免誤以為已同步。
+ const personal=model.treeState(stat),level=stats?model.treeState(stats):personal;
+ const ahead=stats?Object.keys(stat).filter(n=>stat[n].xm.c<(stats[n]?.xm?.c||0)):[];
+ const pending=stats?Object.keys(stat).filter(n=>stat[n].xm.c>(stats[n]?.xm?.c||0)):[];
+ const out=rows.filter(([seat])=>model.normalSeat(seat)).map(([seat,S])=>({seat:+seat,err:S==='err',xh:S==='err'?null:Math.min(model.XMAS_CFG.honorCap,Math.max(model.honorCount(S?.xm),+stats?.[seat]?.xh||0)),p:S&&S!=='err'?model.eventMission(S,hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf(S,d)):model.eventMission({},hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf({},d))})).sort((a,b)=>a.seat-b.seat);
  const invalid=[...new Set([...missing,...out.filter(x=>x.err).map(x=>x.seat)])].sort((a,b)=>a-b);
  $('#xmmsg').textContent=invalid.length?'資料空白、缺漏、重複或讀取失敗：'+invalid.join('、')+' 號。請核對後重新讀取，暫停匯出。':'全班 '+level.total+' 題・第 '+level.level+' 層';
  $('#xmout').innerHTML='<div style="overflow:auto"><table class="hptab"><thead><tr>'+['座號','小幫手','認真答題','錯題','期末','聖誕樹','合計','聖誕免費抽：應得'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+out.map(x=>'<tr><td>'+x.seat+'</td>'+ (x.err?'<td colspan="7">讀取失敗</td>':x.p.points.concat(x.p.total,x.xh).map(n=>'<td>'+n+'</td>').join(''))+'</tr>').join('')+'</tbody></table></div>';
+ if(!invalid.length){
+  if(!stats)$('#xmmsg').textContent+='（公開統計未讀取，暫以個人紀錄試算）';
+  else if(pending.length||ahead.length){
+   $('#xmmsg').textContent+='。個人紀錄合計 '+personal.total+' 題・第 '+personal.level+' 層。'+
+    (pending.length?'請核對 '+pending.join('、')+' 號的同步狀態，更新並重新登入後再讀取。':'')+
+    (ahead.length?'公開紀錄較高的座號為 '+ahead.join('、')+'，保留已確認的貢獻。':'')+
+    (personal.level>level.level?'目前公開層級較低，請待同步完成再匯出，以免少算點數。':'');
+  }
+ }
  const ready=out.length===28&&new Set(out.map(x=>x.seat)).size===28&&out.every(x=>!x.err&&Number.isInteger(x.p.total)&&x.p.total>=0&&x.p.total<=10);
  $('#xmpoints').disabled=!ready;$('#xmpointsout').hidden=true;
  $('#xmpointsout').value=ready?'座號\t聖誕合計\n'+out.map(x=>[x.seat,x.p.total].join('\t')).join('\n'):'';
@@ -6840,7 +6878,7 @@ tap($('#xmpoints'),async()=>{const x=$('#xmpointsout');if($('#xmpoints').disable
  try{await navigator.clipboard.writeText(x.value);toast('已複製座號和合計，請先預覽再確認加點')}catch(e){x.hidden=false;x.focus();x.select()}});
 tap($('#xmhonorcopy'),async()=>{const x=$('#xmhonorexport');try{await navigator.clipboard.writeText(x.value);toast('已複製聖誕免費抽清單')}catch(e){x.hidden=false;x.select()}});
 tap($('#xmteacherTab'),()=>{const card=$('#xmteacher');card.hidden=false;card.style.display='';card.scrollIntoView({block:'start'})});
-tap($('#xmload'),async()=>{const b=$('#xmload');b.disabled=true;$('#xmcopy').disabled=true;$('#xmhonorcopy').disabled=true;$('#xmpoints').disabled=true;$('#xmpointsout').value='';for(const id of ['#xmpointsout','#xmexport','#xmhonorexport'])$(id).hidden=true;try{const rows=await fetchAll($('#xmmsg'));if(rows){let stats={};try{stats=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{}}catch(e){}xmasTeacherPaint(rows,stats)}}catch(e){$('#xmmsg').textContent='讀取失敗，請再試一次'}finally{b.disabled=false}});
+tap($('#xmload'),async()=>{const b=$('#xmload');b.disabled=true;$('#xmcopy').disabled=true;$('#xmhonorcopy').disabled=true;$('#xmpoints').disabled=true;$('#xmpointsout').value='';for(const id of ['#xmpointsout','#xmexport','#xmhonorexport'])$(id).hidden=true;try{const rows=await fetchAll($('#xmmsg'));if(rows){let stats=null;try{stats=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()}catch(e){}xmasTeacherPaint(rows,stats)}}catch(e){$('#xmmsg').textContent='讀取失敗，請再試一次'}finally{b.disabled=false}});
 tap($('#xmcopy'),async()=>{const t=$('#xmexport');try{await navigator.clipboard.writeText(t.value);$('#xmmsg').textContent+='・已複製 CSV'}catch(e){t.hidden=false;t.focus();t.select()}});
 async function bkLoad(){if(economyPaused){$('#bkmsg').textContent='這個功能暫時載入失敗，請重新整理';return}const pins=LS.get('learn601_pins',null),M=$('#bkmsg'),O=$('#bkout'),s=$('#bkseat').value;O.innerHTML='';
   if(!pins||!pins[s]){M.textContent='請先到「帳號資料」分頁選擇 pins.json';return}M.textContent='讀取中…';await fbReady;if(!db){M.textContent='連不上 Firebase';return}
@@ -7002,14 +7040,14 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v361';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v362';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
 function verMust(){if(verForce)return;verForce=true;verNew=true;try{sessionStorage.removeItem('learn601_vl')}catch(e){}const b=document.getElementById('verbar');if(b)b.dataset.k='';verApply()}
 async function verCheck(){if(verBusy||!navigator.onLine||!location.protocol.startsWith('http'))return;verBusy=true;
   try{const t=await (await fetch('sw.js?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/learn601-v\d+/);
-    if(m&&m[0]!==APP_VER){verNew=true;try{const r=await navigator.serviceWorker?.getRegistration();r&&r.update()}catch(e){}verApply()}}catch(e){}verBusy=false}
+    if(m&&Number(m[0].split('-v')[1])>KV()){verNew=true;try{const r=await navigator.serviceWorker?.getRegistration();r&&r.update()}catch(e){}verApply()}}catch(e){}verBusy=false}
 /* 有新版時不強制重新載入：
    ・在首頁、登入畫面（沒有在練習、玩遊戲、看結算、開著視窗、正在收成或購買）：上方出現「有新版：立即更新／稍後」
    ・其他時候：只寫「有新版，回首頁後可更新」
@@ -7023,7 +7061,7 @@ function verApply(){if(!verNew)return;
   let last=0;try{last=+sessionStorage.getItem('learn601_vr')||0}catch(e){}
   const recent=Date.now()-last<120000,later=verLater(),snooze=!verForce&&later&&later.v===APP_VER&&Date.now()-later.t<1800000;
   let b=document.getElementById('verbar');
-  if(snooze||recent){if(b)b.remove();verPad(null);return}
+  if(snooze||recent&&!verForce){if(b)b.remove();verPad(null);return}
   if(!b){b=document.createElement('div');b.id='verbar';b.setAttribute('role','status');document.body.appendChild(b)}
   const safe=verSafe(),key=(safe?'safe':'busy')+(verForce?'!':'');if(b.dataset.k===key)return;b.dataset.k=key;
   b.innerHTML=`<img src="img/ui/ic-update-ready.webp" alt=""><span>${verForce?(safe?'平台有新版，請先更新才能繼續存進度':'平台有新版，回首頁後請按更新'):safe?'平台有新版':'平台有新版，回首頁後可更新'}</span>`+(safe?'<button id="verGo">立即更新</button>'+(verForce?'':'<button id="verNo">稍後</button>'):'');requestAnimationFrame(()=>verPad(b));

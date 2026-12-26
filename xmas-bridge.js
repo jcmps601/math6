@@ -65,7 +65,7 @@ function contribution(S=sum,day=xmasDay()){return M().contribution(days(S),day<C
 function statMine(){return safe(()=>{if(!user||!sum||isTest(user.seat)||phase()==='before')return {};const c=contribution(),xh=M().honorCount(sum.xm);return {...(c?{xm:{c,u:Date.now()}}:{}),xh}},{})}
 function statMerge(old,next){return safe(()=>{const v=M().statMerge(old?.xm,next?.xm);const xh=Math.min(C().honorCap,Math.max(+old?.xh||0,+next?.xh||0));return {...(v?{xm:v}:{}),...(old?.xh!=null||next?.xh!=null?{xh}:{})}},old?.xm?{xm:old.xm}:{})}
 let retryOwner=null,retryVal=0,retryTimer=0;
-function scheduleStat(v){if(!v?.xm?.c||!user)return;const owner=user,c=v.xm.c;if(retryOwner===owner&&retryVal===c)return;retryOwner=owner;retryVal=c;clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(user!==owner)return;statPush.k='';statPush()},61000)}
+function scheduleStat(v){if(!v?.xm?.c||!user)return;const owner=user,c=v.xm.c;if(retryOwner===owner&&retryVal===c)return;retryOwner=owner;retryVal=c;clearTimeout(retryTimer);retryTimer=setTimeout(()=>{retryOwner=null;retryVal=0;if(user!==owner||verForce||qVerHold||!sum||!runSafe354(sum))return;statPush.k='';statPush()},61000)}
 let tree=null,treeOwner=null;
 function acceptTree(v){return safe(()=>{if(!usable())return;tree=v;treeOwner=user;if(!v)return null;const a=state();if(phase()!=='before'&&v.level>(a.tl||0)){a.tl=v.level;saveSum(true)}checkAch();return v},null)}
 function getTree(){return treeOwner===user?tree:null}

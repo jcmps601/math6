@@ -1,6 +1,6 @@
 (function(root){
 "use strict";
-let cache=null,pending=null,currentSnow=null;
+let currentSnow=null,refreshTree=null;
 function dateOf(seat,preview){const m=root.XMAS_MODEL,d=m.taipeiDay();if(seat!==98&&seat!==99)return d;if(preview==='actual')return d;if(typeof preview==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(preview))return preview;return d<m.XMAS_CFG.start?m.XMAS_CFG.start:d}
 // Coordinates are independently keyed per original 512×640 tree, expressed as percentages.
 const points=ps=>ps.map(([x,y])=>[x/512*100,y/640*100]);
@@ -350,7 +350,8 @@ function snow(box,opt,level=0){
   W.observer.observe(tree)
  }else W.visibility();
 }
-async function fetchTree(read){if(cache&&Date.now()-cache.at<300000)return cache.tree;if(pending)return pending;pending=Promise.resolve().then(read).then(v=>{if(v){const tree=root.XMAS_MODEL.treeState(v);cache={at:Date.now(),tree};return tree}cache=null;return null}).catch(()=>{cache=null;return null}).finally(()=>{pending=null});return pending}
+// 共用平台依帳號、日期隔離的讀取快取，活動頁直接取最新統計。
+async function fetchTree(read){try{const v=await read();return v?root.XMAS_MODEL.treeState(v):null}catch(_){return null}}
 const art=id=>id.startsWith('acc-')?'img/pet/'+(id==='acc-xmashat'?'acc-xmashat-v2':id)+(['acc-snowpal','acc-giftpile'].includes(id)?'-shop':'')+'.webp':id==='fm-xmastree'?'img/pet/'+id+'.webp':id==='deco-xmaslights'?'img/aqua/'+id+'.webp':id==='honor'?'img/ui/xmas-reward-honor-free.webp':(id==='coin'||id==='coin300')?'img/ui/xmas-reward-coinbag.webp':id==='water'?'img/ui/ic-water-drop.webp':id==='fert'?'img/ui/ic-fertilizer-bag.webp':'img/look/'+id+'.webp';
 const node=(tag,c,t)=>{const e=document.createElement(tag);if(c)e.className=c;if(t!=null)e.textContent=t;return e};
 function picture(src,alt=''){const e=node('img');e.src=src;e.alt=alt;return e}
@@ -428,7 +429,10 @@ function mount(parent,opt){
   section.before(nav);if(tab==='gift')giftPanel(panels,data,opt);else if(tab==='reward')rewardsPanel(panels,data,tree,opt);else if(tab==='task')tasks(panels,data);else{const p=node('section','xm-panel');p.append(head('全班共同目標','xmas-tab-tree'));if(tree){const goal=model.XMAS_CFG.tree[tree.level];p.append(node('p','',tree.level===5?'太棒了！全班已點亮全部五層。':tree.level===4&&tree.total>=goal?'最後一層還需要 20 位同學各貢獻至少 100 題。':'距離下一層還差 '+Math.max(0,goal-tree.total).toLocaleString()+' 題！'));p.append(node('small','','已有 '+tree.people+' 位同學各貢獻至少 100 題。'))}else p.append(node('p','','正在讀取全班進度…'));panels.append(p)}
  };renderPanels(null);
  const showTree=tree=>{if(!section.isConnected)return;const label=section.querySelector('.xm-class'),bar=section.querySelector('.xm-progress i');if(!tree){opt.onTree?.(null);label.textContent='暫時無法讀取全班進度';if(bar)bar.style.width='0%';renderPanels(null);return}opt.onTree?.(tree);label.textContent='全班 '+tree.total.toLocaleString()+' 題・已點亮 '+tree.level+' / 5 層';if(bar)bar.style.width=Math.min(100,tree.total/model.XMAS_CFG.tree[model.XMAS_CFG.tree.length-1]*100)+'%';renderPanels(tree)};
- resolveTree(opt,showTree);
+ let revision=0,lastTree=null;
+ const update=()=>{if(!section.isConnected){if(refreshTree===update)refreshTree=null;return}
+   const id=++revision;resolveTree(opt,v=>{if(id!==revision||!section.isConnected||(!v&&lastTree))return;if(v&&lastTree&&v.total===lastTree.total&&v.people===lastTree.people&&v.level===lastTree.level)return;lastTree=v;showTree(v)})};
+ refreshTree=update;update();
 }
-root.XMAS_VIEW={dateOf,mount,mountEntry,stopSnow,fxTable:FX,snowStats:()=>currentSnow?{frames:currentSnow.frames,particles:currentSnow.particles.length,level:currentSnow.level}:null};
+root.XMAS_VIEW={refreshTree:()=>refreshTree?.(),dateOf,mount,mountEntry,stopSnow,fxTable:FX,snowStats:()=>currentSnow?{frames:currentSnow.frames,particles:currentSnow.particles.length,level:currentSnow.level}:null};
 })(window);
