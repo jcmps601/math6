@@ -2657,7 +2657,7 @@ function relicSync(win,seat,patch){
  return relicMerge(next)
 }
 /* 入口只需日期、卡數。圖文及測驗進入後才讀。 */
-const cardsIndex359=/* cards-index */{"math":{"name":"數學","exam":"2027-01-13","src":"bank/cards-math.js","units":[{"id":"m5","uk":"u5","open":"2026-12-26","ids":["m5-1","m5-2","m5-3","m5-4","m5-5","m5-6","m5-7"]},{"id":"m6","uk":"u6","open":"2026-12-26","ids":["m6-1","m6-2","m6-3","m6-4","m6-5","m6-6","m6-7","m6-8"]},{"id":"m7","uk":"","open":"2026-12-26","ids":["m7-1","m7-2","m7-3","m7-4","m7-5","m7-6","m7-7","m7-8"]},{"id":"m8","uk":"","open":"2027-01-04","ids":["m8-1","m8-2","m8-3","m8-4","m8-5","m8-6","m8-7"]}]}}/* end-cards */;
+const cardsIndex359=/* cards-index */{"math":{"name":"數學","exam":"2027-01-13","src":"bank/cards-math.js","units":[{"id":"m5","uk":"u5","open":"2026-12-26","ids":["m5-1","m5-2","m5-3","m5-4","m5-5","m5-6","m5-7"]},{"id":"m6","uk":"u6","open":"2026-12-26","ids":["m6-1","m6-2","m6-3","m6-4","m6-5","m6-6","m6-7","m6-8"]},{"id":"m7","uk":"","open":"2026-12-26","ids":["m7-1","m7-2","m7-3","m7-4","m7-5","m7-6","m7-7","m7-8"]},{"id":"m8","uk":"","open":"2027-01-04","ids":["m8-1","m8-2","m8-3","m8-4","m8-5","m8-6","m8-7"]}]},"zh":{"name":"國語","exam":"2027-01-12","src":"bank/cards-zh.js","units":[{"id":"zh7","uk":"","open":"2026-12-26","ids":["zh7-1","zh7-2","zh7-3","zh7-4","zh7-5","zh7-6","zh7-7"]},{"id":"zh8","uk":"","open":"2026-12-26","ids":["zh8-1","zh8-2","zh8-3","zh8-4","zh8-5","zh8-6","zh8-7"]},{"id":"zh9","uk":"","open":"2026-12-26","ids":["zh9-1","zh9-2","zh9-3","zh9-4","zh9-5","zh9-6","zh9-7","zh9-8"]},{"id":"zh10","uk":"","open":"2026-12-26","ids":["zh10-1","zh10-2","zh10-3","zh10-4","zh10-5","zh10-6","zh10-7","zh10-8"]},{"id":"zh11","uk":"","open":"2026-12-31","ids":["zh11-1","zh11-2","zh11-3","zh11-4","zh11-5","zh11-6","zh11-7"]},{"id":"zh12","uk":"","open":"2027-01-07","ids":["zh12-1","zh12-2","zh12-3","zh12-4","zh12-5","zh12-6","zh12-7","zh12-8"]}]}}/* end-cards */;
 const cardsDay=()=>new Date(srvNow()+28800000).toISOString().slice(0,10);
 function cardsMerge359(a,b){
  const out={...a};
@@ -3769,6 +3769,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v360',d:'12/26',it:[['','國語考前學習卡來了！第 7～12 課的字音、字形、語詞、句型和修辭，一張卡看一個重點。每一課全部會了，就能拿到 100 金幣和 1 張遊戲券！第 11、12 課會晚一點開放。','img/ui/cards-entry.webp']]},
 {v:'v359',d:'12/26',it:[['','考前學習卡來了！一張卡看一個數學重點，馬上做一題。答錯會換一題再練。一個單元全部會了，就能拿到 100 金幣和 1 張遊戲券！','img/ui/cards-entry.webp']]},
 {v:'v358',d:'12/26',it:[['','節奏跳躍的無盡模式換新路線了！跟著音樂穿越三章場景，越跑越快。每局一張券、三條命，原本的最遠紀錄和排名都會保留。','img/ui/jump-entry.webp']]},
 {v:'v353',d:'12/26',it:[['','節奏跳躍第三章「夢境群島」開放了！挑戰第 21～30 關和月蛾魔王，三章共 99 顆星，還能收集兩個新稱號。','img/ui/jump-entry.webp']]},
@@ -7000,7 +7001,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v359';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v360';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

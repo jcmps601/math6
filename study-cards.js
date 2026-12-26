@@ -17,7 +17,7 @@ function award(u){
  return paid||ticket
 }
 function start(unit,key=Object.keys(cardsIndex359)[0]){
- const subject=window.STUDY_CARDS[key],units=()=>subject.units;
+ const subject=window.STUDY_CARDS[key],units=()=>subject.units,unitName=subject.unitLabel||'單元',eachName=subject.unitLabel?'每一'+unitName:'每個單元',thisName=subject.unitLabel?'這一'+unitName:'這個單元';
  const owner=user,d=document.createElement('dialog');
  d.id='studyCards';d.setAttribute('aria-labelledby','scTitle');
  d.innerHTML='<div class="sc-head"><img src="img/ui/cards-entry.webp" alt=""><h2 id="scTitle">考前學習卡</h2><button type="button">關閉</button></div><div class="sc-body" tabindex="-1"></div>';
@@ -45,10 +45,10 @@ function start(unit,key=Object.keys(cardsIndex359)[0]){
  function list(){
   if(!active())return;
   settle();
-  paint('<h3>'+md(subject.name)+' · 選擇單元</h3><p>一張卡學一個重點，答對就收進「我會了」。</p><div class="sc-grid">'+units().map(u=>{
+  paint('<h3>'+md(subject.name)+' · 選擇'+unitName+'</h3><p>一張卡學一個重點，答對就收進「我會了」。</p><div class="sc-grid">'+units().map(u=>{
    const n=count(sum.cards,u),open=ready(u);
-   return '<button data-unit="'+u.id+'" style="--unit:'+u.color+'" '+(open?'':'disabled')+'><span>第 '+u.no+' '+(subject.unitLabel||'單元')+'</span><b>'+md(u.name)+'</b><span>會了 '+n+'／'+u.cards.length+'</span><progress max="'+u.cards.length+'" value="'+n+'"></progress>'+(open?'':'<span>老師教完後開放</span>')+'</button>'
-  }).join('')+'</div><p class="sc-note">'+(isTest(user.seat)?'測試座號可預覽所有單元，不發放獎勵。':'每個單元第一次全部會了，可獲得 100 金幣和 1 張遊戲券。')+'</p>');
+   return '<button data-unit="'+u.id+'" style="--unit:'+u.color+'" '+(open?'':'disabled')+'><span>第 '+u.no+' '+unitName+'</span><b>'+md(u.name)+'</b><span>會了 '+n+'／'+u.cards.length+'</span><progress max="'+u.cards.length+'" value="'+n+'"></progress>'+(open?'':'<span>老師教完後開放</span>')+'</button>'
+  }).join('')+'</div><p class="sc-note">'+(isTest(user.seat)?'測試座號可預覽所有'+unitName+'，不發放獎勵。':eachName+'第一次全部會了，可獲得 100 金幣和 1 張遊戲券。')+'</p>');
   body.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>show(units().find(u=>u.id===b.dataset.unit)))
  }
  function show(u){
@@ -56,11 +56,11 @@ function start(unit,key=Object.keys(cardsIndex359)[0]){
   if(!u||!ready(u))return list();
   body.style.setProperty('--unit',u.color);
   const records=sum.cards||{},n=count(records,u);
-  const top='<div class="sc-row"><button class="sc-back">選單元</button><b>'+md(u.name)+'</b><span>會了 '+n+'／'+u.cards.length+'</span></div><progress max="'+u.cards.length+'" value="'+n+'"></progress>';
+  const top='<div class="sc-row"><button class="sc-back">選'+unitName+'</button><b>'+md(u.name)+'</b><span>會了 '+n+'／'+u.cards.length+'</span></div><progress max="'+u.cards.length+'" value="'+n+'"></progress>';
   if(all(records,u)){
    settle();
    const done=sum.tkg?.['card_'+u.id]&&sum.pet?.cl?.e?.['card_'+u.id]>=100;
-   paint(top+'<div class="sc-done"><img src="img/ui/cards-entry.webp" alt=""><h3>這個單元我都會了！</h3><p>'+(isTest(user.seat)?'測試座號不發放獎勵。':done?(paid.has(u.id)?'已獲得 100 金幣和 1 張遊戲券！':'這個單元的獎勵已領取。'):'獎勵待領取，寵物資料準備好後再打開學習卡就能領取。')+'</p><button class="sc-next">再看一輪</button></div>');
+   paint(top+'<div class="sc-done"><img src="img/ui/cards-entry.webp" alt=""><h3>'+thisName+'我都會了！</h3><p>'+(isTest(user.seat)?'測試座號不發放獎勵。':done?(paid.has(u.id)?'已獲得 100 金幣和 1 張遊戲券！':thisName+'的獎勵已領取。'):'獎勵待領取，寵物資料準備好後再打開學習卡就能領取。')+'</p><button class="sc-next">再看一輪</button></div>');
    const again=body.querySelector('.sc-next');
    again.disabled=!isTest(user.seat)&&!done;
    again.onclick=()=>{
@@ -74,7 +74,7 @@ function start(unit,key=Object.keys(cardsIndex359)[0]){
   const old=records[c.id],v=old?.v===1?1:0,q=c.quiz[v];
   const options=q.opts.map((text,i)=>({text,i}));
   for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}
-  paint(top+'<article data-card="'+c.id+'"><h3>'+md(c.title)+'</h3><div class="sc-in"><p class="sc-key">'+md(c.key)+'</p><div class="sc-pic">'+(c.svg||'')+'</div><p><strong>例子　</strong>'+md(c.example)+'</p><p class="sc-warn"><strong>小心　</strong>'+md(c.warn)+'</p><div class="sc-quiz"><p>'+md(q.q)+'</p><div class="sc-opts">'+options.map(o=>'<button>'+md(o.text)+'</button>').join('')+'</div><div role="status"></div></div></div></article>');
+  paint(top+'<article data-card="'+c.id+'"><h3>'+md(c.title)+'</h3><div class="sc-in"><p class="sc-key">'+md(c.key)+'</p><div class="sc-pic">'+(c.svg||'')+'</div><p><strong>例子　</strong>'+md(c.example)+'</p><p class="sc-warn"><strong>小心　</strong>'+md(c.warn)+'</p><div class="sc-quiz"><p>'+md(q.q)+'</p><div class="sc-opts'+(q.opts.some(o=>o.length>8)?' sc-long':'')+'">'+options.map(o=>'<button>'+md(o.text)+'</button>').join('')+'</div><div role="status"></div></div></div></article>');
   const buttons=body.querySelectorAll('.sc-opts button');let answered=false;
   buttons.forEach((b,j)=>b.onclick=()=>{
    if(answered||!active())return;

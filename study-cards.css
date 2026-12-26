@@ -80,3 +80,12 @@ body:has(#studyCards[open]){overflow:hidden}
 #studyCards button{appearance:none}
 #studyCards .sc-note{color:#625579}
 #scReport .sc-seats b:nth-child(-n+1){color:#5132a6}
+
+/* 長句選項改成一欄；注音放大，小螢幕也看得清楚 */
+#studyCards .sc-opts.sc-long{grid-template-columns:minmax(0,1fr)}
+#studyCards .sc-long button{text-align:left;padding:8px 14px;min-height:46px}
+#studyCards .zyr{font-size:1.12em}
+#studyCards .zyr .zy b{font-size:.62em}
+#studyCards .zyr .zy i{font-size:1.1em}
+#studyCards .sc-opts .zy{font-size:1.1em}
+#studyCards .sc-opts .zy i{font-size:1.5em}
