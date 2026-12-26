@@ -3017,9 +3017,9 @@ const vista317=new Image();vista317.src='img/game/jz321-jade.webp';
 
 // 第二章用獨立的遠景和節拍層。遠景不加入碰撞清單。
 const atlas322=new Image();atlas322.src='img/game/jz322-atlas.webp';
-function horizon12(d){
- const g=ctx,id=d.isle,t=elapsed,k=H/540,w=W/k,scroll=camX*.12;
- const beat=Math.pow(.5+.5*Math.cos(musicTime*d.bpm*Math.PI/30),5);
+function horizon12(d,still=false){
+ const g=ctx,id=d.isle,t=still?0:elapsed,k=H/540,w=W/k,scroll=camX*.12;
+ const beat=still?0:Math.pow(.5+.5*Math.cos((endless?tourBeat():musicTime*d.bpm/60)*Math.PI*2),5);
  const c=d.accent,q=d.accent2,ink=d.night;
  const {sin,cos,PI}=Math;
  function line(points,color,size=1,fill=false){
@@ -4627,7 +4627,7 @@ function drawCubeFace(cx, cy, size, gdir, colorOverride, look=runLook349||curren
 }
 
 
-return {expedition,stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
+return {horizon12,expedition,stepPhysics,draw,dragonCore317,levels:[bossMap,lavaMap,...worlds12]};})();
 for(const lv of chapter321.levels){LEVEL_DATA.push(lv);LEVELS.push(lv.def)}
 // Adjust the story maps once, in tile units. Rendering and collision use these same objects.
 (function tuneStory335(){
@@ -4743,9 +4743,19 @@ function noise(t, dur, vol, filterType, freq) {
 var ARP = [0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 1, 2, 4, 3, 2, 1];
 var LEAD = [12,-1,-1,15,-1,12,-1,-1, 17,-1,15,-1,12,-1,-1,-1,
             12,-1,-1,15,-1,19,-1,17, 15,-1,12,-1,-1,-1,-1,-1];
-function scheduleStep(step, t) {
-  if(level.def.score321&&!level.def.isle){
-    const leaf=level.def.lava,i=step%16,bar=Math.floor(step/16),d=15/music.bpm;
+function scheduleStep(step, t, score=level.def) {
+  if(score.dream){
+    const N3=score.dream,i=step%16,b=Math.floor(step/16),z=15/music.bpm,root=[50,57,59,55,50,54,55,57][(b+N3-21)%8]+[0,2,-2,-5,3,-3,5,-4,1,-1,-7][N3-21];
+    const melody=[12,19,23,26,28,26,23,19,16,23,26,31,28,26,23,19];
+    if(i%4===0)tone(134,t,.17,'sine',.34,41);
+    if(i%8===4)noise(t,.09,.09,'bandpass',2400);
+    if(i%4===2)noise(t,.032,.044,'highpass',6200);
+    if(i%8===0){tone(midiHz(root-12),t,z*7,'triangle',.2);for(const a of [7,12,16])tone(midiHz(root+a),t+.02*a,z*7,'sine',.036)}
+    if(i%2===0){let f=midiHz(root+melody[((step/2|0)+3*(N3-21))%16]);tone(f,t,z*1.65,'sine',.12);tone(f*2.003,t,z*.65,'sine',.029)}
+    return
+  }
+  if(score.score321&&!score.isle){
+    const leaf=score.lava,i=step%16,bar=Math.floor(step/16),d=15/music.bpm;
     const root=(leaf?[50,55,52,57,50,47,55,45]:[38,38,34,36,38,41,39,33])[bar%8];
     const phrase=leaf?[0,4,7,9,12,9,7,4]:[0,0,7,3,12,7,10,3];
     const fill=bar%4===3, late=step*T>level.finishX*.57;
@@ -4760,8 +4770,8 @@ function scheduleStep(step, t) {
     }
     return
   }
-  if(level.def.isle){
-    const i=step%16,j=level.def.isle-12,bar=Math.floor(step/16),beat=15/music.bpm;
+  if(score.isle){
+    const i=step%16,j=score.isle-12,bar=Math.floor(step/16),beat=15/music.bpm;
     const root=[50,45,48,52,47,46,49,50,44,43][j]+[0,-4,3,-2,0,5,3,-2][bar%8];
     const scale=[[0,2,4,7,9,12],[0,3,7,10,12,15],[0,2,5,7,10,14]][j%3];
     const line=['02435312','00415243','02315432','04321452','52431023','05134203','05321240','00245343','05432135','05343120'][j];
@@ -4808,6 +4818,10 @@ function scheduleStep(step, t) {
 }
 function musicStart(def, fromTime) {
   if (!AC) return;
+  if(endless && tourClock){
+    tourNext=Math.ceil(tourBeat()*4-1e-6);
+    music.playing=true;syncMusic331();return
+  }
   music.bpm = def.bpm; music.chords = def.chords;
   var stepDur = 60 / def.bpm / 4;
   music.step = Math.max(0, Math.floor((fromTime || 0) / stepDur));
@@ -4822,6 +4836,19 @@ function syncMusic331(){
 }
 function musicTick() {
   if (!music.playing || !AC) return;
+  if(endless && tourClock){
+    if(!soundOn||state!=='playing'||document.hidden||away331||gone331)return;
+    const now=tourBeat()*4;
+    if(tourNext<now-1)tourNext=Math.ceil(now);
+    for(let n=0;n<4;n++){
+      const c=tourPending&&tourNext>=tourPending.beat*4?tourPending:tourClock;
+      const offset=c.at+(tourNext/4-c.beat)*60/c.bpm-musicTime;
+      if(offset>.105)break;
+      music.bpm=c.bpm;music.chords=c.score.chords;
+      scheduleStep(tourNext++,AC.currentTime+Math.max(.003,offset),c.score);
+    }
+    return
+  }
   var stepDur = 60 / music.bpm / 4;
   if(music.nextTime<AC.currentTime-.2){
    const skipped=Math.ceil((AC.currentTime-music.nextTime)/stepDur);
@@ -5356,12 +5383,36 @@ function tourPiece(b,key,tier){
  }
 }
 
+// Use the existing chapter arrangers and palettes without setting gameplay flags.
+let tourClock,tourPending,tourNext,tourFade=-5;
+function tourBeat(){return tourClock.beat+(musicTime-tourClock.at)*tourClock.bpm/60}
+function tourScore(scene,stage,beat,at){
+ const lap=Math.floor(scene/3),ch=scene%3,bpm=[112,124,132,142,152,160][stage];
+ const score=ch===0?LEVELS[(lap*2)%9]:ch===1?chapter321.levels[2+(lap*5)%9].def:
+   {dream:21+lap%10,sky:['#100c40','#452675','#241352'],accent:'#7af9ee',accent2:'#ffadcf',block:'#302455'};
+ return {scene,stage,beat,at,bpm,score}
+}
+function applyTour(c){
+ if(tourClock&&c.scene!==tourClock.scene)tourFade=c.at;
+ tourClock=c;tourPending=null;
+ const d=c.score;
+ Object.assign(level.def,{bpm:c.bpm,sky:d.night?[d.night,d.haze,d.night]:d.sky,accent:d.accent,accent2:d.accent2,block:d.night||d.block})
+}
+function initTourClock(beat=0,at=0){
+ tourClock=null;tourFade=-5;lastBeat=-1;
+ applyTour(tourScore(endlessScene,endlessStage,beat,at))
+}
+function cueTour(){
+ if(tourPending&&musicTime>=tourPending.at)applyTour(tourPending);
+ const c=tourClock;
+ if(!tourPending&&(c.scene!==endlessScene||c.stage!==endlessStage)){
+  const beat=Math.ceil(tourBeat()+.16*c.bpm/60);
+  tourPending=tourScore(endlessScene,endlessStage,beat,c.at+(beat-c.beat)*60/c.bpm)
+ }
+}
 const tourArt=[];
 function loadTourArt(){
  if(tourArt.length)return;
- for(const file of ['jz322-atlas','jz321-jade','jz317-volcano']){
-  const img=new Image();tourArt.push(img);img.src='img/game/'+file+'.webp';
- }
  // Only the image from the existing chapter, never execute its HTML.
  const dream=new Image();tourArt.push(dream);
  fetch('jiezou-isles353.html').then(r=>r.ok?r.text():'').then(text=>{
@@ -5370,15 +5421,25 @@ function loadTourArt(){
  }).catch(()=>{});
 }
 function tourBackdrop(){
- const chapter=endlessScene%3,lap=Math.floor(endlessScene/3);
- if(!chapter&&lap%2===0)return false;
- const k=chapter===2?3:chapter===0?1:lap%3===0?2:0;
- const img=tourArt[k];if(!img?.naturalWidth)return false;
- const tiles=k===0?3:1,cell=tiles===3?(lap*5+2)%9:0;
- const w=img.naturalWidth/tiles,h=img.naturalHeight/tiles;
- const scale=Math.max(W/(w-10),H/(h-10))*1.13,dw=(w-10)*scale,dh=(h-10)*scale;
- ctx.drawImage(img,w*(cell%tiles)+5,h*Math.floor(cell/tiles)+5,w-10,h-10,(W-dw)*(.5-.46*Math.cos(camX/3200)),(H-dh)*.41,dw,dh);
- const veil=ctx.createLinearGradient(0,0,0,H);veil.addColorStop(0,'#060a28a0');veil.addColorStop(.5,'#060a2860');veil.addColorStop(1,'#060a28ce');ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);return true
+ const d=tourClock.score,still=quiet341.matches||cap327<2;
+ if(d.isle){chapter321.horizon12(d,still);return true}
+ const img=tourArt[0];if(!d.dream||!img?.naturalWidth)return false;
+ const scale=Math.max(W/img.naturalWidth,H/img.naturalHeight)*1.085,w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+ ctx.drawImage(img,-(w-W)*(still?.5:.5-.48*Math.cos(camX/3000)),(H-h)*.44,w,h);
+ const a=ctx.createLinearGradient(0,0,0,H);a.addColorStop(0,'#100c4080');a.addColorStop(.42,'#25135716');a.addColorStop(1,'#1a114fcc');ctx.fillStyle=a;ctx.fillRect(0,0,W,H);
+ const t=still?0:elapsed;
+ for(let i=0;i<(still?12:36);i++){
+   let x=((i*297.15-(still?0:camX*.17))%(W+80)+W+80)%(W+80)-40,y=(i*79%99)/100*H+Math.sin(i+t)*8;
+   let r=1.6+1.3*Math.cos(i+t*2);
+   ctx.fillStyle=i%3?'#ffedb8bf':'#9affef';ctx.beginPath();ctx.moveTo(x-r*1.5,y);ctx.lineTo(x,y-r*2);ctx.lineTo(x+r*1.5,y);ctx.lineTo(x,y+r*2);ctx.fill()
+ }
+ return true
+}
+function tourVeil(){
+ if(quiet341.matches)return;
+ const age=tourPending&&tourPending.scene!==tourClock.scene?(tourPending.at-musicTime)/.16:(musicTime-tourFade)/.34;
+ if(age<0||age>=1)return;
+ ctx.save();ctx.globalAlpha=1-smooth01(age);ctx.fillStyle='#100e30';ctx.fillRect(0,0,W,H);ctx.restore()
 }
 var endlessSpeeds = [360,380,400,420,440,460];
 var endlessStage, endlessRecent, endlessTurns, endlessLast, endlessPlanTime;
@@ -5440,7 +5501,7 @@ function saveEndless341(){
   for(const gem of level.gems){
     if(!gem.rest341||gem.taken||gem.x>player.x)continue;
     gem.taken=true;
-    checkpoint={x:gem.x,y:19,mode:'cube',gdir:1,speedF:1,stage:gem.stage,scene:gem.scene,musicTime:musicTime};
+    checkpoint={x:gem.x,y:19,mode:'cube',gdir:1,speedF:1,stage:gem.stage,scene:gem.scene,beatAV:tourBeat(),musicTime:musicTime};
     passed341=[];
     sfx.gem();burst(gem.x,62,'#4ade80',8,145);showToast('復活點 '+Math.floor(gem.x/T)+' 公尺');
   }
@@ -5451,6 +5512,7 @@ function reviveEndless341(){
   endlessTurns=passed341.concat(endlessTurns);passed341=[];
   endlessScene=checkpoint?.scene||0;endlessStage=checkpoint?.stage||0;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage];
   resetRun(!!checkpoint);
+  initTourClock(checkpoint?.beatAV||0,musicTime);
   state='playing';showOverlay(null);shake=0;
   showHint('還有 '+lives296+' 條命');showToast(checkpoint?'從復活點出發！':'從起點出發！');
   musicStart(level.def,musicTime);updateProgress()
@@ -5467,6 +5529,7 @@ function ensureEndlessAhead() {
     else {endlessScene=turn.scene;endlessStage=turn.stage;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage]}
   }
 
+  cueTour();
   saveEndless341();
   var cut = (checkpoint?.x||0)-900;
   level.gems=level.gems.filter(g=>g.rest341&&g.x>=cut);
@@ -5495,7 +5558,7 @@ function startEndless(retryLook349=null) {
   attempts = 1; jumps = 0; totalTime = 0;
   runPct = 0; checkpoint = null;
   runReported = false;
-  endlessSection=endlessScene=0;loadTourArt();endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
+  endlessSection=endlessScene=endlessStage=0;initTourClock();loadTourArt();endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
   endlessRecent=[]; endlessTurns=[]; endlessLast=""; endlessPlanTime=0;
   player = newPlayer();
   ensureEndlessAhead();
@@ -6022,14 +6085,7 @@ function currentPalette() {
   var def = level.def;
   if (state === 'menu') return def;
   var base = { sky: def.sky, accent: def.accent, accent2: def.accent2, block: def.block };
-  if (endless) {
-    var zone = Math.floor(player.x / T / 130);
-    var frac = (player.x / T / 130) % 1;
-    var cur = zone === 0 ? base : ZONE_PALETTES[(zone - 1) % ZONE_PALETTES.length];
-    var nxt = ZONE_PALETTES[zone % ZONE_PALETTES.length];
-    var pal = mixPalette(cur, nxt, smooth01((frac - 0.92) / 0.08));
-    return Object.assign({}, def, pal);
-  }
+  if (endless) return def;
   var pct = level.finishX > 0 ? player.x / level.finishX : 0;
   var z1 = ZONE_PALETTES[(levelIdx + 1) % ZONE_PALETTES.length];
   var z2 = ZONE_PALETTES[(levelIdx + 3) % ZONE_PALETTES.length];
@@ -6132,6 +6188,7 @@ function draw() {
   ctx.restore();
 
   }
+  if(endless)tourVeil();
   // 背景格線
   ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
   ctx.beginPath();
@@ -6825,7 +6882,7 @@ function frame(ts) {
 
   beatPulse = Math.max(0, beatPulse - dt * 3.4);
   if (state === 'playing') {
-    var beatIdx = Math.floor(musicTime * level.def.bpm / 60);
+    var beatIdx = Math.floor(endless?tourBeat():musicTime * level.def.bpm / 60);
     if (beatIdx !== lastBeat) {
       lastBeat = beatIdx; beatPulse = 1;
       if (beatIdx % 4 === 0) shake = Math.max(shake, 1.7);
