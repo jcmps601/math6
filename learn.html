@@ -332,6 +332,24 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
 /* ===== 老師設定 ===== */
 #setup{flex-direction:column;gap:1rem;padding:1.2rem;overflow:auto;width:100%}
 #setup h2{margin:0;font-size:2rem}
+#setup #qa363{min-width:0;color:#254454;line-height:1.5}
+#qa363 :is(small,details,select,input),#setup #qa363 button,#qaOut{font:600 16px/1.5 system-ui}
+#qa363 :is(small,details){color:#506474}
+#qa363 .qaLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+#qa363 :is(select,input,button){min-height:44px;max-width:100%}
+#qa363 :is(select,input){background:white;color:#234455;border:1px solid #aac4ce;border-radius:10px;padding:6px}
+#qa363 summary{cursor:pointer;color:#106654;padding:10px 0}
+#qa363 .qaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:10px;margin:10px 0}
+#qa363 .qaBox{background:#f5f9fb;border:1px solid #dce8ec;padding:12px;border-radius:14px;overflow-wrap:anywhere}
+#qa363 .qaBox b{color:#106654}
+#qa363 .qaMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:6px;margin:8px 0}
+#qa363 .qaMetrics span{background:#e4f5ef;padding:8px;border-radius:10px;font-size:16px}
+#qa363 .qaMetrics b{font-size:20px;display:block;color:#105c4d}
+#qa363 .qaDay{display:grid;grid-template-columns:54px 1fr 58px;align-items:center;gap:6px}
+#qa363 .qaDay i{background:#21937d;height:10px;border-radius:6px}
+#qa363 .qaDay b{text-align:right}
+#qa363 .qaUnit{padding:8px 0;border-bottom:1px solid #dce8ec}
+#qa363 [hidden]{display:none!important}
 #setup .cd{display:flex;flex-direction:column;gap:.6rem;font-size:1.2rem;font-weight:800}
 #setup button{border:0;border-radius:14px;background:var(--g);color:#fff;font-size:1.2rem;font-weight:900;padding:.5rem 1rem;align-self:flex-start}
 #setup button.gray{background:#e9ecef;color:#555}
@@ -1364,6 +1382,19 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
   <div class="hrow wqbar"><div class="dper" id="wqmode"><button data-m="c" class="on">全班最常錯</button><button data-m="s">看一位學生</button></div><select id="wqsubj" aria-label="科目"><option value="">全部科目</option></select><select id="wqseat" aria-label="座號" hidden></select></div>
   <div id="wqout"><div class="dnone">按「讀取全班錯題本」，看學生還沒訂正的題目：題目內容、正確答案、他選了什麼</div></div>
   <div class="amnote">資料來自每位學生的錯題本：答錯、或第二次才答對的題目會存進去，在「錯題再練」一次就答對才會拿掉。所以這裡是「還沒學會」的題目。學生選錯的答案是這一版上線以後才開始記錄。</div>
+ </div>
+ <div class="cd" id="qa363" data-tab="learn">
+  <strong>答題品質分析</strong>
+  <div class="qaLine"><label>截至 <input type="date" id="qaEnd"></label>
+  <select id="qaSpan" aria-label="統計天數"><option value="1">單日</option><option selected value="7">近 7 天</option><option value="14">近 14 天</option><option value="30">近 30 天</option></select>
+  <button id="qaRead">讀取</button></div>
+  <small id="qaMsg" role="status">按讀取查看全班，點座號看個人明細。只讀取作答與活動紀錄。</small>
+  <div id="qaOut"></div>
+  <details><summary>統計方式與限制</summary>
+  依平台紀錄日統計逐題資料，非聖誕樹計分題數。首答率只算第一次答對。平均秒數排除超過 120 秒的停留，中位數保留全部有效時間，含讀題及重答。<br>
+  期末直練為期末單元的一般練習占全部題數，早自修與錯題本另計。錯題訂正以錯題本再練時首答率表示，無法追蹤每一道原題。當下改對以首答錯的題數為分母，部分題型無第二次機會。<br>
+  較易單元須有至少 5 位其他同學、合計至少 50 題且首答率達 85%。占比只看一般練習，班級數字加總各人的判定。同單元不代表同一題。<br>
+  一輪內累積 3 次選項開放後不足 1.5 秒就首次答錯會觸發提醒。每百題以非錯題本題數估算，含非選擇題。領券後開局僅看期間內兩分鐘內出現遊戲開始紀錄，不能判定用了哪張券或作答動機。缺資料顯示「—」。</details>
  </div>
  <div class="cd" id="scTeacher" data-tab="learn"><div class="sc-heading">學習卡 <button id="scRead" class="go">讀取</button></div><div id="scReport" aria-live="polite"></div></div>
  <div class="cd" id="dash" data-tab="learn">
@@ -6532,6 +6563,110 @@ function paintXqAll(sel){const A=XQALL||{},rows=[...SEATS.flat(),...TEST_SEATS].
 
 /* 只讀某個時間以後的作答紀錄：紀錄的編號開頭是時間，所以可以從那個編號開始讀；from=0 讀全部 */
 function logRef(s,pin,from){let r=db.ref(`${ROOT}/u/${s}/${pin}/log`);return from?r.orderByKey().startAt(Math.floor(from).toString(36)):r}
+/* 老師頁答題品質。僅手動讀取，原始紀錄不留在報表。 */
+(()=>{
+ const end=$('#qaEnd'),span=$('#qaSpan'),read=$('#qaRead'),msg=$('#qaMsg'),out=$('#qaOut'),root=$('#setup');
+ const day=t=>new Date(t+28800000).toISOString().slice(0,10),today=()=>day(Date.now()),pct=(n,d)=>d?Math.round(n*100/d)+'%':'—',avg=(n,d)=>d?(n/d).toFixed(1):'—';
+ let seq=0;
+ end.value=end.max=today();
+ function reset(){seq++;out.replaceChildren();out.onclick=null;out.onchange=null;msg.textContent='選好日期後按讀取。';read.disabled=false}
+ end.onchange=span.onchange=reset;
+ new MutationObserver(()=>{if(!root.classList.contains('on'))reset();else end.max=today()}).observe(root,{attributes:true,attributeFilter:['class']});
+ const blank=s=>({s,n:0,a:0,b:0,wb:0,wa:0,am:0,amOK:0,fin:0,fast:0,tickets:0,near:0,easy:0,ea:0,days:{},rushDays:new Set(),times:[],units:new Map()});
+ function parse(s,logs,dates){
+  const r=blank(s),games=[],tickets=[];
+  for(const l of Object.values(logs||{})){
+   if(!l||!dates.includes(l.d))continue;
+   if(l.k==='rush'){r.fast++;r.rushDays.add(l.d)}
+   if(l.k==='t'&&!l.boss&&l.ok>=8)tickets.push(l.ts);
+   if(l.k==='g')games.push(l.ts);
+   if(l.k!=='p')continue;
+   for(const q of Object.values(l.q||{})){
+    if(!q||!['ok','ok2','no'].includes(q.r))continue;
+    const ok=+(q.r==='ok');r.n++;r.a+=ok;r.b+=+(q.r==='ok2');r.days[l.d]=(r.days[l.d]||0)+1;
+    if(Number.isFinite(q.s)&&q.s>=0)r.times.push(q.s);
+    if(l.unit==='wb'){r.wb++;r.wa+=ok;continue}
+    if(l.unit==='am'){r.am++;r.amOK+=ok;continue}
+    const u=UN[fixU(q,l.unit)],k=u?.key||'?';
+    if(u?.term==='fin')r.fin++;
+    if(!r.units.has(k))r.units.set(k,{name:u?((SUBJ.find(x=>x.k===(u.s||'math'))?.n||'')+' '+u.name):'未辨識單元',n:0,a:0,days:new Set()});
+    const v=r.units.get(k);v.n++;v.a+=ok;v.days.add(l.d)
+   }
+  }
+  r.tickets=tickets.length;r.near=tickets.filter(t=>games.some(g=>g>t&&g-t<120000)).length;
+  return r
+ }
+ function build(rows,dates){
+  const total=blank(0);
+  for(const r of rows){
+   for(const [k,v] of r.units){
+    let n=0,a=0,p=0;
+    for(const o of rows){const z=o.units.get(k);if(o!==r&&z){n+=z.n;a+=z.a;p++}}
+    v.easy=k!=='?'&&p>=5&&n>=50&&a/n>=.85;
+    if(v.easy){r.easy+=v.n;r.ea+=v.a}
+   }
+   for(const k of ['n','a','b','wb','wa','am','amOK','fin','fast','tickets','near','easy','ea'])total[k]+=r[k];
+   for(const d of dates)total.days[d]=(total.days[d]||0)+(r.days[d]||0);
+   for(const t of r.times)total.times.push(t)
+  }
+  for(const r of [total,...rows]){
+   r.reg=r.n-r.wb-r.am;
+   const t=r.times.sort((a,b)=>a-b),n=t.length,short=t.filter(v=>v<=120);
+   r.mean=avg(short.reduce((a,b)=>a+b,0),short.length);r.long=n-short.length;
+   r.med=n?(t[Math.floor((n-1)/2)]+t[Math.floor(n/2)])/2:'—';delete r.times;
+   r.list=[...r.units.values()].sort((a,b)=>b.n-a.n);
+   r.freq=avg(100*r.fast,r.n-r.wb);
+  }
+  const daily=r=>{const peak=Math.max(1,...Object.values(r.days));return dates.map(d=>{
+   const n=r.days[d]||0;return `<div class="qaDay"><span>${d.slice(5).replace('-','/')}</span><i style="width:${100*n/peak}%"></i><b>${n}</b></div>`
+  }).join('')};
+  const metrics=r=>'<div class="qaMetrics">'+[['逐題紀錄',r.n],['首答率',pct(r.a,r.n)],['平均秒數',r.mean],['中位秒數',r.med],['期末直練',pct(r.fin,r.n)],['錯本首答',pct(r.wa,r.wb)],['較易單元',pct(r.easy,r.reg)],['每百題提醒',r.freq]].map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')+'</div>';
+  const more=r=>`首答對 ${r.a}／${r.n} · 當下改對 ${r.b}／${r.n-r.a}<br>一般練習 ${r.reg} 題（期末 ${r.fin}） · 早自修 ${r.am} 題 · 錯題本答對 ${r.wa}／${r.wb}<br>較易單元首答 ${pct(r.ea,r.easy)}（${r.easy} 題） · 其餘一般練習 ${pct(r.a-r.wa-r.amOK-r.ea,r.reg-r.easy)}<br>快速錯答提醒 ${r.fast} 次${r.s?'（'+r.rushDays.size+' 天）':''} · 超過兩分鐘 ${r.long} 題<br>練習領券 ${r.tickets} 次，其中 ${r.near} 次在兩分鐘內開局`;
+  out.innerHTML=`<div class="qaLine"><select id="qaSeat" aria-label="查看對象"><option value="0">全班總覽</option>${rows.map(r=>`<option value="${r.s}">${r.s} 號</option>`).join('')}</select><select aria-label="排列方式" id="qaSort"><option value="s">依座號</option><option value="n">題數多到少</option><option value="a">首答率低到高</option><option value="fast">每百題提醒多到少</option><option value="easy">較易占比高到低</option></select></div><div id="qaBody"></div>`;
+  const seat=$('#qaSeat'),sort=$('#qaSort'),body=$('#qaBody');
+  function paint(){
+   const r=rows.find(v=>v.s===+seat.value)||total;sort.hidden=!!r.s;
+   let h=metrics(r)+more(r);
+   if(r.s){
+    h+=`<div class="qaGrid"><div class="qaBox"><b>每日題數</b>${daily(r)}</div><div class="qaBox"><b>一般練習分布</b>${r.list.map(v=>`<div class="qaUnit">${rEsc(v.name)}${v.easy?' · 較易':''}<br>首答 ${v.a}／${v.n} · 占 ${pct(v.n,r.reg)} · ${v.days.size} 天</div>`).join('')||'尚無紀錄'}</div></div><button data-seat="0">回全班總覽</button>`;
+   }else{
+    const val=v=>({s:v.s,n:-v.n,a:v.n?v.a/v.n:2,fast:v.n>v.wb?-v.fast/(v.n-v.wb):1,easy:v.reg?-v.easy/v.reg:1})[sort.value];
+    h+='<details><summary>全班每日題數</summary>'+daily(r)+'</details><div class="qaGrid">'+[...rows].sort((a,b)=>val(a)-val(b)||a.s-b.s).map(v=>{
+     const x=v.list[0];
+     return `<div class="qaBox"><button data-seat="${v.s}">${v.s} 號</button>　<b>${v.n} 題 · ${Object.keys(v.days).length} 天</b><br>首答 ${pct(v.a,v.n)} · 錯本首答 ${pct(v.wa,v.wb)}<br>平均 ${v.mean} 秒 · 中位 ${v.med} 秒<br>期末直練 ${pct(v.fin,v.n)} · 較易 ${pct(v.easy,v.reg)}<br>提醒 ${v.fast} 次 · 每百題 ${v.freq}<br>領券後開局 ${v.near}／${v.tickets}${x?'<br>最常練 '+rEsc(x.name)+' · '+pct(x.n,v.reg):''}<details><summary>每日題數</summary>${daily(v)}</details></div>`
+    }).join('')+'</div>'
+   }
+   body.innerHTML=h
+  }
+  out.onchange=paint;out.onclick=e=>{const b=e.target.closest('[data-seat]');if(b){seat.value=b.dataset.seat;paint();seat.focus({preventScroll:true});seat.scrollIntoView({block:'start'})}};paint()
+ }
+ read.onclick=async()=>{
+  if(!root.classList.contains('on')||read.disabled)return;
+  reset();const id=seq,pins=LS.get('learn601_pins',null),to=Date.parse(end.value+'T00:00:00+08:00');
+  if(!pins){msg.textContent='請先到「帳號資料」載入班級帳號。';return}
+  if(!Number.isFinite(to)||end.value>today()){msg.textContent='請選擇今天或之前的日期。';return}
+  const dates=Array.from({length:+span.value},(_,i)=>day(to-(+span.value-1-i)*86400000)),seats=SEATS.flat().filter(s=>!isTest(s)),rows=[],failed=[];
+  read.disabled=true;msg.textContent='連線中…';
+  try{
+   if(!await fbOnline())throw Error();
+   for(let i=0;i<seats.length;i+=4){
+    if(id!==seq)return;
+    await Promise.all(seats.slice(i,i+4).map(async s=>{
+     try{
+      if(!pins[s])throw Error();
+      const ref=logRef(s,pins[s],to-dates.length*86400000).endAt((to+2*86400000).toString(36));
+      rows.push(parse(s,(await timeout(ref.get(),20000)).val(),dates))
+     }catch{failed.push(s)}
+    }));
+    if(id!==seq)return;
+    msg.textContent='讀取中… '+(rows.length+failed.length)+'／'+seats.length
+   }
+   if(rows.length)build(rows.sort((a,b)=>a.s-b.s),dates);
+   msg.textContent=dates[0]+' 至 '+end.value+' · 已讀 '+rows.length+'／'+seats.length+' 人'+(failed.length?'。未納入 '+failed.sort((a,b)=>a-b).join('、')+' 號，請重新讀取。':'')
+  }catch{if(id===seq)msg.textContent='讀取失敗，請檢查連線後重新讀取。'}
+  finally{if(id===seq)read.disabled=false}
+ }
+})();
 const dayStart=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return d.getTime()};
 tap($('#aload'),async()=>{const pins=LS.get('learn601_pins',null),M=$('#amsg');if(!pins){M.textContent='請先到「帳號資料」分頁選擇 pins.json';return}
   M.textContent='讀取中…';await fbReady;if(!db){M.textContent='連不上 Firebase';return}
@@ -7040,7 +7175,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v362';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v363';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
