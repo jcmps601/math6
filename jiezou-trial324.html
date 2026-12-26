@@ -493,14 +493,14 @@ else (()=>{
         const row=document.createElement('div'),tide=btn.cloneNode(false);
         row.style.cssText='display:flex;gap:6px;width:100%;align-items:stretch';
         btn.before(row);row.append(btn,tide);btn.textContent='第三章 · 夢境群島';
-        tide.id='tide352';tide.textContent='試玩 · 無盡時空';tide.style.background='linear-gradient(115deg,#066662,#2163ac)';
+        tide.id='tide352';tide.textContent='無盡・星軌篇';tide.style.background='linear-gradient(115deg,#066662,#2163ac)';
         for(const b of [btn,tide]){b.style.flex='1';b.style.fontSize='clamp(14px,3.7vw,17px)';b.style.padding='4px'}
         btn.onclick=()=>openTide(false);tide.onclick=()=>openTide(true);
       })();
       </script>
       <div class="mode-row">
         <button class="mode-btn play" id="btn-continue">▶ 開始挑戰</button>
-        <button class="mode-btn endless" id="btn-endless"><span data-ic="infinity"></span> 無盡模式</button>
+        <button class="mode-btn endless" id="btn-endless"><span data-ic="infinity"></span> 無盡・章節巡遊</button>
       </div>
       <div style="text-align:center;font-weight:800;margin:8px">闖關用 <span id="jzCost296">1</span> 張券玩 5 分鐘，只算遊玩時間，失誤從最近的寶石重生，每枚金幣只算一次。無盡用 1 張券玩 3 條命，失誤從寶石重生，提早離開也會記下最遠距離。<strong id="passInfo317"></strong></div>
       <div class="menu-row" style="margin-top:12px">
@@ -5168,6 +5168,7 @@ function showTicketMessage(msg) {
   document.getElementById('ticket-msg').classList.add('on');
 }
 function requestStart(kind, idx, retryLook349=null) {
+  if(kind==='endless'&&!window.Studio324?.())return;
   if(offer333)return;
   if(kind==='level'&&(!Number.isInteger(idx)||!LEVEL_DATA[idx]||!isUnlocked(idx)))return showToast('前一關跑到 50% 就能解鎖！');
   if (ticketPending) return;
@@ -5293,14 +5294,92 @@ function startLevel(idx,retryLook349=null) {
 // J/D 單刺／多刺，R 節拍，S 樓梯，P 柱，W 牆，T 雙平台，A 高台，V 浮台，L 鋸齒。
 // Y/K/H/Q 黃粉紅藍墊，O/^ 寶珠，! 擺錘，> 衝刺，+ 加速帶，N 傳送。
 // B 機器人，F 飛船，G 翻轉，U 飛碟，I 蜘蛛，M 鏡像，Z 雙人，C 波浪，X 球，E 鞦韆，m 迷你。
+var endlessSection=0,endlessScene=0;
 var endlessBooks = [
-  ['J J Y S R P','S J J T Y J','Y P R J S J','R Y J A J T','P J S Y T J','T J Y R P J','A Y S J P J','J R P T J Y'],
-  ['O J T K S W','B K P R T','T W O A K P','R P B Y J','H T K O W J','K A S ! O D','W O Y B J','D R K T H A'],
-  ['F D L J','L T A F P','V K L A R W','D H F V P J','O F T L D','S L V O W T','A B L R J','T + F W'],
-  ['G L U','U O G','I D V P','M L U T','Q J m L K','D G R V H','L M O T W','W U G'],
-  ['Z > N H','C V T L','N W X R','X H Q D','Z L K C','H I N V','D C ^ M','V X W N L'],
-  ['E D Z','X N L H','V I L','C T L O','U X','M Z N','B W G','I E','D F Z','N + M L','V U Q >','C G','Z I K','X Q V','E N R','W B ^ L']
+ ['a J K','Y b D','c P Y','T e J','K S g','b Y R','P a L','g T K','R c Y','e L A'],
+ ['B a','c O b','T f H','g B K','H d D','f T K','b W O','e H S','A O a','d J g'],
+ ['F a O','b U K','c F H','f B L','T i R','H j A','i P g','U e T','j L W','d F J'],
+ ['I c H','M f Y','a G R','e X H','b j O','i T g','k D A','h P K','Q d I','U f M'],
+ ['k N H','h B Q','Z a D','i G K','f E T','N g C','M d O','j X R','C b >','l H I'],
+ ['n Z','h E Y','N i H','k X D','l U T','C d M','Z f B','j G N','I l O','E b k','m n R','a C >']
 ];
+function tourPiece(b,key,tier){
+ const x=b.cx, hard=tier>=4, beat=b.def.speed/T;
+ function bed(n){for(let j=0;j<n;j++)b.spikes.push({x:(x+j)*T,y:0,dir:1})}
+ function shelf(at,h,w){b.block(x+at,h-.68,w,.68);b.coin(x+at+w*.53,h+.95)}
+ function finish(n){b.cx=x+n}
+ function vault(m,cols,gap){
+  b.portal(m,null,4.5);b.flat(8);
+  for(const [i,v] of cols.entries()){
+   const h=Math.abs(v);b.block(b.cx,v>0?0:9-h,1.8,h);
+   b.coin(b.cx+.9,v>0?h+1.5:7.5-h);b.flat(1.8+gap[i%gap.length]);
+  }
+  b.portal('cube',null,4.5);b.ceilSegs.push([x*T,b.cx*T]);b.flat(9)
+ }
+ switch(key){
+ case 'a': // A broken rising staircase with a long landing.
+  bed(17);shelf(0,1.6,4.8);shelf(6,3,4.8);shelf(12,4.35,5.5);finish(26);break;
+ case 'b': // Split bridge: descend, then jump over the far lip.
+  bed(19);shelf(0,2.2,5.6);shelf(7,1.3,5.6);shelf(14,2.8,5.8);finish(28);break;
+ case 'c': // A sunken arcade, with the floor open between two piers.
+  b.block(x,0,3.8,1.7);b.coin(x+2,2.7);b.flat(4.6);b.spikeRow(2,0,1);
+  b.flat(5.6);b.block(b.cx,0,4,1.8);b.coin(b.cx+1.5,2.8);b.flat(5);b.spikeRow(2,0,1);b.flat(7);break;
+ case 'd': // Rising robot steps end in a leap over a bed of spikes.
+  b.portal('robot',null,1.2);b.flat(7);
+  for(const [w,h] of [[5,2.7],[5.5,1.25],[5,3.5]]){
+   b.block(b.cx,0,w,h);b.coin(b.cx+2,h+.9);b.flat(w+2.2)
+  }
+  b.spikeRow(3,0,1);b.flat(7);b.portal('cube',null,1.2);b.flat(5);break;
+ case 'e':
+  for(const k of [.77,.83,1.24,.74]){b.coin(b.cx,2.7);b.spikeRow(1,0,1);b.flat(beat*k-1)}b.flat(2);break;
+ case 'f':
+  b.padPlay('red');b.flat(2);b.block(b.cx,0,4,1.7);b.coin(b.cx+2,2.6);b.flat(5.5);b.spikeRow(2,0,1);b.flat(7);break;
+ case 'g':
+  b.portal('mini',null,1.2);b.flat(6);
+  for(const n of [4,6,3]){b.block(b.cx,1.55,n,1.2);b.coinLine(b.cx+.7,.65,2,1.6);b.flat(n+2.7);b.spikeRow(1,0,1);b.flat(5)}
+  b.portal('big',null,1.3);b.flat(6);break;
+ case 'h': // Read two lanes while the view is mirrored.
+  b.portal('mirror',null,2.2);b.flat(4);b.dualSection(false);b.portal('mirrorOff',null,2.2);b.flat(6);break;
+ case 'i':vault('ship',[2.3,3.8,-2.9,-4.2,2.8],[5.8,8.2,6.5,8.3]);break;
+ case 'j':vault('ufo',[-2.8,2.2,3.6,-3.6,2.3],[7.5,5.8,8.4]);break;
+ case 'k': // Alternating ceiling and floor, short and long catches.
+  b.portal('spider',null,1.2);b.flat(7);
+  for(const [j,n] of [2,4,3,2,4,3].entries()){
+   b.coin(b.cx+.7,j%2?.6:8.4);b.spikeRow(n,j%2?9:0,j%2?-1:1);b.flat([4,6,3.8,6.2][j%4])
+  }
+  b.portal('cube',null,1.2);b.ceilSegs.push([x*T,b.cx*T]);b.flat(7);break;
+ case 'l':vault('swing',[2.6,-3.3,-4.3,3.5,-2.3],[8,7.2,8.5]);break;
+ case 'n':
+  b.portal('mirror',null,2.2);b.flat(4);vault('wave',[2.1,-2.7,2.9,3.5,-3.1],[7.8,7.1,8.3]);
+  b.portal('mirrorOff',null,2.2);b.flat(6);break;
+ default:throw Error('Unknown tour segment '+key)
+ }
+}
+
+const tourArt=[];
+function loadTourArt(){
+ if(tourArt.length)return;
+ for(const file of ['jz322-atlas','jz321-jade','jz317-volcano']){
+  const img=new Image();tourArt.push(img);img.src='img/game/'+file+'.webp';
+ }
+ // Only the image from the existing chapter, never execute its HTML.
+ const dream=new Image();tourArt.push(dream);
+ fetch('jiezou-isles353.html').then(r=>r.ok?r.text():'').then(text=>{
+  const uri=text.match(/dreamSky[.]src='(data:image\/png;base64,[A-Za-z0-9+/=]+)'/);
+  if(uri)dream.src=uri[1]
+ }).catch(()=>{});
+}
+function tourBackdrop(){
+ const chapter=endlessScene%3,lap=Math.floor(endlessScene/3);
+ if(!chapter&&lap%2===0)return false;
+ const k=chapter===2?3:chapter===0?1:lap%3===0?2:0;
+ const img=tourArt[k];if(!img?.naturalWidth)return false;
+ const tiles=k===0?3:1,cell=tiles===3?(lap*5+2)%9:0;
+ const w=img.naturalWidth/tiles,h=img.naturalHeight/tiles;
+ const scale=Math.max(W/(w-10),H/(h-10))*1.13,dw=(w-10)*scale,dh=(h-10)*scale;
+ ctx.drawImage(img,w*(cell%tiles)+5,h*Math.floor(cell/tiles)+5,w-10,h-10,(W-dw)*(.5-.46*Math.cos(camX/3200)),(H-dh)*.41,dw,dh);
+ const veil=ctx.createLinearGradient(0,0,0,H);veil.addColorStop(0,'#060a28a0');veil.addColorStop(.5,'#060a2860');veil.addColorStop(1,'#060a28ce');ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);return true
+}
 var endlessSpeeds = [360,380,400,420,440,460];
 var endlessStage, endlessRecent, endlessTurns, endlessLast, endlessPlanTime;
 var endlessTips = {
@@ -5328,7 +5407,7 @@ function endlessBuild(b,code,tier) {
   };
   var portals=b.portals.length;
   code.split(' ').forEach(function(k) {
-    ops[k]();
+    if(ops[k])ops[k]();else tourPiece(b,k,tier);
     // 從高處落下與空中變身需要額外的落地距離。
     b.flat(({S:6,V:6,K:5,H:4,O:7,'!':4,'>':10,'+':10,m:3,'^':4,Y:5,A:3,T:3,Q:4,B:3,G:3,N:4,F:3,U:3,C:3,E:3})[k]||0);
   });
@@ -5343,12 +5422,16 @@ function nextEndless(b) {
   var tier=[30,60,90,120,180].filter(function(t){return endlessPlanTime>=t}).length;
   // 每次只抽整組，最近五組不重複，也不讓相鄰兩組首尾接同一機關。
   var options=endlessBooks[tier].filter(function(c){return !endlessRecent.includes(c)&&c[0]!==endlessLast});
+  const lastMoves=(endlessRecent[endlessRecent.length-1]||'').split(' ');
+  const fresh=options.filter(c=>c.split(' ').every(k=>!lastMoves.includes(k)));
+  if(fresh.length)options=fresh;
   var code=options[Math.floor(Math.random()*options.length)],start=b.cx;
   endlessRecent.push(code);if(endlessRecent.length>5)endlessRecent.shift();
   endlessLast=code.slice(-1);
-  endlessTurns.push({x:(start-10)*T,stage:tier});
+  const scene=Math.floor(endlessSection++/2);
+  endlessTurns.push({x:(start-10)*T,stage:tier,scene});
   // 每組之間有十格安全平地。留八格讓重生後的玩家準備。
-  if(start>12)b.gems.push({x:(start-8)*T,stage:tier,mode:'cube',gdir:1,taken:false,rest341:true});
+  if(start>12)b.gems.push({x:(start-8)*T,stage:tier,scene,mode:'cube',gdir:1,taken:false,rest341:true});
   endlessBuild(b,code,tier);
   endlessPlanTime+=((b.cx-start)-(code.includes('N')?(tier===5?12:13):0))*T/endlessSpeeds[tier];
 }
@@ -5357,7 +5440,7 @@ function saveEndless341(){
   for(const gem of level.gems){
     if(!gem.rest341||gem.taken||gem.x>player.x)continue;
     gem.taken=true;
-    checkpoint={x:gem.x,y:19,mode:'cube',gdir:1,speedF:1,stage:gem.stage,musicTime:musicTime};
+    checkpoint={x:gem.x,y:19,mode:'cube',gdir:1,speedF:1,stage:gem.stage,scene:gem.scene,musicTime:musicTime};
     passed341=[];
     sfx.gem();burst(gem.x,62,'#4ade80',8,145);showToast('復活點 '+Math.floor(gem.x/T)+' 公尺');
   }
@@ -5366,7 +5449,7 @@ function reviveEndless341(){
   // 保留原路線、已收金幣及下一組預告；不重抽地形或累加重跑路程。
   attempts++;clearHolding();particles.length=0;
   endlessTurns=passed341.concat(endlessTurns);passed341=[];
-  endlessStage=checkpoint?.stage||0;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage];
+  endlessScene=checkpoint?.scene||0;endlessStage=checkpoint?.stage||0;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage];
   resetRun(!!checkpoint);
   state='playing';showOverlay(null);shake=0;
   showHint('還有 '+lives296+' 條命');showToast(checkpoint?'從復活點出發！':'從起點出發！');
@@ -5381,7 +5464,7 @@ function ensureEndlessAhead() {
   while(endlessTurns.length&&endlessTurns[0].x<=player.x){
     var turn=endlessTurns.shift();passed341.push(turn);
     if(turn.tip)showHint('接下來：'+turn.tip);
-    else {endlessStage=turn.stage;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage]}
+    else {endlessScene=turn.scene;endlessStage=turn.stage;level.def.speed=endlessSpeed=endlessSpeeds[endlessStage]}
   }
 
   saveEndless341();
@@ -5412,7 +5495,7 @@ function startEndless(retryLook349=null) {
   attempts = 1; jumps = 0; totalTime = 0;
   runPct = 0; checkpoint = null;
   runReported = false;
-  endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
+  endlessSection=endlessScene=0;loadTourArt();endlessCx = 12; endlessStage = 0; endlessSpeed = endlessSpeeds[0];
   endlessRecent=[]; endlessTurns=[]; endlessLast=""; endlessPlanTime=0;
   player = newPlayer();
   ensureEndlessAhead();
@@ -5422,7 +5505,7 @@ function startEndless(retryLook349=null) {
   document.getElementById('hud').classList.add('on');
   camY=baseCamY();
   showHint('無盡模式：留意變身預告，挑戰六段速度！');
-  showToast('無盡模式');
+  showToast('章節巡遊 · 霓虹起跑');
   musicStart(level.def, 0);
   updateHUD();
 }
@@ -5979,6 +6062,7 @@ function draw() {
   function SX(x) { return (x - camX) * SCALE + shakeX; }
   function SY(y) { return H - (y - camY) * SCALE + shakeY; }
 
+  if(!endless||!tourBackdrop()){
   // 背景星星與遠山（視差）
   ctx.save();
   for (var i = 0; i < 70; i++) {
@@ -6047,6 +6131,7 @@ function draw() {
   }
   ctx.restore();
 
+  }
   // 背景格線
   ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
   ctx.beginPath();
