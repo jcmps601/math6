@@ -301,6 +301,7 @@
      圖：img/farm/代號.webp（透明背景、裁掉空白，底部中間＝放在地上的那一點） */
   const FD_SZ = { L: ['大', 600, 230, 230], M: ['中', 350, 165, 160], S: ['小', 150, 125, 118] };   // 名稱、價錢、畫出來最寬、最高（背景座標）
   const FD = {
+    'fm-nyrocket':['星願煙火台','M',1,0], 'fm-nydome':['星河天文臺','L',1,0],
     'fm-xmastree': ['聖誕樹', 'M', 1, 0],
     'fd-firefly': ['螢火蟲提燈', 'S', 0, 120, 'firefly'],
     'fd-pennant': ['星星小旗', 'S', 0, 90],
@@ -315,7 +316,7 @@
   const FD_SLOT = [[960, 330, 'L', 1], [560, 320, 'M', 1], [300, 540, 'L', 0], [1195, 450, 'M', 1], [530, 715, 'M', 0], [1105, 712, 'M', 0]];
   const fdFits = (id, k) => 'SML'.indexOf(FD[id][1]) <= 'SML'.indexOf(FD_SLOT[k][2]);
   const fdNorm = d => Array.from({ length: FD_SLOT.length }, (_, k) => { const id = d && d[k]; return FD[id] ? id : ''; });   // 雲端讀回來可能是陣列或物件
-  const fdArt=id=>id==='fm-xmastree'?'img/pet/fm-xmastree.webp':IMG+id+'.webp';
+  const fdArt=id=>id==='fm-nyrocket'?'img/ny27/rocket.webp':id==='fm-nydome'?'img/ny27/observatory.webp':id==='fm-xmastree'?'img/pet/fm-xmastree.webp':IMG+id+'.webp';
   function fdDraw(d, back) {
     return fdNorm(d).map((id, k) => { if (!id || !!FD_SLOT[k][3] !== back) return ''; const [x, y] = FD_SLOT[k], Z = FD_SZ[FD[id][1]];
       return `<image href="${fdArt(id)}" x="${x - Z[2] / 2}" y="${y - Z[3]}" width="${Z[2]}" height="${Z[3]}" preserveAspectRatio="xMidYMax meet" class="fdeco" pointer-events="none"/>`; }).join('');
@@ -715,7 +716,7 @@
   }
   /* 自己的裝飾 */
   function fdMe() { if (!sum) return { own: {}, s: fdNorm() }; const d = sum.fdc = sum.fdc || {}; d.own = d.own || {}; if (!Array.isArray(d.s) || d.s.length !== FD_SLOT.length) d.s = Array.from({ length: FD_SLOT.length }, (_, k) => (d.s && d.s[k]) || ''); return d; }
-  const fdHas = id => !!FD[id] && ((tst()&&id!=='fm-xmastree') || !!fdMe().own[id] || (id === 'fd-barn' && lvOf(F().xp).lv >= 40));
+  const fdHas = id => !!FD[id] && ((tst()&&!id.startsWith('fm-ny')&&id!=='fm-xmastree') || !!fdMe().own[id] || (id === 'fd-barn' && lvOf(F().xp).lv >= 40));
   const fdPrice = id => FD[id][3] ?? FD_SZ[FD[id][1]][1];
   const fdUnlocked = id => !FD[id][4] || !!sum?.egg?.[FD[id][4]] || tst();
   const fdS = () => fdMe().s.map(id => fdHas(id) ? id : '');
@@ -760,7 +761,7 @@
       m.querySelectorAll('[data-buy]').forEach(b => tap(b, async () => { const id = b.dataset.buy, [n] = FD[id], pr = fdPrice(id), slot = fdK, account = user;
         if (!fdUnlocked(id) || document.querySelector('.fdtry')) return;
         if (!(await fdTry(id, slot)) || user !== account || !m.isConnected) return;
-        const D = fdMe(); if (id==='fm-xmastree'||(fdHas(id) && !T)) return;
+        const D = fdMe(); if (id.startsWith('fm-ny')||id==='fm-xmastree'||(fdHas(id) && !T)) return;
         if(!T&&!await pay330(()=>{
           if(fdHas(id)||!PET.coinSpendOnce(PET.P(),'farm_'+id,pr))return false;
           fdMe().own[id]=1;return true
@@ -777,6 +778,11 @@
   function guardianWater(L){const out={...L};let old=0;for(const k of Object.keys(out)){if(!/^aq:\d{4}-\d{2}-\d{2}:/.test(k))continue;old+=+out[k]||0;delete out[k]}if(old)out['aq:legacy']=Math.max(+out['aq:legacy']||0,old);return out}
   function guardianFert(L){const out={...L},d=new Date();d.setDate(d.getDate()-30);const cut=dkey(d);for(const k of Object.keys(out)){const m=k.match(/^aq:(?:fert|harvest):(\d{4}-\d{2}-\d{2})$/);if(m&&m[1]<cut)delete out[k]}return out}
   function guardianCompactFarm(f){if(f?.aqg){f.aqg={...f.aqg};if(f.aqg.w)f.aqg.w=guardianWater(f.aqg.w);if(f.aqg.f)f.aqg.f=guardianFert(f.aqg.f)}return f}
+  function nyGrant371(f,t){
+    f.aqg||={};
+    for(const [k,n] of [['w',27],['f',7]])(f.aqg[k]||={}).ny27=n;
+    materialResource(f);f.u=Math.max(f.u||0,t)
+  }
   function xmasGrant(kind,day){return xmasGrantOn(F(),kind,day)}
   function xmasGrantOn(f,kind,day){
     if(!['w','f'].includes(kind)||!/^202[67]-\d{2}-\d{2}$/.test(day)||day<'2026-12-20'||day>'2027-01-03')return false;
@@ -2334,5 +2340,5 @@
     M.u=Math.max(n0(L.u),n0(R.u));materialStore(M);materialResource(M);
     return mergeStealMode(M,local,remote)
   }
-  window.FARM = { guardGrant, trade,xmasGrant,xmasGrantOn,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { nyGrant371,guardGrant, trade,xmasGrant,xmasGrantOn,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();

@@ -75,6 +75,7 @@ const SPOT_NAMES={stream:'山間溪流',pond:'埤塘湖泊',sea:'漁港堤防'};
 const RAR=['普通','稀有','史詩','傳說','隱藏'],fishRarity=f=>f.cat==='wild'&&f.r===4?'神話':RAR[f.r],RICON=['basic','advanced','epic','legendary','secret'];
 const DECOS=Object.fromEntries([
 ['weed-green','翠綠水草','M'],['weed-red','紅色水草','M'],['weed-ball','綠藻球','S'],['coral-pink','粉紅鹿角珊瑚','M'],['coral-fan','橘色扇形珊瑚','M'],['rock-small','灰藍石頭','S'],['rock-arch','青苔石拱門','L'],['castle','海底城堡','L'],['ship','沉船','L'],['chest','珍珠寶箱','M'],['shell','扇貝與海螺','S'],['bubbler','氣泡石','S'],['lighthouse','迷你燈塔','M'],['driftwood','漂流木','M'],['diver-pot','潛水頭盔','M']].map(([id,name,size])=>[id,{id,name,size,price:AQ_CFG.price[size]}]));
+DECOS.nyreef={id:'nyreef',name:'流星之夜',size:'M',price:0,limited:true};
 DECOS.xmaslights={id:'xmaslights',name:'聖誕燈串',size:'M',price:0,limited:true};
 const SKINS=Object.freeze(Object.fromEntries([
  ['default','經典水族箱',0,0,'原本的水族箱','none'],
@@ -447,7 +448,7 @@ function image332(id){
    const im=new Image();
    im.onload=()=>{if(id==='guard')guardBadge=im;else imageMap[id]=im;ok()};
    im.onerror=()=>id==='guard'?ok():no(new Error(id));
-   im.src=id==='guard'?I+'aq-guard.webp':A+id+'.webp'
+   im.src=id==='deco-nyreef'?'img/ny27/reef.webp':id==='guard'?I+'aq-guard.webp':A+id+'.webp'
   }).finally(()=>loading332.delete(id));
   loading332.set(id,job)
  }
@@ -697,7 +698,7 @@ function openDecor(startSlot=0){if(isNight())return msg('晚上魚兒休息中')
  box.append(prev,bar,grid,actions);function preview(){loadImages(currentAquarium()).then(()=>{if(!prev.isConnected)return;const x=normalize(currentAquarium());if(choice)x.dc.s=x.dc.s.map((id,i)=>i!==slot&&id===choice?'':id);x.dc.s[slot]=choice;const old=previewDeco;previewDeco=null;drawScene(prev.getContext('2d'),x,swimmers(x),0,0,true);previewDeco=old})}
  function draw(){bar.innerHTML='';grid.innerHTML='';actions.innerHTML='';const a=currentAquarium();for(let i=0;i<8;i++)bar.append(btn((i<4?'後':'前')+(i%4+1)+'・'+({S:'小',M:'中',L:'大'})[AQ_CFG.slots[i]],()=>{slot=i;choice=a.dc.s[i]||'';draw()},slot===i?'sel':''));
  grid.append(btn('不放裝飾',()=>{choice='';draw()},choice===''?'sel':''));
- for(const d of Object.values(DECOS).filter(d=>fits(slot,d.id)&&(!d.limited||a.dc.own[d.id])))grid.append(btn('<img src="'+A+'deco-'+d.id+'.webp" alt=""><strong>'+d.name+'</strong><small>'+(a.dc.own[d.id]?'已擁有':icon('rw-coin')+' '+d.price)+'</small>',()=>{choice=d.id;draw()},'aq-deco '+(choice===d.id?'sel':'')));
+ for(const d of Object.values(DECOS).filter(d=>fits(slot,d.id)&&(!d.limited||a.dc.own[d.id])))grid.append(btn('<img src="'+(d.id==='nyreef'?'img/ny27/reef.webp':A+'deco-'+d.id+'.webp')+'" alt=""><strong>'+d.name+'</strong><small>'+(a.dc.own[d.id]?'已擁有':icon('rw-coin')+' '+d.price)+'</small>',()=>{choice=d.id;draw()},'aq-deco '+(choice===d.id?'sel':'')));
  actions.append(btn('套用 '+(choice&&!a.dc.own[choice]?'・'+DECOS[choice].price+' 金幣':''),async()=>{if(isNight())return msg('晚上魚兒休息中');const ok=await buy330(x=>{if(choice&&!fits(slot,choice))return false;if(choice&&!x.dc.own[choice]){if(DECOS[choice]?.limited)return false;if(!pay('deco_'+choice,DECOS[choice].price))return false;x.dc.own[choice]=1}if(choice)x.dc.s=x.dc.s.map((id,i)=>i!==slot&&id===choice?'':id);x.dc.s[slot]=choice},'decor',true);if(ok){draw();restartTank();msg('布置完成')}}));if(choice&&a.dc.s[slot]===choice&&a.dc.own[choice])actions.append(btn('調整位置',()=>openDecoAdjust(slot),'aq-deco-adjust-btn'));preview()}
  choice=a.dc.s[slot]||'';draw()}
 function openDecoAdjust(slot){

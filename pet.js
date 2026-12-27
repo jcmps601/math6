@@ -364,8 +364,8 @@
   /* 限定配件：今日願望一週集滿 5 顆愛心才拿得到，商店不賣。圖是 img/pet/acc-代號.webp；戴的位置和 base 那個配件一樣 */
   const LIM = [['lbow', 'bow', '薄荷蝴蝶結'], ['lflower', 'flower', '海風小花'], ['lcap', 'cap', '莓果棒球帽'], ['lparty', 'party', '藍天派對帽'], ['lberet', 'beret', '森林畫家帽'], ['ltophat', 'tophat', '星夜紳士帽'], ['lcrown', 'crown', '海洋皇冠']];
   LIM.forEach(([id, base, n]) => { ITEMS[id] = { k: 'h', n, lv: 1, p: 0, lim: 1, base }; AR[id] = AR[base]; });
-  Object.assign(ITEMS,{xmashat:{k:'h',n:'聖誕帽',lv:1,p:0,lim:1,xmas:1,base:'cap'},antler:{k:'h',n:'麋鹿角',lv:1,p:0,lim:1,xmas:1,base:'cap'},snowpal:{k:'b',n:'雪人小夥伴',lv:1,p:0,lim:1,xmas:1},giftpile:{k:'k',n:'禮物堆',lv:1,p:0,lim:1,xmas:1}});
-  for(const id of ['xmashat','antler']){for(const v of ['a','b','c'])VM[id+'-'+v]=VM['cap-'+v].slice();AR[id]=AR.cap}
+  Object.assign(ITEMS,{nyhat:{k:'h',n:'派對小帽',lv:1,p:0,lim:1,xmas:1,base:'cap'},xmashat:{k:'h',n:'聖誕帽',lv:1,p:0,lim:1,xmas:1,base:'cap'},antler:{k:'h',n:'麋鹿角',lv:1,p:0,lim:1,xmas:1,base:'cap'},snowpal:{k:'b',n:'雪人小夥伴',lv:1,p:0,lim:1,xmas:1},giftpile:{k:'k',n:'禮物堆',lv:1,p:0,lim:1,xmas:1}});
+  for(const id of ['nyhat','xmashat','antler']){for(const v of ['a','b','c'])VM[id+'-'+v]=VM['cap-'+v].slice();AR[id]=AR.cap}
   AR.snowpal=247/256;AR.giftpile=135/256;
   AP.snowpal=g=>({w:Math.max(40,Math.min(57,g.bw*.41)),x:Math.min(171,Math.max(28,g.bx1+18)),y:Math.max(155,Math.min(174,g.bot-10)),al:"c",r:0});
   AP.giftpile=g=>({w:Math.max(48,Math.min(68,g.bw*.49)),x:Math.max(29,Math.min(172,g.bx0-4)),y:Math.min(190,g.bot+3),al:"b",r:0});
@@ -470,7 +470,7 @@
     const sp = SPECIES[o.sp] ? o.sp : 'chick', st = o.stage != null ? o.stage : artStage(sp, o.lv, o.bt), mood = o.mood || 'ok', id = 'p' + (++uid);
     const pic = ART.has(sp), q = pic && PA[sp] && PA[sp][st], T = pic ? '' : `translate(100 182) scale(${SC[st]}) translate(-100 -182)`, xs = XS[o.x | 0] || XS[0];
     const AJ = o.sil ? null : ajOf(o, sp, st);
-    const AC = (id, k) => { const U = AJ && k && Array.isArray(AJ[k]) ? (ajClean(AJ[k]) || [0, 0, 1, 0, 0, 0]) : null; const layer = q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st, U) : acc(id, sp); return id === 'xmashat' ? layer.replace('acc-xmashat', 'acc-xmashat-v2') : layer; };
+    const AC = (id, k) => { const U = AJ && k && Array.isArray(AJ[k]) ? (ajClean(AJ[k]) || [0, 0, 1, 0, 0, 0]) : null; const layer = q ? accImg(id, q, HT[sp] && HT[sp][st], sp, st, U) : acc(id, sp); return id==='nyhat'?layer.replace(/img\/pet\/acc-nyhat(?:-[abc])?\.webp/g,'img/ny27/hat.webp'):id === 'xmashat' ? layer.replace('acc-xmashat', 'acc-xmashat-v2') : layer; };
     const fil = o.sil ? 'brightness(0) opacity(.2)' : xs.f;
     const L = [];
     if (st === 2 && !o.sil && !pic) L.push(`<svg class="pal" viewBox="0 0 200 200"><defs><radialGradient id="${id}a"><stop offset=".55" stop-color="#fff7c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff7c2" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="118" r="84" fill="url(#${id}a)"/></svg>`);
@@ -609,6 +609,7 @@
   function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; }
   /* 一個配件單獨畫在小框框裡（商店用） */
   function itemSVG(k) {
+    if(k==='nyhat')return '<img class="isvg" src="img/ny27/hat.webp" alt="">';
     if(ITEMS[k]?.xmas)return `<img class="isvg" src="${IMG}acc-${k==='xmashat'?'xmashat-v2':k}${['snowpal','giftpile'].includes(k)?'-shop':''}.webp" alt="" draggable="false">`;
     if (k === 'goggle') return `<img class="isvg" src="${IMG}acc-goggle-round.webp" alt="" draggable="false">`;   // 潛水鏡：商店圖示用新的圓臉款
     if (VM[k + '-a'] || VM[k + '-wide']) return `<img class="isvg" src="${IMG}acc-${k}-${VM[k + '-a'] ? 'a' : 'wide'}.webp" alt="" draggable="false">`;   // 新的三款：商店用正戴款、寬臉款

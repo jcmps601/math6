@@ -895,6 +895,7 @@ html.rm .psk,html.rm .psk *{animation:none!important}html.rm .pskfx i{display:no
 /* 名片：名牌、稱號、頭像框 */
 .lkn{display:inline-block;border-radius:999px;padding:0 .4em;line-height:1.35}
 /* 圓形座號與排行榜沿用小尺寸配色，商店和試戴使用透明名牌圖。 */
+.np-ny27{--lkfill:#121f55;--lkedge:#f2ca78;color:#ffedaf}.lkn.np-ny27{background:var(--lkfill);box-shadow:inset 0 0 0 1px var(--lkedge)}
 .np-silverflight{--lkfill:#dce9f7;--lkedge:#6285b3;color:#223956}
 .np-frostblade{--lkfill:#bde9ff;--lkedge:#2563aa;color:#183963}
 .np-mecharmor{--lkfill:#353b45;--lkedge:#b66b35;color:#f1f5f7}
@@ -2874,6 +2875,7 @@ function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return
   if(r.qd&&r.qd.d===dkey()){if(!sum.qd||sum.qd.d!==r.qd.d)sum.qd={d:r.qd.d,k:syncList(r.qd.k)};else sum.qd.k=[...new Set([...syncList(sum.qd.k),...syncList(r.qd.k)])]}   // 今天做過的題目
   sum.amr=mx(sum.amr,r.amr);sum.amc=mx(sum.amc,r.amc);   // 絕對進度，跨裝置不得倒退
   if(r.amcs)sum.amcs=sum.amcs&&sum.amcs<r.amcs?sum.amcs:r.amcs;
+  if(r.ny27)sum.ny27=nyMerge371(sum.ny27,r.ny27);
   if(r.ampg)sum.ampg=amPlanMerge(sum.ampg,r.ampg);
   sum.fmx=mx(sum.fmx,r.fmx);if(r.fv&&typeof r.fv==='object'){sum.fv=sum.fv||{};for(const d in r.fv){const a=sum.fv[d]=sum.fv[d]||{},b=r.fv[d]||{};for(const j in b)a[j]=mx(a[j],b[j])}}   // 認真答對：每台各自記，合起來取大的
   if(r.rh&&typeof r.rh==='object'){sum.rh=sum.rh||{};for(const k in r.rh){if(!r.rh[k]||typeof r.rh[k]!=='object')continue;const M=new Map();[...syncList(sum.rh[k]),...syncList(r.rh[k])].forEach(x=>{if(x&&x.t)M.set(x.t,x)});sum.rh[k]=[...M.values()].sort((a,b)=>a.t-b.t).slice(-5)}}   // 每個單元最近 5 回（我的進步）：兩台合起來，同一回不重複
@@ -3517,6 +3519,103 @@ function render0(){stopPlay332();try{xmasRenderedDay=xmasDay();window.XMAS_VIEW?
   if(view==='wb')return renderWB(P);
   if(view==='game')return renderGame(P);
   const u=UN.find(x=>x.key===view);if(!u){view='home';paintNavs();return render()}if(isMidU(u)){view='learn';paintNavs();return render()}renderUnit(P,u,UN.indexOf(u))}
+/* 2027 跨年：時間依平台校時後的臺灣日期；試玩不使用正式帳本。 */
+function nyDay371(){return new Date(srvNow()+28800000).toISOString().slice(0,10)}
+function nyPhase371(d=nyDay371()){
+ return d==='2026-12-31'?'eve':d>='2027-01-01'&&d<='2027-01-07'?'active':
+  d>='2027-01-08'&&d<='2027-01-10'?'claim':'closed'
+}
+function nyStudent371(){return !!(user&&sum&&SEATS.flat().includes(+user.seat))}
+const nyN371=v=>Number.isSafeInteger(v)&&v>0?Math.min(v,1000000):0;
+function nyMerge371(a,b){
+ const out={e:{}};
+ for(const s of [a,b]){
+  for(const [k,v] of Object.entries(s?.e||{}))if(/^[a-zA-Z0-9_-]{1,80}$/.test(k)&&nyN371(v)&&!Object.hasOwn(Object.prototype,k))
+   out.e[k]=Math.max(nyN371(out.e[k]),nyN371(v));
+  for(const k of ['gift','star','review','dome','mage','seen','task'])if(s?.[k])out[k]=1;
+  out.top=Math.max(out.top||0,nyN371(s?.top))
+ }
+ return out
+}
+function nyMine371(S=sum){return Object.values(S?.ny27?.e||{}).reduce((t,v)=>t+nyN371(v),0)}
+function nyHit371(){
+ if(!nyStudent371()||nyPhase371()!=='active')return;
+ const e=(sum.ny27||={}).e||={};e[DEV]=nyN371(e[DEV])+1
+}
+function nyClass371(rows,seat,own){
+ return SEATS.flat().reduce((t,n)=>t+Math.max(n===+seat?own:0,nyN371(rows?.[n]?.ny27)),0)
+}
+function nyStat371(){
+ const n=nyMine371();return nyStudent371()&&n&&['active','claim'].includes(nyPhase371())?{ny27:n}:{}
+}
+function nyEligible371(s,k){
+ const a=s?.ny27;
+ return k==='collector'?!!(a?.gift&&a.review&&(a.task||tdDoneOf(s,'2027-01-01'))):!!a?.[k]
+}
+function nyAwards371(t){
+ const a=sum.ny27;if(!a)return false;
+ if(tdDoneOf(sum,'2027-01-01'))a.task=1;
+ const L=lkMe(),ach=L.ach||={};let changed=false;
+ for(const k of ['gift','collector','star','mage'])if(nyEligible371(sum,k)&&!ach['t-ny27-'+k]){
+  ach['t-ny27-'+k]=t;changed=true
+ }
+ return changed
+}
+function nyFlag371(k){
+ if(!nyStudent371()||economyPaused||unitCommitting||verForce||qVerHold||!['seen','star','review'].includes(k))return false;
+ const phase=nyPhase371();
+ if(phase==='closed'||(phase==='eve'&&k!=='review')||phase==='claim')return false;
+ const a=sum.ny27||={};if(a[k])return false;
+ a[k]=1;const changed=nyAwards371(srvNow());saveSum(true);if(changed)statPush();return true
+}
+// 交易回呼只能更動 pay330 建立的工作副本。獎品使用固定鍵，重試不累加。
+function nyApply371(k,total,t){
+ const a=sum.ny27||={};if(a[k])return true;
+ if(k==='gift'){
+  const p=sum.pet,f=sum.farm;
+  if(!p||!f?.rl||!FARM.nyGrant371||!AQUA?.model?.normalize)return false;
+  const key='ny27_gift';
+  PET.coinOnce(p,key,2027);(p.own||={}).nyhat=1;p.u=Math.max(p.u||0,t);
+  tkL();(sum.tkg||={})[key]=3;tkFix();
+  FARM.nyGrant371(f,t);
+  const own=lkMe().own;own['fr-ny27']=1;own['np-ny27']=1;
+  const aq=sum.aq=AQUA.model.normalize(sum.aq);aq.dc.own.nyreef=1;aq.b||=t;aq.u=Math.max(aq.u||0,t);
+ }else if(k==='dome'||k==='mage'){
+  if(total<2027||(k==='mage'&&nyMine371()<60))return false;
+ }else return false;
+ if(k!=='mage'){
+  const d=sum.fdc||={s:[],own:{}};(d.own||={})[k==='gift'?'fm-nyrocket':'fm-nydome']=1
+ }
+ a[k]=1;nyAwards371(t);return true
+}
+async function nyClaim371(k,owner){
+ const ok=()=>user===owner&&nyStudent371()&&['active','claim'].includes(nyPhase371())&&!economyPaused&&!unitCommitting&&!verForce&&!qVerHold;
+ if(!ok()||!studyConnected()||!['gift','dome','mage'].includes(k))return false;
+ let total=0;
+ if(k!=='gift'){
+  const rows=await readStats329(owner,true);if(!ok())return false;
+  total=nyClass371(rows,owner.seat,nyMine371());if(total<2027||k==='mage'&&nyMine371()<60)return false
+ }else if(!PET.P()||!FARM.F())return false;
+ const stamp=srvNow();
+ const done=await pay330(()=>nyApply371(k,total,stamp),ok,'ny27_'+k);
+ if(!done||user!==owner||!sum?.ny27?.[k])return false;
+ STATC=null;statPush();paintRes();return true
+}
+function nyIntro371(phase){
+ return phase==='eve'?'跨年倒數 · 翻開我的年度回顧':phase==='claim'?'最後領獎 · 1/10 截止':!sum.ny27?.gift?'拆新年禮物 · 一起點亮 2027':'全班一起點亮 2027 · 我的貢獻 '+nyMine371()+' 題'
+}
+function nyHome371(P){
+ const owner=user,test=dragonAccess316(),phase=nyPhase371();
+ if(!test&&(!nyStudent371()||phase==='closed'))return;
+ const b=el('button','cd');b.id=test?'ny27-preview':'ny27-live';
+ b.style.cssText='width:100%;display:flex;align-items:center;text-align:left;gap:12px;background:linear-gradient(115deg,#112457,#472b72);color:#fff;border:2px solid #edc16a;padding:12px 16px;cursor:pointer';
+ const desc=test?'跨年試玩 · 煙火與年度回顧':nyIntro371(phase);
+ b.innerHTML='<img width="58" height="54" style="object-fit:contain" src="img/ny27/gift.webp" alt=""><span><b style="font-size:1.18em;color:#ffdf93">你好，2027</b><br><span class="ny-intro">'+desc+'</span></span>';
+ b.addEventListener('click',async()=>{if(b.disabled||user!==owner)return;b.disabled=true;
+  try{if(!window.openNY27)await loadJS('ny27-trial.js');if(user===owner)window.openNY27(owner)}
+  catch{toast('跨年活動載入失敗，請再試一次')}finally{b.disabled=false}
+ });P.appendChild(b)
+}
 function xmasDay(){try{return XMAS_VIEW.dateOf(+user?.seat,LS.get('learn601_xmas_preview_'+user?.seat,''))}catch(e){return dkey()}}
 function xmasOn(){return !!window.XMAS_MODEL&&XMAS_MODEL.inEvent(xmasDay())}
 function xmasAvailable(){try{return !!(user&&sum&&window.XMAS_VIEW&&window.XMAS_MODEL&&window.XMAS_BRIDGE&&['active','claim'].includes(XMAS_MODEL.phase(xmasDay())))}catch(e){return false}}
@@ -3599,15 +3698,7 @@ function renderPendingUnit(P){
 function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(xmasMascot(done))}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${xmpChoice(done?'done':'cheer',pick(done?CHEER_DONE:CHEER))}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
   renderPendingUnit(P);
-  if(dragonAccess316()){
-    const owner=user,b=el('button','cd');b.id='ny27-preview';
-    b.style.cssText='width:100%;display:flex;align-items:center;text-align:left;gap:12px;background:linear-gradient(115deg,#112457,#472b72);color:#fff;border:2px solid #edc16a;padding:12px 16px;cursor:pointer';
-    b.innerHTML='<img width="58" height="54" style="object-fit:contain" src="img/ny27/gift.webp" alt=""><span><b style="font-size:1.18em;color:#ffdf93">你好，2027</b><br>跨年試玩 · 煙火與年度回顧</span>';
-    b.addEventListener('click',async()=>{if(b.disabled||!dragonAccess316()||user!==owner)return;b.disabled=true;
-      try{if(!window.openNY27)await loadJS('ny27-trial.js');if(user===owner&&dragonAccess316())window.openNY27(owner)}
-      catch{toast('預覽載入失敗，請再試一次')}finally{b.disabled=false}
-    });P.appendChild(b)
-  }
+  nyHome371(P);
   {const b=P.querySelector('#rwbtn');if(b)tap(b,rewardHelp)}
   if(moduleFailures.has('honor-v58-home.js'))P.appendChild(failedModuleCard('我的榮譽卡'));
   if(window.HONOR_V58_HOME){
@@ -4423,10 +4514,16 @@ async function sendStat356(ref,next,owner){
     return payload
   },undefined,false);
   let result;
-  try{result=await tx(next)}catch(e){
-    // 若雲端限制短時間更新，其他欄位仍按原流程上傳，保留舊貢獻後再補送。
-    if(!quick||!isPerm(e)||owner!==user)throw e;
-    const rest={...next};delete rest.xm;result=await tx(rest)
+  const send=async v=>{
+    try{return await tx(v)}catch(e){
+      if(!quick||!isPerm(e)||owner!==user||!v.xm)throw e;
+      const rest={...v};delete rest.xm;return tx(rest)
+    }
+  };
+  try{result=await send(next)}catch(e){
+    // 新年欄位若被拒，仍須送出原有排行與聖誕貢獻，個人進度留在 sum 等下次重送。
+    if(!next.ny27||!isPerm(e)||owner!==user)throw e;
+    const rest={...next};delete rest.ny27;result=await send(rest)
   }
   if(!result?.committed)throw Error('stat not committed');
   if(owner===user&&next.xm?.c){
@@ -4447,11 +4544,11 @@ function statPayload(current,next){
   const best=compareAchievement(a,b)<0?a:b;
   const oldWeek=String(current?.hw||''),newWeek=String(next.hw||'');
   const honor=oldWeek>newWeek||oldWeek===newWeek&&(+current?.t||0)>(+next.t||0)?{hw:oldWeek,hc:current?.hc===1?1:0}:{hw:newWeek,hc:next.hc===1?1:0};
-  const fish=fishStatMerge(current,next);const xm=window.XMAS_BRIDGE?.statMerge(current,next)||{...(current?.xm?{xm:current.xm}:{}),...(current?.xh!=null||next?.xh!=null?{xh:Math.max(+current?.xh||0,+next?.xh||0)}:{})};const xe=Math.min(11,Math.max(0,Math.trunc(+current?.xe||0),Math.trunc(+next.xe||0)));return {...next,...(window.Run296?.stat(current,next)||{}),ach:best,...honor,...fish,...xm,...(xe?{xe}:{})};
+  const fish=fishStatMerge(current,next);const xm=window.XMAS_BRIDGE?.statMerge(current,next)||{...(current?.xm?{xm:current.xm}:{}),...(current?.xh!=null||next?.xh!=null?{xh:Math.max(+current?.xh||0,+next?.xh||0)}:{})};const xe=Math.min(11,Math.max(0,Math.trunc(+current?.xe||0),Math.trunc(+next.xe||0)));const ny27=Math.max(nyN371(current?.ny27),nyN371(next.ny27));return {...next,...(ny27?{ny27}:{}),...(window.Run296?.stat(current,next)||{}),ach:best,...honor,...fish,...xm,...(xe?{xe}:{})};
 }
-function statMine(){const H=hpCur(true),P=hpStats(sum,H,bossWk());return {hw:H?.w||bossWk(),hc:P.both?1:0,w:bossWk(),tw:weekQ(),tf:weekF(),n:sum.total||0,f:Math.min(sum.first||0,sum.total||0),st:streak(),cd:doneDays(),ach:achievementScore(),...fishStatMine(),...(window.Run296?.mine()||{}),...(window.XMAS_BRIDGE?.statMine()||{}),...(!isTest(user.seat)&&xmEggCount(sum.egg?.xm)?{xe:xmEggCount(sum.egg.xm)}:{}),t:Date.now()}}
+function statMine(){const H=hpCur(true),P=hpStats(sum,H,bossWk());return {hw:H?.w||bossWk(),hc:P.both?1:0,w:bossWk(),tw:weekQ(),tf:weekF(),n:sum.total||0,f:Math.min(sum.first||0,sum.total||0),st:streak(),cd:doneDays(),ach:achievementScore(),...nyStat371(),...fishStatMine(),...(window.Run296?.mine()||{}),...(window.XMAS_BRIDGE?.statMine()||{}),...(!isTest(user.seat)&&xmEggCount(sum.egg?.xm)?{xe:xmEggCount(sum.egg.xm)}:{}),t:Date.now()}}
 /* 練完一輪、打開平台時更新（數字沒變就不送） */
-function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.r296,v.j296,v.e296,v.w,v.tw,v.tf,v.n,v.f,v.st,v.cd,v.ach.n,v.ach.t,v.hw,v.hc,v.fw,v.fs,v.fr,JSON.stringify(v.fz||null),JSON.stringify(v.fmy||null),v.xm?.c||0,v.xh||0,v.xe||0].join('|');if(statPush.k===user.seat+'|'+k)return;statPush.k=user.seat+'|'+k;
+function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.r296,v.j296,v.e296,v.w,v.tw,v.tf,v.n,v.f,v.st,v.cd,v.ach.n,v.ach.t,v.hw,v.hc,v.fw,v.fs,v.fr,JSON.stringify(v.fz||null),JSON.stringify(v.fmy||null),v.xm?.c||0,v.xh||0,v.xe||0,v.ny27||0].join('|');if(statPush.k===user.seat+'|'+k)return;statPush.k=user.seat+'|'+k;
   enqueue(`${ROOT}/stat/${user.seat}`,v,true)}
 let STATC=null;
 // 共用公開榜單，不快取個人 sum、錯題、付款或獎勵交易。不同登入、日期、重連隔離。
@@ -5137,7 +5234,7 @@ const LK_FR=[['fr-leaf','葉子',0],['fr-star','小星星',0],['fr-cloud','雲�
 const LK_NP=[['np-mint','薄荷',200],['np-peach','蜜桃',200],['np-sky','天空',400],['np-sunset','夕陽',400],['np-silverflight','銀翼航線',400],
   ['np-candy','彩虹糖',600],['np-frostblade','極地霜刃',600],['np-mecharmor','重裝機甲',600],
   ['np-gold','閃亮金',800],['np-prismcore','五曜晶核',800]];
-const LK_PLATES=new Set(['np-xmasstar','np-silverflight','np-frostblade','np-mecharmor','np-prismcore']);
+const LK_PLATES=new Set(['np-ny27','np-xmasstar','np-silverflight','np-frostblade','np-mecharmor','np-prismcore']);
 const lkFarmLv=()=>{try{return FARM.lvOf(FARM.F().xp).lv}catch(e){return 1}},lkPetLv=()=>{try{const p=PET.P();return p&&p.st==='pet'?PET.lvOf(p.xp||0).lv:0}catch(e){return 0}},
   lkWb=()=>{try{return (PET.P().ach||{}).wb||0}catch(e){return 0}};
 /* 稱號：全部都是成就（做到就自動解鎖，不能買）。[代號, 名稱, 難度 0～3, 分類, 條件, 達成了沒, 進度, 徽章圖]
@@ -5152,7 +5249,7 @@ const lkU3=s=>{try{return UN.filter(u=>u.g&&!u.hid&&u.s===s&&((sum.best||{})[u.k
 const dreamStars353=()=>Array.from({length:10},(_,i)=>Math.min(3,Math.max(0,Math.floor(+sum?.run296?.stars?.[22+i]||0)))).reduce((a,b)=>a+b,0);
 const secondStars321=()=>Array.from({length:10},(_,i)=>sum?.run296?.stars?.[11+i]).reduce((n,v)=>n+(+v||0),0);
 const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from({length:33},(_,i)=>sum?.run296?.cleared?.[i]).filter(Boolean).length,runStars=()=>Array.from({length:33},(_,i)=>Math.min(3,Math.max(0,Math.floor(Number(sum?.run296?.stars?.[i])||0)))).reduce((n,v)=>n+v,0);
-const LK_CAT=[['xmas','聖誕限定','xmas-gift-icon'],['study','學習','pr-pen'],['pet','寵物','nav-pet'],['farm','農場','nav-farm'],['aqua','水族','nav-aqua'],['game','遊戲','nav-game'],['all','總成就','rw-star'],['egg','隱藏成就','egg-lock']];
+const LK_CAT=[['ny27','新年限定','rw-star'],['xmas','聖誕限定','xmas-gift-icon'],['study','學習','pr-pen'],['pet','寵物','nav-pet'],['farm','農場','nav-farm'],['aqua','水族','nav-aqua'],['game','遊戲','nav-game'],['all','總成就','rw-star'],['egg','隱藏成就','egg-lock']];
 const lkP=(a,n,u)=>()=>`${Math.min(a(),n).toLocaleString()} / ${n.toLocaleString()} ${u}`;
 const SHARP_TOTAL=500,SHARP_WINDOW=50,SHARP_NEED=45;
 const sharpRecent=()=>Array.isArray(sum&&sum.sharp)?sum.sharp:[];
@@ -5185,7 +5282,7 @@ const lkAqShiny=()=>aqTry(()=>AQ_CFG.shiny,6);
 const LK_FISH_TT=new Set(['t-fish-30','t-fish-dex','t-fish-legend']);
 const LK_FISH_EGG=new Set(['t-egg-perfect','t-egg-601pts']);
 const XM_LOOK_IDS=new Set(['fr-wreath','fr-snowflake','np-xmasstar','t-xmas-helper','t-xmas-collector','t-xmas-star','t-egg-xmaseve','t-egg-newyear']);
-const lkVisible=id=>(id!=='t-xmas-detective'||!!xmEggTime(sum?.egg?.xm?.final)||!!sum?.look?.ach?.[id])&&(!LK_FISH_TT.has(id)||fishOpen())&&(!XM_LOOK_IDS.has(id)||(window.XMAS_BRIDGE?.visible(id)??!!(sum?.look?.own?.[id]||sum?.look?.ach?.[id])));
+const lkVisible=id=>(!id.includes('-ny27')||!!sum?.look?.own?.[id]||!!sum?.look?.ach?.[id]||nyStudent371()&&['active','claim'].includes(nyPhase371()))&&(id!=='t-xmas-detective'||!!xmEggTime(sum?.egg?.xm?.final)||!!sum?.look?.ach?.[id])&&(!LK_FISH_TT.has(id)||fishOpen())&&(!XM_LOOK_IDS.has(id)||(window.XMAS_BRIDGE?.visible(id)??!!(sum?.look?.own?.[id]||sum?.look?.ach?.[id])));
 const lkFishLocked=id=>(LK_FISH_TT.has(id)||LK_FISH_EGG.has(id))&&!fishOpen();
 const lkIsAq=id=>id.startsWith('t-aq-')||LK_FISH_TT.has(id)||LK_FISH_EGG.has(id)||id==='t-egg-aqfull'||id==='t-egg-aqsecret';
 const LK_TT=[
@@ -5260,7 +5357,7 @@ const LK_TT=[
   ['t-xmas-star','601 聖誕之星',3,'xmas','全班聖誕樹全亮，自己貢獻至少 100 題',()=>false,()=>'', 'xmas-star'],
   ['t-egg-xmaseve','平安夜',1,'egg','12/24 完成今日任務',()=>false,()=>'', 'egg-xmaseve','平安夜那天，記得來練習喔'],
   ['t-egg-newyear','新年第一題',1,'egg','1/1 完成今日任務',()=>false,()=>'', 'egg-newyear','新的一年，第一天也來寫幾題吧']];
-const lkTtN=()=>{const earned=(sum&&sum.look&&sum.look.ach)||{};return LK_TT.filter(x=>x[0]!=='t-star'&&x[3]!=='egg'&&x[3]!=='xmas'&&lkVisible(x[0])&&(earned[x[0]]||x[5]())).length};   // 已解鎖的稱號永久算入，隱藏成就除外
+const lkTtN=()=>{const earned=(sum&&sum.look&&sum.look.ach)||{};return LK_TT.filter(x=>x[0]!=='t-star'&&x[3]!=='egg'&&x[3]!=='xmas'&&x[3]!=='ny27'&&lkVisible(x[0])&&(earned[x[0]]||x[5]())).length};   // 已解鎖的稱號永久算入，隱藏成就除外
 /* 以前用金幣買的稱號（現在改成成就）：買過的把錢退回去 */
 const LK_OLDTT={'t-practice':100,'t-math':200,'t-zh':200,'t-farm':150,'t-pet':150,'t-battle':200,'t-morning':150,'t-star':300};
 const LK_FX_SLOTS=['fx','skyfx','tankfx'];
@@ -5273,6 +5370,14 @@ const LK_FX=[
 const LK={};LK_FX.forEach(([id,n,p,slot,caption,gate,gateTitle])=>LK[id]={k:'fx',n,p,t:1,slot,caption,gate,gateTitle});
 LK_FR.forEach(([id,n,t])=>LK[id]={k:'fr',n,t,p:LK_TIER[t][1]});LK_NP.forEach(([id,n,p],i)=>LK[id]={k:'np',n,p,t:p>=800?3:p>=600?2:p>=400?1:0});
 Object.assign(LK,{'fr-snowflake':{k:'fr',n:'雪花冰晶框',t:2,limited:true,p:0},'fr-wreath':{k:'fr',n:'聖誕花圈框',t:1,limited:true,p:0},'np-xmasstar':{k:'np',n:'聖誕星光名牌',t:3,limited:true,p:0}});
+LK['fr-ny27']={k:'fr',n:'璀璨煙火',t:3,limited:true,p:0};
+LK['np-ny27']={k:'np',n:'星光新歲',t:3,limited:true,p:0};
+for(const [k,n,t,how,img] of [
+ ['gift','迎向 2027',1,'打開新年禮盒','comet'],
+ ['collector','星願收藏家',2,'拆禮物、看完年度回顧，並在 1/1 完成今日任務','wish'],
+ ['star','神秘的第 27 顆星',2,'在新年煙火中找到會振翅的星星','wing'],
+ ['mage','煙火魔法師',3,'全班達標，自己答對 60 題並領取稱號','wizard']
+])LK_TT.push(['t-ny27-'+k,n,t,'ny27',how,()=>nyEligible371(sum,k),()=>'', 'img/ny27/'+img+'.webp']);
 LK_TT.forEach(([id,n,t,cat,how,ok,prog,img,hint])=>LK[id]={k:'tt',n,p:0,t,cat,how,ok,prog,img,hint});
 const lkBadge=(id,cls)=>{const I=LK[id],C=LK_CAT.find(c=>c[0]===I.cat),src=I.img.startsWith('img/')?I.img:`img/look/ach-${I.img}.webp`;return `<img class="${cls||'lkbg'}" src="${src}" alt="" draggable="false" onerror="this.onerror=null;this.src='img/ui/${C[2]}.webp';this.classList.add('fb')">`};
 /* ===================== 隱藏成就（彩蛋，2026-11-27）=====================
@@ -5392,7 +5497,7 @@ function lkOf(seat,pv){if(user&&+seat===user.seat){const L=lkMe();return {fr:lkH
 /* 名字（名牌底色＋稱號）、頭像（頭像框） */
 const lkSeatNum=(np,n)=>np?`<span class="lkn ${np}">${n}</span>`:n;
 const lkPlate=(id,text)=>LK_PLATES.has(id)
-  ? `<span class="lkplate ${id}"><img src="img/look/${id}.webp" alt="" draggable="false" onerror="this.parentElement.classList.add('lkplate-fallback');this.remove()"><b>${text}</b></span>`
+  ? `<span class="lkplate ${id}"><img src="${id==='np-ny27'?'img/ny27/plate.webp':'img/look/'+id+'.webp'}" alt="" draggable="false" onerror="this.parentElement.classList.add('lkplate-fallback');this.remove()"><b>${text}</b></span>`
   : lkSeatNum(id,text);
 function lkTitle346(id){
   const I=LK[id];if(!I||I.k!=='tt')return '';
@@ -5403,7 +5508,7 @@ function lkTitle346(id){
 function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkTitle346(L.tt)}`}
 const lkAvatarNumber=(number,np)=>`<span class="lknum${np?' lkn '+np:''}">${number}</span>`;
 function lkAv(seat,inner,cls,pv,fr,np=''){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I=LK[f];
-  return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${I?`<img class="lkfr" src="img/look/${f}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}</span>`}
+  return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${I?`<img class="lkfr" src="${f==='fr-ny27'?'img/ny27/frame.webp':'img/look/'+f+'.webp'}" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}</span>`}
 const lkSeatFace=(seat,L,size,text)=>L.fr
   ? lkAv(seat,seat,size,null,L.fr,L.np)
   : lkSeatNum(L.np,text);
@@ -5440,11 +5545,11 @@ function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!
       if(I.cat==='egg'&&!has)return `<div class="lkc lock egg"><div class="lkp">${pv}</div><div class="lkhow">${I.hint}</div></div>`;
       const tag=`<i class="lkq" style="--qc:${LK_TIER[I.t][2]}">${LK_TIER[I.t][0]}</i>`;
       const btn=on?`<button class="lkb eq" data-off="${id}">使用中</button>`:has?`<button class="lkb use" data-use="${id}">換上</button>`:
-        (I.gate&&!eggN(I.gate)&&!T)?`<span class="lkhow">先找到「${I.gateTitle}」彩蛋</span>`:I.limited?'<div class="lkhow">聖誕活動限定獎勵</div>':I.how?`<div class="lkhow">${I.how}<small>${I.prog()}</small></div>`:`<button class="lkb buy" data-buy="${id}">🪙 ${I.p}<small>${c<I.p?'先看看':'試戴看看'}</small></button>`;
+        (I.gate&&!eggN(I.gate)&&!T)?`<span class="lkhow">先找到「${I.gateTitle}」彩蛋</span>`:I.limited?(id.endsWith('-ny27')?'<div class="lkhow">新年禮盒限定</div>':'<div class="lkhow">聖誕活動限定獎勵</div>'):I.how?`<div class="lkhow">${I.how}<small>${I.prog()}</small></div>`:`<button class="lkb buy" data-buy="${id}">🪙 ${I.p}<small>${c<I.p?'先看看':'試戴看看'}</small></button>`;
       return `<div class="lkc${on?' on':''}${has?'':' lock'}">${tag}<div class="lkp">${pv}</div>${I.k!=='tt'?`<div class="lkcn">${I.n}</div>`:''}${btn}${I.cat==='egg'&&has&&lkIsAq(id)?`<div class="lkhow">${I.how}</div>`:''}</div>`};
     box.innerHTML=`<div class="lkbox"><div class="lkfixed"><div class="lkclosebar has-coin"><div class="lkcoin">🪙 <b>${T?'∞':c}</b></div><button type="button" class="shop-close">關閉</button></div><div class="lktop"><div class="lkme2">${lkAv(user.seat,user.seat,'big',null,L.fr,L.np)}<div><div class="lkt1">${lkName(user.seat,user.seat+' 號',null,true)}</div><div class="lks">同學在排行榜、農場、寵物看得到你的名片</div></div></div></div>
       <div class="lktabs">${[['fr','頭像框'],['np','名牌'],['tt','稱號'],['fx','遊戲裝飾']].map(([k,n])=>`<button data-t="${k}" class="${lkTab===k?'on':''}">${n}</button>`).join('')}</div></div><div class="lkscroll">
-      ${lkTab==='tt'?`<div class="lktt">🎖️ 稱號不能買，做到條件就會自動解鎖（已經拿到 <b>${LK_TT.filter(x=>lkVisible(x[0])&&lkHas(x[0])).length}</b> / ${LK_TT.filter(x=>lkVisible(x[0])).length} 個）</div>`+LK_CAT.filter(([c])=>c!=='xmas'||ids.some(id=>LK[id].cat==='xmas')).map(([c,n,ic])=>`<div class="lkcat"><img class="ico ii" src="img/ui/${ic}.webp" alt="">${n}</div><div class="lkg tt">${ids.filter(id=>LK[id].cat===c).map(card).join('')}</div>`).join(''):`<div class="lkg ${lkTab}">${ids.map(card).join('')}</div>`}
+      ${lkTab==='tt'?`<div class="lktt">🎖️ 稱號不能買，做到條件就會自動解鎖（已經拿到 <b>${LK_TT.filter(x=>lkVisible(x[0])&&lkHas(x[0])).length}</b> / ${LK_TT.filter(x=>lkVisible(x[0])).length} 個）</div>`+LK_CAT.filter(([c])=>!['xmas','ny27'].includes(c)||ids.some(id=>LK[id].cat===c)).map(([c,n,ic])=>`<div class="lkcat"><img class="ico ii" src="img/ui/${ic}.webp" alt="">${n}</div><div class="lkg tt">${ids.filter(id=>LK[id].cat===c).map(card).join('')}</div>`).join(''):`<div class="lkg ${lkTab}">${ids.map(card).join('')}</div>`}
       <div class="lkfoot"><button class="lkx">好了</button></div></div></div>`;
     box.querySelector('.lkscroll').scrollTop=st;box.querySelectorAll('.lktabs button').forEach(b=>tap(b,()=>{lkTab=b.dataset.t;paint();box.querySelector('.lkscroll').scrollTop=0}));tap(box.querySelector('.lkx'),close);tap(box.querySelector('.shop-close'),close);
     const set=(k,id)=>{if(!needConnection())return;const L=lkMe();L[k]=id;if(LK_FX_SLOTS.includes(k))L[k+'u']=srvNow();else L.u=Date.now();saveSum(true);lkPub();paintMeLook();try{sfx.ok()}catch(e){}paint()};
@@ -6340,7 +6445,7 @@ function finish(q,ok){solved=true;$('#prac').classList.add('sv');dis($('#hint'),
   round.det[cur].s=Math.round((Date.now()-qStart)/1000);
   const uk=ukeyOf(pu),dup=qdHas(q),wbe=pu==='wb'&&wbLoad().find(x=>x.k===qKey(q)),wnr=!!(pu==='wb'&&(q.nr||wbe&&wbe.q.nr)),over=!!uk&&uqN(uk)>=UNIT_CAP;if(uk&&!dup&&!wnr)uqPush(uk,round.res[cur]==='ok');
   const rew=!dup&&!wnr&&(!over||uqHit(uk)>=UQ_NEED);/* 超過 20 題：最近 10 題答對 8 題以上才有獎勵 */if(uk&&!dup){const uq=uqDay();uq.u[uk]=(uq.u[uk]||0)+1}if(!dup)qdAdd(q);   // 防刷題：這個單元今天前 UNIT_CAP 題才有獎勵；同一題今天做過就不再加
-  const k=dkey();let petTD=null;if(rew){const first=round.res[cur]==='ok';dvAdd(k);petTD=tdAdd(q);ctAdd(first);sharpRecord(first);sum.total++;if(first){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k)}}
+  const k=dkey();let petTD=null;if(rew){const first=round.res[cur]==='ok';dvAdd(k);petTD=tdAdd(q);ctAdd(first);sharpRecord(first);sum.total++;if(first){sum.first++;round.rf=(round.rf||0)+1;fvAdd(k);nyHit371()}}
   aqTry(()=>{if(ok&&(rew||sum.first>=AQ_CFG.lanternTarget))AQUA.onCorrect(rew?round.res[cur]==='ok':true)});if(rew&&!isTest(user.seat)){try{eggAns(round.res[cur]==='ok')}catch(e){}if(sum.total===601)setTimeout(egg601,600)}   // 隱藏成就：連續答對、第 601 題
   const tkp=!ok||!rew?0:round.res[cur]==='ok'?1:q.type==='mc'?(q.opts.length>=3?0.5:0):q.type==='grp'?0.5:1;   // 這題的遊戲券分數
   let rushed=false;if(rew)sum.tc=(sum.tc||0)+1;sum.tco=(sum.tco||0)+tkp;sum.tct=Date.now();
@@ -7396,7 +7501,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v370';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v371';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
