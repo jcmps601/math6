@@ -3854,6 +3854,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v367',d:'12/27',it:[['','去同學農場幫忙或偷摘後，等對方農場確認才會收到獎勵。澆水沒成功會退回水滴，進度可以看農場消息。','img/ui/nav-farm.webp']]},
 {v:'v366',d:'12/27',it:[['','跑酷、節奏跳躍無盡模式和單人雲階都能追逐同學的紀錄了！看看還差幾公尺，超越時就會跳出提示。排行榜保留你原本的最佳成績。','img/ui/run-entry.webp']]},
 {v:'v361',d:'12/26',it:[['','農場寵物預設改成手動幫忙，進農場不會自動用掉次數。寵物到 12 級可以選自動幫忙，18 級還能選只幫忙澆水！','img/ui/nav-farm.webp']]},
 {v:'v360',d:'12/26',it:[['','國語考前學習卡來了！第 7～12 課的字音、字形、語詞、句型和修辭，一張卡看一個重點。每一課全部會了，就能拿到 100 金幣和 1 張遊戲券！第 11、12 課會晚一點開放。','img/ui/cards-entry.webp']]},
@@ -7364,7 +7365,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v366';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v367';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

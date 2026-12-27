@@ -609,7 +609,7 @@
   // do not publish, animate or reward the live account from inside the callback.
   const availableOnline=()=>typeof studyConnected!=='function'||studyConnected();
   let trading=false,staging=false;
-  async function trade(fn){
+  async function trade(fn,peer=false){
     if(!availableOnline())return null;
     if(tst())return fn(F());
     if(trading){toast('正在確認上一筆農場操作，請稍候');return null}
@@ -620,10 +620,14 @@
     trading=true;
     const timer=setTimeout(()=>{if(same())toast('正在等候同步，請勿重複操作')},8000);
     try{
-      await timeout(ref.get(),10000);
+      const initial367=await timeout(ref.get(),10000);
       if(!same()||!availableOnline()||!online)return null;
       const src=cloneF(sum),stamp=srvNow();let answer;
+      let first367=true;
       const result=await ref.transaction(remote=>{
+        // Firebase 首輪可能沒有快取。只在首次空快照採用剛讀到的資料，衝突重算以伺服器為準。
+        if(peer&&first367&&remote==null)remote=initial367.val();
+        first367=false;
         answer=null;
         if(!same()||!availableOnline()||!online||(+remote?.kv||0)>KV()||n0(remote?.farm?.restoreAt)>n0(src.farm?.restoreAt))return;
         const prev=sum;
@@ -631,6 +635,7 @@
           staging=true;
           sum=sumMergePure(src,remote||{});
           const f=F();
+          if(peer&&n0(src.farm?.io367?.rev)>n0(remote?.farm?.io367?.rev))return;
           answer=fn(f);
           if(!answer)return;
           f.u=Math.max(f.u||0,stamp);
@@ -686,7 +691,7 @@
     if (!user || !sum) return; const f = F(); if (!f) return;
     const choice = choiceForAccount();
     if (!choice) return;
-    const v = JSON.parse(JSON.stringify(publicWithChoice({ xp: f.xp | 0, p: f.p.slice(0, MAXP).map(x => x || 0), d: fdS() }, null, choice)));
+    const v = JSON.parse(JSON.stringify(publicWithChoice({ io367:public367(f.io367), xp: f.xp | 0, p: f.p.slice(0, MAXP).map(x => x || 0), d: fdS() }, null, choice)));
     const sg = user.seat + '|' + JSON.stringify(v); if (!force && sg === pubSig) return; pubSig = sg;
     v.t = Date.now(); enqueue(`${ROOT}/farm/${user.seat}`, v, true);
   }
@@ -832,7 +837,11 @@
       const g = e.target.closest('[data-k]'); if (!g) return; tapPlot(+g.dataset.k);
     });
     clearInterval(tickT); tickT = setInterval(() => { if (!document.getElementById('fbox')) return clearInterval(tickT); paint(); paintPetInfo(); if (curK >= 0) info(curK); }, 15000);
-    applyInbox();
+    applyInbox().then(reconcile367).catch(()=>{});
+    clearInterval(peerTimer367);peerTimer367=setInterval(()=>{
+      if(!C.isConnected||view!=='farm'){clearInterval(peerTimer367);return}
+      reconcile367()
+    },45000);
   }
   function switchZone(area) {
     if (!zones[area] || area === activeZone || lvOf(F().xp).lv < zones[area].level) return;
@@ -1486,7 +1495,8 @@
   }
   function paintLog() {
     const e = document.getElementById('flog'); if (!e) return; const f = F();
-    e.innerHTML = `<div class="fst">📬 農場消息</div>${f.log.length ? f.log.slice(0, 6).map(x => `<div class="flg">${x.m}<small>${ago(x.t)}</small></div>`).join('') : '<div class="fsmall">同學來幫忙或摘菜，會顯示在這裡</div>'}`;
+    const waiting=Object.keys(f.io367?.out||{}).length;
+    e.innerHTML = `<div class="fst">📬 農場消息</div>${waiting?'<div class="fsmall">還有 '+waiting+' 筆互動等對方確認。澆水會先保留水，未生效會退回。</div>':''}${f.log.length ? f.log.slice(0, 6).map(x => `<div class="flg">${x.m}<small>${ago(x.t)}</small></div>`).join('') : '<div class="fsmall">同學來幫忙或摘菜，會顯示在這裡</div>'}`;
   }
   const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '剛剛' : m < 60 ? `${m} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : `${Math.floor(m / 1440)} 天前`; };
   function snd(f) { try { if (typeof tone === 'function' && sndOn) tone(f, .07, 'triangle', .06); } catch (e) { } }
@@ -1689,6 +1699,118 @@
     if (changed) { save(); paint(); paintLog(); toast(`📬 有 ${changed} 則農場消息`); }
   }
 
+  // 每人只寫自己的存檔和公開農場。發件、收件及回覆各自和庫存同一次交易提交。
+  // 公開的只有待辦與結果；rev 防止舊平板重新掛回已完成的互動。
+  const newer367=(a,b)=>n0(a?.rev)>n0(b?.rev)?a:b||a;
+  function book367(f){
+    const x=f.io367||={rev:0};
+    for(const k of ['out','ack','seen','used','days'])x[k]||={};
+    return x
+  }
+  function touch367(x){
+    x.rev=Math.max(Date.now(),n0(x.rev)+1);
+    for(const d of Object.keys(x.days))if(d<dkey(new Date(Date.now()-32*86400000))&&!Object.values(x.out).some(a=>a.d===d))delete x.days[d]
+  }
+  const public367=x=>x?{rev:x.rev,out:x.out||{},ack:x.ack||{}}:{rev:0};
+  const allowed367=(n,me)=>Number.isInteger(n)&&n!==me&&(isTest(me)?isTest(n):SEATS.flat().includes(n)&&!isTest(n));
+  const issue367=(step,a,why)=>{try{logPush({k:'farm367',step,to:a.to,plot:a.k,act:a.a,why})}catch(_){}};
+  function possible367(p,a,sm){
+    if(!p||p.t!==a.pt||p.c!==a.c)return false;
+    const s=stat(p);
+    return a.a==='w'?s.thirsty&&n0(p.w)===a.w:a.a==='b'?s.bug:a.a==='g'?s.weed:
+      a.a==='s'&&sm&&s.stealOK&&s.yieldN>1
+  }
+  function reserve367(f,a){
+    const x=book367(f),slot=a.to+'_'+a.k+'_'+a.a+(a.a==='w'?a.w:'');
+    if(n0(x.used[slot])>=a.pt||x.out[a.id]||Object.values(x.out).some(v=>v.to===a.to&&v.k===a.k&&v.a===a.a&&v.pt===a.pt))return 'duplicate';
+    const d=x.days[a.d]||={s:f.hd===a.d?n0(f.tk):0,h:f.hd===a.d?n0(f.hc):0};
+    if(a.a==='s'){
+      if(!f.sm||d.s>=TAKE_MAX)return 'limit';
+      d.s++;
+    }else if(a.a==='w'&&!resChange(f,'w',-1))return 'water';
+    if(f.hd!==a.d){f.hd=a.d;f.tk=0;f.hc=0}
+    f.tk=d.s;x.used[slot]=a.pt;x.out[a.id]=a;touch367(x);return 'reserved'
+  }
+  function receive367(f,all,me){
+    const x=book367(f);let changed=0;
+    // 只採用每位發件人的最新完整清單。對方結清後，才移除回覆。
+    for(const [seat,row] of Object.entries(all)){
+      const n=+seat,r=row?.io367;
+      if(!allowed367(n,me)||!Number.isSafeInteger(r?.rev)||n0(x.seen['s'+n])>=r.rev)continue;
+      let relevant=false;
+      for(const id of Object.keys(x.ack))if(id.startsWith(n+'_')&&!r.out?.[id]){delete x.ack[id];relevant=true}
+      for(const [id,a] of Object.entries(r.out||{})){
+        if(a?.to!==me||x.ack[id]||!Number.isInteger(a.k)||a.k<0||a.k>=MAXP||
+          !Number.isSafeInteger(a.pt)||!Object.hasOwn(CROPS,a.c)||!['s','b','g','w'].includes(a.a)||
+          id!==[n,me,a.k,a.a,a.pt].join('_')+(a.a==='w'&&a.w?'_'+a.w:''))continue;
+        const p=f.p[a.k],ok=plotOpen(a.k,lvOf(f.xp).lv)&&possible367(p,a,f.sm&&row.sm);
+        relevant=true;x.ack[id]=ok?1:2;
+        if(!ok)continue;
+        if(a.a==='w'){p.w=n0(p.w)+1;p.wt=Date.now()}
+        if(a.a==='g')p.g=2;
+        if(a.a==='b')p.b=2;
+        if(a.a==='s'){(x.picks||={})[a.k+':'+a.pt]=a.c;p.s=1;addCoin(1);addXp(1)}
+        const name=CROPS[a.c].n;
+        logAdd(seatName(n)+(a.a==='s'?'摘走了 1 個'+name+'，留下 1 金幣': '幫你的'+name+({w:'澆水',g:'拔雜草',b:'捉蟲'})[a.a]));
+        changed++
+      }
+      if(relevant){x.seen['s'+n]=r.rev;touch367(x)}
+    }
+    return changed
+  }
+  function settle367(f,all){
+    const x=book367(f);let count=0;
+    for(const [id,a] of Object.entries(x.out)){
+      const result=all[a.to]?.io367?.ack?.[id];
+      if(result!==1&&result!==2)continue;
+      const d=x.days[a.d];if(!d)continue;
+      const steal=a.a==='s',who=seatName(a.to),today=dkey();
+      let line=who+'的農場';
+      if(result===2){
+        if(a.a==='w')resChange(f,'w',1);
+        if(steal)d.s=Math.max(0,d.s-1);
+        line+='已變動，'+(a.a==='w'?'退回 1 滴水':steal?'未摘取，退回次數':'本次未生效')
+      }else if(steal){
+        stockChange(f,a.c,1);line+='已確認，取得 1 個'+CROPS[a.c].n
+      }else{
+        addXp(1);PET.note('fh',1,true);line+='已收到幫忙';
+        if(d.h<HELP_COIN_MAX){d.h++;addCoin(1);line+='，金幣 +1'}
+      }
+      if(f.hd===a.d&&a.d===today){f.tk=d.s;f.hc=d.h}
+      logAdd(line);delete x.out[id];touch367(x);count++
+    }
+    return count
+  }
+  let peerBusy367=false,peerTimer367=0;
+  async function reconcile367(){
+    if(peerBusy367||!user||!availableOnline()||trading||document.hidden)return;
+    const who=user,me=who.seat;peerBusy367=true;
+    try{
+      if(!await syncStealChoice()||user!==who)return;
+      const all=(await timeout(db.ref(ROOT+'/farm').get(),8000)).val()||{};
+      if(user!==who||!availableOnline())return;
+      const x=F().io367;
+      if(n0(x?.rev)>n0(all[me]?.io367?.rev))pubNow(true);
+      const need=Object.entries(all).some(([s,row])=>allowed367(+s,me)&&row?.io367&&(
+        Object.keys(row.io367.ack||{}).some(id=>x?.out?.[id])||
+        (row.io367.rev>n0(x?.seen?.['s'+s])&&(Object.values(row.io367.out||{}).some(a=>a.to===me&&!x?.ack?.[a.id])||
+        Object.keys(x?.ack||{}).some(id=>id.startsWith(s+'_')&&!row.io367.out?.[id])))));
+      if(!need)return;
+      const result=await trade(f=>{
+        const rev=f.io367?.rev||0;
+        const rejected=Object.entries(f.io367?.out||{}).filter(([id,a])=>all[a.to]?.io367?.ack?.[id]===2).map(([,a])=>a);
+        const count=receive367(f,all,me)+settle367(f,all);
+        return rev!==f.io367.rev?{count,rejected}:null
+      },true);
+      if(user!==who||!result)return;
+      for(const a of result.rejected)issue367('settle',a,'not-applied');
+      if(result.count&&sum.pet)PET.checkAch(sum.pet);
+      save();VC=null;paintLog();if(view==='farm'){paint();paintStore();paintRes()}
+      if(result.count)toast('有 '+result.count+' 則農場消息')
+    }catch(e){if(user===who)issue367('check', {to:me,k:-1,a:'sync'},qKind(String(e.code||e.message))||'network')}
+    finally{peerBusy367=false}
+  }
+
   /* ───────── 拜訪同學的農場 ───────── */
   let VC = null;
   async function loadFarms() {
@@ -1711,9 +1833,11 @@
     C.querySelectorAll('[data-s]').forEach(b => tap(b, () => visit(+b.dataset.s)));
   }
   async function visit(s) {
-    const R = await loadFarms(); const Fm = normFarm(R.v[s]), pv = R.pets[s];
+    const visitor367=user;let busy367=false;
+    const R = await loadFarms(); if(user!==visitor367||!R.ok)return; const Fm = normFarm(R.v[s]), pv = R.pets[s];
     let inbox = {}; try { inbox = (await timeout(db.ref(`${ROOT}/farmact/${s}`).get(), 8000)).val() || {}; } catch (e) { }
     /* 已經有人幫過（主人還沒打開）也先算進去，畫面才會對 */
+    if(user!==visitor367)return;
     const mine = new Set();
     for (const a of Object.values(inbox)) { if (!a || !plotOpen(a.k, lvOf(Fm.xp).lv)) continue; const P = Fm.p[a.k]; if (!P || P.t !== a.pt) continue; if (a.a === 'w') P.w = (P.w || 0) + 1; if (a.a === 'g') P.g = 2; if (a.a === 'b') P.b = 2; if (a.a === 's') P.s = (P.s || 0) + 1; if (a.f === user.seat) mine.add(a.k + a.a); }
     const m = modal(`<div class="pmh fvtitle">🌾 ${window.lkName ? lkName(s, seatName(s), pv, true) : seatName(s)}的農場　<small>Lv.${lvOf(Fm.xp).lv}</small></div>${zoneButtons(lvOf(Fm.xp).lv, 0)}<div class="fbox vis" id="fvbox"><div id="fvsvg"></div></div><div class="finfo" id="fvinfo">👆 點有 💧🌿🐛 的田幫忙${F().sm && Fm.sm ? '，點 ✨ 的田可以偷摘 1 個 🥷' : ''}</div><div class="fres c"><span>💧 <b id="fvw">${F().water || 0}</b></span><span>🪙 <b id="fvc">${coins()}</b></span></div><button class="pmx">回去</button>`);
@@ -1744,19 +1868,38 @@
         if (!S.stealOK) return msg(`${S.C.n}剛成熟，先讓主人收成吧！${mmss(S.stealIn)}後才能偷`);
       }
       if (mine.has(k + act)) return msg('你已經幫過這塊田了');
-      const f = F(), today = dkey(); if (f.hd !== today) { f.hd = today; f.hc = 0; f.tk = 0; }
-      if (act === 'w' && ((f.water || 0) < 1 || !await trade(g=>resChange(g,'w',-1)))) return msg('你的水用完了，去練習拿水吧！');
-      if (act === 's' && (f.tk || 0) >= TAKE_MAX) return msg(`今天已經偷了 ${TAKE_MAX} 個，明天再來吧`);
-      if(!m.isConnected||!availableOnline())return;const id = `${user.seat}_${k}_${act}_${P.t}`;
-      enqueue(`${ROOT}/farmact/${s}/${id}`, { f: user.seat, a: act, k, pt: P.t, t: Date.now() });
-      mine.add(k + act);
-      if (act === 'w') P.w = (P.w || 0) + 1;
-      if (act === 'g') P.g = 2; if (act === 'b') P.b = 2;
-      if (act === 's') { P.s = (P.s || 0) + 1; f.tk = (f.tk || 0) + 1; stockChange(f,P.c,1); msg(`🥷 偷摘了 1 個${S.C.n}，放進你的倉庫了！（會自動留 🪙1 回禮給主人）`); snd(900); }
-      else { addXp(1); try { PET.note('fh', 1); } catch (e) { } let got = false; if ((f.hc || 0) < HELP_COIN_MAX) { f.hc = (f.hc || 0) + 1; addCoin(1); got = true; }
-        /* 以前拿滿 10 枚以後還是顯示 🪙+1（其實沒加）：只有真的加了才顯示 */
-        msg(`${act === 'w' ? '💧 幫忙澆水' : act === 'g' ? '🌿 幫忙拔雜草' : '🐛 幫忙捉蟲'}了！謝謝你 ❤️${got ? `　🪙+1（今天還能拿 ${HELP_COIN_MAX - f.hc} 枚）` : `　今天的幫忙金幣 ${HELP_COIN_MAX} 枚已經拿滿了，明天再來`}`); snd(700); }
-      save(); paintV(); VC = null;
+      if (busy367||user!==visitor367)return;
+      if(!allowed367(+s,user.seat))return msg('測試帳號只能和測試農場互動');
+      busy367=true;
+      const a={to:+s,k,a:act,c:P.c,pt:P.t,w:n0(P.w),d:dkey(),id:[user.seat,s,k,act,P.t].join('_')+(act==='w'&&n0(P.w)?'_'+n0(P.w):'')};
+      const say=text=>{if(user===visitor367&&m.isConnected)msg(text)};
+      const valid=()=>user===visitor367&&m.isConnected&&availableOnline()&&!verForce&&!economyPaused;
+      try{
+        say('正在確認這塊田…');
+        if(!await syncStealChoice()||!valid())return say('連線未確認，請稍後再試');
+        const [snap,old]=await Promise.all(['farm','farmact'].map(dir=>timeout(db.ref(ROOT+'/'+dir+'/'+s).get(),8000)));
+        if(!valid())return;
+        const farm=normFarm(snap.val()),p=farm.p[k];
+        if(!plotOpen(k,lvOf(farm.xp).lv)||!possible367(p,a,farm.sm&&currentStealOn())||
+          Object.values(old.val()||{}).some(v=>v.k===k&&v.pt===a.pt&&v.a===act)){
+          VC=null;issue367('check',a,'changed');return say('這塊田已變動，請重新進入查看。沒有扣水或次數。')
+        }
+        if(a.d!==dkey()||night())return say('時間已變更，請重新進入');
+        let reason='';
+        const result=await trade(f=>{
+          if(!valid()||a.d!==dkey()||night())return false;
+          reason=reserve367(f,a);return reason==='reserved'
+        },true);
+        if(user!==visitor367)return;
+        if(!result){
+          issue367('reserve',a,reason&&reason!=='reserved'?reason:'unconfirmed');
+          return say(({water:'你的水用完了，去練習拿水吧！',limit:'今天的次數已用完，或偷菜模式未開啟',duplicate:'這株已幫忙過或正在等候確認'})[reason]||'尚未確認，請稍後查看農場消息')
+        }
+        save();mine.add(k+act);VC=null;
+        if(m.isConnected)paintV();
+        say('已登記，等對方農場確認後結算。'+(act==='w'?'先保留 1 滴水，未生效會退回。':act==='s'?'確認後才會放進倉庫。':'請查看農場消息。'))
+      }catch(e){if(user===visitor367)issue367('visit',a,qKind(String(e.code||e.message))||'network');say('連線未確認，請稍後查看農場消息')}
+      finally{busy367=false}
     });
     tap(m.querySelector('.pmx'), () => { if (VW) VW.stop(); m.remove(); if (view === 'farm') render(); });
   }
@@ -2095,6 +2238,8 @@
     const result = setStealChoice({ ...payload }, effective);
     result.sm = effective.sm ? 1 : 0;
     result.smCanonical = effective.smv;
+    const io=newer367(payload.io367,current?.io367);
+    if(io)result.io367=io;
     return result;
   }
   function paintStealMode() {
@@ -2114,6 +2259,7 @@
       return cloneF((absent?current?.p?.[k]:backup?.p?.[k])||0)
     });
     restored.hk=Array.from({length:MAXP},(_,k)=>restored.p[k]?0:Math.max(n0(current?.hk?.[k]),n0(current?.p?.[k]?.t)));
+    if(current?.io367)restored.io367=cloneF(current.io367);else delete restored.io367;
     const harvested=skyTotal(backup);
     if(harvested)restored.skyBase=harvested;
     delete restored.sl;delete restored.rl;restored.xl={b:n0(restored.xp),e:{}};
@@ -2142,6 +2288,9 @@
     // Metadata order never depends on merged XP (which is a sum).
     const Win=(a,b)=>n0(a.u)!==n0(b.u)?(n0(a.u)>n0(b.u)?a:b):stableF(a)>stableF(b)?a:b;
     const W=Win(L,R),M={...W};const handled=new Set(['hk','p','expandedPlots','works','nursery','vbook','discovery','discoveryVersion','sl','rl','aqg','xl','xp','orders','ph','hd','hc','tk','uh','eggRow','eggRowId','b','u','log','store','water','fert','sm','smv','smd','restoreAt']);for(const k of new Set([...Object.keys(L),...Object.keys(R)]))if(!handled.has(k)){const a=L[k],b=R[k];M[k]=a===undefined?b:b===undefined?a:stableF(a)>=stableF(b)?a:b}
+    if(L.io367||R.io367){
+      M.io367=cloneF(newer367(L.io367,R.io367));
+    }
     M.hk=Array.from({length:MAXP},(_,k)=>Math.max(L.hk[k],R.hk[k]));M.p=Array.from({length:MAXP},(_,k)=>mergePlot(L.p[k],R.p[k],M.hk[k]));
     if(L.nursery||R.nursery)M.nursery=gardenMerge(L.nursery,R.nursery);
     if(L.works||R.works)M.works=combineWorks(L.works,R.works);
@@ -2154,7 +2303,13 @@
     if(sameCold)M.sl.cold=L.sl.cold;
     const cl=cold(sameCold?null:L.sl),cr=cold(sameCold?null:R.sl);
     if(!sameCold&&(L.sl.cold||R.sl.cold))M.sl.vh={...M.sl.vh,...cl.grade,...cr.grade};
-    setReceipts(M.sl,receiptUnion(readActive(L.sl.h),readActive(R.sl.h),cl.h,cr.h),farmDay(),H.ha,H.hb,false); // merge first, compact on the daily local pass
+    const receipts367=receiptUnion(readActive(L.sl.h),readActive(R.sl.h),cl.h,cr.h);
+    // 另一台尚未看見偷摘就先收成時，不讓較大的舊收成蓋回已摘走的那一個。
+    for(const [id,c] of Object.entries(M.io367?.picks||{})){
+      const r=receipts367[id];
+      if(r&&r[0]===c&&CROPS[c]&&r[1]>=CROPS[c].y)receipts367[id]=[c,CROPS[c].y-1,r[2],r[3]];
+    }
+    setReceipts(M.sl,receipts367,farmDay(),H.ha,H.hb,false); // merge first, compact on the daily local pass
     for(let k=0;k<MAXP;k++){M.hk[k]=Math.max(M.hk[k],n0(M.sl.ha[k]));if(M.p[k]&&n0(M.p[k].t)<=M.hk[k])M.p[k]=0}
     const lr=originResource(L.rl),rr=originResource(R.rl),B=rankCmp(L.rl.m,R.rl.m,lr,rr)>=0?L.rl:R.rl;
     const r0=B===L.rl?lr:rr;M.rl={b:r0,m:B.m,e:{},v:2};
@@ -2171,6 +2326,7 @@
     }
     if(L.ph||R.ph){const a=L.ph||{},b=R.ph||{};M.ph=(a.d||'')>(b.d||'')?a:(b.d||'')>(a.d||'')?b:{d:a.d||b.d||'',n:Math.max(n0(a.n),n0(b.n))}}
     if(L.hd||R.hd){M.hd=[L.hd||'',R.hd||''].sort().at(-1);for(const k of ['hc','tk'])M[k]=Math.max(L.hd===M.hd?n0(L[k]):0,R.hd===M.hd?n0(R[k]):0)}
+    if(M.io367?.days?.[M.hd])M.tk=n0(M.io367.days[M.hd].s);
     if(L.uh||R.uh)M.uh=[L.uh||'',R.uh||''].sort().at(-1);
     if(L.eggRow||R.eggRow||L.eggRowId||R.eggRowId){const a=n0(L.eggRowId),b=n0(R.eggRowId);M.eggRowId=Math.max(a,b);const l=normRows(L.eggRow),r=normRows(R.eggRow),rows=a>b?l:b>a?r:Object.fromEntries([...new Set([...Object.keys(l),...Object.keys(r)])].sort().map(k=>{const x=l[k],y=r[k];return [k,!x?y:!y?x:stableF(x)>=stableF(y)?x:y]}));M.eggRow=Object.fromEntries(Object.entries(normRows(rows)).filter(([k,r])=>M.p[k]?.c===r[0]&&M.p[k]?.t===r[1]));if(!Object.keys(M.eggRow).length)delete M.eggRow}
     M.b=Math.min(n0(L.b)||Infinity,n0(R.b)||Infinity);if(!Number.isFinite(M.b))M.b=0;

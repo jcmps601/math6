@@ -1066,7 +1066,7 @@
     return false
   }
   function wolfCorrection(){const p=P();if(!p||p.st!=='pet'||p.sp!=='wolf')return false;if(!coinOnce(p,'pet_wolf_'+dkey(),3))return false;if(round)round.pc=(round.pc||0)+3;skillFx('wolf','金幣 +3！');saveSum(true);return true}
-  function note(k, n) { const p = P(); if (!p) return; if(achKeys.includes(k))addCounter(p,k,n||1);else p.ach[k]=(p.ach[k]||0)+(n||1); checkAch(p); if (k === 'wb') { const w = wishToday(p); if (!w.ok && w.k === 'wb') w.n = (w.n || 0) + (n || 1); wishTick(p); } p.u = Date.now(); }
+  function note(k, n, deferCheck=false) { const p = P(); if (!p) return; if(achKeys.includes(k))addCounter(p,k,n||1);else p.ach[k]=(p.ach[k]||0)+(n||1); if(!deferCheck)checkAch(p); if (k === 'wb') { const w = wishToday(p); if (!w.ok && w.k === 'wb') w.n = (w.n || 0) + (n || 1); wishTick(p); } p.u = Date.now(); }
   function endMsg() {
     const c = round && round.pc || 0; if (!c && !round?.crys?.length) return '';
     const p = P(), boost = Math.min(p.dn || 0, BOOST_N);
