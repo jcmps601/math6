@@ -2,7 +2,7 @@
    第一次有網路時打開平台，就把平台、遊戲和雲端程式存在平板上；之後沒網路也能打開練習。
    網頁本身「先抓網路上最新的，抓不到才用存起來的」，所以老師更新後學生一連網就會拿到新版。
    改版時 CACHE 的版本號要跟 learn.html 的 APP_VER 一起改（learn.html 靠這個號碼知道有新版、自動重新載入）。 */
-const CACHE = 'learn601-v374';
+const CACHE = 'learn601-v375';
 /* 圖片、錄音另外放一個「不跟著版本清掉」的櫃子：學生按「帶回家前準備」下載的東西，平台改版後還在 */
 const ASSETS = 'learn601-assets';
 const PAGES = ['./ny27-trial.js','./ny27-trial.css',/* cards-index */'./bank/cards-math.js','./bank/cards-zh.js',/* end-cards */'./study-cards.js','./study-cards.css','./img/ui/cards-entry.webp','./pako-2.1.0.js','./honor-v58-home.js','./teacher.html','./teacher.webmanifest','./teacher-192.png','./teacher-512.png','./run296.js','./record-chase367.js','./paoku.html','./jiezou.html','./jiezou-isles353.html','./workshop341.js','./winter290.js','./winter290.css','./bgm-audio.js', './xmas-carols.js', './xmas-games.js', './xmas-games.css', './learn.html', './game.html', './chess.html', './xq.js', './aq.js', './tank.js', './tank-look.js', './tank-look.css', './tankv.js', './party.html', './coop.html', './sling.html', './ps.js', './ps2.js', './blocks.html', './bk.js', './fish.html', './fish.js', './sky.html', './sky.js', './sky-items.js', './skyrace.js', './img/sky/items.webp', './draw.html', './ico.js', './am.js', './pet.js', './farm.js', './aqua.js', './aqua.css', './xmas.js', './xmas-ui.js', './xmas-bridge.js', './xmas.css', './xmas-theme.js', './xmas-theme.css', './xmas-polish.js', './xmas-polish.css', './xmas-eggs.js', './xmas-eggs.css', ...['m5', 'm6', 'zh', 'en', 'sci', 'soc', 'am_zh', 'am_cy'].map(k => `./bank/${k}.js`)];
@@ -11,7 +11,9 @@ const SDK = ['app', 'database', 'auth'].map(n => `https://www.gstatic.com/fireba
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await Promise.all(PAGES.map(u => c.add(u).catch(() => {})));
+    const sky='./img/game/jz-tour-dream.webp';
+    const background=caches.open(ASSETS).then(async a=>{if(!await a.match(sky))await a.add(sky)}).catch(()=>{});
+    await Promise.all([...PAGES.map(u => c.add(u).catch(() => {})),background]);
     await Promise.all(SDK.map(u => fetch(u, { mode: 'no-cors' }).then(r => c.put(u, r)).catch(() => {})));
     await self.skipWaiting();
   })());
@@ -35,7 +37,10 @@ async function rangeResp(req) {
   return new Response(buf.slice(a, b + 1), { status: 206, statusText: 'Partial Content', headers: { 'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes' } });
 }
 
-const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+const withTimeout = (p,ms)=>new Promise((ok,no)=>{
+  const id=setTimeout(()=>no(new Error('timeout')),ms);
+  Promise.resolve(p).then(v=>{clearTimeout(id);ok(v)},e=>{clearTimeout(id);no(e)})
+});
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -66,7 +71,9 @@ self.addEventListener('fetch', e => {
       try {
         /* no-cache：一定跟網站確認是不是最新的（GitHub 會叫瀏覽器把網頁留 10 分鐘，不加的話剛更新完還會拿到舊的） */
         const res = await withTimeout(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 5000);
-        if (res && res.status === 200) c.put(req, res.clone()).catch(() => {});
+        // 關卡參數保留在網址，僅共用相同的離線頁面。
+        const key=url.pathname===new URL('./jiezou-isles353.html',self.location.href).pathname ? url.origin+url.pathname : req;
+        if (res && res.status === 200) c.put(key, res.clone()).catch(() => {});
         if (res && res.redirected && req.mode === 'navigate') return Response.redirect(res.url, 302);   // Safari 不接受「轉址過的網頁」直接回給頁面
         return res;
       } catch (err) {

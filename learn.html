@@ -2206,7 +2206,29 @@ const WB={key:'wb',no:'📕',ic:'📕',img:'unit-wb',name:'錯題再練',nav:'�
 const WB_MAX=100,WB_TOMB_DAYS=120;
 
 /* ===================== 小工具 ===================== */
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+// 存檔失敗時保留上一份資料。重試只寫目前帳號的最新進度，不重做交易。
+function warnSave375(key){
+  if(!user||!sum||key!=='learn601_sum_'+user.seat)return;
+  const owner=user;
+  let box=document.getElementById('saveWarning375');
+  if(box&&box.owner375===owner)return;
+  box?.remove();
+  box=document.createElement('div');box.id='saveWarning375';box.owner375=owner;
+  box.setAttribute('role','alert');
+  box.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);z-index:2147483646;background:#fff1cd;color:#6e3006;border:2px solid #d98132;border-radius:12px;padding:8px;width:min(96vw,560px);box-sizing:border-box;font-size:16px;line-height:1.45;text-align:center';
+  box.textContent='本機存檔失敗，可能是空間不足。請先不要關閉，清出空間後再試。';
+  const retry=document.createElement('button');retry.textContent='再試一次存檔';
+  retry.style.cssText='min-height:44px;background:#813c09;color:white;padding:6px 12px;border-radius:10px;font-size:16px';
+  retry.onclick=()=>{if(user!==owner||key!=='learn601_sum_'+user.seat||!sum){box.remove();return}
+    if(unitCommitting)return;
+    if(LS.set(key,sum))toast('進度已存到這台裝置');else retry.textContent='仍無法存檔，再試一次'};
+  box.append(retry);document.body.append(box)
+}
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){
+  if(String(k).startsWith('learn601_sum_'))warnSave375(k);
+  return false}
+  if(String(k).startsWith('learn601_sum_')&&user&&k==='learn601_sum_'+user.seat&&v===sum)document.getElementById('saveWarning375')?.remove();
+  return true},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const pad2=n=>String(n).padStart(2,'0');
 const dkey=(t=new Date())=>`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
 /* 點一下：滑鼠一按下就算（反應快）；手指、觸控筆要「放開而且沒有滑動」才算——
@@ -2254,7 +2276,10 @@ const tap=(el,fn)=>{let st=null;
   el.addEventListener('pointercancel',()=>{st=null});   // 瀏覽器開始捲動畫面＝不是點
   return el};
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
-const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+const timeout=(p,ms)=>new Promise((ok,no)=>{
+  const id=setTimeout(()=>no(new Error('timeout')),ms);
+  Promise.resolve(p).then(v=>{clearTimeout(id);ok(v)},e=>{clearTimeout(id);no(e)})
+});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // 水族箱是選用模組：404 或執行失敗不能中斷既有平台、獎勵與同步。
 const aqTry=(fn,fallback)=>{if(economyPaused)return fallback;try{const v=fn();return v&&typeof v.then==='function'?v.catch(()=>fallback):v}catch(e){return fallback}};
@@ -2379,7 +2404,7 @@ qIdbRestore();
 /* 從備份救回的進度（ib）：被新的一份取代之前，先把它的內容併進目前的進度，才不會被本機那份比較舊的蓋掉 */
 /* 2026-12-04 從「同步失敗」清單補傳的進度（fq）也一樣：先併進目前的進度，不能被本機比較舊、甚至被清空的那份取代 */
 function qAbsorb(x){if(!x||!(x.ib||x.fq)||!user||!sum||x.p!==base()+'/sum'||!x.v||typeof x.v!=='object')return true;try{if(mergeSum(x.v)===false)throw Error("version");LS.set('learn601_sum_'+user.seat,sum)}catch(e){return false}delete x.ib;delete x.fq;return true}
-function enqueue(p,v,replace){if(replace){const failed=new Set();Q.forEach(x=>{if(x.p===p&&!qAbsorb(x))failed.add(x)});Q=Q.filter(x=>x.p!==p||failed.has(x))}const it={p,v};const a=qCur();if(a)it.a=a;if(replace)it.rp=1;Q.push(it);qSave();paintSync();flush()}
+function enqueue(p,v,replace){forgetBoard375(p);if(replace){const failed=new Set();Q.forEach(x=>{if(x.p===p&&!qAbsorb(x))failed.add(x)});Q=Q.filter(x=>x.p!==p||failed.has(x))}const it={p,v};const a=qCur();if(a)it.a=a;if(replace)it.rp=1;Q.push(it);qSave();paintSync();flush()}
 const QF_K=a=>'learn601_qf_'+a;
 const qfGet=a=>a?LS.get(QF_K(a),[]):[];
 const qfMine=()=>qfGet(qCur()).concat(Q.filter(x=>x.fk&&qMine(x)));   // 存不進失敗清單、還留在佇列裡的也算
@@ -2551,7 +2576,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
       }
       const rankedBoss=it.p.startsWith(ROOT+'/boss/')&&it.p.split('/')[2]>=BOSS_ORDER;
       await timeout(rankedBoss?ref.transaction(current=>bossBest(current,it.v),undefined,false):
-        it.p.startsWith(ROOT+'/stat/')?sendStat356(ref,it.v,account):ref.set(it.v),12000);it._ok=1;drop();qfObsolete(it);}
+        it.p.startsWith(ROOT+'/stat/')?sendStat356(ref,it.v,account):ref.set(it.v),12000);forgetBoard375(it.p);it._ok=1;drop();qfObsolete(it);}
     catch(e){const em=String(e&&(e.code||e.message)),kind=qKind(em);
       if(!kind)break;   // 離線、逾時、網路不穩：留在佇列，之後自動再傳
       if(kind==='perm'&&isLb&&!it.r){it.r=1;boundKey='';continue}
@@ -2729,7 +2754,7 @@ function cloudSum338(src){
 
 
 const blankSum=()=>({best:{},days:{},total:0,first:0,tv:{},last:0,tk:0,tc:0,tco:0,gb2:{}});
-function loadSum(L){pruneUnitRuns();sum=Object.assign(blankSum(),readSum337(L)||{});if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}tdMark()}
+function loadSum(L){if(document.getElementById('saveWarning375')?.owner375!==user)document.getElementById('saveWarning375')?.remove();pruneUnitRuns();sum=Object.assign(blankSum(),readSum337(L)||{});if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);tkCloudReady=false;tkCachedAt=+L?.last||0;if(!L)sum.fresh=1;const k='learn601_module_recovery_'+user.seat,backup=LS.get(k,null);if(!economyPaused&&backup){try{const restored=sumMergePure(sum,{...sum,...backup});if(LS.set('learn601_sum_'+user.seat,restored)){sum=restored;LS.del(k)}}catch(e){}}tdMark()}
 function saveSum(remote){if(!user||!sum||unitCommitting)return;sum.last=Date.now();dvPrune();rvPrune();tdPrune();LS.set('learn601_sum_'+user.seat,sum);if(remote)enqueue(base()+'/sum',sum,true)}
 const tkgN=v=>v===true?1:Math.max(0,Math.round(+v||0));   // sum.tkg 每一筆是幾張券（每週任務 1、老師補發可以多張）
 // Firebase numeric-key lists may arrive as arrays with holes or numeric-key objects.
@@ -3098,7 +3123,7 @@ async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.r
 tap(document.getElementById('pwBtn'),()=>pwChange());
 tap(document.getElementById('offBtn'),()=>offPrep());
 tap(document.getElementById('logout'),()=>studentLogout(false));
-function studentLogout(confirmed){if(paying330){toast('交易確認中，請稍候');return}if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;logoutT=0;statPush.k='';window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(teacherApp)location.reload();else if(testEntrance)location.replace('learn.html')}
+function studentLogout(confirmed){if(paying330){toast('交易確認中，請稍候');return}if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;document.getElementById('saveWarning375')?.remove();stopPlay332();resetStats329();logoutT=0;statPush.k='';window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(teacherApp)location.reload();else if(testEntrance)location.replace('learn.html')}
 function mobileLogout(){
   closeMore();
   if(qCounts().n)return offLogoutWarn();
@@ -3601,9 +3626,12 @@ function render(){
     const need=Math.max(h0-P.scrollHeight,d0-document.documentElement.scrollHeight);
     if(need>0){const pad=el('div');pad.className='keepH';let hh=need;pad.style.height=hh+'px';P.appendChild(pad);
       for(let i=0;i<4;i++){const m=Math.max(h0-P.scrollHeight,d0-document.documentElement.scrollHeight);if(m<=0)break;hh+=m;pad.style.height=hh+'px'}
-      setTimeout(()=>pad.remove(),2500)}
+      render.pad375=setTimeout(()=>pad.remove(),2500)}
     P.scrollTop=st;if(ws)scrollTo(0,ws)}}
-function render0(){stopPlay332();try{xmasRenderedDay=xmasDay();window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.querySelector('.scr.on')?.id||'home')}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
+const watches375=new Map();
+function render0(){stopPlay332();clearTimeout(render.pad375);clearTimeout(render.help375);
+  for(const id of watches375.values())clearTimeout(id);
+  watches375.clear();try{xmasRenderedDay=xmasDay();window.XMAS_VIEW?.stopSnow();xmasApplyTheme(document.querySelector('.scr.on')?.id||'home')}catch(e){}aqTry(()=>AQUA.leave());const P=document.getElementById('pane');P.innerHTML='';
   if(view==='xmas'){if(xmasAvailable())return xmasPage(P);view='home';paintNavs()}
   if(studyView(P))return;
   if(view==='pet')return PET.page(P);
@@ -3813,7 +3841,12 @@ function homeLayout373(P,days,amOn){
     e.preventDefault();box.open=!box.open;
     if(box.open)state.add(id);else state.delete(id)
   });
-  box.ontoggle=()=>{if(!box.isConnected)return;if(box.open)state.add(id);else state.delete(id)};
+  const syncOpen=()=>{if(!box.isConnected)return;
+    if(box.open)state.add(id);else state.delete(id);
+    for(const node of items)node.fold375?.(box.open)
+  };
+  box.ontoggle=syncOpen;
+  if(box.open)queueMicrotask(syncOpen);
   return head.lastChild
  };
  const today=find('#today'),fire=find('#fire'),hero=find('#hmain');
@@ -3882,7 +3915,7 @@ function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   f.appendChild(W);t.appendChild(f);P.appendChild(t);xmasHome(P);if(wd)P.appendChild(amCard());   // 早自修只在上學日（週一～五）顯示；週末專心做今日任務
   const G2=el('div','hgrid');G2.appendChild(nextCard());G2.appendChild(progCard());P.appendChild(G2);
   P.appendChild(wkCard());P.appendChild(hpCard());P.appendChild(PET.wishCard());P.appendChild(lookCard());   // 每週任務、願望、裝扮往下移
-  if(!LS.get('learn601_rwseen',0))setTimeout(()=>{if(view==='home'&&!document.querySelector('.pmod,.aq-modal'))rewardHelp()},600);
+  if(!LS.get('learn601_rwseen',0))render.help375=setTimeout(()=>{if(view==='home'&&!document.querySelector('.pmod,.aq-modal'))rewardHelp()},600);
   statPush();P.appendChild(el('div','sec',`${ico('pr-pen','hi2')}學習排行榜`));P.appendChild(statCardHome());
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}全班挑戰・寵物・農場`));
   const H=el('div','hsum');H.appendChild(bossCard());H.appendChild(PET.homeCard());H.appendChild(FARM.homeCard());aqTry(()=>{const card=AQUA.homeCard();if(card)H.appendChild(card)});if(economyPaused&&actualAqua()){const c=failedModuleCard('我的水族箱');c.classList.add('aq-homecard');H.appendChild(c)}P.appendChild(H);
@@ -3994,10 +4027,13 @@ function playCard(){stopPlay332();const owner=user,c=el('div','cd');c.id='playt'
     .forEach(([im,n,sub,fn])=>{const b=el('button','pybtn',`${ico(im,'pbi')}<b>${n}</b><small>${sub}</small>`);tap(b,fn);B.appendChild(b)});
   const paintOn=()=>onlineSeats().then(o=>{if(!c.isConnected||owner!==user)return;const e=c.querySelector('#pyon');if(!e)return;const L=Object.keys(o).map(Number).filter(s=>s!==user.seat&&(isTest(user.seat)||!isTest(s)));
     e.innerHTML=!online?'📴 連上網路才能跟同學一起玩':L.length?`現在有 <b>${L.length}</b> 位同學在線上：${L.slice(0,6).map(s=>seatName(s)).join('、')}${L.length>6?'…':''}`:'現在沒有同學在線上，可以先練習，等一下再來看看'}).catch(()=>{});
-  paintOn();playTimer332=setInterval(()=>{
+  let active=false;
+  c.fold375=open=>{if(active===open||owner!==user)return;active=open;
+    if(!open)return stopPlay332();
+    paintOn();playTimer332=setInterval(()=>{
     if(!c.isConnected||user!==owner)return stopPlay332();
     if(!document.hidden&&document.getElementById('home').classList.contains('on')&&!vt)paintOn()
-  },15000);   // 首頁開著時每 15 秒更新一次誰在線上
+  },15000)};   // 首頁開著時每 15 秒更新一次誰在線上
   return c}
 /* 單元卡片（首頁、學習頁共用）：目前科目的單元＋綜合＋錯題 */
 function unitCards(){const SM=mixOf(subj),SJ=subjOf(subj),G=el('div');G.id='ucards';
@@ -4732,7 +4768,22 @@ function statPush(){if(!user||!sum)return;const v=statMine(),k=[v.r296,v.j296,v.
 let STATC=null;
 // 共用公開榜單，不快取個人 sum、錯題、付款或獎勵交易。不同登入、日期、重連隔離。
 var board329;
-function resetStats329(){board329=null;STATC=null}
+// 只共用排行榜畫面讀取，結算、成就和個人明細仍讀最新值。
+const boards375=new Map();
+function resetStats329(){board329=null;STATC=null;boards375.clear()}
+function forgetBoard375(path){
+  if(path.startsWith(ROOT+'/xq/')||path.startsWith(ROOT+'/lb/bk'))boards375.clear()
+}
+function boardData375(path){
+  const now=performance.now(),old=boards375.get(path);
+  if(old&&old.owner===user&&old.seat===user?.seat&&old.db===db&&now<old.until)return old.pending;
+  const row={owner:user,seat:user?.seat,db,until:now+10000};
+  row.pending=timeout(db.ref(path).get(),8000).then(s=>s.val()||{}).catch(e=>{
+    if(boards375.get(path)===row)boards375.delete(path);
+    throw e
+  });
+  boards375.set(path,row);return row.pending
+}
 // 比對自己的公開數字。榜單只供顯示，不向個人進度、題數、獎勵反寫。
 function reconcile372(owner,row){
   if(!owner||user!==owner||acctSync.ok!==owner||!online||!sum||!runSafe354(sum)||
@@ -4823,16 +4874,19 @@ async function loadStatBoard(L){let S;try{await lkLoad();S=await statAll()}catch
     return `<div class="bcol" style="--dc:${B.c}"><div class="bh">${ico(B.img,'hi2')}${B.n}<small>${B.sub}${mi>=0?`・我第 ${on[mi].rank} 名`:''}</small></div>${rows||'<div class="ld">還沒有人上榜，快去練習！</div>'}${tip}</div>`}).join('');}
 /* 首頁：本週練習王、一次就答對的前 3 名＋我的名次 */
 /* 讀取太久（12 秒還在「讀取中」）：改成說明＋「重新載入」，不要一直轉 */
-function ldWatch(box,retry){setTimeout(()=>{if(!box.isConnected)return;const l=box.querySelector('.ld');if(!l||!/讀取中/.test(l.textContent))return;
+function ldWatch(box,retry){clearTimeout(watches375.get(box));watches375.set(box,setTimeout(()=>{watches375.delete(box);if(!box.isConnected)return;const l=box.querySelector('.ld');if(!l||!/讀取中/.test(l.textContent))return;
   l.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="" class="ldi">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button" class="ldr">重新載入</button>`;
-  tap(l.querySelector('.ldr'),()=>{l.innerHTML='讀取中…';retry();ldWatch(box,retry)})},12000)}
+  tap(l.querySelector('.ldr'),()=>{l.innerHTML='讀取中…';retry();ldWatch(box,retry)})},12000))}
 function statCardHome(){const c=el('div','cd');c.id='shome';c.innerHTML='<div class="ld">讀取中…</div>';
-  lkLoad().then(()=>statAll()).then(S=>{if(!c.isConnected)return;if(!S||S.denied){c.innerHTML=`<div class="ld">${S&&S.denied?'⏳ 學習排行榜還沒開通':'📴 連上網路才看得到排行榜'}</div>`;return}
+  const owner=user;let seq=0,shown=false;
+  c.fold375=open=>{if(shown===open)return;shown=open;const token=++seq;if(!open)return;
+  const active=()=>token===seq&&c.isConnected&&owner===user;
+  lkLoad().then(()=>active()?statAll():null).then(S=>{if(!active())return;if(!S||S.denied){c.innerHTML=`<div class="ld">${S&&S.denied?'⏳ 學習排行榜還沒開通':'📴 連上網路才看得到排行榜'}</div>`;return}
     c.innerHTML=['tw','acc','ach'].map(k=>STAT_BOARDS.find(B=>B.k===k)).map(B=>{const on=statRank(B,S.rows),me=user&&on.find(x=>x.seat===user.seat);
       return `<div class="shc" style="--dc:${B.c}"><div class="sht">${ico(B.img,'shi')}${B.n}<small>${B.sub}</small></div>${on.slice(0,3).map(x=>`<div class="shr${user&&x.seat===user.seat?' me':''}"><b>${xgRank(x.rank)}</b><span class="lkrow">${lkRow(x.seat,x.seat+' 號')}</span><i>${statFmt(B,x)}</i></div>`).join('')||'<div class="shn">還沒有人上榜，快去練習！</div>'}
         <div class="shm">${me?`我第 <b>${me.rank}</b> 名・${statFmt(B,me).replace(/<small>.*<\/small>/,'')}`:isTest(user.seat)?'測試帳號不上榜':B.k==='acc'?`做滿 ${STAT_MIN} 題就上榜（我做了 ${sum.total||0} 題）`:B.k==='ach'?'解鎖成就就能上榜！':'練習 1 題就上榜！'}</div></div>`}).join('');
-    const more=el('button','hmore','完整排行榜 ▶');tap(more,()=>{goView('learn');setTimeout(()=>{const e=document.getElementById('sboard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},300)});c.appendChild(more)}).catch(()=>{c.innerHTML='<div class="ld">讀取失敗，等一下再試</div>'});
-  return c}
+    const more=el('button','hmore','完整排行榜 ▶');tap(more,()=>{goView('learn');setTimeout(()=>{const e=document.getElementById('sboard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},300)});c.appendChild(more)}).catch(()=>{if(active())c.innerHTML='<div class="ld">讀取失敗，等一下再試</div>'});
+  };return c}
 /* 學習頁：科目 → 單元 */
 function renderLearn(P){if(moduleFailures.has('bank/'+subj+'.js')||subj==='math'&&(moduleFailures.has('bank/m5.js')||moduleFailures.has('bank/m6.js')))P.appendChild(failedModuleCard('部分題庫'));const h=el('div','h1',`<span class="tag">✏️</span>學習`);h.style.setProperty('--c','#1c7ed6');P.appendChild(h);
   P.appendChild(subjBar());if(cardsIndex359[subj])P.appendChild(cardsEntry359(false,subj));P.appendChild(unitCards());P.appendChild(statCard());
@@ -5131,7 +5185,7 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
   const gc=el('div');gc.id='bgames';const L=el('div','cd');L.id='board';L.innerHTML='<div class="ld">讀取中…</div>';
   GLIST.forEach(([k,ic,nm])=>{const x=el('button','bgb'+(bg===k?' on':''),`${ico('game-'+k,'gi')}${nm}`);tap(x,()=>{if(bg===k)return;bg=k;gc.querySelectorAll('.bgb').forEach(b=>b.classList.toggle('on',b===x));loadBoard(L)});gc.appendChild(x)});
   P.appendChild(gc);P.appendChild(L);loadBoard(L)}
-async function paintXq(){const r=document.getElementById('xqrec'),h=document.getElementById('xqhist');if(!r)return;const S=await xqStats();
+async function paintXq(){const r=document.getElementById('xqrec'),h=document.getElementById('xqhist');if(!r)return;const owner=user,S=await xqStats(null,null,true);if(!r.isConnected||owner!==user)return;
   const one=(t,n)=>{const H=S.h.filter(x=>xqG(x)===t);if(!H.length)return '';const w=H.filter(x=>x.w===1).length,l=H.filter(x=>x.w===0).length,d=H.filter(x=>x.w===2).length;return `${n} <b>${w}</b> 勝 <b>${l}</b> 敗${d?` ${d} 和`:''}`};
   r.innerHTML=S.n?'<span class="xl">我的戰績</span>'+Object.keys(GAMES).map(k=>one(k,GAMES[k].n)).filter(Boolean).map(t=>`<span class="xg">${t}</span>`).join(''):'還沒有對戰紀錄';   // 每個遊戲一顆小標籤，不會把「7 敗」拆到下一行
   if(!h)return;if(!S.n){h.style.display='none';return}h.style.display='';
@@ -5140,18 +5194,29 @@ async function paintXq(){const r=document.getElementById('xqrec'),h=document.get
 /* 雙人對戰勝率排行榜:讀全班的對戰紀錄(learn/xq),每種遊戲各一個榜。
    勝率＝(勝＋和局算半場)÷局數;下滿 WR_MIN 局才上榜(免得下 1 局贏 1 局就 100%);一樣的勝率比贏的局數、再比下的局數 */
 const WR_MIN=3;
-async function wrAll(){if(!(await fbOnline()))return null;const v=(await timeout(db.ref(`${ROOT}/xq`).get(),8000)).val()||{};const out={};
+async function wrAll(){const owner=user;if(!(await fbOnline())||owner!==user)return null;
+  const v=await boardData375(ROOT+'/xq'),out={},groups=new Map();
+  for(const [st,recs] of Object.entries(v)){
+    const seat=+st;if(isTest(seat)||!recs)continue;
+    const byGame=new Map();
+    for(const [k,x] of Object.entries(recs)){
+      if(!x)continue;const g=xqG({...x,k});
+      if(!byGame.has(g))byGame.set(g,[]);
+      byGame.get(g).push(x)
+    }
+    groups.set(st,byGame)
+  }
   Object.keys(GAMES).forEach(g=>{const arr=[];
-    Object.entries(v).forEach(([st,recs])=>{const seat=+st;if(isTest(seat)||!recs)return;const H=Object.entries(recs).filter(([k,x])=>x&&xqG({...x,k})===g).map(([,x])=>x);if(!H.length)return;
+    groups.forEach((byGame,st)=>{const seat=+st,H=byGame.get(g);if(!H)return;
       const w=H.filter(x=>x.w===1).length,d=H.filter(x=>x.w===2).length,n=H.length;arr.push({seat,n,w,d,l:n-w-d,r:(w+d/2)/n})});
     const on=arr.filter(x=>x.n>=WR_MIN).sort((a,b)=>b.r-a.r||b.w-a.w||b.n-a.n||a.seat-b.seat);
     on.forEach(x=>x.rank=1+on.filter(y=>y.r>x.r||(y.r===x.r&&y.w>x.w)).length);
     out[g]={on,all:arr}});
   return out}
-async function loadWR(L){let all;try{await lkLoad();all=await wrAll()}catch(e){L.innerHTML='<div class="ld">讀取失敗，等一下再試</div>';return}
+async function loadWR(L){let all;try{await lkLoad();if(!L.isConnected)return;all=await wrAll();if(!L.isConnected)return}catch(e){L.innerHTML='<div class="ld">讀取失敗，等一下再試</div>';return}
   if(!all){L.innerHTML='<div class="ld">📴 連上網路才看得到排行榜</div>';return}
   const COLS={xq:'#c0392b',aq:'#8e5a2b',pd:'#2563eb',pm:'#e8590c',bk:'#d6336c',dr:'#7048e8',sr:'#1c7ed6'};
-  const bkb=BK_OPEN?await bkBoards():null;
+  const bkb=BK_OPEN?await bkBoards():null;if(!L.isConnected)return;
   L.innerHTML=Object.entries(GAMES).filter(([g])=>g!=='ps'&&g!=='pb'&&(g!=='bk'||BK_OPEN)&&(g!=='dr'||DR_OPEN)).map(([g,G0])=>{if(g==='bk'&&bkb)return bkRankCol(bkb.rank)+bkSprintCol(bkb.sprint);const B=all[g],me=user&&B.all.find(x=>x.seat===user.seat),mine=me&&B.on.find(x=>x.seat===me.seat);
     let rows='';B.on.forEach((r,i)=>{const m=user&&r.seat===user.seat;if(i>=8&&!m)return;
       rows+=`<div class="br${m?' me':''}"><b>${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:r.rank}</b><span class="lkrow">${lkRow(r.seat,r.seat+' 號',m?'<small>我</small>':'')}</span><i>${Math.round(r.r*100)}%<small>${r.w}勝${r.l}敗${r.d?r.d+'和':''}</small></i></div>`});
@@ -5172,7 +5237,7 @@ let bkSynced=0;async function bkResync(){if(bkSynced||!user||!sum||isTest(user.s
   const g=async k=>{try{return (await timeout(db.ref(`${ROOT}/lb/${k}/${user.seat}`).get(),8000)).val()}catch(e){return undefined}};const [a,b]=await Promise.all([g('bkrank'),g('bksprint')]);
   if(sum.bks>0&&a!==undefined&&(!a||a.s!==sum.bks))enqueue(`${ROOT}/lb/bkrank/${user.seat}`,{d:0,s:sum.bks,t:Date.now()},true);
   if(sum.bksp>0&&b!==undefined&&(!b||b.s!==sum.bksp))enqueue(`${ROOT}/lb/bksprint/${user.seat}`,{d:0,s:sum.bksp,t:Date.now()},true)}catch(e){}}
-async function bkBoards(){const g=async k=>{try{return (await timeout(db.ref(`${ROOT}/lb/${k}`).get(),8000)).val()||{}}catch(e){return {}}};
+async function bkBoards(){const g=async k=>{try{return await boardData375(ROOT+'/lb/'+k)}catch(e){return {}}};
   const [a,b]=await Promise.all([g('bkrank'),g('bksprint')]);
   const L=(v,f)=>Object.entries(v).map(([st,o])=>({seat:+st,s:o&&+o.s||0})).filter(r=>!isTest(r.seat)&&f(r));
   const rank=L(a,r=>r.s>0).sort((x,y)=>y.s-x.s||x.seat-y.seat);rank.forEach(r=>r.rank=1+rank.filter(x=>x.s>r.s).length);
@@ -5231,14 +5296,15 @@ function xqResult(r){if(!user||!r||!r.k)return false;const key=String(r.k).repla
   const v={o:+r.o||0,w:r.w===2?2:r.w?1:0,r:String(r.r||'').slice(0,20),n:+r.n||0,t:Date.now(),g:GK(r.g)};   // w:1 贏、0 輸、2 和局;g:xq 象棋、aq 暗棋、pd 大砲對轟
   H.push({...v,k:key});LS.set('learn601_xqh_'+user.seat,H.slice(-200));enqueue(`${ROOT}/xq/${user.seat}/${key}`,v.g==='bk'||v.g==='dr'||v.g==='pb'||v.g==='sr'?{...v,g:'pm'}:v);return true}
 /* 自己的戰績:雲端的(換平板也看得到)和這台平板的合在一起 */
-async function xqHist(seat){const s=seat||(user&&user.seat);const m={};
+async function xqHist(seat,board=false){const s=seat||(user&&user.seat);const m={};
   if(user&&s===user.seat)xqLocal().forEach(x=>m[x.k]=x);
-  try{if(db&&online){const v=(await timeout(db.ref(`${ROOT}/xq/${s}`).get(),8000)).val()||{};for(const k in v)if(v[k])m[k]={...v[k],k}}}catch(e){}
+  try{if(db&&online){const source=db,individual=async()=>(await timeout(source.ref(ROOT+'/xq/'+s).get(),8000)).val()||{};
+    const v=board?await boardData375(ROOT+'/xq').then(all=>all[s]||{},individual):await individual();for(const k in v)if(v[k])m[k]={...v[k],k}}}catch(e){}
   return Object.values(m).sort((a,b)=>b.t-a.t)}
 /* 雲端的對戰紀錄只收 xq、aq、pd、pm（資料庫規則），方塊對戰存成 pm、用紀錄代號開頭的 bk 認出來 */
 const xqG=x=>{const k=String(x.k||'');return k.startsWith('bk')?'bk':k.startsWith('dr')?'dr':k.startsWith('pb')?'pb':k.startsWith('sr')?'sr':GK(x.g)};   // 雲階競速也存成 pm、用 sr 開頭認
    // 你畫我猜也存成 pm、用 dr 開頭認
-async function xqStats(type,seat){const H=(await xqHist(seat)).filter(x=>!type||xqG(x)===type);return {n:H.length,w:H.filter(x=>x.w===1).length,l:H.filter(x=>x.w===0).length,d:H.filter(x=>x.w===2).length,h:H}}
+async function xqStats(type,seat,board=false){const H=(await xqHist(seat,board)).filter(x=>!type||xqG(x)===type);return {n:H.length,w:H.filter(x=>x.w===1).length,l:H.filter(x=>x.w===0).length,d:H.filter(x=>x.w===2).length,h:H}}
 async function onlineSeats(){const out={};try{if(db&&online){const v=(await timeout(db.ref(`${ROOT}/on`).get(),8000)).val()||{};const now=Date.now();
   for(const k in v)if(v[k]&&Math.abs(srvNow()-v[k])<ON_MS)out[k]=1}}catch(e){}await invAccCheck();return out}
 let onT=0,onRef=null;
@@ -6197,7 +6263,7 @@ function closeTool(){
  }).finally(()=>{fishLeaving=null});
  return fishLeaving
 }
-function closeToolNow(){if(!vt)return;
+function closeToolNow(){if(!vt)return;boards375.clear();
   if(vt.id==='jiezou')try{document.getElementById('vframe').contentWindow.toMenu?.()}catch{}
   window.Run296?.release();
   if(vt.id==='paoku'||vt.id==='jiezou')try{document.getElementById('vframe').contentDocument?.dispatchEvent(new Event('game-release331'))}catch{}
@@ -7692,7 +7758,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v374';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v375';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
