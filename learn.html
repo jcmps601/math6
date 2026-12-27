@@ -1359,6 +1359,74 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 #tankTrial306 .bi{width:1.65em;height:1.65em;object-fit:contain}
 @media(max-width:540px){#tankTrial306 .xbtns{width:100%}#tankTrial306 button.go{flex-basis:100%}}
 </style>
+<style>
+.home373{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:1rem;container-type:inline-size}
+.focus373,.list373,.group373{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem;min-width:0}
+.home373 .focus373>*{margin:0!important}
+.home373 #hmain{padding:.9rem;gap:.55rem}
+.home373 #today{padding:.8rem 1rem;gap:.6rem;display:block}
+.home373 #today #ring{display:none}
+.home373 #today .tinfo{display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;min-width:0}
+.home373 #today .t1{font-size:1.16rem;color:#265942}
+.home373 #today .t2,.home373 #today .t2 small{font-size:1.08rem;color:#24684b}
+.home373 #today .tdslots,.home373 #today .tkc{grid-column:1/-1}
+.home373 #today .tkc{width:100%;font-size:1rem;min-height:44px;margin-top:.5rem}
+.home373 #today.hasTicket373 .tkc{display:none}
+.home373 .cards373{display:flex;gap:.5rem;flex-wrap:wrap}
+.home373 .cards373:empty{display:none}
+.home373 .sc-entry:not([hidden]){margin:0;flex:1 1 140px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.25rem .35rem;padding:.65rem;font-size:1.04rem;align-items:center;border-radius:16px}
+.home373 .sc-entry img{width:2rem}
+.home373 .sc-entry span{display:contents}
+.home373 .sc-entry small,.home373 .sc-entry b{grid-column:1/-1;font-size:.91rem;text-align:center;padding:.15rem 0;margin:0}
+.home373 .sc-entry[data-subject="zh"]{background:linear-gradient(125deg,#fff,#fff2df);border-color:#f3cf98;color:#883e0b}
+.home373 .sc-entry[data-subject="zh"] b{background:#ffebc9;color:#803907}
+.title373{font-size:1.2rem;margin:.15rem 0 0;color:#265942;display:flex;align-items:center;gap:.65rem}
+.title373:after{content:"";height:1px;background:#dedbcc;flex:1}
+.fold373{min-width:0;border:1px solid #e3ddcf;border-radius:17px;background:rgba(255,255,255,.96);box-shadow:0 3px 0 #5e42100b}
+.fold373 summary{list-style:none;cursor:pointer;min-height:54px;display:flex;gap:.55rem;align-items:center;padding:.55rem .85rem;color:#323e42;border-radius:16px}
+.fold373 summary::-webkit-details-marker{display:none}
+.fold373 summary:hover,.fold373[open] summary{background:#edfaf3}
+.fold373 summary:focus-visible{outline:3px solid #267353}
+.fold373 summary:after{content:"";width:.48rem;height:.48rem;border:solid #57816d;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 .25rem .25rem .05rem;flex:none}
+.fold373[open] summary:after{transform:rotate(225deg);margin-top:.45rem}
+.fold373 summary strong{font-size:1.06rem;font-weight:900}
+.fold373 summary small{font-size:.95rem;font-weight:700;color:#566760;margin-left:auto;text-align:right}
+.fold373 .icon373{width:2rem;height:2rem;object-fit:contain;flex:none}
+.body373{padding:.5rem;min-width:0;container-type:inline-size}
+.body373>:first-child{margin-top:0!important}
+@container(max-width:740px){.body373 .hsum,.body373 .hgrid{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1160px){.home373{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:1.3rem}}
+@media(max-width:480px){.home373 .sc-entry small{font-size:clamp(12px,3.18vw,14px)}.fold373 summary{padding:.55rem .65rem;gap:.42rem}.fold373 summary small{font-size:.86rem}.home373 #today{padding:.7rem}.body373{padding:.25rem}}
+@container(max-width:720px){
+ .body373 #boss{flex-wrap:wrap}
+ .body373 #boss .brw{width:100%}
+ .body373 #boss .bmon{font-size:3.4rem}
+ .body373 #shome,.body373 #wkc .wkr{grid-template-columns:minmax(0,1fr)}
+ .body373 #wkc .wks{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .body373 #wkc .wkgo{flex-wrap:wrap}
+ .body373 #hpc .hp-action-row .hp-info{display:block}
+}
+@media(min-width:760px) and (max-width:1159px){
+ .list373{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ @container(max-width:740px){.list373{grid-template-columns:minmax(0,1fr)}}
+}
+@media(min-width:1160px){.home373 #today .tkc{display:flex;align-items:center;justify-content:center;gap:.35rem}.home373 #today.hasTicket373 .tkc{display:none}.home373 .focus373{gap:.55rem}.home373 .sc-entry:not([hidden]){grid-template-columns:auto 1fr auto}.home373 .sc-entry small{grid-row:2;grid-column:1/3}.home373 .sc-entry b{grid-row:1/3;grid-column:3;padding:.3rem}}
+@container(max-width:1000px){.home373 .sc-entry:not([hidden]){grid-template-columns:auto 1fr}.home373 .sc-entry b,.home373 .sc-entry small{grid-row:auto;grid-column:1/-1}}
+.body373>*+*{margin-top:.9rem!important}
+.body373 #fire .n .fi{width:2rem;height:2rem;vertical-align:middle}
+.body373 #fire .n{font-size:1.6rem}
+.body373 #fire .l{margin-left:.4rem;font-size:1rem}
+.home373 .cards373:not(:has(button:not([hidden]))){display:none}
+@container(min-width:740px) and (max-width:1000px){
+ .focus373 .sc-entry:not([hidden]){grid-template-columns:auto 1fr auto}
+ .focus373 .sc-entry small{grid-row:2;grid-column:1/3}
+ .focus373 .sc-entry b{grid-row:1/3;grid-column:3;padding:.3rem}
+}
+@media(min-width:901px) and (orientation:landscape){
+ #home:has(.home373) #side #sync{display:block;white-space:normal;overflow-wrap:anywhere;max-width:100%;line-height:1.35}
+ #home:has(.home373) #side #sync .ii{vertical-align:middle;margin-right:.25em}
+}
+</style>
 </head><body>
 
 <section class="scr" id="login">
@@ -2776,7 +2844,8 @@ function cardsLabel359(btn){
  const label=meta.name+note+count+'/'+total;if(btn.dataset.label===label&&btn.childElementCount)return;
  btn.dataset.label=label;
  btn.innerHTML='<img src="img/ui/cards-entry.webp" alt=""><span>考前學習卡<small></small></span><b>會了 '+count+'／'+total+'</b>';
- btn.querySelector('small').textContent=note
+ if(home){btn.querySelector('span').firstChild.nodeValue=meta.name+'學習卡';btn.querySelector('small').textContent=n?'距離期末考 '+n+' 天':note}
+ else btn.querySelector('small').textContent=note
 }
 function cardsRefresh359(){if(user&&sum)document.querySelectorAll('.sc-entry').forEach(cardsLabel359)}
 function cardsMidnight359(){
@@ -3695,6 +3764,53 @@ function renderPendingUnit(P){
   });
   card.appendChild(btn);P.appendChild(card)
 }
+/* v373 首頁只重排既有節點。展開狀態限本次登入與當日。 */
+let folds373;
+function homeLayout373(P,days,amOn){
+ const find=s=>P.querySelector(s), stat=P.lastElementChild, date=dkey();
+ if(folds373?.owner!==user||folds373.date!==date)folds373={owner:user,date,keys:new Set()};
+ const state=folds373.keys;
+ const layout=el('div','home373'),main=el('div','focus373'),list=el('div','list373');
+ const title=t=>el('h2','title373',t);
+ const fold=(id,icon,name,hint,...nodes)=>{
+  const items=nodes.filter(Boolean);if(!items.length)return;
+  const box=el('details','fold373'),head=el('summary'),body=el('div','body373');
+  box.dataset.group=id;box.open=state.has(id);
+  head.innerHTML=ico(icon,'icon373')+'<strong>'+name+'</strong><small></small>';
+  head.lastChild.textContent=hint;
+  body.append(...items);box.append(head,body);list.append(box);
+  box.ontoggle=()=>{if(box.open)state.add(id);else state.delete(id)};
+  return head.lastChild
+ };
+ const today=find('#today'),fire=find('#fire'),hero=find('#hmain');
+ const cards=el('div','cards373');cards.append(...P.querySelectorAll('.sc-entry'));
+ main.append(hero,today,cards);
+ if(!amOn)today.classList.add('hasTicket373');
+ for(const entry of P.querySelectorAll('.xm-entry,.xe-entry'))main.append(entry);
+ list.append(title('學習與任務'));
+ const am=find('#amc');
+ fold('study','pr-pen','學習進度',am?'早自修・單元進度':'各科單元',am,find('.hgrid'));
+ const subs=wkSubs(),week=wkCur();
+ if(subs.length)fold('week','wk-chest','本週任務',subs.filter(k=>wkTot(week,k)>=WK_NEED).length+'／'+subs.length+' 科',find('#wkc'));
+ const honor=find('#hpc');
+ if(honor){
+  const hint=fold('honor','hp-badge','榮譽任務','',honor);
+  const refresh=()=>{hint.textContent=hint.closest('details').querySelector('#hp-points')?.textContent||'查看任務'};
+  refresh();new MutationObserver(refresh).observe(hint.closest('summary').nextSibling,{childList:true,subtree:true,characterData:true})
+ }
+ fold('stats','rw-fire','練習紀錄','累計完成 '+days+' 天',fire,stat);
+ list.append(title('我的班級'));
+ const headings=P.querySelectorAll(':scope > .sec');
+ fold('rank','rw-trophy','學習排行榜','本週・累計',find('#shome'));
+ fold('wish','nav-pet','寵物願望與裝扮','我的名片',find('#wish'),find('#lkcard'));
+ fold('team','nav-farm','全班打魔王','寵物・農場・水族箱',find('.hsum'));
+ fold('play','rw-ticket','跟同學一起玩','邀請對戰',find('#playt'));
+ for(const h of headings)if(/學習排行榜|全班挑戰・寵物・農場/.test(h.textContent))h.remove();
+ const groups=[el('div','group373'),el('div','group373')];
+ let idx=-1;
+ for(const node of [...list.children]){if(node.tagName==='H2')idx++;groups[idx].append(node)}
+ list.append(...groups);layout.append(main,list);P.append(layout)
+}
 function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(xmasMascot(done))}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${xmpChoice(done?'done':'cheer',pick(done?CHEER_DONE:CHEER))}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
   renderPendingUnit(P);
@@ -3737,7 +3853,7 @@ function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   P.appendChild(el('div','sec',`${ico('rw-trophy','hi2')}全班挑戰・寵物・農場`));
   const H=el('div','hsum');H.appendChild(bossCard());H.appendChild(PET.homeCard());H.appendChild(FARM.homeCard());aqTry(()=>{const card=AQUA.homeCard();if(card)H.appendChild(card)});if(economyPaused&&actualAqua()){const c=failedModuleCard('我的水族箱');c.classList.add('aq-homecard');H.appendChild(c)}P.appendChild(H);
   P.appendChild(playCard());
-  P.appendChild(statCard())}
+  P.appendChild(statCard());homeLayout373(P,cd,amOn)}
 /* 登入期間一直聽雲端的進度：另一台平板一有新紀錄，這台馬上合併（平板休眠後重新連上網路也會收到） */
 let sumRef=null,sumCb=null;
 function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRef.__p===p){FARM.listenStealChoice();return}unlistenSum();listenWb();FARM.listenStealChoice();
@@ -7542,7 +7658,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v372';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v373';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
