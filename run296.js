@@ -143,16 +143,17 @@ r.coins={};
   const doc=w.document;
   if(!valid())return;
   const pace=pk&&w.location.pathname.endsWith('/'+paceFile);
-  if(pace){
-   const allowed=()=>valid()&&canStudio324()&&vt.f===paceFile;
+  if(pace||pk&&vt.f==='paoku.html'){
+   const allowed=()=>valid()&&(pace?canStudio324()&&vt.f===paceFile:vt.f==='paoku.html');
    if(!allowed())return;
-   w.Pace366={allowed,read:async()=>{
+   w.Pace366={allowed,best:num(sum.run296?.distance),read:async()=>{
     if(!allowed())return [];
     const rows=await window.__learn601.board('paoku');
     if(!allowed()||!rows)return [];
-    return SEATS.flat().filter(s=>!isTest(s)&&num(rows[s]?.r296)).map(s=>{
+    return SEATS.flat().filter(s=>!isTest(s)&&+s!==+owner.seat&&num(rows[s]?.r296)).map(s=>{
      const {fr,tt}=lkOf(s);
-     return {seat:+s,d:num(rows[s].r296),title:LK[tt]?.n||'',fr}
+     const d=num(rows[s].r296),rank=1+SEATS.flat().filter(k=>!isTest(k)&&num(rows[k]?.r296)>d).length;
+     return {seat:+s,d,rank,title:LK[tt]?.n||'',fr}
     })
    }}
   }
@@ -404,15 +405,9 @@ r.coins={};
    JieZouBegin296:()=>{active=next;next=null},
    JieZouLoadProgress:()=>{if(!blocked()){const r=read();return {...r,totalCoins:total(r)}}}})
  }
- function chaseButton367(card,id){
-  if(!card||!canStudio324())return;
-  const sky=id==='sky',b=el('button','go',sky?'雲階追逐試玩':'無盡追逐試玩');
-  tap(b,()=>{
-   if(!canStudio324())return;
-   const owner=user,t={id,n:'試玩・'+(sky?'雲階':'無盡')+'紀錄追逐',k:'遊戲',f:id+'.html'};
-   openTool(t);
-   if(vt!==t)return;
-   const fr=document.getElementById('vframe');
+ function chase367(t){
+   if(!user||vt!==t||!['paoku','sky','jiezou'].includes(t.id)||t.f!==t.id+'.html')return;
+   const owner=user,sky=t.id==='sky',fr=document.getElementById('vframe');
    // Keep late, informational dialogs intact for the return to the platform.
    const defer=document.createElement('style');
    defer.textContent='body.vw > :is(#newsm,#rwhelp,#lphelp){display:none!important}';
@@ -422,9 +417,10 @@ r.coins={};
     release.disconnect();defer.remove()
    });
    release.observe(fr.parentNode,{childList:true});
+   if(t.id==='paoku')return;
    fr.addEventListener('load',()=>{
     const w=fr.contentWindow,doc=fr.contentDocument;
-    const valid=()=>vt===t&&user===owner&&canStudio324()&&fr.isConnected&&fr.contentDocument===doc;
+    const valid=()=>vt===t&&user===owner&&fr.isConnected&&fr.contentDocument===doc;
     if(!valid()||!doc||!w.location.pathname.endsWith('/'+t.f))return;
     const script=doc.createElement('script');
     script.src='record-chase367.js';
@@ -434,20 +430,17 @@ r.coins={};
      w.startChase367({sky,valid,read:async()=>{
       if(!valid())return [];
       const api=window.__learn601;
-      const board=sky?await api.skyBoard():await api.board('jiezou');
+      const board=sky?await skyBoard(true):await api.board('jiezou');
       if(!valid()||!board)return [];
       const scores=sky?Object.fromEntries(board.all.map(r=>[r.seat,r.s])):null;
-      return SEATS.flat().filter(s=>!isTest(s)).map(s=>({seat:+s,d:sky?scores[s]:board[s]?.e296}))
+      return SEATS.flat().filter(s=>!isTest(s)&&+s!==+owner.seat).map(s=>({seat:+s,d:sky?scores[s]:board[s]?.e296}))
        .filter(r=>Number.isSafeInteger(r.d)&&r.d>0).sort((a,b)=>a.d-b.d||a.seat-b.seat)
      }})
     };
     doc.head.appendChild(script)
    },{once:true})
-  });
-  card.append(b)
  }
  function cards(P){
-  chaseButton367(P.querySelector("#skycard"),"sky");
   const r=merge(sum.run296);
   for(const [id,n,img,desc,record,label] of [
    ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
@@ -455,11 +448,6 @@ r.coins={};
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);
-   if(id==='paoku'&&canStudio324()){
-    const pace=el('button','go','紀錄追逐試玩');
-    tap(pace,()=>{if(canStudio324())openTool({id,n:'試玩・跑酷紀錄追逐',k:'遊戲',f:paceFile})});c.append(pace)
-   }
-   if(id==='jiezou')chaseButton367(c,id);
    if(id==='jiezou'&&canStudio324()){
     const trial=el('button','go','試玩版');
     tap(trial,()=>{if(canStudio324())openTool({id,n,k:'遊戲',f:studioFile})});c.append(trial)
@@ -502,6 +490,6 @@ r.coins={};
   const all=typeof readBoard==='function'?await readBoard():(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{};
   return Object.fromEntries(SEATS.flat().map(s=>[s,stat(all[s])]))
  }
- return {sync354:true,attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
+ return {sync354:true,chase367,attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
 })();
 

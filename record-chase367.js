@@ -1,4 +1,4 @@
-// Loaded only inside the two teacher preview frames. Sample the existing score, never the game loop.
+// Read only the current game score. Official progress and ranking writes stay in the games.
 window.startChase367=({sky,valid,read})=>{
  if(!valid()||document.getElementById('chase367'))return;
  const anchor=document.getElementById(sky?'best':'chip-level');
@@ -35,11 +35,6 @@ window.startChase367=({sky,valid,read})=>{
  if(sky)badge.className='cloud';
  if(sky){
   document.querySelector('.top .rt').append(badge);
-  // Keep trial heights inside this iframe. Never replace the platform's shared API.
-  const personal={...myBest()};
-  P=Object.assign(Object.create(P),{skyRec:m=>{
-   personal.a=Math.max(personal.a||0,m);personal.ws=Math.max(personal.ws||0,m);return {...personal}
-  },skyBest:()=>({...personal})})
  }else anchor.after(badge);
  let rows=[],key=null,top=0,index=0,last=-1,stopAt=0,count=0,first=0,timer;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -91,7 +86,7 @@ window.startChase367=({sky,valid,read})=>{
   const next=rows[index];
   let higher=index;
   while(higher<rows.length&&rows[higher].d===top)higher++;
-  const placeText='第'+(rows.length-higher+1)+'名';
+  const placeText='本局第'+(rows.length-higher+1)+'名';
   if(rank.textContent!==placeText)rank.textContent=placeText;
   const near=next?Math.max(0,1-(next.d-pos)/(sky?20:40)):1;
   if(near||badge.style.getPropertyValue('--near'))badge.style.setProperty('--near',near||'');
