@@ -6454,7 +6454,7 @@ const bossDead=wk=>!!LS.get(bdeadK(wk),0);
 function bossHit(res){let h=BOSS_HIT[res]||0;if(!h||!user||!sum)return 0;const wk=bossWk();
   if(bossDead(wk))return 0;
   if(wk>=BOSS_NEW){const dk=dkey();if(!sum.bossT||sum.bossT.d!==dk)sum.bossT={d:dk,n:0};if(sum.bossT.n>=BOSS_DAY)return 0;h=Math.min(h,BOSS_DAY-sum.bossT.n);sum.bossT.n+=h;if(sum.bossT.n>=BOSS_DAY)toast('⚔️ 今天打魔王的點數滿了，明天再來！')}
-  if(!bossHit.at||Date.now()-bossHit.at>60000){bossHit.at=Date.now();bossLoad(wk).then(R=>{if(R&&R.ok&&R.tot>=R.hp)LS.set(bdeadK(wk),1)}).catch(()=>{})}   // 一分鐘看一次全班打倒了沒
+  if(!bossHit.at||Date.now()-bossHit.at>60000){bossHit.at=Date.now();const owner=user;bossLoad(wk).then(R=>{if(user===owner&&R&&R.ok&&R.tot>=R.hp)LS.set(bdeadK(wk),1)}).catch(()=>{})}   // 一分鐘看一次全班打倒了沒
   sum.bossD=sum.bossD||{};sum.bossD[wk]=(sum.bossD[wk]||0)+h;
   for(const k of Object.keys(sum.bossD))if(k<bossWk(4))delete sum.bossD[k];   // 只留最近幾週
   round.bd=(round.bd||0)+h;BOSSC=null;
@@ -6472,8 +6472,17 @@ const BOSS_RULE=`"boss": {
 /* 讀全班打了多少(記 20 秒) */
 let BOSSC=null;
 const BOSSL={};   // 上週的(已經不會再變):讀一次就記著
-async function bossLoad(wk){if(BOSSC&&BOSSC.wk===wk&&Date.now()-BOSSC.at<20000)return BOSSC;if(BOSSL[wk]&&Date.now()-BOSSL[wk].at<600000)return BOSSL[wk];
-  await fbOnline();let v=null,denied=false;if(db&&online){try{v=(await timeout(db.ref(`${ROOT}/boss/${wk}`).get(),8000)).val()||{}}catch(e){v=null;denied=/permission/i.test(String(e&&(e.code||e.message)))}}
+// 班級進度含本機尚未上傳的分數，暫存只供同一次登入使用。
+const bossSessions=new WeakMap(),bossPending=new WeakSet();
+let bossCacheSession;
+async function bossLoad(wk){
+  const owner=user;
+  if(owner&&!bossSessions.has(owner))bossSessions.set(owner,Symbol());
+  const session=owner?bossSessions.get(owner):null;
+  if(bossCacheSession!==session){BOSSC=null;for(const w in BOSSL)delete BOSSL[w];bossCacheSession=session}
+  if(BOSSC&&BOSSC.wk===wk&&Date.now()-BOSSC.at<20000)return BOSSC;if(BOSSL[wk]&&Date.now()-BOSSL[wk].at<600000)return BOSSL[wk];
+  await fbOnline();if(user!==owner)return null;let v=null,denied=false;if(db&&online){try{v=(await timeout(db.ref(`${ROOT}/boss/${wk}`).get(),8000)).val()||{}}catch(e){v=null;denied=/permission/i.test(String(e&&(e.code||e.message)))}}
+  if(user!==owner)return null;
   const rows=[];if(v)for(const [st,o] of Object.entries(v)){const s=+st;if(o&&typeof o.s==='number'&&isFinite(o.s)&&o.s>0)rows.push({seat:s,s:o.s,t:o.t||0})}
   /* 自己的用平板上的(可能還沒上傳完) */
   if(user){const me=rows.find(r=>r.seat===user.seat),m=myBoss(wk);if(wk>=BOSS_ORDER){
@@ -6505,11 +6514,14 @@ function bossCard(){const c=el('div','cd');c.id='boss';const wk=bossWk(),B=bossO
   c.innerHTML=`<div class="bmon" id="bmon">${ico(B.img)}</div><div class="binfo"><div class="bt">⚔️ 全班打魔王：<b>${B.n}</b><small>${bossEnd()}</small></div>
     <div class="bbar"><i id="bbi"></i><b id="bbt">讀取中…</b></div><div class="bsub" id="bbs"></div><div class="btop" id="bbtop"></div></div><div class="brw" id="bbrw"></div>`;
   bossPaint(c,wk);return c}
-async function bossPaint(c,wk,tries=0){const B=bossOf(wk);let R,L=null,L2=null,L3=null;try{[R,L,L2,L3]=await Promise.all([bossLoad(wk),bossLoad(bossWk(1)),myBoss(bossWk(2))&&!bossClaimed(bossWk(2))?bossLoad(bossWk(2)):null,myBoss(bossWk(3))&&!bossClaimed(bossWk(3))?bossLoad(bossWk(3)):null])}catch(e){return}   // 2026-11-27 前 2、3 週沒領的也讀（自動補領）
-  if(!c.isConnected)return;
+async function bossPaint(c,wk,tries=0){
+  const owner=user;if(!owner||!sum)return;
+  const active=()=>user===owner&&!!sum;
+  const B=bossOf(wk);let R,L=null,L2=null,L3=null;try{[R,L,L2,L3]=await Promise.all([bossLoad(wk),bossLoad(bossWk(1)),myBoss(bossWk(2))&&!bossClaimed(bossWk(2))?bossLoad(bossWk(2)):null,myBoss(bossWk(3))&&!bossClaimed(bossWk(3))?bossLoad(bossWk(3)):null])}catch(e){return}   // 2026-11-27 前 2、3 週沒領的也讀（自動補領）
+  if(!active()||!c.isConnected||!R)return;
   /* 還沒讀到雲端(剛打開、網路慢):先用上次看到的全班點數,不要讓血條看起來又滿了;過幾秒再讀一次 */
-  const seenK='learn601_bseen_'+user.seat,seen=LS.get(seenK,null),tot=R.ok?R.tot:Math.max(R.tot,seen&&seen.wk===wk?seen.tot:0);
-  if(!R.ok&&tries<6)setTimeout(()=>{if(c.isConnected)bossPaint(c,wk,tries+1)},5000);
+  const seenK='learn601_bseen_'+owner.seat,seen=LS.get(seenK,null),tot=R.ok?R.tot:Math.max(R.tot,seen&&seen.wk===wk?seen.tot:0);
+  if(!R.ok&&tries<6)setTimeout(()=>{if(active()&&c.isConnected)bossPaint(c,wk,tries+1)},5000);
   const left=Math.max(0,R.hp-tot),dead=left<=0,me=myBoss(wk),rk=me>0&&R.rows.some(r=>r.seat===user.seat)?bossRankOf(R,me)-1:-1;   // 名次：與領獎同一順序
   c.classList.toggle('dead',dead);c.querySelector('#bbi').style.width=(left/R.hp*100)+'%';
   c.querySelector('#bbt').textContent=dead?'💥 被打倒了！':`剩 ${left} / ${R.hp}`;
@@ -6521,9 +6533,9 @@ async function bossPaint(c,wk,tries=0){const B=bossOf(wk);let R,L=null,L2=null,L
   const auto=[];
   [[wk,Object.assign({},R,{tot})],[bossWk(1),L],[bossWk(2),L2],[bossWk(3),L3]].forEach(([w,X],wi)=>{if(!X||X.tot<X.hp||bossClaimed(w))return;const m=myBoss(w);
     if(w!==wk&&m>=bossMin(w)&&(w<BOSS_NEW||X.ok)&&!isTest(user.seat))auto.push([w,X]);   // 2026-11-27 這週的自己按「領獎勵」；換新魔王了還沒領（上週、更早）就自動發
-    if(m>=bossMin(w)&&wi<2){const rk=w>=BOSS_NEW&&X.ok?bossRankOf(X,m):0,b=el('button','go',`🎁 領獎勵${w===wk?'':'（上週）'}<small>${w>=BOSS_NEW?(rk?`${rk<=BOSS_TOP?`第 ${rk} 名・`:''}${bossPrize(rk)} 金幣`:'金幣'):'遊戲券 1 張'}</small>`);tap(b,()=>bossClaim(w,X));rw.appendChild(b)}
+    if(m>=bossMin(w)&&wi<2){const rk=w>=BOSS_NEW&&X.ok?bossRankOf(X,m):0,b=el('button','go',`🎁 領獎勵${w===wk?'':'（上週）'}<small>${w>=BOSS_NEW?(rk?`${rk<=BOSS_TOP?`第 ${rk} 名・`:''}${bossPrize(rk)} 金幣`:'金幣'):'遊戲券 1 張'}</small>`);tap(b,()=>{if(active()&&c.isConnected)bossClaim(w,X)});rw.appendChild(b)}
     else if(w===wk)rw.appendChild(el('div','bnote',`打滿 ${bossMin(w)} 點就能領獎勵（還差 ${bossMin(w)-m} 點）`))});
-  if(auto.length&&!bossPaint.busy){bossPaint.busy=1;setTimeout(()=>{try{bossAuto(auto)}finally{bossPaint.busy=0}},700)}
+  if(auto.length&&!bossPending.has(owner)){bossPending.add(owner);setTimeout(()=>{try{if(active())bossAuto(auto)}finally{bossPending.delete(owner)}},700)}
   /* 還沒打倒:提醒獎勵怎麼算 */
   if(!dead&&wk>=BOSS_NEW&&!rw.children.length)rw.appendChild(el('div','bnote',`打倒魔王後：出手 ${bossMin(wk)} 點以上有參加獎 🪙${BOSS_BASE}；前 ${BOSS_TOP} 名 🪙${bossPrize(BOSS_TOP)}～${bossPrize(1)}，越前面越多！同分並列，獎勵相同。`));
   /* 上次看到之後全班又打了多少:魔王晃一下、跳出傷害數字 */
@@ -7384,7 +7396,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v369';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v370';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
