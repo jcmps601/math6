@@ -54,7 +54,27 @@ let W,H,U,topY,endY,spot,mode='idle',age=0,clock=0,rod='bamboo',bait='worm',miss
 const sea=()=>spots.indexOf(spot),myth=()=>M.FISH['w-mythic-'+spot],fishName=()=>M.FISH[catching.f]?.n||M.JNAME[catching.f],pic=()=>catching.junk?catching.f:'wild-'+catching.f;
 function art(key){if(!imgs[key]){let a=new Image();a.decoding='async';a.src='img/fish/'+key+'.webp';imgs[key]=a}return imgs[key]}
 
-const SHAFT_ART={bamboo:{tip:[14,35],joint:[402,29],extent:[21,27,18,20,19,16]},carbon:{tip:[17,39],joint:[387,36],extent:[27,47,32,23,17,16]},ocean:{tip:[28,66],joint:[400,60],extent:[66,43,33,31,28,20]},star:{tip:[30,49],joint:[396,40],extent:[32,43,32,27,30,23]}};
+// One continuous illustration, in source pixels: tip, butt, reel hub and crank clearance.
+const POLE_ART={
+ bamboo:[20,19,465,467,309,414,272,432],
+ carbon:[36,32,473,473,311,418,270,435],
+ ocean:[35,31,475,479,310,418,275,434],
+ star:[34,29,477,477,309,414,273,425]
+};
+const poleCache=new Map();
+function poleSprite(key,img){
+ if(!img.naturalWidth)return null;
+ if(poleCache.has(key))return poleCache.get(key);
+ const [x,y,bx,by,hx,hy,cx,cy]=POLE_ART[key],angle=Math.atan2(by-y,bx-x),span=Math.hypot(by-y,bx-x);
+ const sheet=document.createElement('canvas');sheet.width=760;sheet.height=304;
+ const g=sheet.getContext('2d');g.translate(64,88);g.rotate(-angle);g.translate(-x,-y);
+ // Only remove the stationary crank outside the reel. The moving crank uses the same hub.
+ g.beginPath();g.moveTo(0,0);g.lineTo(512,0);g.lineTo(512,512);g.lineTo(hx-6,512);
+ g.lineTo(hx-6,hy+22);g.lineTo(cx,cy);g.lineTo(cx-13,hy+6);g.lineTo(0,hy+6);g.closePath();g.clip();
+ g.drawImage(img,0,0,512,512);
+ const sprite={sheet,span,hx:(hx-bx)*cos(angle)+(hy-by)*sin(angle),hy:(hy-by)*cos(angle)-(hx-bx)*sin(angle),angle};
+ poleCache.set(key,sprite);return sprite;
+}
 let spin=0,lean=0,load=0,landX=0,landY=0;
 const account=Number(parent.__learn601.seat?.()),stampKey='601.tide.trial.v1.'+account;
 const valid=()=>allowed()&&[98,99].includes(account)&&Number(parent.__learn601.seat?.())===account;
@@ -116,13 +136,13 @@ const charms=rewards.map(([id,name,effect,g,a,b])=>{
  if(g==='pearl'){q.fillStyle='#fff';q.beginPath();q.arc(32,33,10,0,7);q.fill()}
  return cv
 });
-function charm(jx,jy,tx,ty,sz){
+function charm(jx,jy,at,sz){
  let k=book.wear,v=rewards[k];if(!v||!book.marks[v[0]])return;
  let t=calm?0:clock,r=clamp(sz*.36,25,47),px=jx+sin(t*3)*r*.11-lean*r*.38,py=jy+r*.84;
  path([[jx,jy],[px,py-r*.31]],'#153250',4);path([[jx,jy],[px,py-r*.31]],'#ffdf88',2);
  c.drawImage(charms[k],px-r*.5,py-r*.5,r,r);
  for(let j=0;j<4;j++){
- const f=(t*.63+j*.25)%1,x=jx+(tx-jx)*f,y=jy+(ty-jy)*f-4*f*(1-f)*(.025+.33*load)*sz;
+ const f=(t*.63+j*.25)%1,[x,y]=at(f);
  if(k===0)path([[x-5,y+3],[x,y-3],[x+1,y+2],[x+6,y-4]],v[4],1.6);
  if(k===1)ellipse(px+sin(j+t*3)*r*.55,py-f*r*1.9,1.6,3.7,j%2?'#ff7040':'#ffe878');
  if(k===2)ellipse(px,py,r*(.34+f*.28),r*.18,null,'#cbfbff88',1);
@@ -153,48 +173,59 @@ function record(win){
 
 
 function gearArt(){
- for(const k of ['handle','crank','shaft'])art(k+'-'+rod);
+ for(const k of ['rod','crank'])art(k+'-'+rod);
  $('gear').querySelector('img').src=art('rod-'+rod).src;
  $('gear').lastChild.textContent=' '+M.RODS[rod].n;
 }
 try{let k=parent.__learn601.fishInfo?.()?.rod;if(Object.hasOwn(M.RODS,k))rod=k}catch{}
 gearArt();
 function drawPole(dt,x,y,line){
- const anchor=M.FISH_CFG.anchors[rod],meta=SHAFT_ART[rod],sz=Math.min(W*.242,H*.175,156),u=sz/512;
+ const anchor=M.FISH_CFG.anchors[rod],sz=Math.min(W*.242,H*.175,156);
  const fight=mode==='fight',fly=mode==='land',castPower=mode==='wait'?Math.max(0,1-age*2.6):0;
  lean+=((held?steer:cast?(cast.x-.5)*1.4:0)-lean)*(1-Math.exp(-13*dt));
  load+=((fight?tension*.85+(held?.17:0):fly?.46:0)-load)*(1-Math.exp(-9*dt));
  if(fight&&held)spin+=dt*9;
  const baseX=W*.966,baseY=Math.min(H-12,endY+sz*.23),rot=-.22-lean*.37+load*.16+castPower*.37+(calm?0:.026*sin(clock*2));
- const dx=(anchor.joint[0]-anchor.butt[0])*u,dy=(anchor.joint[1]-anchor.butt[1])*u;
- const jx=baseX+dx*cos(rot)-dy*sin(rot),jy=baseY+dx*sin(rot)+dy*cos(rot);
- const length=sz*1.22,theta=rot-2.41,tx=jx+length*cos(theta)-sz*load*.13,ty=jy+length*sin(theta)+sz*load*.42;
+ const sprite=poleSprite(rod,art('rod-'+rod)),span=sprite?.span||630,scale=sz*2.19/span;
+ const angle=rot+.754,ca=cos(angle),sa=sin(angle),bend=load*1.18;
+ // Fixed grip and reel; the curvature builds progressively toward the line guide.
+ const fixed=span*.44,flex=span-fixed;
+ function local(t){
+  if(!bend)return [-fixed-t*flex,0];
+  const a=t*bend;
+  return [-fixed-flex*sin(a)/bend,flex*2*sin(a/2)**2/bend];
+ }
+ function at(t){const [a,b]=local(t);return [baseX+(ca*a-sa*b)*scale,baseY+(sa*a+ca*b)*scale]}
+ const [jx,jy]=at(0),[tx,ty]=at(1);
  if(line){
  c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+x)/2,(ty+y)/2+U*(held?.035:.42),x,y);
  c.lineWidth=3;c.strokeStyle='#06273b8c';c.stroke();c.lineWidth=1.6;c.strokeStyle=fight&&tension>.76?'#ff615d':'#f3ffff';c.stroke()
  }
- c.save();c.translate(baseX,baseY);c.rotate(rot);c.translate(-anchor.butt[0]*u,-anchor.butt[1]*u);
- const handle=art('handle-'+rod),crank=art('crank-'+rod),body=art('shaft-'+rod);
- if(handle.naturalWidth)c.drawImage(handle,0,0,sz,sz);
- else path([anchor.butt.map(v=>v*u),anchor.joint.map(v=>v*u)],anchor.colors[0],9);
- c.translate(anchor.socket[0]*u,anchor.socket[1]*u);c.rotate(spin);
- const diameter=sz*anchor.crankScale;
- if(crank.naturalWidth)c.drawImage(crank,-diameter/2,-diameter/2,diameter,diameter);
- else ellipse(0,0,sz*.09,sz*.09,anchor.colors[1],'#152338',2);
- c.restore();
- const span=meta.joint[0]-meta.tip[0],bend=(load*.33+.025)*sz;
- const at=t=>[jx+(tx-jx)*t,jy+(ty-jy)*t-4*t*(1-t)*bend];
- if(body.naturalWidth){
- const n=18,w=body.naturalWidth/n,scale=length/span;
- for(let i=0;i<n;i++){
- const a=(meta.joint[0]-i*w)/span,b=a-w/span,p=at(a),q=at(b);
- c.save();c.translate(...p);c.rotate(Math.atan2(q[1]-p[1],q[0]-p[0]));
- c.drawImage(body,w*i,0,w,body.height,-.5,-(meta.joint[1]+a*(meta.tip[1]-meta.joint[1]))*scale,Math.hypot(q[0]-p[0],q[1]-p[1])+1,body.height*scale);c.restore()
+ if(sprite){
+  const {sheet,hx,hy}=sprite,origin=64+span;
+  c.save();c.translate(baseX,baseY);c.rotate(angle);c.scale(scale,scale);
+  if(bend<.001)c.drawImage(sheet,-origin,-88);
+  else{
+   const cut=64+flex;
+   c.drawImage(sheet,cut,0,sheet.width-cut,304,-fixed,-88,sheet.width-cut,304);
+   const n=22,step=flex/n,overlap=.18/scale;
+   for(let i=0;i<n;i++){
+    const t=i/n,[px,py]=local(t),w=i===n-1?step+64:step;
+    c.save();c.translate(px,py);c.rotate(-bend*(i+.5)/n);
+    c.drawImage(sheet,Math.max(0,cut-i*step-w),0,w,174,-w-overlap,-88,w+overlap*2,174);c.restore()
+   }
+  }
+  const crank=art('crank-'+rod);
+  if(crank.naturalWidth){
+   c.translate(hx,hy);c.rotate(spin-sprite.angle);
+   c.drawImage(crank,-110,-110,220,220)
+  }
+  c.restore()
+ }else{
+  const pts=[[baseX,baseY],...Array.from({length:13},(_,i)=>at(i/12))];path(pts,anchor.colors[0],5);path(pts,anchor.colors[1],2)
  }
- }else{const pts=Array.from({length:13},(_,i)=>at(i/12));path(pts,anchor.colors[0],5);path(pts,anchor.colors[1],2)}
- ellipse(jx,jy,sz*.046,sz*.046,anchor.colors[2],'#182c46',1.4);
- charm(jx,jy,tx,ty,sz);ellipse(tx,ty,3,3,'#092c42','#ffdc80',1.4);
- if(!calm&&M.RODS[rod].r>=2){let p=at((clock*.46)%1);ellipse(...p,3,3,'#fff9ca')}
+ charm(jx,jy,at,sz);
+ if(!calm&&M.RODS[rod].r>=2){const t=(clock*.46)%1,[x,y]=at(t),r=sz*.036*sin(Math.PI*t);c.save();c.translate(x,y);c.globalAlpha*=.84;path([[0,-r],[r*.2,-r*.18],[r,0],[r*.2,r*.18],[0,r],[-r*.2,r*.18],[-r,0],[-r*.2,-r*.18]],'#fff7cf',0,true);c.restore()}
 }
 function shadowFish(x,y,u,d,alpha=1){
  c.save();c.translate(x,y);c.scale(d*u,u);c.globalAlpha=alpha*.76;c.rotate(.09*sin(clock*4));
