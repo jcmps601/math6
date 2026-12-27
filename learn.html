@@ -2212,7 +2212,33 @@ const dkey=(t=new Date())=>`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.
 /* 點一下：滑鼠一按下就算（反應快）；手指、觸控筆要「放開而且沒有滑動」才算——
    這樣在平板、手機上用手指捲動畫面時，不會順便按到底下的按鈕（例如買點心、種菜、澆水） */
 const TAP_MOVE=12;let tapGhost=0;
-document.addEventListener('click',e=>{if(Date.now()<tapGhost){e.preventDefault();e.stopPropagation()}},true);   // 放開手指後瀏覽器補發的 click 不要再按到新畫面上的東西
+/* 首頁摘要使用原生 click。只有在同一列重新按下、放開才放行，避免把前一個畫面的補發點擊算進來。 */
+let press374=null,ready374=null,refresh374=null;
+function head374(e){return e.target.closest?.('.home373 .fold373 > summary')}
+function finish374(){
+  clearTimeout(press374?.timer);press374=null;
+  if(refresh374){
+    const owner=refresh374;refresh374=null;
+    requestAnimationFrame(()=>{if(view==='home'&&user===owner&&document.querySelector('#home.on .home373'))render()})
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  ready374=null;finish374();
+  const head=head374(e);
+  if(head&&e.isPrimary&&e.button===0)press374={head,id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(finish374,2000)}
+},true);
+document.addEventListener('pointerup',e=>{
+  const p=press374;if(!p||p.id!==e.pointerId)return;
+  if(head374(e)===p.head&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=TAP_MOVE)ready374=p.head;
+  finish374()
+},true);
+document.addEventListener('pointercancel',finish374,true);
+window.addEventListener('blur',finish374);
+document.addEventListener('click',e=>{
+  const head=head374(e),fresh=head&&(head===ready374||e.detail===0);
+  ready374=null;
+  if(Date.now()<tapGhost&&!fresh){e.preventDefault();e.stopPropagation()}
+},true);
 const tap=(el,fn)=>{let st=null;
   // 按鍵由聚焦的按鈕處理一次，攔下原生 click、長按重複與練習快捷鍵。
   el.addEventListener('keydown',e=>{
@@ -3565,7 +3591,9 @@ function subjBar(){const B=el('div');B.id='subj';
     tap(b,()=>{if(subj===S.k)return;subj=S.k;LS.set('learn601_subj',subj);const u=UN.find(x=>x.key===view)||mixByKey(view);if(u&&u.s!==subj)view='learn';paintNavs();render()});B.appendChild(b)});
   return B}
 /* 同一頁重畫時，保留捲動的位置（不會跳回最上面） */
-function render(){try{if(!online||acctSync.ok===user)fishRecoverPending()}catch(e){}try{tkRefund()}catch(e){}try{lkAch();lkWinLoad()}catch(e){}const P=document.getElementById('pane'),k=view+'|'+subj,same=render.k===k,st=same?P.scrollTop:0,ws=same?scrollY:0;
+function render(){
+  if(press374?.head.isConnected&&view==='home'&&folds373?.owner===user&&document.querySelector('#home.on .home373')){refresh374=user;return}
+  try{if(!online||acctSync.ok===user)fishRecoverPending()}catch(e){}try{tkRefund()}catch(e){}try{lkAch();lkWinLoad()}catch(e){}const P=document.getElementById('pane'),k=view+'|'+subj,same=render.k===k,st=same?P.scrollTop:0,ws=same?scrollY:0;
   const h0=same?P.scrollHeight:0,d0=same?document.documentElement.scrollHeight:0;
   render0();xmasVisualSync();xmEggView();render.k=view+'|'+subj;
   if(same&&(st||ws)){
@@ -3779,7 +3807,13 @@ function homeLayout373(P,days,amOn){
   head.innerHTML=ico(icon,'icon373')+'<strong>'+name+'</strong><small></small>';
   head.lastChild.textContent=hint;
   body.append(...items);box.append(head,body);list.append(box);
-  box.ontoggle=()=>{if(box.open)state.add(id);else state.delete(id)};
+  // 同一輪事件中可能立刻重畫，不能等瀏覽器稍後才派送的 toggle。
+  head.addEventListener('click',e=>{
+    if(e.defaultPrevented)return;
+    e.preventDefault();box.open=!box.open;
+    if(box.open)state.add(id);else state.delete(id)
+  });
+  box.ontoggle=()=>{if(!box.isConnected)return;if(box.open)state.add(id);else state.delete(id)};
   return head.lastChild
  };
  const today=find('#today'),fire=find('#fire'),hero=find('#hmain');
@@ -7658,7 +7692,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v373';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v374';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
