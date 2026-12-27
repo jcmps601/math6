@@ -3,7 +3,7 @@
 'use strict';
 const D='img/ny27/',pic=(id,alt='')=>'<img alt="'+alt+'" src="'+D+id+'.webp">',num=v=>Math.max(0,Math.floor(+v||0)),fmt=v=>num(v).toLocaleString('en-US');
 const gifts=[['frame','璀璨煙火','頭像框'],['plate','星光新歲','名牌'],['hat','派對小帽','寵物配件'],['rocket','星願煙火台','農場裝飾'],['reef','流星之夜','水族箱裝飾']];
-const badges=[['comet','迎向 2027','打開新年禮盒','gift'],['wish','星願收藏家','領禮、看完回顧、完成元旦任務','collector'],['wing','神秘的第 27 顆星','煙火升起時，找找會振翅的星星','star']];
+const badges=[['comet','迎向 2027','打開新年禮盒','gift'],['wish','星願收藏家','領禮、看完回顧、完成元旦任務','collector'],['wing','神秘的第 27 顆星','煙火升起時，找找會振翅的星星','star'],['wizard','煙火魔法師','全班答對 2,027 題，自己答對 60 題後試領','mage']];
 const button=(id,title,cl='')=>'<button type="button" data-act="'+id+'" class="'+cl+'">'+title+'</button>';
 function recap(S){
  const days=Object.entries(S.days||{}).filter(([d,n])=>/^2026-\d\d-\d\d$/.test(d)&&num(n)>0).sort(([a],[b])=>a.localeCompare(b));
@@ -28,10 +28,9 @@ window.openNY27=function(owner){
  try{localStorage.setItem(key,JSON.stringify(state))}catch{saved=false}}
  let art='';try{let p=sum.pet;art=p?.st==='pet'?PET.petArt(PET.look(p,{mood:'happy'})):PET.eggSVG(0)}catch{}
  if(!art)art=pic('comet');
- let bare=art;try{if(sum.pet?.st==='pet')bare=PET.petArt({...PET.look(sum.pet,{mood:'happy'}),h:null})}catch{}
  const pet='<div class="pet">'+art+'</div>';
  const host=document.createElement('div');host.id='ny27';const root=host.attachShadow({mode:'open'});
- root.innerHTML='<link rel="stylesheet" href="ny27-trial.css"><dialog aria-label="跨年盛典試玩"><div class="shell"><header><b>601　跨年試玩</b><select aria-label="預覽時段"><option value="eve">12/31 倒數</option><option value="new" selected>1/1 元旦</option><option value="last">1/7 最後一天</option><option value="end">1/8 結束</option></select>'+button('exit','關閉')+'</header><main></main><nav>'+['煙火秀','新年禮物','年度回顧','我的稱號'].map((l,i)=>button('tab'+i,l)).join('')+'</nav><footer><span></span>'+button('reset','重設試玩')+'</footer></div></dialog>';
+ root.innerHTML='<link rel="stylesheet" href="ny27-trial.css"><dialog aria-label="跨年盛典試玩"><div class="shell"><header><b>601　跨年試玩</b><select aria-label="預覽時段"><option value="eve">12/31 倒數</option><option value="new" selected>1/1 元旦</option><option value="last">1/7 最後一天</option><option value="end">1/8 結束</option></select>'+button('exit','關閉')+'</header><main></main><nav>'+['煙火秀','新年禮物','年度回顧','我的稱號','全班點亮'].map((l,i)=>button('tab'+i,l)).join('')+'</nav><footer><span></span>'+button('reset','重設試玩')+'</footer></div></dialog>';
  const $=s=>root.querySelector(s),dlg=$('dialog'),m=$('main'),sel=$('select'),style=$('link');
  let tab=0,view=0,chosen=0,frame=0,clock=0,closing=false,paused=false,restart=null,ro=null;
  const reduced=()=>liteOn()||cfgRM()||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,15 +45,15 @@ window.openNY27=function(owner){
   root.querySelectorAll('nav button').forEach((b,n)=>{b.setAttribute('aria-pressed',n===i);b.disabled=sel.value==='end'||(sel.value==='eve'&&n!==0)});
   if(sel.value==='end'){m.innerHTML='<div class="center">'+pic('wing')+'<h1>新年快樂！</h1><p>1 月 7 日活動已結束。<br>已獲得的收藏會保留。</p></div>';return}
   if(sel.value==='eve'){countdown();return}
-  if(i===0)show(manual);if(i===1)gift();if(i===2)book();if(i===3)collection()
+  if(i===0)show(manual);if(i===1)gift();if(i===2)book();if(i===3)collection();if(i===4)team()
  }
  function countdown(){
   m.innerHTML='<div class="center"><small>12 月 31 日　跨年倒數</small><h1>一起迎接 2027</h1><strong id="count"></strong>'+pic('gift')+'<p>午夜打開禮物，明天再來也不遲。</p>'+button('skip','直接看元旦','gold')+'</div>';
-  const end=Date.now()+10000;const tick=()=>{let s=Math.ceil((end-Date.now())/1000);if(s<=0){sel.value='new';draw(0,true)}else $('#count').textContent='00 : 00 : '+String(s).padStart(2,'0')};clock=setInterval(tick,200);tick()
+  const end=Date.now()+10000;const tick=()=>{let s=Math.ceil((end-Date.now())/1000);if(s<=0){sel.value='new';draw(0,!reduced())}else $('#count').textContent='00 : 00 : '+String(s).padStart(2,'0')};clock=setInterval(tick,200);tick()
  }
  function show(manual){
-  const still=reduced(),replay=state.seen&&!manual;
-  m.innerHTML='<section class="stage"><canvas aria-hidden="true"></canvas><div class="intro"><small>六年一班　·　新年夜</small><h1>你好，<em>2027</em></h1></div><div class="greet">'+pet+'<h2>'+seat+' 號，新年快樂！</h2><p>願每一次勇敢的嘗試，都變成照亮你的星光。</p><div>'+button('again',still?'靜態欣賞':'再看一次')+button('present',state.gift?'看我的禮物':'拆新年禮物','gold')+'</div></div>'+button('star',pic('wing','第 27 顆星'),'secret')+button('finish','略過','skip')+'<div role="status"></div></section>';
+  const still=reduced()&&!manual,replay=state.seen&&!manual;
+  m.innerHTML='<section class="stage"><canvas aria-hidden="true"></canvas><div class="intro"><small>六年一班　·　新年夜</small><h1>你好，<em>2027</em></h1></div><div class="greet">'+pet+'<h2>'+seat+' 號，新年快樂！</h2><p>願每一次勇敢的嘗試，都變成照亮你的星光。</p><div>'+button('again',still?'播放動態煙火':'再看一次')+button('present',state.gift?'看我的禮物':'拆新年禮物','gold')+'</div></div>'+button('star',pic('wing','第 27 顆星'),'secret')+button('finish','略過','skip')+'<div role="status"></div></section>';
   const cv=$('canvas'),ctx=cv.getContext('2d'),stage=$('.stage');let w,h,elapsed=0,prev=0,finished=false;
   stage.classList.toggle('motion',!still);function size(){const d=Math.min(devicePixelRatio||1,1.5);w=stage.clientWidth;h=stage.clientHeight;cv.width=w*d;cv.height=h*d;ctx.setTransform(d,0,0,d,0,0);if(finished)paint(9450)}
   function end(){if(finished)return;finished=true;cancelAnimationFrame(frame);restart=null;stage.classList.add('end');$('.skip').hidden=true;mark('seen');note();paint(9450)}
@@ -83,14 +82,14 @@ window.openNY27=function(owner){
   }
   size();ro=new ResizeObserver(size);ro.observe(stage);$('.secret').hidden=!!state.star;
   if(still||replay){end();return}
-  function loop(t){if(closing||paused||finished)return;if(reduced())return end();if(t-prev<25){frame=requestAnimationFrame(loop);return}
+  function loop(t){if(closing||paused||finished)return;if(!manual&&reduced())return end();if(t-prev<25){frame=requestAnimationFrame(loop);return}
    if(prev)elapsed+=Math.min(80,t-prev);prev=t;paint(elapsed);
    if(elapsed>2400)stage.classList.add('lit');if(elapsed>6000)stage.classList.add('wish');if(elapsed>=10000)return end();frame=requestAnimationFrame(loop)}
   restart=()=>{cancelAnimationFrame(frame);prev=0;frame=requestAnimationFrame(loop)};restart();
  }
  function gift(){
   if(!state.gift){m.innerHTML='<div class="center"><small>1/1 — 1/7　限定贈禮</small><h1>你的第一份新年禮物</h1>'+button('unwrap',pic('gift','打開金色禮盒'),'box')+'<p>送給一直努力的你。<br>五件限定收藏，一次收齊。</p>'+button('unwrap','打開禮盒','gold')+'</div>';return}
-  const g=gifts[chosen];m.innerHTML='<section class="content"><small>2027　·　試領成功</small><h1>星光收藏室</h1><div class="loot"><b>2,027 金幣</b><b>3 張券</b><b>27 滴水</b><b>7 份肥料</b></div><div class="exhibit g'+chosen+'">'+(chosen===2?'<div class="pet">'+bare+'</div>':'')+pic(g[0],g[1])+(chosen<2?'<strong>'+seat+(chosen?' 號':'')+'</strong>':'')+'</div><h2>'+g[1]+' <small>'+g[2]+'</small></h2><div class="shelf">'+gifts.map(([id,n,t],j)=>button('pick'+j,pic(id)+t,j===chosen?'picked':'')).join('')+'</div><p>點選收藏預覽外觀，試玩不會更改裝備。</p>'+button('book','翻開 2026 回顧','gold')+'</section>'
+  const g=gifts[chosen];m.innerHTML='<section class="content"><small>2027　·　試領成功</small><h1>星光收藏室</h1><div class="loot"><b>2,027 金幣</b><b>3 張券</b><b>27 滴水</b><b>7 份肥料</b></div><div class="exhibit g'+chosen+'">'+pic(g[0],g[1])+(chosen<2?'<strong>'+seat+(chosen?' 號':'')+'</strong>':'')+'</div><h2>'+g[1]+' <small>'+g[2]+'</small></h2><div class="shelf">'+gifts.map(([id,n,t],j)=>button('pick'+j,pic(id)+t,j===chosen?'picked':'')).join('')+'</div><p>點選收藏預覽外觀，試玩不會更改裝備。</p>'+button('book','翻開 2026 回顧','gold')+'</section>'
  }
  function book(){
   const pages=['我的足跡','冒險收藏','寫給你的話'],months=R.months,top=Math.max(1,...months);
@@ -98,6 +97,114 @@ window.openNY27=function(owner){
   if(view===2&&R===actual){mark('review');note()}
   m.innerHTML='<section class="content"><div class="sample">'+button('sample',R===actual?'看範例紀錄':'範例資料 · 切回本人')+'</div><div class="steps">'+pages.map((l,i)=>'<span class="'+(i===view?'here':'')+'">'+l+'</span>').join('')+'</div>'+page+'<div class="controls">'+(view?button('prev','上一頁'):'')+button('next',view===2?'查看新年稱號':'下一頁','gold')+'</div></section>'
  }
+ const gates=[500,1000,1500,2027],names=['黃金瀑布','七彩星環','心願花火','星空大合奏'];
+ const total=()=>num(state.mine)+num(state.others);
+ function team(){
+  const n=total(),own=num(state.mine),next=gates.find(x=>x>n),ready=n>=2027;
+  m.innerHTML='<section class="team"><small>1/1 — 1/7　·　28 人模擬班級</small><h1>全班一起點亮 2027</h1><div class="score"><b>'+fmt(n)+'</b> / 2,027 題</div><div class="rail"><div style="width:'+Math.min(100,n*100/2027)+'%"></div></div><p>'+(next?'全班再答對 '+fmt(next-n)+' 題，點亮「'+names[gates.indexOf(next)]+'」':'四場煙火全數點亮，謝謝每一位同學！')+'</p><div class="bursts">'+gates.map((g,i)=>'<button data-act="burst'+i+'" '+(g>n?'disabled':'')+'><b>'+fmt(g)+'</b>'+names[i]+'<span>'+(g>n?'未點亮':'播放')+'</span></button>').join('')+'</div><div class="prizes">'+
+   [['observatory','星河天文臺','限定農場裝飾',ready,'全班完成 2,027 題','dome'],['wizard','煙火魔法師','傳說稱號',ready&&own>=60,own>=60?'個人已達標，等全班點亮':'全班達標＋再 '+(60-own)+' 題','mage']].map(([id,name,type,can,hint,flag])=>'<article>'+pic(id,name)+'<small>'+type+'</small><b>'+name+'</b>'+(state[flag]?'<strong>已收藏</strong>':can?button(flag,'試領獎勵','gold'):'<span>'+hint+'</span>')+'</article>').join('')+'</div><div class="lab">模擬答題　·　我的貢獻 '+fmt(own)+' 題<div>'+button('one','答對 1 題')+(own<60?button('sixty','補到 60 題'):'')+(next?button('advance','全班到 '+fmt(next)):'')+'</div></div></section>'
+ }
+// Time-based paths keep the choreography stable on slower tablets. No assets per frame.
+ function skyConcert(level,play){
+  stop();m.scrollTop=0;
+  const final=level===3,quiet=reduced(),duration=final?14500:6500;
+  m.innerHTML='<section class="concert"><canvas aria-label="'+names[level]+'"></canvas><div class="cTop">'+button('tab4','回進度')+'<span>'+names[level]+'</span>'+button('pauseNY','暫停')+'</div><div class="cBottom"><strong></strong><div>'+button('replayNY','重播')+button('tab4',final?'查看獎勵':'回到任務','gold')+'</div></div></section>';
+  const box=$('.concert'),cv=$('canvas'),g=cv.getContext('2d'),pause=$('[data-act=pauseNY]'),msg=$('.cBottom strong');
+  let w,h,U,d,elapsed=0,prev=null,hold=false,done=false,beats=[],pix=[];
+  const colors=['#ffbc39','#4de4ff','#ff64a8','#a985ff','#58ffd3','#ffe99b'],tau=2*Math.PI;
+  function glyph(str){
+   const c=document.createElement('canvas');c.width=176;c.height=61;const a=c.getContext('2d');
+   a.font='900 58px Arial,sans-serif';a.textAlign='center';a.fillStyle='#fff';a.fillText(str,88,52);
+   const bytes=a.getImageData(0,0,176,61).data,points=[];
+   for(let y=1;y<61;y+=3)for(let x=1;x<176;x+=3)if(bytes[(y*176+x)*4+3]>126)points.push([(x-88)/180,(y-31)/180]);
+   return points
+  }
+  const words=final?[glyph('601'),glyph('2027')]:[];
+  function burst(t,x,y,k,r=1){
+   const trails=[],heart=k===2,N=quiet?42:80;
+   for(let j=0;j<N;j++){
+    let a=tau*j/N,l=j%4===0?.61:.90+.1*Math.cos(j*24.53),vx=Math.cos(a)*l,vy=Math.sin(a)*l;
+    if(heart){vx=Math.sin(a)**3*l;vy=-(13*Math.cos(a)-5*Math.cos(a*2)-2*Math.cos(a*3)-Math.cos(a*4))*l/16}
+    trails.push([vx,vy,k===1?colors[Math.floor(j*6/N)]:colors[k],(j*17%19)/19])
+   }
+   beats.push({t,x,y,k,r,trails})
+  }
+  function sequence(k,t){
+   burst(t,.5,.33,k,1.18);burst(t+.57,.19,.45,k,.73);burst(t+.78,.81,.4,k,.78)
+  }
+  if(final){
+   sequence(0,0);sequence(1,2.05);sequence(2,4.15);
+   for(let i=0;i<3;i++)for(let side of [-1,1])burst(6.3+i*1.02,.5+side*(.28+i*.048),.29+.16*(i%2),[4,3,0][i],.62);
+   burst(9.55,.5,.26,0,1.32);burst(10.4,.22,.36,1,.76);burst(10.6,.78,.36,1,.76);
+   burst(11.6,.15,.32,0,.75);burst(11.72,.85,.32,0,.75);burst(12.2,.5,.23,2,.61)
+  }else{sequence(level,0);burst(2,.34,.33,level,.89);burst(2.22,.68,.38,level,.84);burst(3.73,.5,.34,level,1.35)}
+  function resize(){
+   w=box.clientWidth;h=box.clientHeight;U=Math.min(w,h*1.22);d=Math.min(devicePixelRatio||1,quiet?1:1.5);
+   cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);paint(done?(final?13.48:5.05):elapsed/1000)
+  }
+  function dot(x,y,r,color,opacity){
+   g.globalAlpha=opacity;g.fillStyle=color;g.fillRect(x-r,y-r,r*2,r*2)
+  }
+  function paint(t){
+   g.clearRect(0,0,w,h);g.globalCompositeOperation='lighter';g.lineCap='round';
+   const horizon=h*.77,unit=U*.195;
+   // The 28 lights launch from the waterfront and gather into the class number.
+   if(final&&t>6&&t<8.4)for(let i=0;i<28;i++){
+    const q=Math.min(1,Math.max(0,(t-6-i%7*.07)/1.6)),x=w*(.08+.84*i/27),y=horizon-q*(horizon-h*.40);
+    dot(x+(w*.5-x)*q*q,y,2,colors[i%6],Math.sin(q*Math.PI))
+   }
+   for(const b of beats){
+    const age=t-b.t;if(age<0||age>3.25)continue;
+    const x=w*b.x,y=h*b.y;
+    if(age<.84){
+     for(let i=0;i<22;i++){const p=Math.max(0,age/.84-i*.009);dot(w*.5+(x-w*.5)*p+Math.sin(p*7)*3,horizon+(y-horizon)*p*(2-p),i?1.4:2.6,i?'#ffb242':'#fffedf',1-i/22)}
+     continue
+    }
+    const a=age-.84,life=Math.min(1,(2.41-a)*.82),R=unit*b.r,z=1-Math.exp(-2.7*a),drop=U*(b.k===0?.072:.024);
+    const glow=g.createRadialGradient(x,y,0,x,y,R);glow.addColorStop(0,colors[b.k]);glow.addColorStop(1,'transparent');
+    g.globalAlpha=.52*Math.exp(-a*3);g.fillStyle=glow;g.fillRect(x-R,y-R,2*R,2*R);
+    for(const [vx,vy,color,seed] of b.trails){
+     const dx=R*vx,dy=R*vy,gravity=drop*(.52+seed*.6),px=x+dx*z,py=y+dy*z+gravity*a*a;
+     const shimmer=.74+.26*Math.sin(16*a+seed*33);
+     g.strokeStyle=color;g.lineWidth=seed>.55?1.6:1;
+     for(let j=0;j<3;j++){
+      const l=Math.max(0,a-j*.095),p=Math.max(0,l-.095),l1=1-Math.exp(-2.7*l),l0=1-Math.exp(-2.7*p);
+      g.globalAlpha=life*(.89-j*.32)*shimmer;g.beginPath();g.moveTo(x+dx*l1,y+dy*l1+gravity*l*l);g.lineTo(x+dx*l0,y+dy*l0+gravity*p*p);g.stroke()
+     }
+     dot(px,py,seed>.6?1.5:1,'#fff6ce',life*shimmer);
+     if(seed>.76){dot(px,py,3,color,life*.17);dot(px,horizon+(horizon-py)*.27+Math.sin(seed*53+t*4)*4,1.4,color,.32*life)}
+    }
+   }
+   if(final&&t>=7.35){
+    const index=t<10.65?0:1,a=t-(index?10.65:7.35),opacity=Math.min(1,a*1.65,index?1:(10.65-t)*2);
+    let j=0;for(let [dx,dy] of words[index]){
+     const p=Math.min(1,a/(.63+(j%9)*.05)),spread=(1-p)**3;
+     const x=w*.5+U*(dx+spread*.51*Math.cos(j*17)),y=h*.435+U*(dy+spread*.42*Math.sin(j*17));
+     const color=index?'#ffc855':'#75deff',size=Math.max(1.5,U*.0046);
+     dot(x,y,size*1.8,color,.17*opacity);dot(x,y,size,j%5?color:'#fff9cb',opacity*(.91+.09*Math.sin(8*t+j)));j++
+    }
+   }
+   g.globalAlpha=1;g.globalCompositeOperation='source-over'
+  }
+  function end(){
+   done=true;cancelAnimationFrame(frame);restart=null;paint(final?13.48:5.05);box.classList.add('arrived');
+   pause.hidden=true;msg.textContent=final?'六年一班，這片星空是我們一起點亮的！':names[level]+'　已點亮';
+   $('[data-act=replayNY]').textContent=play?'再看一次':'播放動態煙火'
+  }
+  function tick(t){
+   if(hold||paused||done||closing)return;
+   if(prev===null||t-prev>=(quiet?48:31)){elapsed+=prev===null?0:Math.min(90,t-prev);prev=t;
+    if(elapsed>=duration)return end();paint(elapsed/1000)
+   }
+   frame=requestAnimationFrame(tick)
+  }
+  restart=()=>{cancelAnimationFrame(frame);prev=null;if(!hold&&!paused&&!done)frame=requestAnimationFrame(tick)};
+  pause.onclick=()=>{hold=!hold;pause.textContent=hold?'繼續':'暫停';restart()};
+  $('[data-act=replayNY]').onclick=()=>skyConcert(level,true);
+  ro=new ResizeObserver(resize);ro.observe(box);resize();
+  if(play)restart();else end()
+ }
+
  function collection(){
   m.innerHTML='<section class="content"><small>2027　·　限定收藏</small><h1>我的新年稱號</h1><div class="medals">'+badges.map(([id,n,h,k])=>'<div class="'+(state[k]?'got':'')+'">'+pic(id)+'<div><b>'+n+'</b><span>'+h+'</span></div><small>'+(state[k]?'已取得':'待解鎖')+'</small></div>').join('')+'</div><p>原有的「新年第一題」仍需在 1/1 完成今日任務。<br>這裡只模擬完成，不會改動正式成就。</p>'+button('task',state.task?'已模擬元旦任務':'模擬完成元旦任務','gold')+'</section>';
   if(state.task)$('[data-act=task]').disabled=true
@@ -105,8 +212,20 @@ window.openNY27=function(owner){
  dlg.onclick=e=>{
   const b=e.target.closest('button');if(!b||b.disabled||!valid())return;let a=b.dataset.act;
   if(a==='exit')return exit();
+  if(tab===4 && ['new','last'].includes(sel.value)){
+   const before=total(),next=gates.find(x=>x>before);
+   if(/^burst[0-3]$/.test(a)&&before>=gates[+a[5]])return skyConcert(+a[5],true);
+   if(a==='one'||a==='sixty'||(a==='advance'&&next)){
+    if(a==='advance')state.others=num(state.others)+next-before;
+    else state.mine=a==='one'?num(state.mine)+1:Math.max(60,num(state.mine));
+    mark('demo');const y=m.scrollTop;draw(4);m.scrollTop=y;
+    if(next&&total()>=next)skyConcert(gates.indexOf(next),!reduced());
+    return
+   }
+   if(before>=2027&&(a==='dome'||(a==='mage'&&num(state.mine)>=60))&&!state[a]){mark(a);return draw(4)}
+  }
   if(a==='reset'){state={};saved=true;chosen=view=0;R=actual;try{localStorage.removeItem(key)}catch{}sel.value='eve';draw(0);return}
-  if(a==='skip'){sel.value='new';return draw(0,true)}
+  if(a==='skip'){sel.value='new';return draw(0,!reduced())}
   if(a==='finish'){mark('seen');return draw(0)}
   if(a==='star'){mark('star');note();b.hidden=true;$('[role=status]').textContent='找到第 27 顆星！';return}
   if(a==='again')return draw(0,true);
@@ -119,7 +238,7 @@ window.openNY27=function(owner){
   if(a==='prev'||a==='next'){if(a==='next'&&view===2)return draw(3);view+=a==='prev'?-1:1;return draw(2)}
   if(a==='task'){mark('task');draw(3)}
  };
- sel.onchange=()=>draw(0,true);
+ sel.onchange=()=>draw(0,!reduced());
  style.onload=()=>{if(!valid()||closing)return exit();dlg.showModal();draw(0)};
  style.onerror=()=>{exit();toast('預覽載入失敗，請再試一次')};document.body.append(host)
 }
