@@ -382,19 +382,37 @@ function rewardsPanel(parent,data,tree,opt){const section=node('section','xm-pan
  const bar=node('div','xm-rewards'),C=root.XMAS_MODEL.XMAS_CFG;for(const [i,id] of C.rewards.entries()){const card=node('div','xm-reward'),owned=!!data.tr?.[i],eligible=tree&&!owned&&root.XMAS_MODEL.eligible(opt.day,data.mission.credit,tree.level,i);card.append(picture(art(id)),node('b','',data.names[id]),node('small','','第 '+(i+1)+' 層・'+C.tree[i].toLocaleString()+' 題'),node('small','','另送 '+C.treeCoins[i]+' 金幣'+(i===4?'＋免費抽（額滿改 300 金幣）':'')));const b=button(owned?'已領取':eligible?'領取':tree?(tree.level>i&&data.mission.credit<30?'還差 '+(30-data.mission.credit)+' 題':'尚未解鎖'):'讀取中',async()=>{b.disabled=true;const r=await opt.claim?.(i);if(r?.ok){const q=modal('領取成功');q.box.append(picture(art(r.id),r.name),node('p','xm-total',r.name+' 已永久收藏；另送 '+r.coins+' 金幣'+(r.extra==='honor'?'，榮譽卡免費抽 1 次（老師補發）':r.extra==='coin300'?'，再送 300 金幣':'')),button('知道了',()=>{q.m.remove();opt.refresh?.()}))}else{section.append(node('p','',r?.error||'暫時無法領取'));b.disabled=false}},!eligible);card.append(b);bar.append(card)}
  section.append(bar);parent.append(section)}
 function resolveTree(opt,fn){if(opt.previewTree&&[98,99].includes(+opt.seat))fn(opt.previewTree);else if(opt.read)fetchTree(opt.read).then(fn)}
+function deadline368(day){
+ const end=root.XMAS_MODEL.XMAS_CFG.claimEnd;
+ const left=Math.round((Date.parse(end)-Date.parse(day))/86400000)+1;
+ return left===1?'今天是領獎最後一天！':'含今天還有 '+left+' 天可以領獎';
+}
 function mountEntry(parent,opt){
  const model=root.XMAS_MODEL,phase=model?.phase(opt.day);if(!model||!['active','claim'].includes(phase))return;
- const section=node('section','xm-entry'),body=node('div','xm-entry-copy');body.append(node('h2','','601 聖誕樂園'),node('p','',phase==='claim'?'活動結束・限定獎勵領取至 1/10':'12/20～1/3 ・全班一起點亮聖誕樹'));
+ const section=node('section','xm-entry'),body=node('div','xm-entry-copy');body.append(node('h2','','601 聖誕樂園'),node('p','',phase==='claim'?deadline368(opt.day)+'（1/10 截止）':'12/20～1/3 ・全班一起點亮聖誕樹'));
  const info=node('p','xm-entry-progress','讀取全班進度中…'),today=opt.data;
  body.append(info);
- if(phase==='active'){const note=node('span','xm-entry-notice'+(today?.done&&!today?.bx?.[opt.day]?' ready':''));note.append(picture('img/ui/xmas-tab-gift.webp'),document.createTextNode(today?.bx?.[opt.day]?'今日禮物已領取':today?.done?'今日禮物可以領取！':'完成今日任務即可開禮物'));body.append(note)}
- const open=button(phase==='claim'?'查看限定獎勵':'進入聖誕樂園',()=>opt.open?.());open.classList.add('xm-entry-open');body.append(open);section.append(body);parent.append(section);
+ const actions=node('div','xm-actions368');
+ const shortcut=(key,icon,text)=>{
+  const b=node('button','xm-short368');b.type='button';b.dataset.xmAction=key;
+  b.append(picture('img/ui/'+icon+'.webp'),node('span','',text));
+  b.onclick=()=>opt.open?.(key);actions.append(b);return b;
+ };
+ const giftReady=phase==='active'&&today?.done&&!today.bx?.[opt.day];
+ if(giftReady)shortcut('gift','xmas-tab-gift','今天的聖誕禮物還沒開！');
+ const reward=shortcut('reward','xmas-tab-reward','限定獎勵');reward.hidden=true;
+ if(phase==='active')shortcut('mail','xmas-egg-wish-mailbox','字卡集滿了，快去許願信箱看看！').hidden=!opt.mailReady?.();
+ if(phase==='active'&&today&&!giftReady){const note=node('span','xm-entry-notice');note.append(picture('img/ui/xmas-tab-gift.webp'),document.createTextNode(today?.bx?.[opt.day]?'今日禮物已領取':'完成今日任務即可開禮物'));body.append(note)}
+ const open=button(phase==='claim'?'查看限定獎勵':'進入聖誕樂園',()=>opt.open?.());open.classList.add('xm-entry-open');body.append(open);section.append(body,actions);parent.append(section);
  resolveTree(opt,tree=>{if(!section.isConnected)return;if(!tree){info.textContent='暫時無法讀取全班進度';return}opt.onTree?.(tree);info.textContent='全班聖誕樹：已點亮 '+tree.level+' / 5 層';
-  if(phase==='claim'){
-   const data=opt.readData?.()||today;if(!data?.mission)return;
-   const available=model.XMAS_CFG.rewards.map((_,i)=>i).filter(i=>model.eligible(opt.day,data.mission.credit,tree.level,i));
-   if(available.length)open.textContent=available.some(i=>!data.tr?.[i])?'前往領取限定獎勵':'已領完所有可領獎勵';
-  }
+  const data=opt.readData?.()||today;if(!data?.mission)return;
+  const available=model.XMAS_CFG.rewards.map((_,i)=>i).filter(i=>model.eligible(opt.day,data.mission.credit,tree.level,i));
+  const waiting=available.filter(i=>!data.tr?.[i]).length;
+  if(waiting){
+   reward.querySelector('span').textContent='聖誕樹還有 '+waiting+' 份獎勵待領';
+   reward.hidden=false;
+   if(phase==='claim')open.hidden=true;
+  }else if(phase==='claim'&&available.length)open.textContent='已領完所有可領獎勵';
  });
 }
 function mount(parent,opt){
@@ -415,7 +433,7 @@ function mount(parent,opt){
   parent.append(guide);
  }
  const credit=model.contribution(opt.days,opt.day),section=node('section',phase==='claim'?'xm-summary':'xm-hero xm-plaza');
- if(phase==='claim')section.innerHTML='<b>聖誕活動已結束，謝謝大家！</b><p>全班聖誕樹獎勵領取期限：1/10</p><p class="xm-class">讀取全班進度中…</p>';
+ if(phase==='claim')section.innerHTML='<b>聖誕活動已結束，謝謝大家！</b><p>'+deadline368(opt.day)+'（1/10 截止）</p><p class="xm-class">讀取全班進度中…</p>';
  else section.innerHTML='<div class="xm-plaza-scene"><div class="xm-plaza-label"><b>全班共同的聖誕樹</b><small>12/20～1/3</small></div><div class="xm-treebox" data-level="0"><img class="xm-star-fx" src="img/ui/xmas-fx-starglow.webp" hidden alt=""><img class="xm-tree" src="img/ui/xmas-tree-0.webp" alt="全班聖誕樹"><i class="xm-ribbon-fx" hidden></i><img class="xm-gift-fx" hidden alt=""></div></div><div class="xm-plaza-stats"><p class="xm-class">讀取全班進度中…</p><p class="xm-credit"></p><div class="xm-progress"><i></i></div></div>';
  if(phase==='active')section.querySelector('.xm-credit').textContent='我的貢獻：'+credit+' 題';parent.append(section);
  const panels=node('div','xm-panels');parent.append(panels);let tab='tree';try{tab=localStorage.getItem('learn601_xmas_tab_'+opt.seat)||'tree'}catch(e){}if(!['tree','gift','reward','task'].includes(tab))tab='tree';

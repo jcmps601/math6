@@ -160,3 +160,13 @@ body>.xc-full .xc-title{top:max(24px,env(safe-area-inset-top))}
 .xm-how p{margin:0;text-align:left}
 .xm-how b{display:block;color:#84351f}
 .xm-how>p{padding:.6rem .8rem;background:#e6f3e5;border-radius:0 0 14px 14px;font-weight:700}
+
+/* 首頁待領提醒 */
+.xm-entry .xm-actions368{display:flex;flex-wrap:wrap;gap:8px}
+.xm-entry .xm-short368{display:flex;align-items:center;gap:7px;min-height:46px;min-width:0;max-width:100%;margin-top:9px;padding:7px 11px;border:1px solid #efcc81;border-radius:14px;background:#fff8e6;color:#713315;font-family:inherit;font-weight:800;font-size:1rem;line-height:1.4;text-align:left;white-space:normal;cursor:pointer}
+.xm-short368 img{width:28px;height:28px;object-fit:contain;flex:none}
+.xm-short368 span{flex:1 1 auto;text-wrap:balance}
+.xm-short368:after{content:'';width:8px;height:8px;border-radius:50%;background:#d32c38;flex:none}
+.xm-entry .xm-short368[hidden],.xm-entry .xm-entry-open[hidden]{display:none}
+@media(max-width:700px){.xm-entry .xm-actions368{gap:0}.xm-entry .xm-short368{width:100%;font-size:15px}}
+@media(min-width:701px){.xm-entry .xm-short368{flex:1 1 0;padding:7px 9px;font-size:16px}.xm-entry .xm-short368:only-child{flex:0 1 auto}}
