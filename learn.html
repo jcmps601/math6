@@ -3599,6 +3599,15 @@ function renderPendingUnit(P){
 function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(xmasMascot(done))}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${xmpChoice(done?'done':'cheer',pick(done?CHEER_DONE:CHEER))}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
   renderPendingUnit(P);
+  if(dragonAccess316()){
+    const owner=user,b=el('button','cd');b.id='ny27-preview';
+    b.style.cssText='width:100%;display:flex;align-items:center;text-align:left;gap:12px;background:linear-gradient(115deg,#112457,#472b72);color:#fff;border:2px solid #edc16a;padding:12px 16px;cursor:pointer';
+    b.innerHTML='<img width="58" height="54" style="object-fit:contain" src="img/ny27/gift.webp" alt=""><span><b style="font-size:1.18em;color:#ffdf93">你好，2027</b><br>跨年試玩 · 煙火與年度回顧</span>';
+    b.addEventListener('click',async()=>{if(b.disabled||!dragonAccess316()||user!==owner)return;b.disabled=true;
+      try{if(!window.openNY27)await loadJS('ny27-trial.js');if(user===owner&&dragonAccess316())window.openNY27(owner)}
+      catch{toast('預覽載入失敗，請再試一次')}finally{b.disabled=false}
+    });P.appendChild(b)
+  }
   {const b=P.querySelector('#rwbtn');if(b)tap(b,rewardHelp)}
   if(moduleFailures.has('honor-v58-home.js'))P.appendChild(failedModuleCard('我的榮譽卡'));
   if(window.HONOR_V58_HOME){

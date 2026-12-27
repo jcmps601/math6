@@ -1,0 +1,126 @@
+/* New Year rehearsal. No production grants, logs, or writes to the student's sum. */
+(()=>{
+'use strict';
+const D='img/ny27/',pic=(id,alt='')=>'<img alt="'+alt+'" src="'+D+id+'.webp">',num=v=>Math.max(0,Math.floor(+v||0)),fmt=v=>num(v).toLocaleString('en-US');
+const gifts=[['frame','璀璨煙火','頭像框'],['plate','星光新歲','名牌'],['hat','派對小帽','寵物配件'],['rocket','星願煙火台','農場裝飾'],['reef','流星之夜','水族箱裝飾']];
+const badges=[['comet','迎向 2027','打開新年禮盒','gift'],['wish','星願收藏家','領禮、看完回顧、完成元旦任務','collector'],['wing','神秘的第 27 顆星','煙火升起時，找找會振翅的星星','star']];
+const button=(id,title,cl='')=>'<button type="button" data-act="'+id+'" class="'+cl+'">'+title+'</button>';
+function recap(S){
+ const days=Object.entries(S.days||{}).filter(([d,n])=>/^2026-\d\d-\d\d$/.test(d)&&num(n)>0).sort(([a],[b])=>a.localeCompare(b));
+ const months=Array(12).fill(0);let peak=0,best='',streak=0,prev=0,longest=0;
+ for(let [d,n] of days){n=num(n);months[+d.slice(5,7)-1]+=n;if(n>peak){peak=n;best=+d.slice(5,7)+' 月 '+ +d.slice(8)+' 日'}
+ let t=Date.parse(d);streak=t-prev===86400000?streak+1:1;longest=Math.max(longest,streak);prev=t}
+ const total=months.reduce((a,b)=>a+b,0),titles=LK_TT.filter(([id])=>S.look?.ach?.[id]).length;
+ const fixed=num(S.pet?.ach?.wb),fish=S.demoFish??lkAq('fishDex'),stars=Object.values(S.run296?.stars||{}).slice(0,33).reduce((n,v)=>n+Math.min(3,num(v)),0);
+ const records=[['答題',num(S.total),'題'],['第一次就答對',Math.min(num(S.first),num(S.total)),'題'],['錯題訂正',fixed,'次'],['解鎖稱號',titles,'個'],['農場等級',S.farm?FARM.lvOf(S.farm.xp||0).lv:0,'級'],['釣魚圖鑑',fish,'種'],['節奏跳躍',stars,'顆星'],['跑酷最遠',num(S.run296?.distance),'公尺']];
+ const note=longest>=5?['持之以恆的旅人','連續 '+longest+' 天回來練習，這份耐心就是你的超能力。']:fixed?['勇敢的解題家','每一次回頭訂正，你都把曾經的難題變成自己的本領。']:total?['好奇的探險家','你留下了 '+fmt(total)+' 次嘗試。下一道難題，說不定就是下一個驚喜。']:['準備出發的小星星','從第一題開始，為新的一年留下一道光。'];
+ return {days:days.length,total,months,best,peak,longest,records,note}
+}
+window.openNY27=function(owner){
+ if(!dragonAccess316()||user!==owner||!sum||document.getElementById('ny27'))return;
+ const seat=+owner.seat,actual=recap(sum),key='learn601_ny27_trial_'+seat;
+ const valid=()=>user===owner&&dragonAccess316()&&+user.seat===seat;
+ let R=actual;
+ const example=()=>recap({days:Object.fromEntries(Array.from({length:76},(_,j)=>[new Date(Date.UTC(2026,8,1+j*1.6+(j%4===1?.4:0))).toISOString().slice(0,10),7+(j*13)%61])),total:3582,first:2965,pet:{ach:{wb:186}},farm:{xp:6500},look:{ach:Object.fromEntries(LK_TT.slice(0,32).map(([id])=>[id,1]))},demoFish:24,run296:{distance:18652,stars:Array(24).fill(3)}});
+ let state={};try{state=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ let saved=true;
+ function mark(flag){if(!valid())return;state[flag]=true;if(state.gift&&state.review&&state.task)state.collector=true;
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{saved=false}}
+ let art='';try{let p=sum.pet;art=p?.st==='pet'?PET.petArt(PET.look(p,{mood:'happy'})):PET.eggSVG(0)}catch{}
+ if(!art)art=pic('comet');
+ let bare=art;try{if(sum.pet?.st==='pet')bare=PET.petArt({...PET.look(sum.pet,{mood:'happy'}),h:null})}catch{}
+ const pet='<div class="pet">'+art+'</div>';
+ const host=document.createElement('div');host.id='ny27';const root=host.attachShadow({mode:'open'});
+ root.innerHTML='<link rel="stylesheet" href="ny27-trial.css"><dialog aria-label="跨年盛典試玩"><div class="shell"><header><b>601　跨年試玩</b><select aria-label="預覽時段"><option value="eve">12/31 倒數</option><option value="new" selected>1/1 元旦</option><option value="last">1/7 最後一天</option><option value="end">1/8 結束</option></select>'+button('exit','關閉')+'</header><main></main><nav>'+['煙火秀','新年禮物','年度回顧','我的稱號'].map((l,i)=>button('tab'+i,l)).join('')+'</nav><footer><span></span>'+button('reset','重設試玩')+'</footer></div></dialog>';
+ const $=s=>root.querySelector(s),dlg=$('dialog'),m=$('main'),sel=$('select'),style=$('link');
+ let tab=0,view=0,chosen=0,frame=0,clock=0,closing=false,paused=false,restart=null,ro=null;
+ const reduced=()=>liteOn()||cfgRM()||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function stop(){cancelAnimationFrame(frame);clearInterval(clock);restart=null;ro?.disconnect();ro=null}
+ function exit(){if(closing)return;closing=true;stop();clearInterval(guard);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',exit);if(dlg.open)dlg.close();host.remove()}
+ function visibility(){paused=document.hidden;if(paused)cancelAnimationFrame(frame);else if(valid())restart?.();else exit()}
+ const guard=setInterval(()=>{if(!valid()||!host.isConnected)exit()},600);
+ document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',exit);dlg.onclose=exit;
+ const note=()=>{$('footer span').textContent=saved?'僅供試玩，獎勵不入正式帳號':'本次試玩無法儲存'};
+ function draw(i,manual=false){
+  if(!valid())return exit();stop();tab=i;note();m.scrollTop=0;
+  root.querySelectorAll('nav button').forEach((b,n)=>{b.setAttribute('aria-pressed',n===i);b.disabled=sel.value==='end'||(sel.value==='eve'&&n!==0)});
+  if(sel.value==='end'){m.innerHTML='<div class="center">'+pic('wing')+'<h1>新年快樂！</h1><p>1 月 7 日活動已結束。<br>已獲得的收藏會保留。</p></div>';return}
+  if(sel.value==='eve'){countdown();return}
+  if(i===0)show(manual);if(i===1)gift();if(i===2)book();if(i===3)collection()
+ }
+ function countdown(){
+  m.innerHTML='<div class="center"><small>12 月 31 日　跨年倒數</small><h1>一起迎接 2027</h1><strong id="count"></strong>'+pic('gift')+'<p>午夜打開禮物，明天再來也不遲。</p>'+button('skip','直接看元旦','gold')+'</div>';
+  const end=Date.now()+10000;const tick=()=>{let s=Math.ceil((end-Date.now())/1000);if(s<=0){sel.value='new';draw(0,true)}else $('#count').textContent='00 : 00 : '+String(s).padStart(2,'0')};clock=setInterval(tick,200);tick()
+ }
+ function show(manual){
+  const still=reduced(),replay=state.seen&&!manual;
+  m.innerHTML='<section class="stage"><canvas aria-hidden="true"></canvas><div class="intro"><small>六年一班　·　新年夜</small><h1>你好，<em>2027</em></h1></div><div class="greet">'+pet+'<h2>'+seat+' 號，新年快樂！</h2><p>願每一次勇敢的嘗試，都變成照亮你的星光。</p><div>'+button('again',still?'靜態欣賞':'再看一次')+button('present',state.gift?'看我的禮物':'拆新年禮物','gold')+'</div></div>'+button('star',pic('wing','第 27 顆星'),'secret')+button('finish','略過','skip')+'<div role="status"></div></section>';
+  const cv=$('canvas'),ctx=cv.getContext('2d'),stage=$('.stage');let w,h,elapsed=0,prev=0,finished=false;
+  stage.classList.toggle('motion',!still);function size(){const d=Math.min(devicePixelRatio||1,1.5);w=stage.clientWidth;h=stage.clientHeight;cv.width=w*d;cv.height=h*d;ctx.setTransform(d,0,0,d,0,0);if(finished)paint(9450)}
+  function end(){if(finished)return;finished=true;cancelAnimationFrame(frame);restart=null;stage.classList.add('end');$('.skip').hidden=true;mark('seen');note();paint(9450)}
+  const bursts=[[0,.25,.3,0],[400,.74,.22,1],[1040,.49,.32,2],[1900,.18,.18,1],[2120,.82,.34,3],[2980,.55,.24,0],[3750,.26,.34,2],[4120,.78,.17,1],[5250,.17,.25,3],[5380,.87,.26,0],[6080,.55,.16,2],[7000,.32,.27,1],[7340,.75,.24,3],[8070,.18,.17,0],[8200,.81,.2,2],[8550,.51,.12,1]];
+  const colors=['#ffcf64','#fa86ca','#62efff','#bda0ff'],tau=2*Math.PI;
+  function paint(t){
+   ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
+   const unit=Math.min(w,h*1.1);
+   for(let [at,x,y,c] of bursts){
+    let a=(t-at)/1000;if(a<0||a>2.76)continue;let X=x*w,Y=y*h;
+    if(a<.68){let f=a/.68;for(let j=0;j<16;j++){let z=Math.max(0,f-j*.012);ctx.fillStyle=j?'#ffb645':'#fff7bc';ctx.globalAlpha=1-j/16;ctx.beginPath();ctx.arc(X+Math.sin(z*6)*6,h*.82+(Y-h*.82)*(2*z-z*z),2.6-j*.14,0,tau);ctx.fill()}continue}
+    let q=a-.68,b=1-Math.exp(-2.9*q),r=unit*(.17+.024*c),fade=Math.min(1,(2.08-q)*.78);
+    const halo=ctx.createRadialGradient(X,Y,0,X,Y,r);halo.addColorStop(0,colors[c]);halo.addColorStop(1,'transparent');ctx.fillStyle=halo;ctx.globalAlpha=.36*Math.exp(-q*3);ctx.fillRect(X-r,Y-r,2*r,2*r);
+    for(let j=0;j<96;j++){
+     let ang=tau*j/96+at,rad=r*(j%3===0?.54:1)*(.86+.16*Math.sin(j*52)),dx=rad*Math.cos(ang),dy=rad*Math.sin(ang),fall=q*q*unit*(c===0?.062:.033);
+     if(c===1){ang=tau*j/96;dx=r*Math.sin(ang)**3;dy=-r*(13*Math.cos(ang)-5*Math.cos(2*ang)-2*Math.cos(3*ang)-Math.cos(4*ang))/16}
+     if(c===3){const scallop=.74+.26*Math.cos(5*ang);dx*=scallop;dy*=scallop}
+     let px=X+dx*b,py=Y+dy*b+fall;ctx.globalAlpha=fade*(.77+.23*Math.cos(j+q*14));ctx.strokeStyle=j%3?colors[c]:'#fff6c2';ctx.lineWidth=j%4?1.15:2;
+     ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-dx*(.09+.4*(1-b)),py-dy*(.09+.4*(1-b))-fall*.16);ctx.stroke();
+     ctx.fillStyle='#fffbd5';ctx.fillRect(px-1,py-1,2,2);
+     if(j%3===0){ctx.globalAlpha*=.38;ctx.strokeStyle=colors[c];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(px-dx*.32,py-dy*.32-fall*.6,X+dx*b*.24,Y+dy*b*.24);ctx.stroke()}
+     if(j%7===0){ctx.fillStyle=colors[c];ctx.globalAlpha=fade*.18;ctx.fillRect(px-3,py-3,6,6)}
+    }
+   }
+   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
+  }
+  size();ro=new ResizeObserver(size);ro.observe(stage);$('.secret').hidden=!!state.star;
+  if(still||replay){end();return}
+  function loop(t){if(closing||paused||finished)return;if(reduced())return end();if(t-prev<25){frame=requestAnimationFrame(loop);return}
+   if(prev)elapsed+=Math.min(80,t-prev);prev=t;paint(elapsed);
+   if(elapsed>2400)stage.classList.add('lit');if(elapsed>6000)stage.classList.add('wish');if(elapsed>=10000)return end();frame=requestAnimationFrame(loop)}
+  restart=()=>{cancelAnimationFrame(frame);prev=0;frame=requestAnimationFrame(loop)};restart();
+ }
+ function gift(){
+  if(!state.gift){m.innerHTML='<div class="center"><small>1/1 — 1/7　限定贈禮</small><h1>你的第一份新年禮物</h1>'+button('unwrap',pic('gift','打開金色禮盒'),'box')+'<p>送給一直努力的你。<br>五件限定收藏，一次收齊。</p>'+button('unwrap','打開禮盒','gold')+'</div>';return}
+  const g=gifts[chosen];m.innerHTML='<section class="content"><small>2027　·　試領成功</small><h1>星光收藏室</h1><div class="loot"><b>2,027 金幣</b><b>3 張券</b><b>27 滴水</b><b>7 份肥料</b></div><div class="exhibit g'+chosen+'">'+(chosen===2?'<div class="pet">'+bare+'</div>':'')+pic(g[0],g[1])+(chosen<2?'<strong>'+seat+(chosen?' 號':'')+'</strong>':'')+'</div><h2>'+g[1]+' <small>'+g[2]+'</small></h2><div class="shelf">'+gifts.map(([id,n,t],j)=>button('pick'+j,pic(id)+t,j===chosen?'picked':'')).join('')+'</div><p>點選收藏預覽外觀，試玩不會更改裝備。</p>'+button('book','翻開 2026 回顧','gold')+'</section>'
+ }
+ function book(){
+  const pages=['我的足跡','冒險收藏','寫給你的話'],months=R.months,top=Math.max(1,...months);
+  const page=view===0?'<small>2026 年度回顧　·　'+seat+' 號</small><h1>每一題，都在發光</h1><div class="journal"><small>2026 年有紀錄的答題數</small><div class="big">'+fmt(R.total)+' <small>題</small></div><div class="bars">'+months.map((v,i)=>'<div title="'+(i+1)+' 月 '+fmt(v)+' 題"><i style="height:'+(v?Math.max(3,Math.round(v/top*88)):0)+'%"></i>'+(i+1)+'</div>').join('')+'</div><div class="pair"><div>有練習的日子<b>'+R.days+' 天</b></div><div>最長連續練習<b>'+R.longest+' 天</b></div></div></div><p>'+(R.peak?'最投入的一天是 '+R.best+'，完成了 '+fmt(R.peak)+' 題。':'還沒有 2026 年的答題紀錄。')+'</p>':view===1?'<small>目前累積　·　不限年份</small><h1>一路收集的寶藏</h1><div class="records">'+R.records.map(([label,v,unit])=>'<div>'+label+'<b>'+fmt(v)+' <small>'+unit+'</small></b></div>').join('')+'</div><p>這些是目前的個人紀錄，包含其他年份。</p>':'<small>2027　·　給 '+seat+' 號的信</small><h1>'+R.note[0]+'</h1><div class="letter">'+pet+'<p>'+R.note[1]+'</p><p>不用和別人比。願你帶著好奇心，慢慢走出自己的路。</p><b>六年一班　留念</b></div>';
+  if(view===2&&R===actual){mark('review');note()}
+  m.innerHTML='<section class="content"><div class="sample">'+button('sample',R===actual?'看範例紀錄':'範例資料 · 切回本人')+'</div><div class="steps">'+pages.map((l,i)=>'<span class="'+(i===view?'here':'')+'">'+l+'</span>').join('')+'</div>'+page+'<div class="controls">'+(view?button('prev','上一頁'):'')+button('next',view===2?'查看新年稱號':'下一頁','gold')+'</div></section>'
+ }
+ function collection(){
+  m.innerHTML='<section class="content"><small>2027　·　限定收藏</small><h1>我的新年稱號</h1><div class="medals">'+badges.map(([id,n,h,k])=>'<div class="'+(state[k]?'got':'')+'">'+pic(id)+'<div><b>'+n+'</b><span>'+h+'</span></div><small>'+(state[k]?'已取得':'待解鎖')+'</small></div>').join('')+'</div><p>原有的「新年第一題」仍需在 1/1 完成今日任務。<br>這裡只模擬完成，不會改動正式成就。</p>'+button('task',state.task?'已模擬元旦任務':'模擬完成元旦任務','gold')+'</section>';
+  if(state.task)$('[data-act=task]').disabled=true
+ }
+ dlg.onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||!valid())return;let a=b.dataset.act;
+  if(a==='exit')return exit();
+  if(a==='reset'){state={};saved=true;chosen=view=0;R=actual;try{localStorage.removeItem(key)}catch{}sel.value='eve';draw(0);return}
+  if(a==='skip'){sel.value='new';return draw(0,true)}
+  if(a==='finish'){mark('seen');return draw(0)}
+  if(a==='star'){mark('star');note();b.hidden=true;$('[role=status]').textContent='找到第 27 顆星！';return}
+  if(a==='again')return draw(0,true);
+  if(a==='present')return draw(1);
+  if(a==='book'){R=actual;view=0;return draw(2)}
+  if(a.startsWith('tab')){R=actual;view=0;return draw(+a.slice(3))}
+  if(a==='unwrap'&&!state.gift){mark('gift');return draw(1)}
+  if(a.startsWith('pick')){chosen=+a.slice(4);return draw(1)}
+  if(a==='sample'){R=R===actual?example():actual;view=0;return draw(2)}
+  if(a==='prev'||a==='next'){if(a==='next'&&view===2)return draw(3);view+=a==='prev'?-1:1;return draw(2)}
+  if(a==='task'){mark('task');draw(3)}
+ };
+ sel.onchange=()=>draw(0,true);
+ style.onload=()=>{if(!valid()||closing)return exit();dlg.showModal();draw(0)};
+ style.onerror=()=>{exit();toast('預覽載入失敗，請再試一次')};document.body.append(host)
+}
+})();
