@@ -62,9 +62,33 @@ const POLE_ART={
  star:[34,29,477,477,309,414,273,425]
 };
 const poleCache=new Map();
-function poleSprite(key,img){
- if(!img.naturalWidth)return null;
- if(poleCache.has(key))return poleCache.get(key);
+const polePending=new Set();
+const flexStyle={bamboo:[1.29,8],carbon:[.94,11],ocean:[1.12,13],star:[1.06,14]};
+async function poleImage(id){
+ const img=art(id);
+ if(img.decode)await img.decode();
+ else if(!img.complete)await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});
+ if(!img.complete||!img.naturalWidth)throw Error('rod image unavailable');
+ return img
+}
+async function preparePole(key){
+ if(poleCache.has(key)||polePending.has(key))return;
+ polePending.add(key);
+ try{
+  for(let i=0;i<3;i++){
+   try{
+    const [img,crank]=await Promise.all([poleImage('rod-'+key),poleImage('crank-'+key)]);
+    const sprite=buildPole(key,img);
+    if(sprite){poleCache.set(key,{...sprite,crank});if(rod===key)$('gear').querySelector('img').src=img.src;return}
+   }catch{}
+   if(i<2){
+    for(const id of ['rod-'+key,'crank-'+key])if(imgs[id]?.complete&&!imgs[id].naturalWidth)delete imgs[id];
+    await new Promise(ok=>setTimeout(ok,i?1200:250))
+   }
+  }
+ }finally{polePending.delete(key)}
+}
+function buildPole(key,img){
  const [x,y,bx,by,hx,hy,cx,cy]=POLE_ART[key],angle=Math.atan2(by-y,bx-x),span=Math.hypot(by-y,bx-x);
  const sheet=document.createElement('canvas');sheet.width=760;sheet.height=304;
  const g=sheet.getContext('2d');g.translate(64,88);g.rotate(-angle);g.translate(-x,-y);
@@ -73,7 +97,10 @@ function poleSprite(key,img){
  g.lineTo(hx-6,hy+22);g.lineTo(cx,cy);g.lineTo(cx-13,hy+6);g.lineTo(0,hy+6);g.closePath();g.clip();
  g.drawImage(img,0,0,512,512);
  const sprite={sheet,span,hx:(hx-bx)*cos(angle)+(hy-by)*sin(angle),hy:(hy-by)*cos(angle)-(hx-bx)*sin(angle),angle};
- poleCache.set(key,sprite);return sprite;
+ // One small read per build. Never keep an empty first frame.
+ const pixels=g.getImageData(420,55,80,66).data;
+ for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128)return sprite;
+ return null;
 }
 let spin=0,lean=0,load=0,landX=0,landY=0;
 const account=Number(parent.__learn601.seat?.()),stampKey='601.tide.trial.v1.'+account;
@@ -173,21 +200,26 @@ function record(win){
 
 
 function gearArt(){
+ preparePole(rod);
  for(const k of ['rod','crank'])art(k+'-'+rod);
- $('gear').querySelector('img').src=art('rod-'+rod).src;
+ $('gear').querySelector('img').src=poleCache.has(rod)?art('rod-'+rod).src:art('basket').src;
  $('gear').lastChild.textContent=' '+M.RODS[rod].n;
 }
 try{let k=parent.__learn601.fishInfo?.()?.rod;if(Object.hasOwn(M.RODS,k))rod=k}catch{}
 gearArt();
+for(const key of Object.keys(POLE_ART))if(key!==rod)preparePole(key);
 function drawPole(dt,x,y,line){
  const anchor=M.FISH_CFG.anchors[rod],sz=Math.min(W*.242,H*.175,156);
  const fight=mode==='fight',fly=mode==='land',castPower=mode==='wait'?Math.max(0,1-age*2.6):0;
  lean+=((held?steer:cast?(cast.x-.5)*1.4:0)-lean)*(1-Math.exp(-13*dt));
- load+=((fight?tension*.85+(held?.17:0):fly?.46:0)-load)*(1-Math.exp(-9*dt));
+ const [flexion,response]=flexStyle[rod];
+ const tug=!calm&&fight&&active?tension*(.035*sin(age*32)+.016*sin(age*51)):0;
+ const targetLoad=fight?tension*.85+(held?.17:0)+tug:fly?.46:0;
+ load+=(targetLoad-load)*(1-Math.exp(-response*dt));
  if(fight&&held)spin+=dt*9;
  const baseX=W*.966,baseY=Math.min(H-12,endY+sz*.23),rot=-.22-lean*.37+load*.16+castPower*.37+(calm?0:.026*sin(clock*2));
- const sprite=poleSprite(rod,art('rod-'+rod)),span=sprite?.span||630,scale=sz*2.19/span;
- const angle=rot+.754,ca=cos(angle),sa=sin(angle),bend=load*1.18;
+ const sprite=poleCache.get(rod),span=sprite?.span||630,scale=sz*2.19/span;
+ const angle=rot+.754,ca=cos(angle),sa=sin(angle),bend=load*flexion;
  // Fixed grip and reel; the curvature builds progressively toward the line guide.
  const fixed=span*.44,flex=span-fixed;
  function local(t){
@@ -215,17 +247,44 @@ function drawPole(dt,x,y,line){
     c.drawImage(sheet,Math.max(0,cut-i*step-w),0,w,174,-w-overlap,-88,w+overlap*2,174);c.restore()
    }
   }
-  const crank=art('crank-'+rod);
+  const crank=sprite.crank;
   if(crank.naturalWidth){
    c.translate(hx,hy);c.rotate(spin-sprite.angle);
    c.drawImage(crank,-110,-110,220,220)
   }
   c.restore()
  }else{
-  const pts=[[baseX,baseY],...Array.from({length:13},(_,i)=>at(i/12))];path(pts,anchor.colors[0],5);path(pts,anchor.colors[1],2)
+  c.save();c.lineCap='round';
+  const pts=[[baseX,baseY],...Array.from({length:13},(_,i)=>at(i/12))];
+  path(pts,'#122338',5);path(pts,anchor.colors[0],3);
+  c.translate(baseX,baseY);c.rotate(angle);
+  path([[0,0],[-sz*.58,0]],'#132137',sz*.122);
+  path([[0,0],[-sz*.58,0]],anchor.colors[0],sz*.088);
+  path([[-sz*.44,0],[-sz*.44,sz*.16]],'#ffdb92',3);
+  ellipse(-sz*.44,sz*.18,sz*.11,sz*.105,anchor.colors[0],'#132137',2);
+  ellipse(-sz*.44,sz*.18,sz*.063,sz*.06,anchor.colors[1],'#ffdf9a',1);c.restore()
  }
  charm(jx,jy,at,sz);
- if(!calm&&M.RODS[rod].r>=2){const t=(clock*.46)%1,[x,y]=at(t),r=sz*.036*sin(Math.PI*t);c.save();c.translate(x,y);c.globalAlpha*=.84;path([[0,-r],[r*.2,-r*.18],[r,0],[r*.2,r*.18],[0,r],[-r*.2,r*.18],[-r,0],[-r*.2,-r*.18]],'#fff7cf',0,true);c.restore()}
+ const ring=Math.max(2,sz*.023);
+ ellipse(tx,ty,ring,ring,'#103349','#ffe5a5',1.15);
+ if(!calm&&(rod==='star'||rod==='ocean')){
+  c.save();c.lineCap='round';
+  if(rod==='ocean'){
+   const t=(clock*.56)%1;
+   for(let j=0;j<6;j++){
+    const u=t-j*.037;if(u<=0)break;
+    c.globalAlpha=(1-j/6)*sin(Math.PI*t)*.82;
+    const segment=[at(Math.max(0,u-.04)),at(u)];
+    path(segment,'#12ddff',sz*.054);path(segment,'#d5ffff',1.3)
+   }
+  }else for(let i=0;i<3;i++){
+   const t=(clock*.43+i/3)%1,[x,y]=at(t),r=sz*(.029+.014*sin(clock*6+i*3));
+   c.save();c.translate(x,y);c.globalAlpha=.94*sin(Math.PI*t);
+   ellipse(0,0,r*1.4,r*1.4,'#c288ff50');
+   path([[0,-r],[r*.22,-r*.18],[r,0],[r*.22,r*.18],[0,r],[-r*.22,r*.18],[-r,0],[-r*.22,-r*.18]],'#fff4bd',0,true);c.restore()
+  }
+  c.restore()
+ }
 }
 function shadowFish(x,y,u,d,alpha=1){
  c.save();c.translate(x,y);c.scale(d*u,u);c.globalAlpha=alpha*.76;c.rotate(.09*sin(clock*4));
