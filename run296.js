@@ -42,9 +42,30 @@ window.Run296=(()=>{
   return {paid,worn}
  }
 
+ // Ownership is a union, spending is derived once per item, equipment merges per slot.
+ const kitPrices=[[800,1100,1400,1800,2200,2600,3100,3600,4200,5000],[2000,2600,3400,4200,5000,6000,7200,8400,10000,12000],[1500,2000,2600,3200,4000,5000,6000],[3000,5000,8000],[15000,18000,22000,26000,30000]];
+ function kitMerge(a,b){
+  const paid={},wear={};
+  kitPrices.forEach((prices,s)=>{
+   prices.forEach((cost,j)=>{
+    const key=s+'-'+(j+1);
+    if(a?.paid?.[key]===cost||b?.paid?.[key]===cost)paid[key]=cost
+   });
+   for(const v of [a?.wear?.['s'+s],b?.wear?.['s'+s]]){
+    if(!v||!Number.isInteger(v.id)||v.id<0||v.id&&!paid[s+'-'+v.id])continue;
+    const ts=num(v.ts,1e14),old=wear['s'+s];
+    if(!old||ts>old.ts||ts===old.ts&&v.id>old.id)wear['s'+s]={id:v.id,ts}
+   }
+  });
+  return {paid,wear}
+ }
+ function kitWear(g,s,id,stamp){
+  const k='s'+s;g.wear[k]={id,ts:Math.max(stamp,(g.wear[k]?.ts||0)+1)}
+ }
+
 function balance(r,pk){
   const p=r.pk;
-  return pk?add(p.e)+cfg.refund*add(p.rf)-spent(p.o,cfg.outfit)-cfg.draw*add(p.g):total(r)-spent(r.jz.o,cfg.fx)-add(r.jz.gear?.paid||{})
+  return pk?add(p.e)+cfg.refund*add(p.rf)-spent(p.o,cfg.outfit)-cfg.draw*add(p.g)-add(p.kit?.paid||{}):total(r)-spent(r.jz.o,cfg.fx)-add(r.jz.gear?.paid||{})
  }
  function lottery(u){
   if(u<cfg.rare)return 11;
@@ -71,6 +92,7 @@ r.coins={};
   const p=a.pk||{},q=b.pk||{},j=a.jz||{},k=b.jz||{};
   const pk=r.pk={e:counts(p.e,q.e),g:counts(p.g,q.g),rf:counts(p.rf,q.rf),o:union(p.o,q.o,catalog.outfit.length),d:union(p.d,q.d,catalog.trail.length),mc:Math.max(num(p.mc,3000),num(q.mc,3000)),played:Math.max(num(p.played,1),num(q.played,1))};
   for(const d in pk.rf)pk.rf[d]=Math.min(pk.rf[d],pk.g[d]||0);
+  if(p.kit||q.kit)pk.kit=kitMerge(p.kit,q.kit);
   pk.outfit=latest(p.outfit,q.outfit,pk.o);pk.trail=latest(p.trail,q.trail,pk.d);
   const jz=r.jz={o:union(j.o,k.o,catalog.fx.length),played:Math.max(num(j.played,1),num(k.played,1))};
   if(j.gear||k.gear)jz.gear=gearMerge(j.gear,k.gear);
@@ -192,7 +214,7 @@ r.coins={};
    return writePass(-Math.max(0,v-Date.now()))
   }
   const status=()=>{const v=readPass();return {levelUntil:Math.max(0,v),heldMs:Math.max(0,-v),cost:cfg.cost,tickets:valid()?(test?'∞':num(sum.tk)):0,...(test?{message:'測試帳號免扣券'}:{})}};
-  let trial=test?merge({pk:{e:{demo:50000}},coins:{demo:50000}}):null;
+  let trial=test?merge({pk:{e:{demo:pk?300000:50000}},coins:{demo:50000}}):null;
   const blocked=()=>!valid()||current?.key!==key||unitCommitting||verForce||qVerHold||num(sum.kv)>KV();
   const read=()=>merge(test?trial:sum.run296);
   const write=r=>{if(test)trial=r;else{sum.run296=r;saveSum(true)}};
@@ -239,7 +261,7 @@ r.coins={};
   function inventory(){
    if(blocked())return null;
    const r=read(),v=pk?r.pk:r.jz;
-   return {money:Math.max(0,balance(r,pk)),trial:test,price:pk?cfg.outfit.slice():cfg.fx.slice(),
+   return {money:Math.max(0,balance(r,pk)),trial:test,kitPrices:pk?kitPrices.map(a=>a.slice()):undefined,price:pk?cfg.outfit.slice():cfg.fx.slice(),
     draw:cfg.draw,refund:cfg.refund,names:catalog[pk?'outfit':'fx'].slice(),trails:catalog.trail.slice(),...v}
   }
   function shop(action,kind,id){
@@ -266,6 +288,7 @@ r.coins={};
      if(cash<cfg[kind][id])return fail((pk?'跑酷':'節奏')+'金幣不足');
      owned[id]=1
     }else if(action!=='equip'||id&&!owned[id])return fail('尚未解鎖');
+    if(pk&&kind==='outfit'&&v.kit?.wear?.s4?.id)kitWear(v.kit,4,0,Date.now());
     v[kind]={id,ts:Math.max(Date.now(),v[kind].ts+1)};
     message='已換上「'+catalog[kind][id]+'」'
    }
@@ -302,6 +325,32 @@ r.coins={};
    }
   }
 
+  if(pk&&!pace&&vt.f==='paoku.html'&&w.location.pathname.endsWith('/paoku.html')){
+   let pendingKit=false;
+   const permitted=()=>!blocked()&&!active&&!next&&!economyPaused&&studyConnected()&&vt.f==='paoku.html'&&KV()>=369;
+   w.RunAtelier369=async(action,s,id)=>{
+    if(pendingKit||!permitted()||!Number.isInteger(s)||!kitPrices[s]||!Number.isInteger(id)||id<1||id>kitPrices[s].length)return false;
+    const key=s+'-'+id,cost=kitPrices[s][id-1],stamp=srvNow();
+    function change(){
+     if(!permitted())return false;
+     const r=read(),g=r.pk.kit||=kitMerge();
+     if(action==='clear'){for(let j=0;j<5;j++)kitWear(g,j,0,stamp)}
+     else{
+      if(action==='buy'){
+       if(g.paid[key]||balance(r,true)<cost)return false;
+       g.paid[key]=cost
+      }else if(!g.paid[key]||!(action==='equip'||action==='off'&&g.wear['s'+s]?.id===id))return false;
+      kitWear(g,s,action==='off'?0:id,stamp);
+      if(s===4&&action!=='off')for(let j=0;j<3;j++)kitWear(g,j,0,stamp)
+     }
+     if(test)trial=r;else sum.run296=r;
+     return {ok:true}
+    }
+    pendingKit=true;
+    try{return !!(test?change():await pay330(change,permitted))&&permitted()}
+    finally{pendingKit=false}
+   }
+  }
   w.RunShop298={inventory,buy:(k,i)=>shop('buy',k,i),equip:(k,i)=>shop('equip',k,i),draw:()=>shop('draw')};
 
   // Extend this run without resetting its identity, picked coins or attempt count.
@@ -448,10 +497,6 @@ r.coins={};
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);
-   if(id==='paoku'&&canStudio324()){
-    const trial=el('button','go','工坊試玩');
-    tap(trial,()=>{if(canStudio324())openTool({id,n:'試玩・跑酷工坊',k:'遊戲',f:paceFile})});c.append(trial)
-   }
    if(id==='jiezou'&&canStudio324()){
     const trial=el('button','go','試玩版');
     tap(trial,()=>{if(canStudio324())openTool({id,n,k:'遊戲',f:studioFile})});c.append(trial)
@@ -494,6 +539,6 @@ r.coins={};
   const all=typeof readBoard==='function'?await readBoard():(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{};
   return Object.fromEntries(SEATS.flat().map(s=>[s,stat(all[s])]))
  }
- return {sync354:true,chase367,attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
+ return {sync369:true,sync354:true,chase367,attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
 })();
 
