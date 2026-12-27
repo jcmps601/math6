@@ -448,6 +448,10 @@ r.coins={};
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);
+   if(id==='paoku'&&canStudio324()){
+    const trial=el('button','go','工坊試玩');
+    tap(trial,()=>{if(canStudio324())openTool({id,n:'試玩・跑酷工坊',k:'遊戲',f:paceFile})});c.append(trial)
+   }
    if(id==='jiezou'&&canStudio324()){
     const trial=el('button','go','試玩版');
     tap(trial,()=>{if(canStudio324())openTool({id,n,k:'遊戲',f:studioFile})});c.append(trial)
