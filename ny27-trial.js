@@ -29,15 +29,62 @@ window.openNY27=function(owner){
  let art='';try{let p=sum.pet;art=p?.st==='pet'?PET.petArt(PET.look(p,{mood:'happy'})):PET.eggSVG(0)}catch{}
  if(!art)art=pic('comet');
  const pet='<div class="pet">'+art+'</div>';
- const host=document.createElement('div');host.id='ny27';const root=host.attachShadow({mode:'open'});
+ const host=document.createElement('div');host.id='ny27';
+ // The platform defers news while a modal exists. Its check cannot see inside a shadow root.
+ const marker=document.createElement('span');marker.hidden=true;marker.className='pmod';host.append(marker);const root=host.attachShadow({mode:'open'});
  root.innerHTML='<link rel="stylesheet" href="ny27-trial.css"><dialog aria-label="跨年盛典試玩"><div class="shell"><header><b>601　跨年試玩</b><select aria-label="預覽時段"><option value="eve">12/31 倒數</option><option value="new" selected>1/1 元旦</option><option value="last">1/7 最後一天</option><option value="end">1/8 結束</option></select>'+button('exit','關閉')+'</header><main></main><nav>'+['煙火秀','新年禮物','年度回顧','我的稱號','全班點亮'].map((l,i)=>button('tab'+i,l)).join('')+'</nav><footer><span></span>'+button('reset','重設試玩')+'</footer></div></dialog>';
  const $=s=>root.querySelector(s),dlg=$('dialog'),m=$('main'),sel=$('select'),style=$('link');
  let tab=0,view=0,chosen=0,frame=0,clock=0,closing=false,paused=false,restart=null,ro=null;
  const reduced=()=>liteOn()||cfgRM()||matchMedia('(prefers-reduced-motion: reduce)').matches;
- function stop(){cancelAnimationFrame(frame);clearInterval(clock);restart=null;ro?.disconnect();ro=null}
+ // Local effects share the platform audio switch, never its background music.
+ let noise,output,mute=false;
+ function arm(){
+  if(!sndOn||mute||document.hidden||closing)return;
+  try{
+   AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+   if(AC.state==='suspended'||AC.state==='interrupted')AC.resume().catch(()=>{});
+   if(!noise){noise=AC.createBuffer(1,Math.ceil(AC.sampleRate*1.6),AC.sampleRate);
+    const data=noise.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1}
+  }catch{}
+ }
+ function hush(){if(output){output.disconnect();output=null}}
+ function fire(kind,weight=1){
+  if(!sndOn||mute||paused||document.hidden||!noise||AC?.state!=='running')return;
+  try{
+   if(!output){output=AC.createGain();output.gain.value=.48;output.connect(AC.destination)}
+   const at=AC.currentTime;
+   function sound(noisy,hz,to,life,volume,attack,delay=0){
+    const t=at+delay,s=noisy?AC.createBufferSource():AC.createOscillator(),g=AC.createGain();
+    let pitch;
+    if(noisy){const f=AC.createBiquadFilter();f.type='lowpass';s.buffer=noise;s.connect(f);f.connect(g);pitch=f.frequency}
+    else{s.connect(g);pitch=s.frequency}
+    pitch.setValueAtTime(hz,t);pitch.exponentialRampToValueAtTime(to,t+life);
+    g.gain.setValueAtTime(.00001,t);g.gain.linearRampToValueAtTime(volume*weight,t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+life);
+    g.connect(output);s.start(t);s.stop(t+life)
+   }
+   if(kind==='up'){sound(true,480,2800,.66,.09,.34);sound(false,490,1250,.65,.034,.4)}
+   else if(kind==='boom'){sound(true,2100,115,1.35,.73,.008);sound(false,143,48,.65,.26,.008);
+    for(let i=0;i<9;i++)sound(true,6200,800,.085,.11,.003,.10+i*.086+Math.random()*.07)}
+   else{sound(false,1340,1750,.52,.075,.01);sound(false,2290,2330,.66,.05,.02,.09)}
+  }catch{hush()}
+ }
+ function cues(list,delay){
+  const events=list.flatMap(([t,r])=>[[t,'up',r],[t+delay,'boom',r]]).sort((a,b)=>a[0]-b[0]);
+  let i=0;return t=>{while(i<events.length&&events[i][0]<=t){const [,kind,r]=events[i++];fire(kind,r)}}
+ }
+ function celebrate(id,title,kind){
+  const el=document.createElement('div');el.className='shine '+(reduced()?'':'rise');el.role='status';
+  el.innerHTML=(id?pic(id):'')+'<div><small>'+kind+'</small><b>'+title+'</b></div>';
+  m.querySelector('.shine')?.remove();m.append(el);fire('shine');
+  clearTimeout(notice);notice=setTimeout(()=>el.remove(),2300)
+ }
+ let notice;
+ const soundControl=()=>button('audioNY',!sndOn?'平台靜音':mute?'開音效':'靜音','audioNY');
+ function stop(){hush();clearTimeout(notice);cancelAnimationFrame(frame);clearInterval(clock);restart=null;ro?.disconnect();ro=null}
  function exit(){if(closing)return;closing=true;stop();clearInterval(guard);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',exit);if(dlg.open)dlg.close();host.remove()}
- function visibility(){paused=document.hidden;if(paused)cancelAnimationFrame(frame);else if(valid())restart?.();else exit()}
- const guard=setInterval(()=>{if(!valid()||!host.isConnected)exit()},600);
+ function visibility(){paused=document.hidden;if(paused){hush();cancelAnimationFrame(frame)}else if(valid())restart?.();else exit()}
+ const guard=setInterval(()=>{if(!sndOn)hush();if(!valid()||!host.isConnected)exit()},600);
  document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',exit);dlg.onclose=exit;
  const note=()=>{$('footer span').textContent=saved?'僅供試玩，獎勵不入正式帳號':'本次試玩無法儲存'};
  function draw(i,manual=false){
@@ -53,11 +100,12 @@ window.openNY27=function(owner){
  }
  function show(manual){
   const still=reduced()&&!manual,replay=state.seen&&!manual;
-  m.innerHTML='<section class="stage"><canvas aria-hidden="true"></canvas><div class="intro"><small>六年一班　·　新年夜</small><h1>你好，<em>2027</em></h1></div><div class="greet">'+pet+'<h2>'+seat+' 號，新年快樂！</h2><p>願每一次勇敢的嘗試，都變成照亮你的星光。</p><div>'+button('again',still?'播放動態煙火':'再看一次')+button('present',state.gift?'看我的禮物':'拆新年禮物','gold')+'</div></div>'+button('star',pic('wing','第 27 顆星'),'secret')+button('finish','略過','skip')+'<div role="status"></div></section>';
+  m.innerHTML='<section class="stage"><canvas aria-hidden="true"></canvas><div class="intro"><small>六年一班　·　新年夜</small><h1>你好，<em>2027</em></h1></div><div class="greet">'+pet+'<h2>'+seat+' 號，新年快樂！</h2><p>願每一次勇敢的嘗試，都變成照亮你的星光。</p><div>'+button('again',still?'播放動態煙火':'再看一次')+button('present',state.gift?'看我的禮物':'拆新年禮物','gold')+'</div></div>'+button('star',pic('wing','第 27 顆星'),'secret')+button('finish','略過','skip')+soundControl()+'<div role="status"></div></section>';
   const cv=$('canvas'),ctx=cv.getContext('2d'),stage=$('.stage');let w,h,elapsed=0,prev=0,finished=false;
   stage.classList.toggle('motion',!still);function size(){const d=Math.min(devicePixelRatio||1,1.5);w=stage.clientWidth;h=stage.clientHeight;cv.width=w*d;cv.height=h*d;ctx.setTransform(d,0,0,d,0,0);if(finished)paint(9450)}
   function end(){if(finished)return;finished=true;cancelAnimationFrame(frame);restart=null;stage.classList.add('end');$('.skip').hidden=true;mark('seen');note();paint(9450)}
   const bursts=[[0,.25,.3,0],[400,.74,.22,1],[1040,.49,.32,2],[1900,.18,.18,1],[2120,.82,.34,3],[2980,.55,.24,0],[3750,.26,.34,2],[4120,.78,.17,1],[5250,.17,.25,3],[5380,.87,.26,0],[6080,.55,.16,2],[7000,.32,.27,1],[7340,.75,.24,3],[8070,.18,.17,0],[8200,.81,.2,2],[8550,.51,.12,1]];
+  const opening=cues(bursts.map(([t])=>[t/1000,.82]),.68);
   const colors=['#ffcf64','#fa86ca','#62efff','#bda0ff'],tau=2*Math.PI;
   function paint(t){
    ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
@@ -83,7 +131,7 @@ window.openNY27=function(owner){
   size();ro=new ResizeObserver(size);ro.observe(stage);$('.secret').hidden=!!state.star;
   if(still||replay){end();return}
   function loop(t){if(closing||paused||finished)return;if(!manual&&reduced())return end();if(t-prev<25){frame=requestAnimationFrame(loop);return}
-   if(prev)elapsed+=Math.min(80,t-prev);prev=t;paint(elapsed);
+   if(prev)elapsed+=Math.min(80,t-prev);prev=t;opening(elapsed/1000);paint(elapsed);
    if(elapsed>2400)stage.classList.add('lit');if(elapsed>6000)stage.classList.add('wish');if(elapsed>=10000)return end();frame=requestAnimationFrame(loop)}
   restart=()=>{cancelAnimationFrame(frame);prev=0;frame=requestAnimationFrame(loop)};restart();
  }
@@ -108,7 +156,7 @@ window.openNY27=function(owner){
  function skyConcert(level,play){
   stop();m.scrollTop=0;
   const final=level===3,quiet=reduced(),duration=final?14500:6500;
-  m.innerHTML='<section class="concert"><canvas aria-label="'+names[level]+'"></canvas><div class="cTop">'+button('tab4','回進度')+'<span>'+names[level]+'</span>'+button('pauseNY','暫停')+'</div><div class="cBottom"><strong></strong><div>'+button('replayNY','重播')+button('tab4',final?'查看獎勵':'回到任務','gold')+'</div></div></section>';
+  m.innerHTML='<section class="concert"><canvas aria-label="'+names[level]+'"></canvas><div class="cTop">'+button('tab4','回進度')+'<span>'+names[level]+'</span><div>'+soundControl()+button('pauseNY','暫停')+'</div>'+'</div><div class="cBottom"><strong></strong><div>'+button('replayNY','重播')+button('tab4',final?'查看獎勵':'回到任務','gold')+'</div></div></section>';
   const box=$('.concert'),cv=$('canvas'),g=cv.getContext('2d'),pause=$('[data-act=pauseNY]'),msg=$('.cBottom strong');
   let w,h,U,d,elapsed=0,prev=null,hold=false,done=false,beats=[],pix=[];
   const colors=['#ffbc39','#4de4ff','#ff64a8','#a985ff','#58ffd3','#ffe99b'],tau=2*Math.PI;
@@ -138,6 +186,7 @@ window.openNY27=function(owner){
    burst(9.55,.5,.26,0,1.32);burst(10.4,.22,.36,1,.76);burst(10.6,.78,.36,1,.76);
    burst(11.6,.15,.32,0,.75);burst(11.72,.85,.32,0,.75);burst(12.2,.5,.23,2,.61)
   }else{sequence(level,0);burst(2,.34,.33,level,.89);burst(2.22,.68,.38,level,.84);burst(3.73,.5,.34,level,1.35)}
+  const score=cues(beats.map(b=>[b.t,b.r]),.84);
   function resize(){
    w=box.clientWidth;h=box.clientHeight;U=Math.min(w,h*1.22);d=Math.min(devicePixelRatio||1,quiet?1:1.5);
    cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);paint(done?(final?13.48:5.05):elapsed/1000)
@@ -175,6 +224,15 @@ window.openNY27=function(owner){
      if(seed>.76){dot(px,py,3,color,life*.17);dot(px,horizon+(horizon-py)*.27+Math.sin(seed*53+t*4)*4,1.4,color,.32*life)}
     }
    }
+   if(final&&t>=11.5){
+    for(let i=0;i<88;i++){
+     const a=t-11.5-(i*37%88)/68;if(a<0)continue;
+     const x=w*(.04+.92*i/87),p=(a%1.55)/1.55,y=h*(.565+.225*p*p);
+     g.globalAlpha=.76*Math.sin(p*Math.PI);g.strokeStyle=i%4?'#ffad33':'#fff5a0';
+     g.lineWidth=i%3?1:2;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-h*.055*p);g.stroke();
+     dot(x,y,1.25,'#ffefaa',Math.sin(p*Math.PI))
+    }
+   }
    if(final&&t>=7.35){
     const index=t<10.65?0:1,a=t-(index?10.65:7.35),opacity=Math.min(1,a*1.65,index?1:(10.65-t)*2);
     let j=0;for(let [dx,dy] of words[index]){
@@ -194,12 +252,13 @@ window.openNY27=function(owner){
   function tick(t){
    if(hold||paused||done||closing)return;
    if(prev===null||t-prev>=(quiet?48:31)){elapsed+=prev===null?0:Math.min(90,t-prev);prev=t;
+    score(elapsed/1000);
     if(elapsed>=duration)return end();paint(elapsed/1000)
    }
    frame=requestAnimationFrame(tick)
   }
   restart=()=>{cancelAnimationFrame(frame);prev=null;if(!hold&&!paused&&!done)frame=requestAnimationFrame(tick)};
-  pause.onclick=()=>{hold=!hold;pause.textContent=hold?'繼續':'暫停';restart()};
+  pause.onclick=()=>{hold=!hold;if(hold)hush();pause.textContent=hold?'繼續':'暫停';restart()};
   $('[data-act=replayNY]').onclick=()=>skyConcert(level,true);
   ro=new ResizeObserver(resize);ro.observe(box);resize();
   if(play)restart();else end()
@@ -209,8 +268,14 @@ window.openNY27=function(owner){
   m.innerHTML='<section class="content"><small>2027　·　限定收藏</small><h1>我的新年稱號</h1><div class="medals">'+badges.map(([id,n,h,k])=>'<div class="'+(state[k]?'got':'')+'">'+pic(id)+'<div><b>'+n+'</b><span>'+h+'</span></div><small>'+(state[k]?'已取得':'待解鎖')+'</small></div>').join('')+'</div><p>原有的「新年第一題」仍需在 1/1 完成今日任務。<br>這裡只模擬完成，不會改動正式成就。</p>'+button('task',state.task?'已模擬元旦任務':'模擬完成元旦任務','gold')+'</section>';
   if(state.task)$('[data-act=task]').disabled=true
  }
+ dlg.addEventListener('click',arm,true);
+ arm();
  dlg.onclick=e=>{
   const b=e.target.closest('button');if(!b||b.disabled||!valid())return;let a=b.dataset.act;
+  if(a==='audioNY'){
+   if(!sndOn){celebrate('','請先在平台設定開啟音效','目前為靜音');return}
+   mute=!mute;if(mute)hush();else{arm();fire('shine')}b.textContent=mute?'開音效':'靜音';return
+  }
   if(a==='exit')return exit();
   if(tab===4 && ['new','last'].includes(sel.value)){
    const before=total(),next=gates.find(x=>x>before);
@@ -219,10 +284,10 @@ window.openNY27=function(owner){
     if(a==='advance')state.others=num(state.others)+next-before;
     else state.mine=a==='one'?num(state.mine)+1:Math.max(60,num(state.mine));
     mark('demo');const y=m.scrollTop;draw(4);m.scrollTop=y;
-    if(next&&total()>=next)skyConcert(gates.indexOf(next),!reduced());
+    if(next&&total()>=next){const i=gates.indexOf(next);skyConcert(i,!reduced());celebrate('',names[i],'全班突破 '+fmt(next)+' 題')}
     return
    }
-   if(before>=2027&&(a==='dome'||(a==='mage'&&num(state.mine)>=60))&&!state[a]){mark(a);return draw(4)}
+   if(before>=2027&&(a==='dome'||(a==='mage'&&num(state.mine)>=60))&&!state[a]){const y=m.scrollTop;mark(a);draw(4);m.scrollTop=y;celebrate(a==='mage'?'wizard':'observatory',a==='mage'?'煙火魔法師':'星河天文臺','試領成功 · 已收藏');return}
   }
   if(a==='reset'){state={};saved=true;chosen=view=0;R=actual;try{localStorage.removeItem(key)}catch{}sel.value='eve';draw(0);return}
   if(a==='skip'){sel.value='new';return draw(0,!reduced())}

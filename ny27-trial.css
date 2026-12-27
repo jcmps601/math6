@@ -51,3 +51,22 @@ h1,h2,p{margin:0}h1,h2,.big,#count{color:#ffe29b;text-shadow:0 2px 6px #090921,0
 @media(max-height:500px){.cTop,.cBottom{padding:2px 8px}.cBottom strong{display:none}.cTop button,.cBottom button{padding:3px 10px}.cTop span{align-self:flex-start}}
 
 .cTop span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}.prizes span{text-wrap:balance}
+
+.stage>.audioNY{position:absolute;right:10px;top:8px;background:#09163fce}
+.cTop button{padding:5px 9px}.cTop>div{display:flex;gap:5px}
+.shine{position:fixed;pointer-events:none;z-index:5;left:50%;top:23%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:92%;padding:10px 24px;background:radial-gradient(ellipse at top,#573278,#131f50 80%);border:1px solid #ffdc90;border-radius:24px;box-shadow:0 0 26px #ffaf306e,inset 0 0 14px #fed37e30;color:#ffe098}
+.shine img{width:clamp(64px,12vh,115px);filter:drop-shadow(0 0 10px #ffc96880)}
+.shine b{display:block;font-size:21px}.shine.rise{animation:nyPrize 2.3s both}
+@keyframes nyPrize{0%{opacity:0;transform:translate(-50%,-23%) scale(.72)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 50px #ffe896cf}32%,85%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-72%)}}
+@media(max-width:520px){.cTop{font-size:14px;padding:6px}.cTop span{left:44%}.cTop button{padding:5px 6px}}
+@media(max-width:370px){.cTop span{font-size:12px;left:41%}.cTop button{font-size:13px}}
+@media(max-height:500px) and (orientation:landscape){
+ .team{position:relative;margin:auto;max-width:960px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-content:center;min-height:100%;padding:6px 10px}
+ .team>small,.team>h1,.score,.rail,.team>p,.bursts{grid-column:1}
+ .team>h1{font-size:20px;margin:0}.team>small,.team>p,.lab,.lab button,.prizes span,.prizes small{font-size:13px}
+ .score b{font-size:23px}.rail{margin:3px 0}.team p{margin:3px 0 6px}
+ .bursts{font-size:13px}.bursts button{padding:3px 0}.bursts span{font-size:12px}
+ .prizes{grid-column:2;grid-row:1/6;margin:0}.prizes article{padding:2px}.prizes img{height:clamp(46px,17vh,88px);display:block;margin:auto}.prizes b{font-size:16px;margin:0}.prizes button{padding:2px 10px;font-size:14px}
+ .lab{grid-column:2;grid-row:6;padding:2px}.lab div{margin:0;gap:3px}.lab button{padding:0 6px}
+ .shine{top:47%}.concert .shine{top:47%}.cBottom div{margin:0}
+}
