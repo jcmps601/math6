@@ -413,6 +413,15 @@ r.coins={};
    openTool(t);
    if(vt!==t)return;
    const fr=document.getElementById('vframe');
+   // Keep late, informational dialogs intact for the return to the platform.
+   const defer=document.createElement('style');
+   defer.textContent='body.vw > :is(#newsm,#rwhelp,#lphelp){display:none!important}';
+   document.head.append(defer);
+   const release=new MutationObserver(()=>{
+    if(fr.isConnected&&vt===t)return;
+    release.disconnect();defer.remove()
+   });
+   release.observe(fr.parentNode,{childList:true});
    fr.addEventListener('load',()=>{
     const w=fr.contentWindow,doc=fr.contentDocument;
     const valid=()=>vt===t&&user===owner&&canStudio324()&&fr.isConnected&&fr.contentDocument===doc;

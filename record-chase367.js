@@ -25,9 +25,11 @@ window.startChase367=({sky,valid,read})=>{
   .top:has(#chase367:not([hidden])) .rt{width:110px;flex:none}
   .top:has(#chase367:not([hidden])) .chips .chip{padding:3px 4px;white-space:nowrap}
   .top:has(#chase367:not([hidden])) .where{padding:3px 5px;font-size:12px}
-  body:has(#chase367:not([hidden])) .message{top:calc(max(8px,env(safe-area-inset-top)) + 116px)}
+  body:has(#chase367:not([hidden])) .message{top:calc(max(8px,env(safe-area-inset-top)) + 124px)}
  }
- @media(max-width:649px){.top #chase367.cloud{font-size:11px;gap:3px;padding:1px 4px}}
+ .top #chase367.cloud{font-size:clamp(14px,1.7vw,16px);gap:5px;padding:2px 7px}
+ @media(max-width:480px){.top #chase367.cloud{gap:3px;padding:2px 4px}}
+ @media(max-width:375px){.top:has(#chase367:not([hidden])) .where{font-size:11px;padding:3px}}
  `;
  document.head.append(style);
  if(sky)badge.className='cloud';
@@ -41,12 +43,34 @@ window.startChase367=({sky,valid,read})=>{
  }else anchor.after(badge);
  let rows=[],key=null,top=0,index=0,last=-1,stopAt=0,count=0,first=0,timer;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ // Monitor only while a target is visible, without changing the game's renderer.
+ let raf=0,begin=0,frames=0,light=false,steady=0;
+ function cadence(ts){
+  raf=requestAnimationFrame(cadence);
+  if(!begin){begin=ts;return}
+  frames++;
+  const elapsed=ts-begin;
+  if(elapsed<750)return;
+  const fps=1000*frames/elapsed;
+  begin=ts;frames=0;
+  if(fps<50){
+   if(!light)badge.getAnimations?.({subtree:true}).forEach(a=>a.cancel());
+   light=true;steady=0
+  }else if(light){
+   steady=fps>=55?steady+1:0;
+   if(steady>=3)light=false
+  }
+ }
  function flash(){
-  if(reduced.matches||parent.__learn601.gameReducedMotion?.()||!fx.animate)return;
+  if(light||reduced.matches||parent.__learn601.gameReducedMotion?.()||!fx.animate)return;
   fx.animate([{opacity:0,transform:sky?'translateY(55%)':'translateX(-60%)'},{opacity:1,offset:.35},{opacity:0,transform:sky?'translateY(-50%)':'translateX(85%)'}],{duration:610,easing:'ease-out'});
   badge.firstChild.animate({transform:sky?['translateY(4px)','translateY(-3px)','none']:['translateX(-9px) rotate(-35deg)','translateX(2px)','none']},460)
  }
- function hide(){if(!badge.hidden){badge.hidden=true;anchor.style.display=''}}
+ function hide(){
+  if(raf)cancelAnimationFrame(raf);
+  raf=begin=frames=steady=0;
+  if(!badge.hidden){badge.hidden=true;anchor.style.display=''}
+ }
  function stop(){clearInterval(timer);hide()}
  function sample(){
   if(!valid()){stop();return}
@@ -59,7 +83,7 @@ window.startChase367=({sky,valid,read})=>{
    while(index<rows.length&&rows[index].d<pos-2)index++
   }
   const now=performance.now();
-  if(badge.hidden){badge.hidden=false;if(!sky)anchor.style.display='none'}
+  if(badge.hidden){badge.hidden=false;if(!sky)anchor.style.display='none';raf=requestAnimationFrame(cadence)}
   if(pos===last&&(!stopAt||now<stopAt))return;
   last=pos;top=Math.max(top,pos,sky?0:far296);
   const start=index;
