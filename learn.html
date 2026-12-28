@@ -1225,7 +1225,7 @@ tr.rbad td{background:#fff4e6}
 .lkfixed,.gfixed{flex:0 0 auto}
 .lkscroll,.gscroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 .lkclosebar{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;margin:0 0 .25rem}.lkclosebar.has-coin{justify-content:space-between}.lkclosebar.has-coin .lkcoin,.lkclosebar.has-coin .gcoin{margin:0;flex:none}
-.shop-close{font:inherit;font-size:14px;border:2px solid #d7cbb5;background:#fff;color:#5e503c;font-weight:900;border-radius:12px;padding:.35rem .75rem;min-width:44px;min-height:44px;cursor:pointer}
+.shop-close,.myth-btn377{font:inherit;font-size:14px;border:2px solid #d7cbb5;background:#fff;color:#5e503c;font-weight:900;border-radius:12px;padding:.35rem .75rem;min-width:44px;min-height:44px;cursor:pointer}
 .long-shop{display:flex;flex-direction:column;min-height:0;overflow:hidden!important}.long-shop-header{flex:none}.long-shop-goods{overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}.fmc:has(>#fdm.long-shop){display:flex;flex-direction:column;overflow:hidden}.fmc #fdm.long-shop{min-height:0;flex:1 1 auto}.long-shop-header .pmh{margin:.1rem 0 .5rem}.aq-head button{min-width:44px;min-height:44px}
 .module-failed{border:2px solid #ffd8a8;color:#674d31}.module-failed p{margin:.5rem 0;font-size:1rem}.module-failed .go{min-height:44px}
 
@@ -5888,12 +5888,12 @@ let lkTab='fr';
 function mythPreviewButton(box){
   const owner=user,allowed=()=>testEntrance&&owner&&owner===user&&isTest(owner.seat)&&[98,99].includes(+owner.seat)&&box.isConnected;
   if(!allowed())return;
-  const b=el('button','shop-close','神話試穿');b.type='button';
+  const b=el('button','myth-btn377','神話試穿');b.type='button';
   b.style.cssText='background:linear-gradient(115deg,#303171,#652c89);color:#fff4bf;border-color:#eac480;white-space:nowrap;padding-inline:.5em';
   box.querySelector('.shop-close').before(b);
   tap(b,()=>{
     if(!allowed()||box.querySelector('#mythPreview'))return;
-    const panel=el('dialog'),frame=el('iframe'),back=el('button','shop-close','返回商店');
+    const panel=el('dialog'),frame=el('iframe'),back=el('button','myth-btn377','返回商店');
     panel.id='mythPreview';panel.setAttribute('aria-label','神話試衣間');
     panel.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#0a0e24;border:0;padding:0;z-index:999;display:flex;flex-direction:column';
     frame.title='神話試衣間';frame.style.cssText='width:100%;flex:1;min-height:0;border:none';
