@@ -230,8 +230,87 @@ function roomMerge(a,b,m){
 
 
 function empty(t=0){return {v:1,b:t,u:t,e:{},tk:[],tu:0,fd:{},fg:{},gc:{},gb:{},fdx:'',amx:'',crx:{},sx:{},cl:t,vr:{},vd:{},gd:{k:'',u:0},wq:{},fo:{b:0,e:{},s:{}},ce:{},cx:{},ok2:{},cap:8,dc:{own:{},s:Array(8).fill('')},du:0,lk:0}}
+// Tide journal. Join absolute device counters before computing any totals.
+const tideRewards=['stream','pond','sea','pearl','atlas','triad'];
+const tideIds=Object.keys(FISH).filter(k=>FISH[k].cat==='wild');
+const tideMarks=['first','trio','line','streak','beach','legend','secret',...tideRewards];
+const tideInt=(x,limit=1e9)=>Number.isSafeInteger(x)&&x>0&&x<=limit?x:0;
+function mergeTide(left,right){
+ if(!left&&!right)return;
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+ const a=obj(left),b=obj(right),out={};
+ const put=(o,k,v)=>{if(v)o[k]=v};
+ const add=(o,k,v)=>{if(Object.keys(v).length)o[k]=v};
+ const dev={};
+ for(const id of [...new Set([...Object.keys(obj(a.dev)),...Object.keys(obj(b.dev))])].sort()){
+  if(!/^d[a-z0-9]{1,32}$/i.test(id))continue;
+  const x=obj(obj(a.dev)[id]),y=obj(obj(b.dev)[id]),d={};
+  for(const k of ['pearls','clean','perfect'])put(d,k,Math.max(tideInt(x[k]),tideInt(y[k])));
+  for(const k of ['n','s']){
+   const m={};
+   for(const f of tideIds)put(m,f,Math.max(tideInt(x[k]?.[f]),tideInt(y[k]?.[f])));
+   add(d,k,m)
+  }
+  add(dev,id,d)
+ }
+ add(out,'dev',dev);
+ const longest={},marks={};
+ for(const f of tideIds)put(longest,f,Math.max(tideInt(a.max?.[f],10000),tideInt(b.max?.[f],10000)));
+ for(const k of tideMarks){
+  const x=tideInt(a.marks?.[k],8640000000000000),y=tideInt(b.marks?.[k],8640000000000000);
+  put(marks,k,x&&y?Math.min(x,y):x||y)
+ }
+ add(out,'max',longest);add(out,'marks',marks);
+ put(out,'chain',Math.max(tideInt(a.chain,120),tideInt(b.chain,120)));
+ for(const k of ['pin','wear'])for(const p of [a[k],b[k]]){
+  if(!tideInt(p?.u,8640000000000000))continue;
+  const v=p.v;
+  if(k==='pin'?v!==''&&!tideIds.includes(v):!Number.isInteger(v)||v< -1||v>=tideRewards.length)continue;
+  const old=out[k];
+  if(!old||p.u>old.u||p.u===old.u&&v>old.v)out[k]={v,u:p.u}
+ }
+ return Object.keys(out).length?out:undefined
+}
+function cleanTide(ft){return mergeTide(ft,null)}
+function tideBook(a,now=Date.now()){
+ const ft=cleanTide(a?.ft)||{},fish={},marks={...ft.marks};
+ const b={fish,marks,chain:ft.chain||0,wear:-1,pin:'',clean:0,perfect:0,pearls:0,calmBoss:0};
+ for(const f of tideIds){
+  const max=Math.max(tideInt(a?.fb?.[f],10000),ft.max?.[f]||0);
+  if(max)fish[f]={max,n:0,s:0}
+ }
+ for(const d of Object.values(ft.dev||{})){
+  for(const k of ['clean','perfect','pearls'])b[k]+=d[k]||0;
+  for(const [f,q] of Object.entries(fish)){q.n+=d.n?.[f]||0;q.s+=d.s?.[f]||0}
+ }
+ const ids=Object.keys(fish).filter(f=>!seasonFish(f)),myths=ids.filter(isMythFish);
+ b.calmBoss=+myths.some(f=>fish[f].s>0);
+ const earned={first:ids.length>0,trio:new Set(ids.map(f=>FISH[f].spot)).size===3,line:b.perfect>=5,streak:b.chain>=5,beach:b.clean>=3,pearl:b.pearls>=3,atlas:ids.length>=12,legend:ids.length>=24,triad:myths.length===3,secret:b.calmBoss};
+ for(const f of myths)earned[FISH[f].spot]=true;
+ for(const [k,yes] of Object.entries(earned))if(yes&&!marks[k])marks[k]=now;
+ if(marks[tideRewards[ft.wear?.v]])b.wear=ft.wear.v;
+ if(fish[ft.pin?.v])b.pin=ft.pin.v;
+ return b
+}
+function recordTide(a,dev,x,meta){
+ const ft=a.ft||={},d=(ft.dev||={})[dev]||={};
+ const inc=(o,k)=>o[k]=Math.min(1e9,(o[k]||0)+1);
+ if(meta.pearl)inc(d,'pearls');
+ if(x.junk)inc(d,'clean');
+ else{
+  inc(d.n||={},x.f);
+  if(meta.peak<=.76){inc(d.s||={},x.f);inc(d,'perfect')}
+  (ft.max||={})[x.f]=Math.max(ft.max[x.f]||0,x.z);
+  ft.chain=Math.max(ft.chain||0,meta.chain)
+ }
+ ft.marks=tideBook(a,x.caughtAt).marks;
+ const unlocked=tideRewards.filter(k=>ft.marks[k]);
+ if(!ft.wear&&unlocked.length===1)ft.wear={v:tideRewards.indexOf(unlocked[0]),u:x.caughtAt}
+}
 function normalize(raw){
- const a=copy(raw),b=empty(num(a.b));Object.assign(b,a);b.b=num(b.b);b.u=num(b.u);b.tu=num(a.tu??a.u);b.du=num(a.du??a.u);b.cap=AQ_CFG.capacity.includes(+a.cap)?+a.cap:8;
+ // Sanitize before the JSON copy so even a malformed journal stays isolated.
+ const ft=cleanTide(raw?.ft);
+ const a=copy(raw?.ft===undefined?raw:{...raw,ft}),b=empty(num(a.b));Object.assign(b,a);b.b=num(b.b);b.u=num(b.u);b.tu=num(a.tu??a.u);b.du=num(a.du??a.u);b.cap=AQ_CFG.capacity.includes(+a.cap)?+a.cap:8;
  for(const k of ['e','fd','fg','gc','gb','crx','sx','vr','vd','ce','ok2'])b[k]=obj(b[k]);b.cx=unpackCorrectionArchive(a.cx);if(typeof a.fg==='string')b.fg=Object.fromEntries([...unpackDays(a.fg)].map(n=>[numDay(n),1]));b.fo={b:num(a.fo?.b),e:obj(a.fo?.e),s:obj(a.fo?.s)};
  for(const k in b.e){const x=decodeCatch(k,b.e[k]);if(!x||!FISH[x.f])delete b.e[k];else b.e[k]={f:x.f,t:num(x.t),o:x.o?1:0,g:num(x.g),...(x.z!=null&&FISH[x.f].cat==='wild'?{z:num(x.z),zr:num(x.zr??x.z)}:{})}}
  b.tk=[...new Set(arr(a.tk))].filter(k=>b.e[k]?.o).slice(0,b.cap);
@@ -314,7 +393,9 @@ function settleFishingCheckpoint(a,dev,id,selected,t=Date.now(),now=t){fishData(
 
 function fits(slot,id){return DECOS[id]&&'SML'.indexOf(DECOS[id].size)<='SML'.indexOf(AQ_CFG.slots[slot])}
 function merge(a,b){
- if(!a||!a.b&&!Object.keys(a.e||{}).length)return normalize(b);if(!b||!b.b&&!Object.keys(b.e||{}).length)return normalize(a);a=normalize(a);b=normalize(b);
+ const ft=mergeTide(a?.ft,b?.ft);
+ const withTide=x=>{const m=normalize(x);if(ft)m.ft=ft;return m};
+ if(!a||!a.b&&!Object.keys(a.e||{}).length)return withTide(b);if(!b||!b.b&&!Object.keys(b.e||{}).length)return withTide(a);a=normalize(a);b=normalize(b);
  const choose=(field,stamp)=>{const at=a.b?a[stamp]:0,bt=b.b?b[stamp]:0;if(at!==bt)return at>bt?a[field]:b[field];return JSON.stringify(a[field])>=JSON.stringify(b[field])?a[field]:b[field]};
  const m=empty(Math.min(...[a.b,b.b].filter(Boolean),Infinity));if(!Number.isFinite(m.b))m.b=0;
  m.u=max(a.u,b.u);m.tu=max(a.tu,b.tu);m.du=max(a.du,b.du);m.cap=max(a.cap,b.cap);m.cl=max(a.cl,b.cl);m.lk=max(a.lk,b.lk);
@@ -323,7 +404,7 @@ function merge(a,b){
  for(const w of keys(a.wq,b.wq))if(!m.e['w:'+w])m.wq[w]=Math.min(...[num(a.wq[w]),num(b.wq[w])].filter(Boolean));mergeGrowth(a,b,m);
  m.fo={b:max(a.fo.b,b.fo.b),e:maxMap(rewardEntries(a),rewardEntries(b)),s:maxMap(spendEntries(a),spendEntries(b))};
  mergeFishing(a,b,m);m.tk=choose('tk','tu');m.dc={own:maxMap(a.dc.own,b.dc.own),s:choose('dc','du').s};const aj=mergeDecoAdjust(a.dc.aj,b.dc.aj,m.dc.own);if(Object.keys(aj).length)m.dc.aj=aj;if(a.sk||b.sk)m.sk=mergeSkin(a.sk,b.sk);
- roomMerge(a,b,m);return normalize(m);
+ roomMerge(a,b,m);return withTide(m);
 }
 const total=o=>Object.values(obj(o)).reduce((s,v)=>s+num(v),0);
 const food=a=>Math.max(0,num(a.fo.b)+total(rewardEntries(a))+Object.values(a.ce).reduce((s,d)=>s+correctionCount(d),0)-total(spendEntries(a)));
@@ -435,7 +516,7 @@ function finishWeekly(R,allow=false){if(!account())return;const a=me(false);if(!
 function challengeDone(w,slot){if(!account()||!['A','B'].includes(slot))return;changed(a=>{const x=add(a,user.seat,'c:'+w+':'+slot,Date.now());const both=a.e['c:'+w+':A']&&a.e['c:'+w+':B'];return (both&&hidden(a,user.seat,'brave-marlin',Date.now()))||x})}
 function challengeRound(w,id,k,H,R=null){if(!account()||![H.a,H.b].includes(k))return;changed(a=>{const key='cr:'+w+':'+id;if(rewardEntries(a)[key])return false;const g=R&&fullRound(R)&&Object.keys(R.aqRew||{}).length?guardOf(a):null;const bonus=g?.type==='challenge'?guardAmount(g):0;a.fo.e[key]=AQ_CFG.foodChallenge+bonus;if(bonus)skillToast(g,'飼料 +'+bonus)})}
 function merged(A0,B0,seat){const a=merge(A0,B0);const d=day();const p=prevDay(d);if(a.vd[p]||rand(seat+'|day|'+p)<.83)reconcileDay(a,seat,p,a.u||Date.now());reconcileDay(a,seat,d,a.u||Date.now());prune(a,Date.now());return a}
-const model={visitPages,publicData,publicSummary,tankCount,tankAt,tankView,tankKeys,addTank,moveFish,feedCost,tankLabel,empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,mythPity,mergeMythPity,missTotals,mergeMyth,pendingFishing,checkpointFishing,checkpointCatches,settleFishingCheckpoint,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing,achievementProgress,skinData,skinID,mergeSkin,selectSkinData,petFoodData,decoValues,cleanDecoAdjust,mergeDecoAdjust,setDecoAdjust,decoGeometry};
+const model={cleanTide,mergeTide,tideBook,recordTide,tideRewards,visitPages,publicData,publicSummary,tankCount,tankAt,tankView,tankKeys,addTank,moveFish,feedCost,tankLabel,empty,normalize,merge,merged,draw,trigger,add,record,valid,food,count,collected,stage,feed,muddy,morning,hidden,openFish,seed,challengeDone,hash,compact,prune,fed,feedDays,correctionCount,guardOf,guardRate,guardAmount,guardText,setGuardData,rarityWeights,coinGuardRate,fullRound,earnedFirst,fishData,mythPity,mergeMythPity,missTotals,mergeMyth,pendingFishing,checkpointFishing,checkpointCatches,settleFishingCheckpoint,stock,remainingFish,marketTotal,marketSettle,finishFishing,mergeFishingStat,bigFish,wildCollected,pruneFishing,achievementProgress,skinData,skinID,mergeSkin,selectSkinData,petFoodData,decoValues,cleanDecoAdjust,mergeDecoAdjust,setDecoAdjust,decoGeometry};
 if(typeof module==='object'&&module.exports)module.exports={AQ_CFG,FISH,DECOS,SKINS,model};
 if(typeof document==='undefined')return;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

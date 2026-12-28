@@ -1,16 +1,18 @@
 <!doctype html>
 <html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>601 釣魚・尋潮試玩</title>
+<title>601 釣魚</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}body{margin:0;overflow:hidden;background:#073753;color:white;font:700 clamp(15px,1.5vw,19px)/1.4 system-ui,sans-serif;touch-action:none}button,select{font:inherit;color:inherit;cursor:pointer;white-space:nowrap;background:#092e45ed;border:1px solid #ffffff56;border-radius:16px;min-height:44px;padding:6px 12px;box-shadow:0 3px 7px #001b3333}button:active{transform:scale(.97)}[hidden]{display:none!important}canvas,main,#veil{position:absolute;inset:0;width:100%;height:100%}main{background:linear-gradient(#00243b65,transparent 24%,transparent 64%,#031f39aa);pointer-events:none}button,select,#veil{pointer-events:auto}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:is(input,textarea,select,[contenteditable]),:is(input,textarea,select,[contenteditable]) *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+body{margin:0;overflow:hidden;background:#073753;color:white;font:700 clamp(15px,1.5vw,19px)/1.4 system-ui,sans-serif;touch-action:none}button,select{font:inherit;color:inherit;cursor:pointer;white-space:nowrap;background:#092e45ed;border:1px solid #ffffff56;border-radius:16px;min-height:44px;padding:6px 12px;box-shadow:0 3px 7px #001b3333}button:active{transform:scale(.97)}[hidden]{display:none!important}canvas,main,#veil{position:absolute;inset:0;width:100%;height:100%}main{background:linear-gradient(#00243b65,transparent 24%,transparent 64%,#031f39aa);pointer-events:none}button,select,#veil{pointer-events:auto}
 header,nav,#dock,#stats,.line{display:flex;align-items:center;gap:7px;justify-content:center}header{margin:10px auto;width:min(96%,900px);justify-content:space-between}#basket img,#gear img{width:30px;height:30px;vertical-align:middle}#map{background:#052c42db;padding:4px;border-radius:19px}nav button{min-height:38px;background:none;box-shadow:none;border:0;padding:4px 14px;color:#d6f8ff}nav .active,.gold{background:linear-gradient(#ffed93,#ffb83d);color:#57310b;box-shadow:inset 0 2px #ffffffe0,0 3px #b47320}
 #msg{text-align:center;margin:auto;width:fit-content;max-width:96%;padding:8px 16px;border-radius:22px;background:#03253fdf;text-shadow:0 1px 2px #001e2c}#msg strong{color:#ffe689}#msg.warn{background:#912f35f5}
 #dock{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(96%,740px);flex-wrap:wrap}
-#boss{display:flex;align-items:center;gap:9px;border:1px solid #ffd17f;background:linear-gradient(110deg,#282152,#185076);text-align:left;color:#ffe299}#boss img{width:80px;height:56px;object-fit:cover}small{font-size:.8em;color:#d1f7ff;display:block}#guide{width:100%;text-align:center;text-shadow:0 1px 5px #001825;background:#032439a6;border-radius:15px;padding:5px 8px}#action{width:min(95%,430px);font-size:1.25em;min-height:64px;touch-action:none}#action.down{background:#58e8ca;box-shadow:inset 0 3px #11706a}#stats{flex:1;min-width:165px;flex-direction:column;background:#082943ed;padding:9px 14px;border-radius:18px;max-width:420px;gap:5px}.line{width:100%;font-size:.9em}i{display:block;flex:1;background:#001c33;height:12px;border-radius:8px;overflow:hidden}i b{display:block;height:100%;background:linear-gradient(90deg,#27c5da,#a4ffe3);transform-origin:left}#strain{background:#ffc14f}
+small{font-size:max(12px,.8em);color:#d1f7ff;display:block}#guide{width:100%;text-align:center;text-shadow:0 1px 5px #001825;background:#032439a6;border-radius:15px;padding:5px 8px}#action{width:min(95%,430px);font-size:1.25em;min-height:64px;touch-action:none}#action.down{background:#58e8ca;box-shadow:inset 0 3px #11706a}#stats{flex:1;min-width:165px;flex-direction:column;background:#082943ed;padding:9px 14px;border-radius:18px;max-width:420px;gap:5px}.line{width:100%;font-size:.9em}i{display:block;flex:1;background:#001c33;height:12px;border-radius:8px;overflow:hidden}i b{display:block;height:100%;background:linear-gradient(90deg,#27c5da,#a4ffe3);transform-origin:left}#strain{background:#ffc14f}
 #veil{background:#021c32a8;display:grid;place-items:center;padding:8px;touch-action:pan-y}article{background:linear-gradient(150deg,#16496a,#04283f);border:2px solid #afe8ee88;border-radius:26px;padding:18px;width:min(96%,430px);text-align:center;max-height:96vh;overflow:auto;box-shadow:0 12px 60px #00263c88}h2{margin:0 0 8px;color:#ffe090}p{margin:8px 0 14px}article img{height:min(24vh,175px);max-width:80%;object-fit:contain;filter:drop-shadow(0 6px 8px #0005)}article button{margin:5px}article label{display:block;margin:12px}article select{margin-left:6px}#book{display:grid;grid-template-columns:repeat(3,1fr);font-size:14px}#book img{display:block;width:100%;height:65px;margin:auto}
-@media(max-width:560px){nav button{padding:4px 10px}header button{padding:4px 9px}#boss{width:100%;justify-content:center}#boss img{height:44px}#stats{flex-basis:100%;padding:7px 14px}#action{width:100%}#msg{font-size:14px}}
-@media(max-height:510px){header{margin:4px auto}#dock{bottom:6px;gap:5px;max-width:650px}#boss img{height:36px;width:54px}#boss{padding:3px 10px}#guide{font-size:13px;padding:2px}#action{min-height:49px;width:50%}#stats{padding:4px 10px;gap:1px}#msg{padding:4px 12px;font-size:14px}article{padding:10px}article img{height:18vh}h2{font-size:20px}p{margin:4px}}
-#stage{background:#062a44cb;padding:5px 9px;border-radius:14px}#boss img{object-fit:cover}#gear img{width:36px;height:36px}#guide{color:#f2ffff}#basket{font-size:14px;padding:4px 8px}#basket img{width:24px;height:24px}#basket span{color:#ffe383}
+@media(max-width:560px){nav button{padding:4px 10px}header button{padding:4px 9px}#stats{flex-basis:100%;padding:7px 14px}#action{width:100%}#msg{font-size:14px}}
+@media(max-height:510px){header{margin:4px auto}#dock{bottom:6px;gap:5px;max-width:650px}#guide{font-size:13px;padding:2px}#action{min-height:49px;width:50%}#stats{padding:4px 10px;gap:1px}#msg{padding:4px 12px;font-size:14px}article{padding:10px}article img{height:18vh}h2{font-size:20px}p{margin:4px}}
+#stage{background:#062a44cb;padding:5px 9px;border-radius:14px}#gear img{width:36px;height:36px}#guide{color:#f2ffff}#basket{font-size:14px;padding:4px 8px}#basket img{width:24px;height:24px}#basket span{color:#ffe383}
 article.album{width:min(94vw,690px);padding:12px;overflow:hidden;background:linear-gradient(160deg,#134460,#06253e);border:1px solid #77cbd9}
 #folio{display:flex;flex-direction:column;max-height:calc(94dvh - 82px);font-size:15px;text-align:left;min-height:0}
 #folio button{margin:0;white-space:normal;line-height:1.25}#folio small{font-size:13px}#folio svg{height:52px;width:52px;flex-shrink:0}
@@ -22,21 +24,56 @@ article.album{width:min(94vw,690px);padding:12px;overflow:hidden;background:line
 .tile img,.tile svg{height:68px;width:100%;object-fit:contain}.tile b,.reward b{color:var(--ink);font-size:15px}.tile.dark{background:#092d46;border:1px dashed #41728c;color:#90b8ca;gap:4px}.dark svg,.locked svg{opacity:.48;filter:grayscale(1)}
 .reward{gap:4px;min-height:151px}.reward.selected{border:2px solid #ffdc81;background:#174764}.reward em{color:#ffdf8a;font-style:normal}.reward:disabled em{color:#bfdbeb}.mark{display:flex;align-items:center;gap:10px;background:#144766;padding:10px;border-radius:16px;margin-bottom:6px}.mark>div{flex:1}.mark i{height:5px;margin-top:6px}.mark>b,.mark b{color:#ffe69e}.mark.locked{background:#0d324b}.locked b{color:#e0eff7}.foot{text-align:center;padding-top:4px}.tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:8px 0}.tags span{padding:3px 9px;background:#194e66;border-radius:12px;color:#ffdf91;font-size:14px}
 @media(max-width:570px){.tiles,.prizes{grid-template-columns:repeat(2,minmax(0,1fr))}#folio small{font-size:12px}#map button{padding-inline:7px}#basket{padding:3px 6px}}
-@media(max-height:510px){.mast{display:none}#folio{max-height:calc(94vh - 70px)}article.album{padding:4px 10px}.tabs{margin:3px 0}.foot{font-size:11px!important}#folio+#ok{min-height:36px;margin:2px}.tile,.reward{min-height:100px}.tile img{height:50px}#folio svg{height:40px}.scroll{padding-bottom:10px}}
+@media(max-height:510px){.mast{display:none}#folio{max-height:calc(94vh - 70px)}article.album{padding:4px 10px}.tabs{margin:3px 0}.foot{font-size:12px!important}#folio+#ok{min-height:36px;margin:2px}.tile,.reward{min-height:100px}.tile img{height:50px}#folio svg{height:40px}.scroll{padding-bottom:10px}}
 
+#veil{touch-action:pan-y}article{touch-action:pan-y;overscroll-behavior:contain}
+.shop{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;text-align:left;gap:5px;margin:6px 0}
+.shop button{margin:0;font-size:15px;padding:5px 8px}
+.shop button:disabled{opacity:.55}
+.pick{display:flex;align-items:center;justify-content:space-between;width:100%;margin:6px 0;font-size:15px}
+.pick:disabled{color:#ffe090}
+.dark img{filter:brightness(.15)}
+@media(max-width:560px){header{gap:3px}#basket img{display:none}#map button{padding-inline:6px}#stage{font-size:14px}#gear img{width:26px;height:26px}}
+
+#map .week{width:22px;height:22px;vertical-align:middle}
+#summary,#race{background:#04283fe6;border-radius:16px;padding:6px 10px;text-align:center;font-size:14px}
+#summary{width:100%;text-wrap:balance}#summary span{display:inline-block;margin:0 4px}
+#race{margin:6px auto;width:fit-content;color:#ffebaa}
+#ice img,.ranking img{vertical-align:middle;width:34px;height:34px}
+#ice{color:#affaff;padding:3px 8px}
+.ranking>b,.ranking>span:first-of-type,.ranking img{flex:none}.ranking>span:last-child{text-wrap:balance}
+.ranking{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px;border-bottom:1px solid #ffffff25;font-size:14px}
+.instructions{text-align:left;line-height:1.65;text-wrap:pretty}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:4px 0;border-bottom:1px solid #ffffff24}
+td:last-child{color:#ffe090}
+#quantity button{padding:4px 10px;margin:3px}
+@media(max-width:560px){
+ #map .week{width:18px;height:18px}#map button{padding-inline:4px}
+ #summary,#race{font-size:13px}article{padding:12px}table{font-size:12px}
+ .shop button{font-size:14px;padding:4px}#dock{gap:5px}
+ #guide{font-size:14px;text-wrap:balance}
+}
 </style>
-<body><div id="denied">請從老師專用入口登入測試帳號後開啟。</div>
+<body><div id="denied">請從平台的「601 釣魚」進入。</div>
 <template id="view"><canvas></canvas><main>
 <header><button id="basket"><img src="img/fish/basket.webp" alt="魚簍"> 手冊 <span id="count">0</span></button>
 <nav id="map"><button>溪流</button><button>埤塘</button><button>漁港</button></nav><span id="stage"></span><button id="pause">暫停</button></header>
-<div id="msg"></div><div id="dock">
-<button id="boss"><img alt=""><span><small>神話挑戰</small><span id="bossName"></span></span></button>
+<div id="msg"></div><div id="race" hidden></div><div id="dock">
+<div id="summary"></div><button id="ice" hidden><img src="img/ui/xmas-egg-ice-chest-closed.webp" alt="">聖誕冰封寶箱</button>
+<button id="start" class="gold">開始釣魚</button>
 <button id="gear"><img src="img/fish/rod-carbon.webp" alt=""> 釣具</button><button id="event">換潮況</button>
 <div id="stats"><div class="line">魚力<i><b id="hp"></b></i></div><div class="line">張力<i><b id="strain"></b></i></div></div>
 <button class="gold" id="action">收線</button><div id="guide"></div></div></main>
 <div id="veil" hidden><article></article></div></template>
 <script>
 'use strict';
+function guardLongPress(e){
+ const t=e.target;
+ if(t.closest?.('input,textarea,select,[contenteditable]'))return;
+ if(e.type!=='dragstart'||t.closest?.('img,a[href]'))e.preventDefault()
+}
+for(const type of ['contextmenu','selectstart','dragstart'])document.addEventListener(type,guardLongPress,true);
 function allowed(){try{return window!==parent&&parent.__learn601?.tide352?.(window)===true}catch{return false}}
 if(allowed())addEventListener('load',()=>setTimeout(()=>{
  if(!allowed())return;
@@ -50,9 +87,9 @@ const cv=document.querySelector('canvas'),c=cv.getContext('2d'),panel=document.q
 const sound=id=>{if(!document.hidden&&allowed())parent.__learn601.fishSound?.(id)};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let counteredSide=0,previous='',required=1,breaks=0,counter=false,turn=0,shock=0,readyAge=0,swirl=0,side=1,phaseFlash=0;
-let W,H,U,topY,endY,spot,mode='idle',age=0,clock=0,rod='bamboo',bait='worm',miss=0,cast=null,catching,large=false,hp,tension,slack,held=false,steer=0,dir=1,move,cycle,phase,fx=.5,fy=.5,fishVel,phaseTime,best=0,tide=0,point,particles=[],timer=300,started=false,extra=0,freeze=false,seq=0;
-const sea=()=>spots.indexOf(spot),myth=()=>M.FISH['w-mythic-'+spot],fishName=()=>M.FISH[catching.f]?.n||M.JNAME[catching.f],pic=()=>catching.junk?catching.f:'wild-'+catching.f;
-function art(key){if(!imgs[key]){let a=new Image();a.decoding='async';a.src='img/fish/'+key+'.webp';imgs[key]=a}return imgs[key]}
+let W,H,U,topY,endY,spot,mode='idle',age=0,clock=0,rod='bamboo',bait='worm',fp=0,cast=null,catching,large=false,hp,tension,slack,held=false,steer=0,dir=1,move,cycle,phase,fx=.5,fy=.5,fishVel,phaseTime,best=0,tide=0,point,particles=[],timer=0,started=false,extra=0,freeze=false,seq=0;
+const sea=()=>spots.indexOf(spot),fishName=()=>M.FISH[catching.f]?.n||M.JNAME[catching.f],pic=()=>catching.junk?catching.f:'wild-'+catching.f;
+function art(key){key=key.replace(/^wild-w-xmas-/,'xmas-fish-');if(!imgs[key]){let a=new Image();a.decoding='async';a.src='img/fish/'+key+'.webp';imgs[key]=a}return imgs[key]}
 
 // One continuous illustration, in source pixels: tip, butt, reel hub and crank clearance.
 const POLE_ART={
@@ -103,31 +140,29 @@ function buildPole(key,img){
  return null;
 }
 let spin=0,lean=0,load=0,landX=0,landY=0;
-const account=Number(parent.__learn601.seat?.()),stampKey='601.tide.trial.v1.'+account;
-const valid=()=>allowed()&&[98,99].includes(account)&&Number(parent.__learn601.seat?.())===account;
+const api=parent.__learn601,account=Number(api.seat?.());
+const valid=()=>allowed()&&Number.isSafeInteger(account)&&account>0&&Number(parent.__learn601.seat?.())===account;
 if(!valid()){location.replace('about:blank');return}
 const roster=Object.values(M.FISH).filter(f=>!f.id.startsWith('w-xmas-'));
 const places=['溪流','埤塘','漁港'],rankColor=['#c2eadf','#89cdff','#e6aaff','#ffd059','#ff968b'];
 const emptyBook=()=>({fish:{},marks:{},pearls:0,clean:0,perfect:0,calmBoss:0,chain:0,wear:-1,pin:''});
-let memoryOnly=false,chain=0,peak=0,zone=0;
-function readBook(){
- try{
- const txt=localStorage.getItem(stampKey);if(!txt)return emptyBook();
- const v=JSON.parse(txt);
- if(!v||!v.fish||!v.marks||typeof v.fish!=='object'||typeof v.marks!=='object')throw Error();
- const b=emptyBook(),num=x=>Number.isSafeInteger(x)&&x>=0?x:0;
- for(let k of ['pearls','clean','perfect','calmBoss','chain'])b[k]=num(v[k]);
- for(let f of roster){let q=v.fish[f.id];if(num(q?.n))b.fish[f.id]={n:num(q.n),max:num(q.max),s:num(q.s)}}
- for(let [k,t] of Object.entries(v.marks))if(/^[a-z0-9]+$/.test(k)&&num(t))b.marks[k]=t;
- if(Number.isInteger(v.wear)&&v.wear>=0&&v.wear<6)b.wear=v.wear;
- if(b.fish[v.pin]&&roster.some(f=>f.id===v.pin))b.pin=v.pin;
- return b
- }catch{memoryOnly=true;return emptyBook()}
+let chain=0,peak=0,zone=0,book=emptyBook(),session=null,busy=false,flight=null,early=false;
+let fmiss=0,biteWindow=2.4,steady=0;
+const rows=[],keep=new Set();
+function refresh(){
+ if(!valid())return false;
+ const next=api.tideJournal?.(window,account);
+ if(!next)return false;
+ book=next;return true
 }
-let book=readBook();
-function refresh(){if(valid()&&!memoryOnly){const v=readBook();if(!memoryOnly)book=v}}
-function saveBook(){if(!valid()||memoryOnly)return;try{localStorage.setItem(stampKey,JSON.stringify(book))}catch{memoryOnly=true}}
-const known=()=>Object.keys(book.fish).length,have=id=>!!book.fish[id],myths=()=>spots.filter(k=>have('w-mythic-'+k)).length;
+function preference(key,v,page){
+ if(!valid())return;
+ if(!api.tideJournal(window,account,key,v))return dialog('<p>手冊還沒存好，請再試一次。</p>',()=>preference(key,v,page),'重試存檔');
+ sound('done');album(page);render(0)
+}
+refresh();
+const known=()=>roster.filter(f=>have(f.id)).length,have=id=>!!book.fish[id],myths=()=>spots.filter(k=>have('w-mythic-'+k)).length;
+
 const badges=[
  ['first','第一道漣漪','釣起第一尾魚',1,()=>known(),'fin'],
  ['trio','三水旅人','三個釣場都釣過魚',3,()=>new Set(roster.filter(f=>have(f.id)).map(f=>f.spot)).size,'map'],
@@ -163,13 +198,22 @@ const charms=rewards.map(([id,name,effect,g,a,b])=>{
  if(g==='pearl'){q.fillStyle='#fff';q.beginPath();q.arc(32,33,10,0,7);q.fill()}
  return cv
 });
-function charm(jx,jy,at,sz){
+const reportedErrors=new Set();
+function reportOnce(stage,error){
+ const key=stage+'|'+error?.name+'|'+(error?.message??String(error));
+ if(reportedErrors.has(key))return;
+ reportedErrors.add(key);
+ console.error('[fish-tide] '+stage,error)
+}
+function charm(jx,jy,at,sz,tx,ty){
  let k=book.wear,v=rewards[k];if(!v||!book.marks[v[0]])return;
  let t=calm?0:clock,r=clamp(sz*.36,25,47),px=jx+sin(t*3)*r*.11-lean*r*.38,py=jy+r*.84;
  path([[jx,jy],[px,py-r*.31]],'#153250',4);path([[jx,jy],[px,py-r*.31]],'#ffdf88',2);
  c.drawImage(charms[k],px-r*.5,py-r*.5,r,r);
  for(let j=0;j<4;j++){
- const f=(t*.63+j*.25)%1,[x,y]=at(f);
+ const f=(t*.63+j*.25)%1;
+ let x,y;
+ if(k===0||k===5)[x,y]=at(f);
  if(k===0)path([[x-5,y+3],[x,y-3],[x+1,y+2],[x+6,y-4]],v[4],1.6);
  if(k===1)ellipse(px+sin(j+t*3)*r*.55,py-f*r*1.9,1.6,3.7,j%2?'#ff7040':'#ffe878');
  if(k===2)ellipse(px,py,r*(.34+f*.28),r*.18,null,'#cbfbff88',1);
@@ -178,26 +222,153 @@ function charm(jx,jy,at,sz){
  if(k===5){path([[x-4,y],[x+4,y]],v[4]);path([[x,y-5],[x,y+5]],'#fffed6')}
  }
 }
-const note=()=>memoryOnly?'儲存空間不足或無法讀取，這次收藏只保留到離開。':'僅保存在本機 '+account+' 號的試玩手冊，不影響正式進度。';
-function record(win){
- if(!valid())return '';
- refresh();let tags=[],fish=win&&!catching.junk;
- if(win&&best===1)book.pearls++;
- if(!fish){chain=0;if(win)book.clean++}
- else{
- const key=catching.f,old=book.fish[key]||{n:0,max:0,s:0},perfect=peak<=.76;
- if(!old.n)tags.push('新發現');else if(catching.z>old.max)tags.push('刷新最長紀錄');
- if(perfect){book.perfect++;if(large)book.calmBoss=1}
- chain++;book.chain=Math.max(book.chain,chain);
- const grade=perfect?'S':peak<.91?'A':'B';
- book.fish[key]={n:old.n+1,max:Math.max(old.max,catching.z),s:old.s+Number(perfect)};
- tags.push(grade+' 級 · '+chain+' 連釣');
- }
- for(let [id,name,,goal,get] of badges)if(!book.marks[id]&&get()>=goal){book.marks[id]=Date.now();tags.push('達成「'+name+'」');let q=rewards.findIndex(v=>v[0]===id);if(q>=0){if(book.wear===-1&&Object.keys(book.marks).filter(k=>rewards.some(v=>v[0]===k)).length===1){book.wear=q;tags.push('已戴上'+rewards[q][1])}else tags.push('獲得'+rewards[q][1])}}
- if(win){saveBook();$('count').textContent=known()}
- return '<div class="tags">'+tags.map(t=>'<span>'+t+'</span>').join('')+'</div>'+(memoryOnly?'<small>'+note()+'</small>':'')
+const note=()=> '最長紀錄和釣魚圖鑑共用，尾數和 S 級只算尋潮。';
+function waitFor(text){dialog('<p>'+text+'</p>');$('ok').hidden=true}
+function problem(error,fn,label='重試存檔'){
+ dialog('<p id="error"></p>',fn,label);
+ $('error').textContent=error||'還沒存好，請不要關閉畫面。'
 }
-
+function instructions(){
+ dialog('<h2>怎麼釣魚？</h2><div class="instructions"><p>按住水面瞄準，放開就能拋竿。想釣深水魚，就往遠處或漩渦中心拋。</p><p>等「咬鉤」出現，按住收線。張力變紅就放手，等張力降低再拉。</p><p>收線時左右滑動就能控竿。看上方提示，往指定方向拉或放手閃避，就能破招！</p><p>一張遊戲券玩一局。每天能帶回 3 條魚，神話魚一定帶回，不占名額。其他魚賣給魚市場，每天最多拿 300 金幣。</p><strong>保護河川，不可把外來種放流到野外。</strong></div>',null,'知道了')
+}
+async function board(){
+ dialog('<h2>本週釣魚榜</h2><div id="boards">讀取中…</div>',null,'回釣場');
+ const box=$('boards');
+ let v;
+ try{v=await api.fishBoard()}catch{}
+ if(!box.isConnected||!valid())return;
+ if(!v){box.textContent='暫時無法讀取排行榜，請稍後再試。';return}
+ function row(x,big){
+  const rank=1+(big?v.big.filter(y=>M.position(y.fz.f,y.fz.zr)>M.position(x.fz.f,x.fz.zr)):v.score.filter(y=>y.fs>x.fs)).length;
+  const key=big?x.fz.r:x.fr,rod=Object.hasOwn(M.RODS,key)?key:'bamboo';
+  return '<div class="ranking"><b>第 '+rank+' 名</b><span>'+Number(x.seat)+' 號</span><img src="'+art('rod-'+rod).src+'" alt="'+M.RODS[rod].n+'"><span>'+(big?M.FISH[x.fz.f].n+' <span style="white-space:nowrap">'+Number(x.fz.z)+' 公分</span>':Number(x.fs)+' 分')+'</span></div>'
+ }
+ box.innerHTML='<h3>本週最高一場總分</h3>'+(v.score.map(x=>row(x,false)).join('')||'還沒有紀錄')+
+ '<h3>本週最大的魚</h3>'+(v.big.filter(x=>M.FISH[x.fz?.f]?.r<4).map(x=>row(x,true)).join('')||'還沒有紀錄')+
+ '<h3>神話魚發現者</h3>'+((v.myth||[]).map(x=>'<div class="ranking">'+Number(x.seat)+' 號 <b>'+M.FISH[x.f]?.n+'</b></div>').join('')||'還沒有人發現')
+}
+function odds(info,weekly=spot===info.weekSpot,guard=['water','odds'].includes(info.guard?.type)){
+ const fmt=(n,i)=>+(n*100).toFixed(i===5?3:1)+'%';
+ const w=info.week||M.week(),special=M.weekSpot(w),s=weekly?special:spots.find(k=>k!==special);
+ const tables=['近距離','中距離','遠距離'].map((title,d)=>
+  '<h3>'+title+'</h3><table><thead><tr><th>魚餌</th><th>垃圾</th><th>普通</th><th>稀有</th><th>史詩</th><th>傳說</th><th>神話</th></tr></thead><tbody>'+
+  Object.keys(M.BAIT).map(k=>'<tr><th>'+M.BAIT[k].n+'</th>'+M.weights(s,d,k,guard?info.guard:null,w).map((p,i)=>'<td>'+fmt(p,i)+'</td>').join('')+'</tr>').join('')+'</tbody></table>').join('');
+ dialog('<h2>魚餌機率</h2><small>本週加成在'+places[spots.indexOf(special)]+'</small><button id="normal" class="'+(!weekly?'chosen':'')+'">一般釣點</button><button id="weekly" class="'+(weekly?'chosen':'')+'">本週釣點</button>'+
+ (['water','odds'].includes(info.guard?.type)?'<button id="buff">'+(guard?'取消':'算入')+'守護加成</button>':'')+
+ '<small>神話保底：釣到 '+M.FISH_CFG.pity+' 條非神話魚後，下次拋到深水一定遇到神話魚。垃圾不算，逃走不扣，釣到神話魚才重新累積。</small>'+tables+
+ (info.winter?'<p>聖誕期間，普通或稀有魚有 8% 機會換成聖誕限定魚。</p>':''),()=>shop(),'回釣具店');
+ $('normal').onclick=()=>odds(info,false,guard);
+ $('weekly').onclick=()=>odds(info,true,guard);
+ if($('buff'))$('buff').onclick=()=>odds(info,weekly,!guard)
+}
+function shop(qty=1){
+ if(started||busy||!valid())return;
+ const info=api.fishInfo();
+ if(info.error)return problem(info.error, idle,'回釣場');
+ rod=info.rod;
+ if(!info.stock[bait])bait='worm';
+ function list(kind,items){
+  const pole=kind==='rod';
+  return Object.entries(items).map(([id,v])=>{
+   const price=v.p*(pole?1:qty),short=price-info.coins;
+   const owned=pole?info.own[id]:info.stock[id]>0;
+   const current=id===(pole?rod:bait);
+   const stock=pole?'':id==='worm'?' · 無限':' · '+info.stock[id]+' 份';
+   return '<div class="shop"><button data-use="'+id+'" '+(owned?'':'disabled')+(current?' class="chosen"':'')+'>'+v.n+stock+'</button>'+
+    (pole&&owned||id==='worm'?'<small>'+(current?'已選好':'可使用')+'</small>':'<button data-buy="'+id+'" '+(short>0?'disabled':'')+'>買'+(pole?'':qty+'份')+' · '+price+' 金幣'+(short>0?'<small>還差 '+short+' 金幣</small>':'')+'</button>')+'</div>'
+  }).join('')
+ }
+ dialog('<h2>釣具店 · '+info.coins+' 金幣</h2><small id="guardInfo"></small><small>選釣竿和魚餌，開始後這一局不能換。</small>'+list('rod',M.RODS)+'<p>魚餌每局用一份</p><div id="quantity">'+[1,5,10].map(n=>'<button data-qty="'+n+'" class="'+(n===qty?'chosen':'')+'">'+n+' 份</button>').join('')+'</div>'+list('bait',M.BAIT)+'<button id="odds">魚餌機率</button>',lobby,'選好了');
+ $('odds').onclick=()=>odds(info);
+ panel.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>shop(+b.dataset.qty));
+ $('guardInfo').textContent=info.guardText||'';
+ panel.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{
+  if(started||busy||!valid())return;
+  const id=b.dataset.use;
+  if(M.RODS[id]){
+   const r=api.fishEquip('rod',id);
+   if(!r?.ok)return problem(r?.error,shop,'回釣具店');
+   rod=id;gearArt()
+  }else bait=id;
+  shop(qty)
+ });
+ panel.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{
+  if(started||busy||!valid())return;
+  const id=b.dataset.buy,v=M.RODS[id];
+  if(!v)return buy();
+  dialog('<p>確定花 '+v.p+' 金幣買「'+v.n+'」嗎？</p><button id="cancel">取消</button>',buy,'確定購買');
+  $('cancel').onclick=()=>shop(qty);
+  async function buy(){
+   if(started||busy||!valid())return;
+   busy=true;waitFor('正在確認購買…');
+   let r;
+   try{r=await api.fishBuy(v?'rod':'bait',id,v?1:qty)}catch{}finally{busy=false}
+   if(!r?.ok)return problem(r?.error||'購買尚未確認，請先查看庫存。',shop,'回釣具店');
+   if(!v)bait=id;
+   shop(qty)
+  }
+ })
+}
+let score=0,peers=[],noticeUntil=0,claimed=false,offered=false;
+function race(previous=score){
+ const next=peers.find(p=>p.fs>score),passed=peers.filter(p=>p.fs>=previous&&p.fs<score).pop();
+ if(passed)noticeUntil=clock+2.5;
+ const target=passed?'超過 '+passed.seat+' 號了！':next?'目標 '+next.seat+' 號 '+next.fs+' 分':peers.length?'已追上所有同伴':'';
+ $('race').textContent='本場 '+score+' 分'+(target?'　'+target:'')
+}
+async function chase(round){
+ try{
+  const data=await api.fishPeers();
+  if(round!==session||!started||!valid())return;
+  peers=(Array.isArray(data)?data:data.peers).slice(0,3).sort((a,b)=>a.fs-b.fs||a.seat-b.seat);
+  race()
+ }catch{}
+}
+function eggs(){
+ try{api.fishEggs(session.id,rows.map(({f,zr,z})=>({f,zr,z,rhythmPerfect:false})),window)}catch{}
+}
+$('ice').onclick=()=>{
+ if(!offered||freeze||!started||!valid()||!['idle','result'].includes(mode))return;
+ if(api.xmasFish(session.id,window,true)){
+  claimed=true;offered=false;$('ice').hidden=true
+ }
+};
+function lobby(){
+ if(!valid()||started)return;
+ const info=api.fishInfo();
+ if(info.error)return problem(info.error,lobby,'重試');
+ if(!refresh())return problem('手冊還沒讀好。',lobby,'重試');
+ rod=info.rod;if(!info.stock[bait])bait='worm';
+ const pity=M.pityStatus(info.fp);
+ $('start').disabled=!info.canStart;
+ $('summary').innerHTML=['遊戲券 '+info.tickets+' 張','今天還能帶回 '+info.keep+' 條','魚市場還能賺 '+Math.max(0,M.FISH_CFG.marketMax-info.market)+' 金幣','神話保底'+(pity.ready?'已就緒':'還差 '+pity.left+' 條')].map(x=>'<span>'+x+'</span>').join('')+
+ (info.canStart?'':'<small>沒有遊戲券，先去做題目吧！</small>');
+ [...$('map').children].forEach((b,i)=>b.innerHTML=(spots[i]===info.weekSpot?'<img title="本週魚況加成" class="week" src="img/ui/fish-week.webp" alt="本週魚況加成">':'')+places[i]);
+ gearArt();idle()
+}
+function replay(){
+ if(!valid()||started||flight)return;
+ session=catching=previousBook=null;peers=[];particles=[];keep.clear();
+ rows.length=bag.length=fmiss=chain=extra=timer=score=noticeUntil=fp=0;
+ shock=phaseFlash=spin=lean=load=peak=best=0;large=early=claimed=offered=false;
+ $('ice').hidden=true;$('veil').hidden=true;freeze=false;
+ $('stage').textContent=$('race').textContent='';panel.replaceChildren();
+ lobby()
+}
+async function startRound(){
+ if(started||busy||!valid())return;
+ if(!api.fishInfo().canStart)return lobby();
+ busy=true;waitFor('準備釣魚…');
+ let r;
+ try{
+  if(!refresh())return problem('手冊還沒載入，請返回平台再進入。',idle,'知道了');
+  r=await api.fishStart(bait,spot,window,'myth200')
+ }catch{}finally{busy=false}
+ if(!r?.ok)return problem(r?.error||'無法開始，請確認連線。',lobby,'回釣場');
+ session=r;rod=r.rod;fp=r.fp;timer=r.seconds;
+ rows.length=bag.length=fmiss=chain=extra=0;keep.clear();early=false;
+ started=true;freeze=false;$('veil').hidden=true;gearArt();idle();race();chase(r)
+}
 
 function gearArt(){
  preparePole(rod);
@@ -264,7 +435,10 @@ function drawPole(dt,x,y,line){
   ellipse(-sz*.44,sz*.18,sz*.11,sz*.105,anchor.colors[0],'#132137',2);
   ellipse(-sz*.44,sz*.18,sz*.063,sz*.06,anchor.colors[1],'#ffdf9a',1);c.restore()
  }
- charm(jx,jy,at,sz);
+ c.save();
+ try{charm(jx,jy,at,sz,tx,ty)}
+ catch(error){reportOnce('charm',error)}
+ finally{c.restore()}
  const ring=Math.max(2,sz*.023);
  ellipse(tx,ty,ring,ring,'#103349','#ffe5a5',1.15);
  if(!calm&&(rod==='star'||rod==='ocean')){
@@ -292,28 +466,31 @@ function shadowFish(x,y,u,d,alpha=1){
  path([[-.06,.01],[-.15,.19],[.15,.07]],'#07354a',1,true);c.restore();
  for(let j=0;j<4;j++){let a=(clock*.8+j*.23)%1;ellipse(x-d*u*(.29+.14*a),y-u*a*.23,1.6,1.2,null,'#e4ffffaa')}
 }
-function resize(){W=innerWidth;H=innerHeight;U=Math.min(W*.18,H*.19,136);topY=Math.max(96,H*.38);endY=Math.max(topY+40,H-(H<=510?88:W<=560?211:142));let s=Math.min(devicePixelRatio||1,1.7,Math.sqrt(2200000/(W*H)));cv.width=W*s;cv.height=H*s;c.setTransform(cv.width/W,0,0,cv.height/H,0,0)}
+let skyGradient,waterGradient;
+function resize(){skyGradient=waterGradient=null;W=innerWidth;H=innerHeight;U=Math.min(W*.18,H*.19,136);topY=Math.max(96,H*.38);endY=Math.max(topY+40,H-(H<=510?88:W<=560?211:142));let s=Math.min(devicePixelRatio||1,1.7,Math.sqrt(2200000/(W*H)));cv.width=W*s;cv.height=H*s;c.setTransform(cv.width/W,0,0,cv.height/H,0,0)}
 resize();addEventListener('resize',resize);
-const Y=y=>topY+(endY-topY)*y,events=['魚群洄游','漂流寶箱','漩渦潮'],bossTips=['閃電亮起時放手，雷擊過後再收線。','辨認帶金環的真身，向牠那側滑動收線。','滑向逆流方向破甲，再趁空檔收線。'];
+const Y=y=>topY+(endY-topY)*y,events=['魚群洄游','漂流寶箱','漩渦潮'];
 function say(s,w=false){if($('msg').innerHTML!==s)$('msg').innerHTML=s;$('msg').className=w?'warn':''}
 function dialog(html,fn,label='繼續'){panel.classList.remove('album');release();freeze=true;$('veil').hidden=false;panel.innerHTML=html+'<button class="gold" id="ok">'+label+'</button>';panel.scrollTop=0;$('ok').onclick=()=>{freeze=false;$('veil').hidden=true;fn?.()}}
 function release(){held=false;steer=0;cast=null;$('action').classList.remove('down')}
-function set(m){if(m==='bite'){sound('ok');shock=.32}mode=m;age=0;release();let idle=m==='idle';for(let k of ['boss','gear','event','map'])$(k).hidden=!idle;$('stage').hidden=idle;$('stats').hidden=m!=='fight';$('action').hidden=!['fight','wait','bite'].includes(m);$('guide').hidden=m==='intro';$('basket').disabled=!idle}
-function change(k){spot=k;art('spot-'+k);art('float');$('bossName').textContent='挑戰水底巨影 ›';$('boss').querySelector('img').src=art('splash').src;[...$('map').children].forEach((e,i)=>e.classList.toggle('active',i===sea()));idle()}
+function set(m){if(m==='bite'){sound('ok');shock=.32}mode=m;age=0;release();let idle=m==='idle';for(let k of ['start','gear','map','summary'])$(k).hidden=!idle||started;$('event').hidden=!idle||!started;$('stage').hidden=$('race').hidden=!started;$('pause').textContent=started?'暫停':'選單';$('ice').hidden=!offered||!started||!['idle','result'].includes(m);$('stats').hidden=m!=='fight';$('action').hidden=!['fight','wait','bite'].includes(m);$('guide').hidden=m==='intro';$('basket').disabled=!idle}
+function change(k){if(started||busy)return;spot=k;art('spot-'+k);art('float');[...$('map').children].forEach((e,i)=>e.classList.toggle('active',i===sea()));idle()}
 function idle(){set('idle');tide=Math.floor(rnd()*3);point={x:.23+rnd()*.54,y:.18+rnd()*.51};$('count').textContent=known();hint()}
-function hint(){say('<strong>'+events[tide]+'</strong>　'+['瞄準魚群，快速咬鉤','瞄準寶箱，取出珍珠','瞄準渦心，挑戰深水魚'][tide]);$('guide').textContent=started?'點水面拋竿，按住可瞄準再放開':'試玩 5 分鐘・自由點水面拋竿，收藏只存本機'}
+function hint(){say('<strong>'+events[tide]+'</strong>　'+['瞄準魚群，快速咬鉤','瞄準寶箱，取出珍珠','瞄準渦心，挑戰深水魚'][tide]);$('guide').textContent=started?'點水面拋竿，按住可瞄準再放開':'先選釣場和釣具 · '+M.BAIT[bait].n+' · 開始後不能換'}
 [...$('map').children].forEach((e,i)=>e.onclick=()=>change(spots[i]));
 $('event').onclick=()=>{tide=(tide+1)%3;hint()};
-$('gear').onclick=()=>{let opts=(list,key)=>Object.entries(list).map(([id,v])=>'<option value="'+id+'" '+(id===key?'selected':'')+'>'+v.n+'</option>').join('');dialog('<h2>試用釣具・不改原裝備</h2><label>釣竿<select id="r">'+opts(M.RODS,rod)+'</select></label><label>魚餌<select id="b">'+opts(M.BAIT,bait)+'</select></label><p>好竿更耐拉，麵糰餌縮短等待。<br>遠處水域有機會遇到神話魚。</p>',()=>{rod=$('r').value;bait=$('b').value;gearArt()},'帶上釣具')};
+$('gear').onclick=()=>shop();
+$('start').onclick=startRound;
 function album(page=0){
- if(!valid())return;refresh();
- const pinned=M.FISH[book.pin],hits=Object.keys(book.marks).length,items=roster.filter(q=>q.spot===spots[zone]);
+ if(!valid())return;
+ if(!refresh())return problem('手冊還沒載入，請返回平台再進入。',null,'知道了');
+ const pinned=M.FISH[book.pin],hits=Object.keys(book.marks).length,items=zone===3?Object.values(M.FISH).filter(f=>f.id.startsWith("w-xmas-")):roster.filter(q=>q.spot===spots[zone]);
  let body='';
  if(page===0){
- body='<div class="ports">'+places.map((n,i)=>'<button data-port="'+i+'" class="'+(i===zone?'chosen':'')+'">'+n+' '+roster.filter(f=>f.spot===spots[i]&&have(f.id)).length+'/8</button>').join('')+'</div><div class="tiles">'+items.map((f,i)=>{
+ body='<div class="ports">'+[...places,"限定"].map((n,i)=>'<button data-port="'+i+'" class="'+(i===zone?'chosen':'')+'">'+n+(i===3?'':' '+roster.filter(f=>f.spot===spots[i]&&have(f.id)).length+'/8')+'</button>').join('')+'</div><div class="tiles">'+items.map((f,i)=>{
  const q=book.fish[f.id];
- return q?'<button class="tile" data-fish="'+f.id+'" style="--ink:'+rankColor[f.r]+'"><img src="'+art('wild-'+f.id).src+'"><b>'+f.n+'</b><small>'+q.max+' cm · '+q.n+' 尾</small></button>':'<div class="tile dark">'+medal('fin','#51839d','#153c57')+'<b>未發現</b><small>'+places[zone]+' · '+String(i+1).padStart(2,'0')+'</small></div>'
- }).join('')+'</div><small>點亮的魚可以查看紀錄，選一尾當封面。</small>';
+ return q?'<button class="tile" data-fish="'+f.id+'" style="--ink:'+rankColor[f.r]+'"><img src="'+art('wild-'+f.id).src+'"><b>'+f.n+'</b><small>'+q.max+' cm · '+q.n+' 尾</small></button>':'<div class="tile dark">'+(zone===3?'<img src="'+art('wild-'+f.id+'-shadow').src+'">':medal('fin','#51839d','#153c57'))+'<b>未發現</b><small>'+(places[zone]||'限定')+' · '+String(i+1).padStart(2,'0')+'</small></div>'
+ }).join('')+'</div><small>'+(zone===3?'聖誕活動時才釣得到，不算在 24 種裡。':'點亮的魚可以查看紀錄，選一尾當封面。')+'</small>';
  }else if(page===1){
  body='<div class="prizes">'+rewards.map(([id,name,effect,g,a,b],i)=>{
  const open=!!book.marks[id],on=book.wear===i,goal=badges.find(d=>d[0]===id);
@@ -328,27 +505,42 @@ function album(page=0){
  dialog('<div id="folio"><div class="mast"><div><small>尋潮手冊　·　珍珠 '+book.pearls+'</small><b>已發現 '+known()+' / 24 種</b></div>'+(pinned?'<img src="'+art('wild-'+book.pin).src+'" alt="'+pinned.n+'">':medal('map'))+'</div><div class="tabs">'+['圖鑑','掛飾','成就 '+hits,'魚簍'].map((n,i)=>'<button data-tab="'+i+'" class="'+(page===i?'chosen':'')+'">'+n+'</button>').join('')+'</div><div class="scroll">'+body+'</div><small class="foot">'+note()+'</small></div>',null,'回到釣場');
  panel.classList.add('album');const buttons=(key,fn)=>panel.querySelectorAll('[data-'+key+']').forEach(b=>b.onclick=()=>fn(b.dataset[key]));
  buttons('tab',n=>album(+n));buttons('port',n=>{zone=+n;album()});
- buttons('wear',n=>{if(!valid())return;refresh();if(!book.marks[rewards[n][0]])return;book.wear=book.wear===+n?-1:+n;saveBook();sound('done');album(1);render(0)});
- buttons('fish',id=>{const f=M.FISH[id],rec=book.fish[id];if(!rec)return;dialog('<small>'+M.FISH_CFG.spots[f.spot].name+' · '+M.RAR[f.r]+'</small><img src="'+art('wild-'+id).src+'"><h2>'+f.n+'</h2><p>最長 '+rec.max+' cm · '+rec.n+' 尾 · S 級 '+rec.s+' 次</p><small>'+f.fact+'</small><button id="cover">'+(book.pin===id?'取消封面':'設為封面')+'</button>',()=>album(0),'回圖鑑');$('cover').onclick=()=>{if(!valid())return;refresh();book.pin=book.pin===id?'':id;saveBook();album()}})
+ buttons('wear',n=>{if(!valid())return;refresh();if(!book.marks[rewards[n][0]])return;preference('wear',book.wear===+n?-1:+n,1)});
+ buttons('fish',id=>{const f=M.FISH[id],rec=book.fish[id];if(!rec)return;dialog('<small>'+M.FISH_CFG.spots[f.spot].name+' · '+M.RAR[f.r]+'</small><img src="'+art('wild-'+id).src+'"><h2>'+f.n+'</h2><p>最長 '+rec.max+' cm · '+rec.n+' 尾 · S 級 '+rec.s+' 次</p><small>'+f.fact+'</small><button id="cover">'+(book.pin===id?'取消封面':'設為封面')+'</button>',()=>album(0),'回圖鑑');$('cover').onclick=()=>{if(!valid())return;refresh();preference('pin',book.pin===id?'':id,0)}})
 }
 $('basket').onclick=()=>{zone=sea();album()};
 
-
-$('pause').onclick=()=>dialog('<h2>暫停釣魚</h2><p>按住收線，張力過高就放手。<br>左右滑動控竿，跟著提示對付魚招。</p><small>不扣券，手冊只存本機，離開會結束本輪。</small>');
+$('pause').onclick=()=>{
+ if(freeze)return;
+ if(!started){
+  dialog('<h2>601 釣魚</h2><p><button id="help">玩法說明</button><button id="board">本週釣魚榜</button></p><button id="exit">返回平台</button>',null,'回釣場');
+  $('help').onclick=instructions;$('board').onclick=board;$('exit').onclick=()=>api.fishExit(window);
+  return
+ }
+ dialog('<h2>暫停釣魚</h2><p>按住收線，張力過高就放手。<br>左右滑動控竿，跟著提示對付魚招。</p><small>提前離開時，神話魚一定帶回，其他魚會賣給魚市場。</small><button id="exit">返回平台</button>');
+ $('exit').onclick=()=>api.fishExit(window)
+};
+document.addEventListener('study-pause',()=>$('pause').click());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!freeze)$('pause').click()});
 const locate=e=>({x:clamp(e.clientX/W,.08,.92),y:clamp((e.clientY-topY)/(endY-topY))});
-cv.onpointerdown=e=>{if(!freeze&&mode==='idle'&&e.isPrimary&&e.clientY>=topY-18&&e.clientY<=endY+20){cv.setPointerCapture(e.pointerId);cast=locate(e)}};
+cv.onpointerdown=e=>{if(started&&!freeze&&mode==='idle'&&e.isPrimary&&e.clientY>=topY-18&&e.clientY<=endY+20){cv.setPointerCapture(e.pointerId);cast=locate(e)}};
 cv.onpointermove=e=>{if(cast&&e.isPrimary)cast=locate(e)};
 cv.onpointercancel=()=>cast=null;
-cv.onpointerup=e=>{if(!cast||!e.isPrimary)return;const p=locate(e);cast=null;begin(p,false)};
-$('boss').onclick=()=>dialog('<small>限定試戰　/　'+M.FISH_CFG.spots[spot].name+'</small><h2>水底有巨大的動靜…</h2><p>'+bossTips[sea()]+'</p><small>直接試戰，不影響正式保底</small>',()=>begin({x:.5,y:.35},true),'開始挑戰');
-function begin(p,direct){
+cv.onpointerup=e=>{if(!cast||!e.isPrimary)return;const p=locate(e);cast=null;begin(p)};
+function begin(p){
+ if(!started||freeze||mode!=='idle'||!valid()||timer<=0)return;
+
  readyAge=0;previous='';phase=1;shock=phaseFlash=0;active=false;
  tension=0;
- started=true;fx=p.x;fy=p.y;
+ fx=p.x;fy=p.y;
  let shadow=false;for(let i=0;i<6;i++){let d=i%2?1:-1;if(Math.hypot((fx-(.5+d*((clock*.048+i*.38)%1-.5)*1.2))*W,(fy-.08-i*.15-.05*sin(clock+i))*(endY-topY))<U*.53)shadow=true}
- best=direct?-2:Math.hypot((fx-point.x)*W,(fy-point.y)*(endY-topY))<U*.79?tide:-1;
- catching=M.roll(spot,direct||best===2||p.y<.34?2:p.y<.67?1:0,bait,null,direct?M.FISH_CFG.pity:miss,rod,M.week());
+ best=Math.hypot((fx-point.x)*W,(fy-point.y)*(endY-topY))<U*.79?tide:-1;
+ catching=M.roll(spot,best===2||p.y<.34?2:p.y<.67?1:0,bait,session.guard,fp,rod,session.week,rnd,session.info.winter);
+ if(!offered&&!claimed)try{offered=!!api.xmasFish?.(session.id,window)}catch{}
+ const rank=catching.rarity||0,base=M.assists(rod,null,rank),buff=M.assists(rod,session.guard,rank);
+ // Apply only the guard increment, since the rod already affects tension.
+ biteWindow=2.4*buff.bite/base.bite;
+ steady=Math.max(0,Math.min(buff.green,M.FISH_CFG.rhythm.zoneCap)-base.green);
  large=catching.rarity===4;art(pic());set(large?'intro':'wait');$('action').textContent='等浮標沉下';$('guide').textContent='先別拉，等「咬鉤」出現';say(large?'有股怪力在拉扯魚線…':shadow?'瞄準魚影！快速咬鉤':'拋竿中…');cycle=(best===0||shadow?.96:1.8+rnd()*1.4)*M.BAIT[bait].w;
 }
 let origin=0;
@@ -382,19 +574,115 @@ function attack(){
  if(large)$('guide').textContent=unlocked?'破招成功！趁空檔收線':'破招 '+breaks+' / '+required+'　'+['放電鬆手，暴衝反拉','跟著金環左右滑','逆流拉竿，擊碎護甲'][sea()];
 }
 
-function result(win,why){if(mode==='result'||!valid())return;const earned=record(win);
- sound(win?'win':'no');set('result');let desc=why;
- if(win&&!catching.junk){bag.unshift({...catching});if(!large)miss++;else if(best!==-2)miss=0}
- if(win&&best===1){extra++;desc+='　寶箱珍珠 +1'}
- const prize=win?art(pic()):art('emote-sad');
- dialog((prize.naturalWidth?'<img src="'+prize.src+'">':'')+'<h2>'+(win?fishName():'魚溜走了')+'</h2><p>'+desc+'</p>'+earned+'<small>試玩魚簍 '+bag.length+' 尾・珍珠 '+extra+' 顆</small>',idle,'再拋一竿')
+function checkpoint(sell=false,meta){
+ const r=api.fishRecord(session.id,rows,fmiss,window,sell,meta);
+ if(!r?.ok||r.n!==rows.length||!Number.isSafeInteger(r.fp)||r.fp<0||r.fp>M.FISH_CFG.pity)throw Error(r?.error||'漁獲還沒存好，請再試一次。');
+ fp=r.fp
 }
+function result(win,why){
+ if(!valid()||mode==='result'||mode==='land')return;
+ const escaped=!win&&large&&mode==='fight',before=book;
+ const meta={chain:win&&!catching.junk?chain+1:0,peak,pearl:win&&best===1};
+ if(win){
+  const {f,zr,z}=catching;
+  rows.push({f,zr,z,rhythmPerfect:false,caughtAt:Date.now()})
+ }else if(escaped)fmiss++;
+ function save(){
+  try{
+   if(win||escaped)checkpoint(false,meta);
+   if(win&&!refresh())throw Error('手冊還沒讀好，請重試。')
+  }catch(e){problem(e.message,save);return}
+  chain=meta.chain;
+  if(meta.pearl)extra++;
+  if(win&&!catching.junk)bag.unshift(catching);
+  $('count').textContent=known();
+  if(!win)return reveal(false,why,before);
+  const previousScore=score;
+  score+=catching.score;
+  race(previousScore);
+  if(catching.junk)eggs();
+  previousBook=before;landX=fx;landY=fy;set('land');splash();$('guide').hidden=true;say('收竿成功！')
+ }
+ set('result');save()
+}
+let previousBook;
+function reveal(win,desc,before){
+ set('result');
+ const full=rows.length>=M.FISH_CFG.maxCatch||fmiss>=M.FISH_CFG.maxCatch;
+ if(full)timer=0;
+ const next=()=>{if(win&&!catching.junk)eggs();timer<=0?settle():idle()};
+ try{
+  const tags=[];
+  if(win&&!catching.junk){
+   const old=before.fish[catching.f];
+   if(!old)tags.push('新發現');else if(catching.z>old.max)tags.push('刷新最長紀錄');
+   tags.push((peak<=.76?'S':peak<.91?'A':'B')+' 級 · '+chain+' 連釣')
+  }
+  if(win&&best===1)desc+='　寶箱珍珠 +1';
+  for(const [id,name] of badges)if(book.marks[id]&&!before.marks[id]){
+   tags.push('達成「'+name+'」');
+   const prize=rewards.find(v=>v[0]===id);if(prize)tags.push('獲得'+prize[1])
+  }
+  const skill=win&&!catching.junk&&M.guardInfo(catching.rarity);
+  if(win)desc+=' · +'+catching.score+' 分';
+  if(skill)desc+='<small>守護技能｜'+skill.name+'：'+skill.text+'</small>';
+  const prize=win?art(pic()):art('emote-sad');
+  dialog((prize.naturalWidth?'<img src="'+prize.src+'">':'')+'<h2>'+(win?fishName():'魚溜走了')+'</h2><p>'+desc+'</p><div class="tags">'+tags.map(t=>'<span>'+t+'</span>').join('')+'</div><small>魚簍 '+bag.length+' 尾・珍珠 '+extra+' 顆</small>',next,'繼續');
+  sound(win?'win':'no')
+ }catch(e){problem('漁獲已記錄，請繼續。',next,'繼續')}
+}
+function settle(){
+ set('settle');
+ try{
+  const info=api.fishInfo();
+  if(info.error)throw Error(info.error);
+  const limit=info.keep;
+  while(keep.size>limit)keep.delete([...keep].pop());
+  const choices=rows.map(({f,z},i)=>{
+   const fish=M.FISH[f];if(!fish)return '';
+   const myth=fish.r===4,on=keep.has(i);
+   return '<button data-i="'+i+'" class="pick '+(on?'chosen':'')+'" '+(myth||!on&&keep.size>=limit?'disabled':'')+'>'+fish.n+' · '+z+' cm<span>'+(myth?'一定帶回':on?'帶回':'出售')+'</span></button>'
+  }).join('');
+  dialog('<h2>選魚回家</h2><p>每天可帶回 3 條，今天還能選 '+limit+' 條。<br>神話魚一定帶回，不占名額。</p><small>點一下選魚，再點一次取消。其他魚賣給魚市場，垃圾只計分。</small>'+choices,()=>finish(false),'選好 '+keep.size+' 條，確認結算');
+  panel.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+   const i=+b.dataset.i;
+   if(keep.has(i))keep.delete(i);else if(keep.size<limit)keep.add(i);
+   settle()
+  })
+ }catch(e){problem(e.message,settle,'重試')}
+}
+function finish(auto){
+ if(flight)return flight;
+ waitFor('正在結算漁獲…');
+ flight=Promise.resolve().then(async()=>{
+  if(early)checkpoint(true);
+  const r=await api.fishCatch({id:session.id,catches:rows,keep:early?[]:[...keep],fmiss,autoExit:auto,earlyExit:early},window);
+  if(!r?.ok)throw Error(r?.error||'結算還沒完成，請重試。');
+  started=false;
+  dialog('<h2>釣魚結束</h2><p>'+r.score+' 分 · 帶回 '+r.kept+' 條 · 賣出 '+r.soldCount+' 條</p><small>'+(r.pending?'金幣會在連線後入帳。':'得到 '+r.coins+' 金幣。')+'</small><button id="again">再釣一場</button>',()=>api.fishExit(window),'返回平台');
+  $('again').onclick=replay;
+  return true
+ }).catch(e=>{problem(e.message,()=>finish(auto),'重試結算');return false}).finally(()=>flight=null);
+ return flight
+}
+window.fishBeforeClose=async()=>{
+ if(flight)return flight;
+ if(!started)return !busy;
+ if(mode==='result'&&$('error')&&!$('veil').hidden)return false;
+ if(mode!=='settle'&&timer>0&&!early){
+  if(!confirm('提前離開只帶回神話魚，其他魚都賣給魚市場。確定離開嗎？'))return false;
+  early=true
+ }
+ set('settle');return finish(true)
+};
+
 let unlocked=false,active=false,windup=false,aim=0,shield=0,burst=0;
 function update(dt){
+ if(noticeUntil&&clock>=noticeUntil){noticeUntil=0;race()}
  clock+=dt;age+=dt;shock=Math.max(0,shock-dt);phaseFlash=Math.max(0,phaseFlash-dt);
  if(started&&timer>0)timer=Math.max(timer-dt,0);
- if(mode==='idle'&&started){let tip='剩 '+Math.ceil(timer)+' 秒・瞄準魚影可加快咬鉤';if($('guide').textContent!==tip)$('guide').textContent=tip}
- if(mode==='idle'&&started&&timer===0){started=false;dialog('<h2>潮汐結束</h2><p>釣到 '+bag.length+' 尾，找到 '+extra+' 顆珍珠。</p>',()=>{timer=300;bag.length=0;miss=extra=chain=0;idle()},'再玩五分鐘');return}
+ if(mode==='idle'&&started){let tip=fp>=M.FISH_CFG.pity?'保底到了！往深水或漩渦中心拋竿，挑戰神話魚':'按住水面瞄準，放開拋竿 · 神話保底 '+fp+' / '+M.FISH_CFG.pity;if($('guide').textContent!==tip)$('guide').textContent=tip}
+ if(started&&timer===0&&mode!=='land'){settle();return}
  if(mode==='intro'||mode==='wait'){
   if(!art('float').naturalWidth&&readyAge<.65){
    readyAge+=dt;age=0;say('魚影靠近中…');return
@@ -402,7 +690,7 @@ function update(dt){
   if(large)say('水底有巨大的動靜…')
  }
  if(mode==='land'){
-  if(age>(calm?.22:1.08)&&(art(pic()).naturalWidth||age>2.1))result(true,catching.junk?'清理水域成功':M.RAR[catching.rarity]+'　'+catching.z+' cm');
+  if(age>(calm?.22:1.08)&&(art(pic()).naturalWidth||age>2.1))reveal(true,catching.junk?'清理水域成功':M.RAR[catching.rarity]+'　'+catching.z+' cm',previousBook);
   return
  }
  if(mode==='intro'&&age>1.65){set('bite');splash()}
@@ -410,7 +698,7 @@ function update(dt){
   if(age>cycle){set('bite');splash()}
   else if(age>.48)say(age>cycle*.6?'浮標在晃…先別拉':'等魚靠近…')
  }
- if(mode==='bite'){say('<strong>咬鉤了！</strong>　按住收線');$('action').textContent='咬鉤！按住拉';$('guide').textContent='左右滑動可以控竿';if(age>2.4)result(false,'浮標沉下時，按住下方按鈕。');return}
+ if(mode==='bite'){say('<strong>咬鉤了！</strong>　按住收線');$('action').textContent='咬鉤！按住拉';$('guide').textContent='左右滑動可以控竿';if(age>biteWindow)result(false,'浮標沉下時，按住下方按鈕。');return}
  if(mode!=='fight')return;
  phaseTime+=dt;
  const period=large?3.55-.21*(phase-1):2.78;
@@ -443,7 +731,7 @@ function update(dt){
  const title=windup?'即將'+names[move]:active?names[move]:large&&!unlocked?'換氣空檔':'魚累了';
  say(title+'　<strong>'+help+'</strong>',tension>.76||active&&block);
 
- tension=clamp(tension+stress*dt);peak=Math.max(peak,tension);
+ tension=clamp(tension+stress*dt*(stress>0?1-steady:1));peak=Math.max(peak,tension);
  let next=hp-dt*drain/(large?13:catching.junk?1.7:3.05+catching.rarity*.8);
  if(large&&phase<3&&next<=1-phase/3){next=1-phase/3;phase++;unlocked=false;breaks=0;required=phase===3?2:1;phaseFlash=.8;seq=0;attack();splash();tension*=.45}
  hp=Math.max(0,next);
@@ -453,7 +741,7 @@ function update(dt){
  fy=clamp(.24+.48*(1-hp)+.08*sin(age*3)+(active&&(move==='dive'||move==='abyss')?.19:0),.12,.84);
  if(tension>=1)result(false,'魚線斷了！張力快滿時先放手。');
  else if(slack>3.85)result(false,'線太鬆了，魚掙脫了。');
- else if(!hp){landX=fx;landY=fy;set('land');splash();$('guide').hidden=true;say('收竿成功！')}
+ else if(!hp)result(true)
 }
 function ellipse(x,y,a,b,fill,line,lw=1){c.beginPath();c.ellipse(x,y,a,b,0,0,7);if(fill){c.fillStyle=fill;c.fill()}if(line){c.strokeStyle=line;c.lineWidth=lw;c.stroke()}}
 function path(arr,col,w=2,fill=false){c.beginPath();arr.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(fill){c.fillStyle=col;c.fill()}else{c.strokeStyle=col;c.lineWidth=w;c.stroke()}}
@@ -471,8 +759,19 @@ function ripple(x,y,r,col='#d3ffff',off=0){
 function shoal(x,y,u,d){c.save();c.translate(x,y);c.scale(d*u,u);c.rotate(.15*sin(clock*4+x*.01));ellipse(0,0,.49,.145,'#002f46a8');path([[-.33,0],[-.69,-.16],[-.64,.17]],'#002c4099',0,true);ellipse(.25,-.03,.04,.035,'#91e9ea');c.restore()}
 function splash(){for(let i=0;i<24;i++)particles.push([W*fx,Y(fy),(rnd()-.5)*U*3,-rnd()*U*3,.4+rnd()*.3])}
 function field(){
- let bg=art('spot-'+spot);if(bg.naturalWidth){if(mode==='idle'&&$('msg').textContent.includes('準備好了'))hint();let q=Math.max(W/bg.width,H/bg.height);c.drawImage(bg,(W-bg.width*q)/2,(H-bg.height*q)*.36,bg.width*q,bg.height*q)}else{let sky=c.createLinearGradient(0,0,0,H);['#73cff4','#ffebbf','#3899ae','#034575'].forEach((v,i)=>sky.addColorStop([0,.34,.36,1][i],v));c.fillStyle=sky;c.fillRect(0,0,W,H);for(let j=0;j<8;j++)ellipse(j*W/7,H*.345,W*.13,H*(.024+.035*(1+sin(j*6.8))),'#16657b');if(mode==='idle')say('釣場準備好了，可以拋竿')}
- let grad=c.createLinearGradient(0,topY-30,0,H);grad.addColorStop(0,'#00395800');grad.addColorStop(.57,'#00547755');grad.addColorStop(1,'#002a55aa');c.fillStyle=grad;c.fillRect(0,topY-30,W,H);
+ let bg=art('spot-'+spot);if(bg.naturalWidth){if(mode==='idle'&&$('msg').textContent.includes('準備好了'))hint();let q=Math.max(W/bg.width,H/bg.height);c.drawImage(bg,(W-bg.width*q)/2,(H-bg.height*q)*.36,bg.width*q,bg.height*q)}else{
+ if(!skyGradient){
+  const sky=c.createLinearGradient(0,0,0,H);
+  ['#73cff4','#ffebbf','#3899ae','#034575'].forEach((v,i)=>sky.addColorStop([0,.34,.36,1][i],v));
+  skyGradient=sky
+ }
+ c.fillStyle=skyGradient;c.fillRect(0,0,W,H);for(let j=0;j<8;j++)ellipse(j*W/7,H*.345,W*.13,H*(.024+.035*(1+sin(j*6.8))),'#16657b');if(mode==='idle')say(started?'釣場準備好了，可以拋竿':'先選釣場和釣具，再按開始釣魚')}
+ if(!waterGradient){
+  const grad=c.createLinearGradient(0,topY-30,0,H);
+  grad.addColorStop(0,'#00395800');grad.addColorStop(.57,'#00547755');grad.addColorStop(1,'#002a55aa');
+  waterGradient=grad
+ }
+ c.fillStyle=waterGradient;c.fillRect(0,topY-30,W,H);
  for(let i=0;i<58;i++){let x=((i*.618+clock*.009)%1)*W,y=Y((i*.379)%1);let s=4+sin(i+clock*2)*3;path([[x-s,y],[x+s,y]],'#c9ffff70',1.6);if(i%4===0)ellipse(x+5*sin(i+clock),Y(1-((i*.36+clock*.16)%1)),2,2,null,'#e9ffff88')}
  for(let i=0;i<6;i++){let d=i%2?1:-1;shoal(W*(.5+d*((clock*.048+i*.38)%1-.5)*1.2),Y(.08+i*.15+.05*sin(clock+i)),U*(.37+i*.04),d)}
 }
@@ -545,19 +844,33 @@ function render(dt){
  }
  particles=particles.filter(p=>{p[0]+=p[2]*dt;p[1]+=p[3]*dt;p[3]+=dt*U*7;p[4]-=dt;if(p[4]<=0)return false;ellipse(p[0],p[1],p[4]*6,p[4]*8,'#dcffffca');return true})
 }
-change('stream');
+change('stream');lobby();
+try{
+ const key='learn601_tide352_help_'+account;
+ if(!freeze&&!localStorage.getItem(key)){instructions();localStorage.setItem(key,'1')}
+}catch{}
 let last=0;
 function frame(t){
- let dt=Math.min(.06,(t-last)/1000);last=t;
- if(!freeze){
- update(dt);render(dt);
- let time=Math.ceil(timer),label=(mode==='fight'?(large?'破招 '+phase+'/3':'拉鋸中')+'　':'')+Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
- if($('stage').textContent!==label)$('stage').textContent=label
+ requestAnimationFrame(frame);
+ const dt=Math.min(.06,(t-last)/1000);last=t;
+ if(freeze)return;
+ try{
+  update(dt);
+ }catch(error){reportOnce('update',error)}
+ try{
+  render(dt);
+ }catch(error){
+  reportOnce('render',error);
+  // Reset the entire canvas stack if drawing stopped inside nested saves.
+  resize()
  }
- requestAnimationFrame(frame)
+ try{
+ let time=Math.ceil(timer),label=(mode==='fight'?(large?'破招 '+phase+'/3':'拉鋸中')+'　':'')+Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
+  if($('stage').textContent!==label)$('stage').textContent=label
+ }catch(error){reportOnce('stage',error)}
 }
 function revoke(){if(!valid())location.replace('about:blank')}
-addEventListener('storage',e=>{if(e.key!==stampKey||!valid())return;refresh();$('count').textContent=known()})
+
 setInterval(revoke,600);addEventListener('pageshow',revoke);
 requestAnimationFrame(frame)
 }
