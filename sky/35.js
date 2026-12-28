@@ -250,10 +250,11 @@ function plate(id){
  }
  function star(x,y,s){
   glow(x,y,3*s,'#b7eaff8c');
-  for(let j=0;j<3;j++){
-   const dx=Math.cos(j*Math.PI/3)*s,dy=Math.sin(j*Math.PI/3)*s;
-   path([x-dx,y-dy,x+dx,y+dy],null,'#fffced',1.5)
-  }
+  glow(x,y,s*.63,'#fffbee');
+  g.save();g.translate(x,y);g.scale(s,s);
+  g.fillStyle='#fff9e9cf';g.beginPath();g.moveTo(0,-1.4);
+  for(let j=0;j<4;j++){g.quadraticCurveTo(.045,-.045,1.4,0);g.rotate(Math.PI/2)}
+  g.fill();g.restore()
  }
  function beam(x,y,v,u,w){
   path([x,y,v,u],null,dark,w);path([x,y,v,u],null,'#506395',w*.48);path([x,y,v,u],null,'#161536',w*.34)
@@ -484,52 +485,62 @@ function routeArt(t,world){
   const x=X(o.a),w=X(o.e)-x,h=o.z-o.y;
   if(x>camX+viewW()||x+w<camX)continue;
   ctx.save();ctx.translate(x,o.y);
-  const metal=ctx.createLinearGradient(0,0,w,0);
-  ['#f1345b','#611238','#290c26','#a12348','#420e2c'].forEach((c,i)=>metal.addColorStop(i/4,c));
-  ctx.fillStyle=metal;ctx.fillRect(0,0,w,h);
-  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
-  const rim='#ff5270',pale='#ffe3d4',ink='#200921';
-  if(o.art==='cell'||o.art==='film'){
-   for(let y=9;y<h;y+=26)for(const a of [8,w-18]){
-    ctx.fillStyle=pale;ctx.fillRect(a,y,10,12)
+  // Machine the contact edges right out to the bounds. Dark bevels sit inside.
+  const hot='#ff335d',paper='#ffe1bc',dark='#260d32',brass='#ff952b';
+  if(o.z>900){ctx.translate(0,h);ctx.scale(1,-1)}
+  const shape=(points,fill,edge=hot,d=5)=>poly(points,fill,edge,d);
+  const rail=(x,y,u,v,color,d)=>poly([x,y,u,v],null,color,d);
+  const body=points=>{shape(points,dark);ctx.clip()};
+  const m=w/2;
+  if(o.art==='vane'){ // flared guide scope
+   body([0,0,w,0,w,35,w-9,48,w-9,h-42,w,h-32,w,h,0,h,0,h-32,9,h-42,9,48,0,35,0,0]);
+   for(const y of [8,32,h-32,h-8])rail(0,y,w,y,brass,10);
+   circle(m,h/2,m-6,'#952558',paper,4);circle(m,h/2,m*.6,'#113367',hot,6);circle(m-6,h/2+7,8,'#fff')
+  }else if(o.art==='cell'){ // scalloped lens cradle
+   const r=m-3;
+   ctx.fillStyle='#5f194d';ctx.fillRect(4,2,w-8,h-4);
+   const count=Math.ceil(h/(2*r));
+   for(let k=0;k<count;k++){
+    const y=count===1?h/2:r+k*(h-2*r)/(count-1);
+    circle(m,Math.min(y,h-r),r,'#53165c',hot,7);
+    circle(m,Math.min(y,h-r),r*.76,'#283784',paper,3);
+    circle(m-r*.3,Math.min(y,h-r)+r*.31,r*.25,'#76ffff')
    }
-   ctx.fillStyle=ink;ctx.fillRect(23,8,w-46,h-16);
-   for(let i=30;i<w-24;i+=13){ctx.fillStyle=rim;ctx.fillRect(i,17,5,h-34)}
-  }else if(o.art==='grating'){
-   for(let k=0;k<4;k++){
-    ctx.fillStyle=k%2?'#fe436683':ink;
-    ctx.fillRect(8+k*w*.22,0,w*.14,h)
+   for(const x of [0,w-12])for(const y of [0,h-29]){ctx.fillStyle=hot;ctx.fillRect(x,y,12,29)}
+  }else if(o.art==='shutter'){ // stacked light baffles
+   ctx.fillStyle='#501045';ctx.fillRect(4,0,w-8,h);
+   for(let y=h;y>0;y-=48)shape([0,y,w,y,w-5,y-26,5,y-43,0,y],y===h?hot:'#8e1950',y===h?paper:hot,4)
+  }else if(o.art==='film'||o.art==='drum'&&o.a<47){ // ceramic sensor with copper leads
+   ctx.fillStyle=dark;ctx.fillRect(2,6,w-4,h-12);
+   for(let x=4;x<w;x+=17)rail(x,0,x,h,brass,9);
+   ctx.fillStyle='#ad1046';ctx.fillRect(0,10,w,h-20);
+   for(let x=11;x<w-9;x+=19)for(let y=23;y<h-14;y+=20){ctx.fillStyle=y<40?paper:'#ff7043';ctx.fillRect(x,y,12,12)}
+  }else if(o.art==='grating'){ // broad cut prisms
+   body([0,0,w,0,w,h-18,w*.73,h,w*.12,h,0,h-15,0,0]);
+   shape([0,0,w*.7,h,0,h],'#aa1e55');
+   shape([w,0,w*.76,h,w,h-20],'#ff643f');
+   rail(0,h-12,w,h-12,paper,6);rail(w*.45,0,w*.63,h,'#f04b6b',4)
+  }else if(o.art==='jaw'){ // telescoping split forks
+   ctx.fillStyle='#43132c';ctx.fillRect(3,0,w-6,h-5);
+   const head=Math.min(h*.48,87);
+   for(let j=0;j<2;j++){
+    ctx.save();if(j){ctx.translate(w,0);ctx.scale(-1,1)}
+    const y=h-head;
+    rail(m*.54,0,m*.54,y,brass,m*.58);
+    rail(m*.54,0,m*.54,y,ink,m*.21);
+    for(let k=y;k>0;k-=51)rail(0,k,m,k,hot,12);
+    shape([0,y,m*.8,y+9,m,y+head*.53,m*.76,h-8,0,h,0,y],'#b02046',hot,5);
+    rail(0,h,m*.76,h-8,paper,5);
+    circle(m*.41,y+head*.45,m*.23,ink,brass,4);ctx.restore()
    }
-   for(let y=16;y<h;y+=143){
-    ctx.fillStyle='#59102c';ctx.fillRect(0,y,w,16);
-    for(const x of [14,w-14])circle(x,y+8,5,pale)
-   }
-  }else if(o.art==='shutter'){
-   for(let y=11;y<h;y+=41){
-    poly([4,y,w-4,y+19],null,ink,18);
-    poly([4,y+5,w-4,y+24],null,rim,4)
-   }
-  }else if(o.art==='jaw'){
-   for(let y=36;y<h;y+=89){
-    poly([9,y-26,w-12,y-26,w-12,y+22,9,y+22],ink,rim,5);
-    for(let j=22;j<w-18;j+=19)circle(j,y,6,pale)
-   }
-  }else{
-   for(let y=15;y<h;y+=32){
-    ctx.fillStyle=ink;ctx.fillRect(3,y,w-6,15);
-    ctx.fillStyle=rim;ctx.fillRect(6,y+4,w-12,5)
-   }
+  }else{ // fractured comet ice
+   if(Math.floor(o.a*10)%2){ctx.translate(w,0);ctx.scale(-1,1)}
+   body([0,13,18,0,w*.76,0,w,15,w-2,h*.55,w,h-19,w*.6,h,9,h-8,0,h*.62,0,13]);
+   shape([0,9,m,h*.44,0,h*.85],'#ef4181');
+   shape([9,h-8,m,h*.44,w,h-19],'#ffb8cc',paper,3);
+   shape([w,12,m,h*.44,w*.81,h*.86],'#9958ff');
+   rail(12,5,m,h*.44,paper,4);shape([m,h*.44,w*.6,h,9,h-8],'#a3eaff',paper,2)
   }
-  const r=Math.min(w*.36,h*.35,48),cy=h>270?(o.z>900?r+12:h-r-12):h*.5;
-  ctx.save();ctx.translate(w/2,cy);
-  circle(0,0,r,ink,rim,5);
-  if(!calm.matches&&['vane','drum'].includes(o.art))ctx.rotate(t*3);
-  for(let i=0;i<4;i++){
-   ctx.rotate(Math.PI/2);poly([0,0,r*.86,r*.14,r*.55,r*.52],rim)
-  }
-  circle(0,0,r*.28,pale);ctx.restore();
-  ctx.strokeStyle='#ff244b';ctx.lineWidth=14;ctx.strokeRect(0,0,w,h);
-  ctx.strokeStyle='#ffcfbf';ctx.lineWidth=4;ctx.strokeRect(0,0,w,h);
   ctx.restore()
  }
  ctx.restore()

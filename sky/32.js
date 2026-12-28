@@ -313,10 +313,10 @@ function backdrop(t){
   ctx.save();ctx.globalAlpha=i===id?f:1;
   const c=views[i]??=scenery(i);
   if(i===11){
-   ctx.drawImage(views[20],0,0,W,H);
+   coverImage(views[20]);
    const u=Math.max(W/1200,H/660)*(1-z)+r/690*z;
    ctx.drawImage(c,W*(.68-.27*z)-600*u,H*.46-300*u,1200*u,660*u)
-  }else ctx.drawImage(c,0,0,W,H);
+  }else coverImage(c);
   ctx.restore()
  }
  if(id===0||id===7){

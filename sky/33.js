@@ -292,7 +292,7 @@ function backdrop(t){
  for(let i=f<1?id-1:id;i<=id;i++){
   ctx.globalAlpha=i===id?f:1;
   const c=views[i]??=plate(i);
-  ctx.drawImage(c,-W*.06*(1+(calm.matches?0:Math.sin(t*.4))),0,W*1.13,H)
+  coverImage(c,.5+(calm.matches?0:.06*Math.sin(t*.4)))
  }
  ctx.restore();
  // The heliostat unfolds into a fan according to which face was struck.

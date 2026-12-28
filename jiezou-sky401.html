@@ -111,7 +111,8 @@ main:not(.paused) .pause-only{display:none}
 #cards .card:nth-child(3){background:linear-gradient(140deg,#168c83,#164358)}
 #cards .card:nth-child(4){background:linear-gradient(135deg,#7038bf,#214782)}
 #cards .card:nth-child(5){background:linear-gradient(140deg,#a94a13,#592051)}
-@media(min-width:680px){#cards{grid-template-columns:repeat(5,minmax(0,1fr));width:min(850px,100%)}#cards .card{gap:3px;font-size:15px}}
+#cards .card:nth-child(6){background:linear-gradient(140deg,#b32277,#27489b)}
+@media(min-width:680px){#cards{grid-template-columns:repeat(3,minmax(0,1fr));width:min(680px,100%)}#cards .card{gap:3px;font-size:15px}}
 #cards [aria-current]{border-color:#ffe189;box-shadow:0 0 12px #ffd86370}
 main:not(.ready) #cards,main:not(.win) #next{display:none}
 @media(max-height:420px){.ready h1{font-size:32px;margin:3px}.ready p{margin:3px}#cards{margin:4px auto}#cards .card{padding:6px 2px}}
@@ -135,7 +136,7 @@ main:not(.ready) #cards,main:not(.win) #next{display:none}
 <script>
 'use strict';
 
-const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"]]);
+const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"],[36,"雙星共振"]]);
 const requested=new URLSearchParams(location.search).get('lv');
 const id=requested==='boss'?requested:Number(requested);
 const stage=book.has(id)?id:31;
@@ -200,7 +201,32 @@ function playerSize() {
   var base = player.mode === 'wave' ? 30 : 38;
   return player.mini ? Math.round(base * 0.62) : base;
 }
-function viewW() { return W / SCALE; }
+// Keep the close playfield at uniform scale. Only the distant preview
+// beyond the player's reach needs a shorter horizontal scale on narrow screens.
+let horizon=0,nearEdge=0,baseView;
+function viewW() { return horizon||W/SCALE }
+function frameView(snap){
+ if(!snap&&baseView)[camX,camY,SCALE]=baseView;
+ horizon=0;camera(snap);baseView=[camX,camY,SCALE];
+ const t=totalTime;
+ if(t>=level.exitTime||stage===34&&t>=79.72&&t<80.42)return;
+ const old=SCALE,anchor=Math.min(.26,(player.x-camX)*old/W);
+ SCALE=Math.max(old,24/(1.4*player.size));
+ camX=player.x-W*anchor/SCALE;
+ const center=camY+H*.43/old;
+ camY=center-H*.43/SCALE;
+ const focus=stage===35&&player.mini;
+ const margin=focus?H*.37:Math.min(H*.27,94);
+ const high=player.dual?Math.max(player.y,player.twin.y):player.y;
+ const low=player.dual?Math.min(player.y,player.twin.y):player.y;
+ camY=Math.max(high-(H-margin)/SCALE,Math.min(camY,low-(player.dual?23:focus?H*.26:46)/SCALE));
+ horizon=Math.max(W/SCALE,player.x-camX+X(t+1.21)-X(t));
+ nearEdge=W*anchor+Math.min(62,W*.15)
+}
+function coverImage(c,pan=.5){
+ const u=Math.max(W/c.width,H/c.height);
+ ctx.drawImage(c,(W-c.width*u)*pan,(H-c.height*u)/2,c.width*u,c.height*u)
+}
 function viewH() { return H / SCALE; }
 // dream326 · collideTrack. Moving surfaces use the same endpoints as rendering.
 function collideTrack(t,was,prev){
@@ -342,7 +368,7 @@ function stepPhysics(dt) {
         if (p.type === 'teleport') { prevX = player.x; prevY = player.y; break; }
       }
     }
-    level.interact?.(totalTime+h);
+    level.interact?.(totalTime+h,cubeJumped);
     if(collideTrack(totalTime+h,wasGrounded,prevY))return;
     if(!wasGrounded&&player.grounded&&level.landingFX){
       burst(player.x,player.y-player.gdir*half,'#fff6c4',6,135);
@@ -380,7 +406,7 @@ function stepPhysics(dt) {
       }
     }
     // 雙人同步：天花板上的第二個角色，同一按鍵同步跳
-    if (player.dual) {
+    if (player.dual && !level.linked) {
       var twin = player.twin;
       if ((holding || cubeJumped) && twin.grounded) {
         twin.vy = -JUMP_V * (player.mini ? 0.88 : 1);
@@ -438,7 +464,7 @@ function applyPortal(p) {
   else if (p.type === 'mini') { player.mini = true;  }
   else if (p.type === 'big') { player.mini = false;  }
   else if (p.type === 'dual') { player.dual = true;
-    player.twin = { y: CEIL - player.size / 2, vy: 0, grounded: true, rot: 0 };
+    player.twin = { y: (level.twinCeiling??CEIL) - player.size / 2, vy: 0, grounded: true, rot: 0 };
     burst(player.x, player.twin.y, '#f472b6', 18, 300);
      }
   else if (p.type === 'dualOff') { player.dual = false;
@@ -472,7 +498,7 @@ function resetRun(fromCheckpoint) {
   runCoins = level.coins.filter(c=>c.taken&&(!level.coinMax||c.lane!==2)).length;
   runPct = cp ? Math.max(0,100*cp.x/level.finishX) : 0;
   level.pads.forEach(function (p) { p.cool = 0; });
-  shake=beatPulse=0;lastBeat=-1;particles=[];trail=[];rings=[];totalTime=musicTime;clearHolding();level.gems[0].taken=true;elapsed=totalTime;camera(true);if(cp?.view?.[2]===W&&cp.view[3]===H)[camX,camY]=cp.view;}
+  shake=beatPulse=0;lastBeat=-1;particles=[];trail=[];rings=[];totalTime=musicTime;clearHolding();level.gems[0].taken=true;elapsed=totalTime;frameView(true);if(cp?.view?.[2]===W&&cp.view[3]===H)[camX,camY]=cp.view;}
 function die() {
   if(state!=='playing')return;
   state = 'dead'; deadTimer = endless ? 0.75 : 0.5; shake = calm.matches ? 0 : 14;
@@ -646,7 +672,7 @@ function step(){
  stepPhysics(dt);
  totalTime=musicTime=++tick/240;elapsed=totalTime;
  if(tick%4===0)animateFX(1/60);
- camera(false);if(checkpoint&&checkpoint.musicTime===totalTime)checkpoint.view=[camX,camY,W,H]
+ frameView(false);if(checkpoint&&checkpoint.musicTime===totalTime)checkpoint.view=[camX,camY,W,H]
 }
 function getState(){return {lv:stage,t:totalTime,state,coins:runCoins,coinTotal:level.coinMax??level.coins.length,attempts,grounded:player.grounded,y:player.y,mode:player.mode,speed:player.speedF,gdir:player.gdir}}
 // Extract just the equipped sprite through the workshop's frozen renderer.
@@ -707,7 +733,7 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   // Keep the equipped silhouette legible even in miniature. Physics stays in world units.
-  if(stage>=34)ps=Math.max(ps,(player.mini?25:29)/(38*SCALE));
+  ps=Math.min(ps*1.4,Math.max(ps,24/(38*SCALE)));
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
   if(equipped()){}else if(player.sub){
     ctx.rotate(-player.vy/1700);
@@ -870,6 +896,7 @@ function drawPlayer(SX, SY) {
     ctx.translate(SX(player.x), SY(player.twin.y));
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
+    if(level.drawTwin){level.drawTwin();ctx.restore();return}
     drawCubeFace(0, 0, 38, -1);
     if(!wear317&&!crown325)trialLook349?.gear?.hat(ctx,-1);
     ctx.restore();
@@ -903,7 +930,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 function resize(){
  views=[];
  W=innerWidth;H=innerHeight;const dpr=Math.min(2,devicePixelRatio);
- canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);camera(true);draw()
+ canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);frameView(true);draw()
 }
 const SX=x=>(x-camX)*SCALE,SY=y=>H-(y-camY)*SCALE;
 function poly(a,fill,edge,w=2){
@@ -924,7 +951,7 @@ for(let i=20*u;i<w-16*u;i+=42*u){g.fillStyle='#07143a88';g.beginPath();g.moveTo(
 g.restore()}
 function danger(o,t){
  if(o.round||o.lane&&player.lane!==o.lane)return;
- const l=SX(X(o.a)),r=SX(X(o.e)),w=r-l;if(r<0||l>W)return;
+ const l=SX(X(o.a)),r=SX(X(o.e)),w=r-l;if(r<0||l>viewW()*SCALE)return;
  const [lo,hi]=bounds(o,t,true),g=ctx,u=SCALE;
  const d=o.down?-1:1,y=SY(o.down?lo:hi),bottom=SY(o.down?hi:lo),h=bottom-y;
  function stroke(a,b,c,d,color,w){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=color;g.lineWidth=w;g.stroke()}
@@ -963,7 +990,7 @@ function updateHUD(){
  set('tries','第 '+(attempts+1)+' 次嘗試');
  set('gold',runCoins);
  set('saves',(gems.filter(g=>g.taken).length-1)+'/'+(gems.length-1));
- set('mode',(player.dual?'雙人':player.mini?'迷你':'')+(player.sub?'潛艇':modeNames[player.mode]));
+ set('mode',level.modeLabel?.()||(player.dual?'雙人':player.mini?'迷你':'')+(player.sub?'潛艇':modeNames[player.mode]));
  set('speed',player.speedF+' ×')
 }
 function draw(){
@@ -973,6 +1000,15 @@ function draw(){
  ctx.save();
  if(MIR){ctx.translate(W,0);ctx.scale(-1,1)}
  if(!calm.matches&&shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ const full=vw*SCALE;
+ if(full>W+.01){
+  for(const far of [false,true]){
+   ctx.save();ctx.beginPath();ctx.rect(far?nearEdge:0,0,far?W-nearEdge:nearEdge,H);ctx.clip();
+   if(far){ctx.translate(nearEdge,0);ctx.scale((W-nearEdge)/(full-nearEdge),1);ctx.translate(-nearEdge,0)}
+   playfield(t,vw,MIR,exited,elapsed);ctx.restore()
+  }
+ }else playfield(t,vw,MIR,exited,elapsed);
+ function playfield(t,vw,MIR,exited,elapsed){
  ctx.save();ctx.translate(-camX*SCALE,H+camY*SCALE);ctx.scale(SCALE,-SCALE);
  const world=ctx.getTransform();
  ctx.restore();
@@ -982,7 +1018,7 @@ function draw(){
  for(const o of track.beds)panel(o,t,world);
  if(!exited)for(const o of track.haz){
   if(o.grade){ctx.save();ctx.transform(1,-o.grade,0,1,0,o.grade*SX(X(o.a)))}
-  if(!o.art||(stage!==33&&stage!==35))danger(o,t);
+  if(!o.art||(stage!==33&&stage!==35&&stage!==36))danger(o,t);
   if(o.grade)ctx.restore()
  }
  routeArt(t,world);
@@ -1161,8 +1197,9 @@ function draw(){
     ctx.restore();
   });
   drawParticles(SX, SY);
+  if(state!=='dead')level.cue?.(t);
   if (state !== 'dead') drawPlayer(SX, SY);
-
+ }
   ctx.restore();
   // 暗角＋重拍閃光
   var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
