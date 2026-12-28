@@ -3,7 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="601學習">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#fff9f0">
 <title>601 學習平台</title>
-<link rel="stylesheet" href="honor-v58-trial.css">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="honor-v58-trial.css">
 <style>
 :root{--g:#22b573;--gd:#0c8a50;--o:#ff922b;--bg:#fff9f0;--line:#f1e3cf}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1646,10 +1646,158 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 })();
 </script>
 <script>window.__localModuleFailures=[];window.__localModuleFailed=src=>window.__localModuleFailures.push(src.split("?")[0]);window.__moduleErrorHandler=e=>{try{if(!e.filename)return;const u=new URL(e.filename,location.href),base=new URL('.',location.href);if(u.origin===base.origin&&u.pathname.startsWith(base.pathname)){const f=u.pathname.slice(base.pathname.length);if(/^(?:tank-look|ico|honor-v58-home|pet|farm|aqua|fish|am|bank\/[a-z0-9_]+)\.js$/.test(f))window.__localModuleFailed(f)}}catch(_){}};window.addEventListener('error',window.__moduleErrorHandler);</script>
-<script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-games.css"><link rel="stylesheet" href="tank-look.css"><script src="tank-look.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="ico.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="honor-v58-home.js?view=8" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="pet.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="farm.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><link rel="stylesheet" href="aqua.css"><script src="aqua.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="fish.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><link rel="stylesheet" href="xmas.css"><script src="xmas.js"></script><script src="xmas-ui.js"></script><script src="xmas-bridge.js"></script><link rel="stylesheet" href="xmas-theme.css"><link rel="stylesheet" href="xmas-polish.css"><script src="xmas-polish.js"></script><script src="xmas-theme.js"></script><link rel="stylesheet" href="xmas-eggs.css"><script src="xmas-eggs.js"></script><script src="bank/m5.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/m6.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/zh.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/en.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/sci.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/soc.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="am.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/am_zh.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script><script src="bank/am_cy.js" onerror="__localModuleFailed(this.getAttribute('src'))"></script>
-<script src="pako-2.1.0.js"></script>
-<script src="run296.js"></script>
 <script>
+const SEATS=[[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[21,22,23,24,25,26,27,28,29,30,31,32,33]];
+const TEST_SEATS=[99,98],isTest=s=>TEST_SEATS.includes(+s),testName=s=>'測試帳號 '+(TEST_SEATS.indexOf(+s)+1);
+const ico=(n,cls,role)=>`<img class="ico${cls?' '+cls:''}" src="img/ui/${n}.webp"${window.XMAS_POLISH?.markIcon(n)||''}${role?' data-xmp-role="'+role+'"':''} alt="" draggable="false">`;
+const TAP_MOVE=12;let tapGhost=0;
+/* 首頁摘要使用原生 click。只有在同一列重新按下、放開才放行，避免把前一個畫面的補發點擊算進來。 */
+let press374=null,ready374=null,refresh374=null;
+function head374(e){return e.target.closest?.('.home373 .fold373 > summary')}
+function finish374(){
+  clearTimeout(press374?.timer);press374=null;
+  if(refresh374){
+    const owner=refresh374;refresh374=null;
+    requestAnimationFrame(()=>{if(view==='home'&&user===owner&&document.querySelector('#home.on .home373'))render()})
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  ready374=null;finish374();
+  const head=head374(e);
+  if(head&&e.isPrimary&&e.button===0)press374={head,id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(finish374,2000)}
+},true);
+document.addEventListener('pointerup',e=>{
+  const p=press374;if(!p||p.id!==e.pointerId)return;
+  if(head374(e)===p.head&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=TAP_MOVE)ready374=p.head;
+  finish374()
+},true);
+document.addEventListener('pointercancel',finish374,true);
+window.addEventListener('blur',finish374);
+document.addEventListener('click',e=>{
+  const head=head374(e),fresh=head&&(head===ready374||e.detail===0);
+  ready374=null;
+  if(Date.now()<tapGhost&&!fresh){e.preventDefault();e.stopPropagation()}
+},true);
+const tap=(el,fn)=>{let st=null;
+  // 按鍵由聚焦的按鈕處理一次，攔下原生 click、長按重複與練習快捷鍵。
+  el.addEventListener('keydown',e=>{
+    if(e.target!==el||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
+       (e.key!=='Enter'&&e.key!==' ')||!el.matches('button,[role="button"]')||
+       el.matches(':disabled,[aria-disabled="true"]'))return;
+    e.preventDefault();e.stopPropagation();
+    if(!e.repeat)fn(e);
+  });
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'){st={id:e.pointerId,x:e.clientX,y:e.clientY};return}e.preventDefault();fn(e)});
+  el.addEventListener('pointermove',e=>{if(st&&e.pointerId===st.id&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>TAP_MOVE)st=null});
+  el.addEventListener('pointerup',e=>{if(!st||e.pointerId!==st.id)return;const ok=Math.hypot(e.clientX-st.x,e.clientY-st.y)<=TAP_MOVE;st=null;if(!ok)return;e.preventDefault();tapGhost=Date.now()+450;fn(e)});
+  el.addEventListener('pointercancel',()=>{st=null});   // 瀏覽器開始捲動畫面＝不是點
+  return el};
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+const testEntrance=new URLSearchParams(location.search).get('test')==='1';
+const teacherApp=testEntrance&&window.parent!==window&&new URLSearchParams(location.search).get('app')==='teacher';
+const seats=document.getElementById('seats');
+if(!testEntrance)SEATS.forEach((grp,gi)=>{const G=el('div','sg'+(gi?' girl':''));grp.forEach(i=>{const b=el('button','',`<span class="sn">${i}</span><em class="lkt e" aria-hidden="true">　</em>`);b.dataset.s=i;tap(b,()=>openPin(i));G.appendChild(b)});seats.appendChild(G)});
+if(testEntrance){
+  const bubble=document.querySelector('#login .bubble');
+  bubble.removeAttribute('data-xmp-key');bubble.textContent='老師試玩，請選擇測試帳號';
+  const tw=el('div');tw.className='tbw';TEST_SEATS.forEach(s=>{const tb=el('button','tbtn',testName(s));tap(tb,()=>openPin(s));tw.appendChild(tb)});seats.appendChild(tw);
+  const back=el('a','','回學生登入頁');back.href='learn.html';if(teacherApp)back.target='_top';back.style.cssText='align-self:center;padding:.8rem;color:#165882';seats.appendChild(back)
+}
+let pinSeat=0,pinVal='',pinBusy=false;
+const pinpad=document.getElementById('pinpad');
+['1','2','3','4','5','6','7','8','9','✕','0','⌫'].forEach(k=>{const b=el('button',k==='✕'?'x':k==='⌫'?'pdel':'',k==='✕'?'取消':k==='⌫'?ico('ic-arrow-back','pbk'):k);if(k==='⌫')b.setAttribute('aria-label','刪除');tap(b,()=>boot376.key(k));pinpad.appendChild(b)});
+function openPin(s){if(pinBusy||isTest(s)!==testEntrance)return;pinSeat=s;document.querySelectorAll('#seats .sel').forEach(b=>b.classList.remove('sel'));document.querySelectorAll('#seats button[data-s]').forEach(b=>{if(+b.dataset.s===+s)b.classList.add('sel')});pinVal='';document.getElementById('pinseat').textContent=isTest(s)?testName(s):`${s} 號`;document.getElementById('pinmsg').textContent='請輸入 4 碼密碼';document.getElementById('pinmsg').style.color='#888';paintPin();document.getElementById('pinbox').classList.add('on')}
+function paintPin(){[...document.querySelectorAll('#pindots i')].forEach((d,i)=>d.classList.toggle('f',i<pinVal.length))}
+function pinMsg(t,bad){const m=document.getElementById('pinmsg');m.textContent=t;m.style.color=bad?'#e03131':'#888'}
+// 入口先可操作；帳號驗證及進度合併一律交回完整平台。
+const boot376=(()=>{
+  const times=Object.create(null),mark=k=>times[k]=Math.round(performance.now());
+  mark('shell');
+  let remembered=false;
+  try{const old=JSON.parse(localStorage.getItem('learn601_user'));remembered=!!old&&!isTest(old.seat)}catch{}
+  const login=document.getElementById('login'),fs=document.getElementById('fsLogin');
+  fs.disabled=true;
+  const visible=(testEntrance||!remembered)&&location.hash!=='#setup'&&!new URLSearchParams(location.search).has('qa');
+  if(visible){login.classList.add('on');mark('seats')}
+  const status=el('div');status.setAttribute('role','status');
+  status.style.cssText='position:fixed;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:2147483645;width:max-content;max-width:92vw;text-align:center;background:#fff8e6;padding:.4rem .7rem;border-radius:14px;color:#724317;font-size:16px;box-shadow:0 1px 10px #0002';
+  function notice(text,retry){
+    status.textContent=text;
+    if(retry){const b=el('button','go','重新載入');b.style.cssText='min-height:44px;margin-left:6px';b.onclick=()=>location.reload();status.append(b)}
+    document.body.append(status)
+  }
+  if(!visible)notice('正在準備學習平台…');
+  const timer=setTimeout(()=>notice('載入較久，請等一下或重新載入。',true),6500);
+  let ready=false;
+  function key(k){
+    if(ready)return pinKey(k);
+    if(!pinSeat)return;
+    if(k==='✕'){pinSeat=0;pinVal='';paintPin();document.getElementById('pinbox').classList.remove('on');return}
+    if(k==='⌫')pinVal=pinVal.slice(0,-1);
+    else if(pinVal.length<4)pinVal+=k;
+    paintPin();pinMsg(pinVal.length===4?'正在準備，完成後自動檢查…':'請輸入 4 碼密碼')
+  }
+  function done(){
+    clearTimeout(timer);status.remove();fs.disabled=false;mark('ready');ready=true;
+    if(pinSeat&&document.getElementById('pinbox').classList.contains('on')){
+      if(user){pinVal='';pinSeat=0;paintPin();document.getElementById('pinbox').classList.remove('on');return}
+      if(pinVal.length===4){const digit=pinVal[3];pinVal=pinVal.slice(0,3);pinKey(digit)}
+    }
+  }
+  // 僅當頁、固定檔名和毫秒數。沒有帳號、網址參數、按鍵內容或上傳。
+  function report(){
+    const nav=performance.getEntriesByType('navigation')[0];
+    const files=performance.getEntriesByType('resource').filter(r=>{
+      const u=new URL(r.name);
+      return u.origin===location.origin&&Object.prototype.hasOwnProperty.call(times,u.pathname.slice(new URL('.',location.href).pathname.length))
+    }).map(r=>({file:new URL(r.name).pathname.split('/').pop(),ms:Math.round(r.duration)}));
+    return {...times,firstByte:Math.round(nav?.responseStart||0),files}
+  }
+  return {mark,key,done,fail(){clearTimeout(timer);notice('平台載入失敗，請重新載入。',true)},report}
+})();
+// 按原順序執行傳統腳本。分批發出請求，登入畫面不必等題庫及遊戲。
+const modules376=(()=>{
+  const {mark}=boot376;
+  function resource(src,css=false){
+    return new Promise(resolve=>{
+      const node=document.createElement(css?'link':'script');
+      if(css){node.rel='stylesheet';node.href=src}
+      else{node.async=false;node.src=src}
+      node.onload=()=>{mark(src.split('?')[0]);resolve(true)};
+      node.onerror=()=>{node.remove();mark('failed:'+src.split('?')[0]);resolve(false)};
+      document.head.append(node)
+    })
+  }
+  const styles=["xmas-games.css","tank-look.css","aqua.css","xmas.css","xmas-theme.css","xmas-polish.css","xmas-eggs.css"];
+  const groups=[["xmas-games.js","tank-look.js","ico.js","honor-v58-home.js?view=8"],["pet.js","farm.js","aqua.js","fish.js","xmas.js","xmas-ui.js","xmas-bridge.js","xmas-polish.js","xmas-theme.js","xmas-eggs.js"],["bank/m5.js","bank/m6.js"],["bank/zh.js","bank/en.js","bank/sci.js","bank/soc.js","am.js","bank/am_zh.js","bank/am_cy.js","pako-2.1.0.js","run296.js"]];
+  function batch(files,css=false){
+    return Promise.all(files.map(async src=>{
+      if(await resource(src,css))return;
+      if(await resource(src,css))return;
+      if(!css&&/^(?:tank-look|ico|honor-v58-home|pet|farm|aqua|fish|am|bank\/)/.test(src))window.__localModuleFailed(src);
+      if(!css&&/^(?:pako-|run296)/.test(src))throw Error('core');
+    }))
+  }
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  async function load(){
+    const first=batch(groups[0]);
+    await wait(0);
+    const visual=batch(styles,true);
+    // 讓座號先完成繪製，背景分批準備合併進度所需模組。
+    await wait(32);
+    const features=batch(groups[1]);
+    await wait(20);
+    const math=batch(groups[2]);
+    await wait(20);
+    const subjects=batch(groups[3]);
+    await Promise.all([first,visual,features,math,subjects]);mark('modules')
+  }
+  return load().then(()=>true,()=>false)
+})();
+</script>
+
+
+<script type="text/plain" id="platform376">
 /* v258：學習可繼續；任一必要本地模組不完整時，暫停跨模組經濟與收藏寫入，絕不以空資料代替。 */
 window.removeEventListener('error',window.__moduleErrorHandler);
 const moduleFailures=new Set(window.__localModuleFailures||[]);
@@ -1981,10 +2129,10 @@ const FIREBASE_CONFIG={
   appId:"1:994429474121:web:dc20be249385db6a60b698"
 };
 /* 座號:男生 1～15、女生 21～33 */
-const SEATS=[[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[21,22,23,24,25,26,27,28,29,30,31,32,33]];
+
 const TEST_SEAT=99;                 // 老師測試用帳號(密碼 0000):不上排行榜
 /* 測試帳號兩個(99、98,密碼都是 0000):不上排行榜、遊戲券無限(不用刷題),兩個帳號可以互相測象棋對戰 */
-const TEST_SEATS=[99,98],isTest=s=>TEST_SEATS.includes(+s),testName=s=>'測試帳號 '+(TEST_SEATS.indexOf(+s)+1);
+
 const tkN=()=>user&&isTest(user.seat)?'∞':(sum&&sum.tk||0);   // 畫面上顯示的遊戲券張數
 const GOAL=10, ROOT='learn';
 /* 單元:practice 有 g 才有練習;tools 是教具;tt 是「題型 → 對應教具」 */
@@ -2019,7 +2167,7 @@ const UN=[
    數學的單元在上面(UN);國語、英語、自然、社會的題目放在 bank/ 資料夾的題庫檔,題型都是選擇題。
    題庫的單元依科目順序接在數學後面(作答紀錄記的是單元的順序),所以新單元要加在該科目的最後面。 */
 /* 介面圖示：img/ui/名字.webp（同一套畫風，每台平板、電腦看起來都一樣；沒有圖的地方還是用表情符號） */
-const ico=(n,cls,role)=>`<img class="ico${cls?' '+cls:''}" src="img/ui/${n}.webp"${window.XMAS_POLISH?.markIcon(n)||''}${role?' data-xmp-role="'+role+'"':''} alt="" draggable="false">`;
+
 const xmpText=(k,f)=>window.XMAS_POLISH?.text(k,f)||f;
 const xmpChoice=(k,f)=>window.XMAS_POLISH?.choice(k,f)||f;
 const SUBJ=[{k:'math',ic:'🔢',n:'數學',c:'#22b573',img:'subj-math'},{k:'zh',ic:'📖',n:'國語',c:'#e8590c',img:'subj-zh'},{k:'en',ic:'🔤',n:'英語',c:'#1c7ed6',img:'subj-en'},{k:'sci',ic:'🔬',n:'自然',c:'#0ca678',img:'subj-sci'},{k:'soc',ic:'🌏',n:'社會',c:'#ae3ec9',img:'subj-soc'}];
@@ -2233,49 +2381,7 @@ const pad2=n=>String(n).padStart(2,'0');
 const dkey=(t=new Date())=>`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
 /* 點一下：滑鼠一按下就算（反應快）；手指、觸控筆要「放開而且沒有滑動」才算——
    這樣在平板、手機上用手指捲動畫面時，不會順便按到底下的按鈕（例如買點心、種菜、澆水） */
-const TAP_MOVE=12;let tapGhost=0;
-/* 首頁摘要使用原生 click。只有在同一列重新按下、放開才放行，避免把前一個畫面的補發點擊算進來。 */
-let press374=null,ready374=null,refresh374=null;
-function head374(e){return e.target.closest?.('.home373 .fold373 > summary')}
-function finish374(){
-  clearTimeout(press374?.timer);press374=null;
-  if(refresh374){
-    const owner=refresh374;refresh374=null;
-    requestAnimationFrame(()=>{if(view==='home'&&user===owner&&document.querySelector('#home.on .home373'))render()})
-  }
-}
-document.addEventListener('pointerdown',e=>{
-  ready374=null;finish374();
-  const head=head374(e);
-  if(head&&e.isPrimary&&e.button===0)press374={head,id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(finish374,2000)}
-},true);
-document.addEventListener('pointerup',e=>{
-  const p=press374;if(!p||p.id!==e.pointerId)return;
-  if(head374(e)===p.head&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=TAP_MOVE)ready374=p.head;
-  finish374()
-},true);
-document.addEventListener('pointercancel',finish374,true);
-window.addEventListener('blur',finish374);
-document.addEventListener('click',e=>{
-  const head=head374(e),fresh=head&&(head===ready374||e.detail===0);
-  ready374=null;
-  if(Date.now()<tapGhost&&!fresh){e.preventDefault();e.stopPropagation()}
-},true);
-const tap=(el,fn)=>{let st=null;
-  // 按鍵由聚焦的按鈕處理一次，攔下原生 click、長按重複與練習快捷鍵。
-  el.addEventListener('keydown',e=>{
-    if(e.target!==el||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
-       (e.key!=='Enter'&&e.key!==' ')||!el.matches('button,[role="button"]')||
-       el.matches(':disabled,[aria-disabled="true"]'))return;
-    e.preventDefault();e.stopPropagation();
-    if(!e.repeat)fn(e);
-  });
-  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'){st={id:e.pointerId,x:e.clientX,y:e.clientY};return}e.preventDefault();fn(e)});
-  el.addEventListener('pointermove',e=>{if(st&&e.pointerId===st.id&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>TAP_MOVE)st=null});
-  el.addEventListener('pointerup',e=>{if(!st||e.pointerId!==st.id)return;const ok=Math.hypot(e.clientX-st.x,e.clientY-st.y)<=TAP_MOVE;st=null;if(!ok)return;e.preventDefault();tapGhost=Date.now()+450;fn(e)});
-  el.addEventListener('pointercancel',()=>{st=null});   // 瀏覽器開始捲動畫面＝不是點
-  return el};
-const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+
 const timeout=(p,ms)=>new Promise((ok,no)=>{
   const id=setTimeout(()=>no(new Error('timeout')),ms);
   Promise.resolve(p).then(v=>{clearTimeout(id);ok(v)},e=>{clearTimeout(id);no(e)})
@@ -2665,10 +2771,10 @@ async function qfRetry(){if(!user)return null;const a=qCur(),L=qfGet(a),track=[]
   return res}
 
 /* ===================== 使用者與紀錄 ===================== */
-const testEntrance=new URLSearchParams(location.search).get('test')==='1';
+
 let user=LS.get('learn601_user',null);
 if(user&&isTest(user.seat)){LS.del('learn601_user');user=null}
-const teacherApp=testEntrance&&window.parent!==window&&new URLSearchParams(location.search).get('app')==='teacher';
+
 if(testEntrance)user=null;
 addEventListener('pageshow',e=>{if(e.persisted&&testEntrance)location.reload()});              // {seat,pin}
 let sum=null,tkCloudReady=false,tkCachedAt=0;
@@ -3034,19 +3140,14 @@ function resetIfCleared(){return false}
 function logPush(v,key){if(!user)return;enqueue(`${base()}/log/${key||uid()}`,Object.assign({d:dkey(),ts:Date.now()},v))}
 
 /* ===================== 登入 ===================== */
-const seats=document.getElementById('seats');
-if(!testEntrance)SEATS.forEach((grp,gi)=>{const G=el('div','sg'+(gi?' girl':''));grp.forEach(i=>{const b=el('button','',`<span class="sn">${i}</span><em class="lkt e" aria-hidden="true">　</em>`);b.dataset.s=i;tap(b,()=>openPin(i));G.appendChild(b)});seats.appendChild(G)});
+
+
 /* 登入頁的座號也顯示名片（頭像框、名牌、稱號）：大家一打開平台就看得到 */
 async function lkSeats(){let v;try{v=await lkLoad()}catch(e){return}if(!v)return;
   seats.querySelectorAll('button[data-s]').forEach(b=>{const s=+b.dataset.s,L=lkOf(s,v[s]||{});
     b.classList.toggle('lkseat',!!(L.fr||L.np||L.tt));b.classList.toggle('hfr',!!L.fr);b.classList.toggle('htt',!!L.tt);
     b.innerHTML=`<span class="sn">${lkSeatFace(s,L,'seat',s)}</span>`+(L.tt?lkTitle346(L.tt):'<em class="lkt e" aria-hidden="true">　</em>')})}   // 每一格都是「上面座號、下面稱號」兩層（沒有稱號也留空位），同一排的座號才會對齊
-if(testEntrance){
-  const bubble=document.querySelector('#login .bubble');
-  bubble.removeAttribute('data-xmp-key');bubble.textContent='老師試玩，請選擇測試帳號';
-  const tw=el('div');tw.className='tbw';TEST_SEATS.forEach(s=>{const tb=el('button','tbtn',testName(s));tap(tb,()=>openPin(s));tw.appendChild(tb)});seats.appendChild(tw);
-  const back=el('a','','回學生登入頁');back.href='learn.html';if(teacherApp)back.target='_top';back.style.cssText='align-self:center;padding:.8rem;color:#165882';seats.appendChild(back)
-}
+
 function testLock(seat,failed=false){
   if(!isTest(seat))return '';
   const key='learn601_test_lock_'+seat,now=Date.now(),prev=LS.get(key,null);
@@ -3058,12 +3159,7 @@ function testLock(seat,failed=false){
   }
   return '';
 }
-let pinSeat=0,pinVal='',pinBusy=false;
-const pinpad=document.getElementById('pinpad');
-['1','2','3','4','5','6','7','8','9','✕','0','⌫'].forEach(k=>{const b=el('button',k==='✕'?'x':k==='⌫'?'pdel':'',k==='✕'?'取消':k==='⌫'?ico('ic-arrow-back','pbk'):k);if(k==='⌫')b.setAttribute('aria-label','刪除');tap(b,()=>pinKey(k));pinpad.appendChild(b)});
-function openPin(s){if(pinBusy||isTest(s)!==testEntrance)return;pinSeat=s;document.querySelectorAll('#seats .sel').forEach(b=>b.classList.remove('sel'));document.querySelectorAll('#seats button[data-s]').forEach(b=>{if(+b.dataset.s===+s)b.classList.add('sel')});pinVal='';document.getElementById('pinseat').textContent=isTest(s)?testName(s):`${s} 號`;document.getElementById('pinmsg').textContent='請輸入 4 碼密碼';document.getElementById('pinmsg').style.color='#888';paintPin();document.getElementById('pinbox').classList.add('on')}
-function paintPin(){[...document.querySelectorAll('#pindots i')].forEach((d,i)=>d.classList.toggle('f',i<pinVal.length))}
-function pinMsg(t,bad){const m=document.getElementById('pinmsg');m.textContent=t;m.style.color=bad?'#e03131':'#888'}
+
 async function pinKey(k){if(pinBusy||!pinSeat||isTest(pinSeat)!==testEntrance)return;
   if(k==='✕'){document.getElementById('pinbox').classList.remove('on');return}
   if(k==='⌫'){pinVal=pinVal.slice(0,-1);paintPin();return}
@@ -7758,7 +7854,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v375';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v376';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
@@ -7798,9 +7894,9 @@ if(QA_PV){user=null;show$('prac');loadJS('qa.js?v='+APP_VER).then(()=>QA.pvInit(
 else if(location.hash==='#setup')openSetup();
 else if(user){let local;try{local=localSum337(user.seat)}catch(e){user=null;show$('login');toast(progressMsg337)}if(user){loadSum(local);enterHome()}}
 else show$('login');
+boot376.done();window.platformReady376=true;
 </script>
-<script src="bgm-audio.js"></script><script src="xmas-carols.js"></script>
-<script>
+<script type="text/plain" id="sound376">
 (()=>{
   const playing=()=>!!user&&document.getElementById('home').classList.contains('on')&&!document.body.classList.contains('vw')&&['home','pet','farm','aqua','xmas'].includes(view);
   let ctx;
@@ -7828,4 +7924,24 @@ else show$('login');
   window.xmAudioSync();
 })();
 </script>
+<script>
+(()=>{
+  const source=document.getElementById("platform376");
+  source.remove();
+  modules376.then(ok=>{
+    if(!ok)return boot376.fail();
+    // 依賴就緒後才執行原平台，保留經典 script 的全域作用域。
+    const code=document.createElement('script');
+    code.textContent=source.textContent;
+    document.body.append(code);code.remove();
+    if(!window.platformReady376)return boot376.fail();
+    const audio=document.createElement('script');
+    audio.textContent=document.getElementById('sound376').textContent;
+    Promise.all(['bgm-audio.js','xmas-carols.js'].map(src=>new Promise(done=>{
+      const s=document.createElement('script');s.async=false;s.src=src;s.onload=s.onerror=done;document.head.append(s)
+    }))).then(()=>{document.body.append(audio);audio.remove()})
+  })
+})();
+</script>
+
 </body></html>
