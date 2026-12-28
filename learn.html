@@ -5889,20 +5889,26 @@ let lkTab='fr';
 function mythPreviewButton(box){
   const owner=user,allowed=()=>testEntrance&&owner&&owner===user&&isTest(owner.seat)&&[98,99].includes(+owner.seat)&&box.isConnected;
   if(!allowed())return;
-  const b=el('button','myth-btn377','神話試穿');b.type='button';
+  function mythStats(){
+    const best=sum?.best||{},units=Object.keys(best).filter(k=>/^(?:u\d+|zh\d+|en\d+|(?:sci|soc)\d+-\d+)$/.test(k)),stars=units.filter(k=>best[k]>=9);
+    return {first:+sum?.first||0,days:doneDays(),wb:+sum?.pet?.ach?.wb||0,full:units.filter(k=>best[k]>=10).length,
+      stars:stars.length,math:stars.filter(k=>k.startsWith('u')).length,zh:stars.filter(k=>k.startsWith('zh')).length,
+      ach:LK_TT.filter(x=>!['egg','xmas','ny27'].includes(x[3])&&sum?.look?.ach?.[x[0]]).length}
+  }
+  const b=el('button','myth-btn377','神話殿堂');b.type='button';
   b.style.cssText='background:linear-gradient(115deg,#303171,#652c89);color:#fff4bf;border-color:#eac480;white-space:nowrap;padding-inline:.5em';
   box.querySelector('.shop-close').before(b);
   tap(b,()=>{
     if(!allowed()||box.querySelector('#mythPreview'))return;
     const panel=el('dialog'),frame=el('iframe'),back=el('button','myth-btn377','返回商店');
-    panel.id='mythPreview';panel.setAttribute('aria-label','神話試衣間');
+    panel.id='mythPreview';panel.setAttribute('aria-label','神話殿堂');
     panel.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#0a0e24;border:0;padding:0;z-index:999;display:flex;flex-direction:column';
-    frame.title='神話試衣間';frame.style.cssText='width:100%;flex:1;min-height:0;border:none';
+    frame.title='神話殿堂';frame.style.cssText='width:100%;flex:1;min-height:0;border:none';
     back.style.cssText='margin:6px auto max(6px,env(safe-area-inset-bottom));width:min(90%,420px)';
     const leave=()=>{panel.remove();b.focus()};
     back.onclick=leave;panel.oncancel=e=>{e.preventDefault();leave()};
-    frame.mythAccess=w=>allowed()&&frame.isConnected&&frame.contentWindow===w?{seat:+owner.seat,still:cfgRM()||liteOn()}:null;
-    frame.src='myth-preview377.html';
+    frame.mythAccess=w=>allowed()&&frame.isConnected&&frame.contentWindow===w?{seat:+owner.seat,still:cfgRM()||liteOn(),stats:mythStats()}:null;
+    frame.src='myth-preview377.html?hall=1';
     panel.append(frame,back);box.append(panel);panel.showModal?.();back.focus()
   })
 }
