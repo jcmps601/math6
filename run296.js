@@ -86,6 +86,8 @@ function balance(r,pk){
   for(const key of ['distance','bestEndless'])r[key]=Math.max(num(a[key]),num(b[key]));
   // One bit per chapter. Older star totals alone do not record respawns.
 r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
+  const crownBits=v=>Number.isInteger(v)&&v>0&&v<1073741824?v:0;
+  r.crowns379=crownBits(a.crowns379)|crownBits(b.crowns379);
 r.coins={};
   for(const v of [a,b])for(const [id,n] of Object.entries(v.coins||{}))if(/^d[a-z0-9]+$/.test(id))r.coins[id]=Math.max(num(r.coins[id]),num(n));
   const skin=(+a.ts||0)>(+b.ts||0)?a:b;
@@ -414,7 +416,7 @@ r.coins={};
     // 新頁面只回報本局淨拾取。舊頁面的總額差最多只認本局拾取數。
     const earned=Number.isSafeInteger(v.earned354)?num(v.earned354):Math.min(log.coins,Math.max(0,num(snap.totalCoins)-bank));
     r.coins[DEV]=num(num(r.coins[DEV])+earned);bank=num(snap.totalCoins);
-    r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),perfect334:snap.perfect334,bestEndless:v.mode==='endless'?Math.max(log.distance,num(snap.bestEndless)):snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
+    r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),crowns379:snap.crowns379,perfect334:snap.perfect334,bestEndless:v.mode==='endless'?Math.max(log.distance,num(snap.bestEndless)):snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
     Object.assign(log,{mode:v.mode,level:num(v.level,stageCount),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
    write(r);if(!test){

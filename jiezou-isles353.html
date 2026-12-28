@@ -3531,10 +3531,11 @@ if(N3>=26&&N3<=30)extraArt(g,x,Y,u,t);if(N3===25)groveArt(g,x,Y,u,t);if(N3===23)
 if(N3===30){
  for(const o of track.beds){
  if(!['car','detach','engine'].includes(o.kind))continue;
- const [a,e,y]=prop(o,t),l=x(a),r=x(e),base=Y(y)+80*u;
+ const [a,e]=prop(o,t),l=x(a),r=x(e),axle=Y(o.y)+80*u,endAxle=Y(o.z)+80*u;
  if(l>W||r<0)continue;
- stroke(l,base,r,base,'#748db5',4*u);
+ stroke(l,axle,r,endAxle,'#748db5',4*u);
  for(const c of [l+25*u,r-25*u]){
+ const base=axle+(endAxle-axle)*(c-l)/(r-l);
  g.beginPath();g.arc(c,base,15*u,0,7);g.fillStyle='#13132e';g.fill();g.lineWidth=3*u;g.strokeStyle='#839abe';g.stroke();
  stroke(c,base,c+11*u*Math.cos(t*11),base+11*u*Math.sin(t*11),'#ffc168',4*u)
  }
@@ -3561,10 +3562,13 @@ if(N3===30){
  if(N3===24){basalt24(g,l,r,A,B,u,kind);continue}if(N3===25){forestBed25(g,l,r,A,B,kind,u);continue}
  if((N3===21||N3===30)&&kind==='vault'){box(l,A-91*u,w,91*u,'#43396b');for(let j=l+7*u;j<r-23*u;j+=32*u)box(j,A-58*u,22*u,24*u,'#ffdb89');box(l,A-12*u,w,4*u,'#da795e');stroke(l,A,r,A,'#8effd9',3);continue}if(N3===22&&o.note&&!player.rung?.has(o.note)){g.save();g.setLineDash([6,6]);stroke(l,Y(o.y),r,Y(o.y),'#ffd481',2);g.restore()}
  if(kind==='chime'||kind==='vault'){beam22(g,l,r,A,kind==='vault',u);continue}
+ // Use the same roof line for the body, windows and trim. Axles stay in world coordinates.
+ const tilt=N3===30&&car&&A!==B;
+ if(tilt){g.save();const slope=(B-A)/w;g.transform(1,slope,0,1,0,-l*slope)}
  const bottom=kind==='shard'?A+88*u:lift?A+26*u:car?A+83*u:isle?A+68*u:H;
- const gr=g.createLinearGradient(0,Math.min(A,B),0,bottom);
+ const gr=g.createLinearGradient(0,tilt?A:Math.min(A,B),0,bottom);
  gr.addColorStop(0,kind==='shard'?'#823fe5':lift?'#ecaf68':car?'#564890':isle?'#177b88':kind==='whale'?'#22698a':'#274671');gr.addColorStop(1,lift?'#76392d':'#070e27');
- g.fillStyle=gr;g.beginPath();g.moveTo(l,A);g.lineTo(r+.5,B);
+ g.fillStyle=gr;g.beginPath();g.moveTo(l,A);g.lineTo(r+.5,tilt?A:B);
  if(isle){g.lineTo(r-14*u,A+30*u);g.lineTo(l+w*.57,bottom);g.lineTo(l+14*u,A+32*u)}
  else{g.lineTo(r+.5,bottom);g.lineTo(l,bottom)}
  g.closePath();g.fill();
@@ -3597,6 +3601,7 @@ if(N3===30){
  const station=x(80.56);stroke(station,A-159*u,station,A,'#9d90cb',6);box(station-62*u,A-186*u,124*u,50*u,'#372c63');label('午夜站',station,A-153*u,'#ffda86');
 }
  if(kind==='detach'){box(l,A+50*u,10*u,15*u,'#ff9262');box(r-10*u,A+50*u,10*u,15*u,'#ff9262')}}
+ if(tilt)g.restore();
  if(lift&&kind!=='shard'){for(let z=l+8*u;z<r;z+=21*u)box(z,A+4*u,4*u,21*u,'#744934');label('↑',l+16*u,A+22*u)}
  if(kind==='shard'){stroke(l,A+5,r,A+5,'#ba87ff',6);for(let i=1;i<=3;i++){let p=l+w*i/4,m=i===2?50:25;stroke(p,A+9*u,p-10*u,A+m*u*.6,'#e3c6ff',1.6);stroke(p-10*u,A+m*u*.6,p+6*u,A+m*u,'#a982ff',1.6)}}else if(isle)label('››',l+w/2,A+26*u,'#84f8ff');
  if(N3!==21&&kind==='whale'&&(a===0||a===28.14)){g.fillStyle='#b0fbff';g.beginPath();g.ellipse(l+90*u,A+42*u,14*u,17*u,0,0,7);g.fill();g.fillStyle='#061831';g.beginPath();g.arc(l+95*u,A+43*u,9*u,0,7);g.fill();g.beginPath();g.arc(l+138*u,A+43*u,25*u,.2,2.7);g.strokeStyle='#a5fff9';g.lineWidth=3;g.stroke()}
@@ -7443,6 +7448,7 @@ function respawn() {
   musicStart(level.def, musicTime);
   updateHUD();
 }
+function crown334(){return '<svg viewBox="0 0 32 28" width="1em" height=".9em" role="img" aria-label="完美皇冠" style="vertical-align:middle"><title>完美皇冠</title><path d="M2 7l8 5 6-10 6 10 8-5-4 18H6Z" fill="#ffb727" stroke="#783310" stroke-width="2" stroke-linejoin="round"/><path d="M4 9l6 4 6-9 6 9 6-4-2 8H6Z" fill="#ffed85"/><path d="M6 21h20" stroke="#fff5ae" stroke-width="2.5"/><path d="M16 9l4 5-4 5-4-5Z" fill="#f33b68" stroke="#a12e42"/><g fill="#fff6aa" stroke="#ed9320"><circle cx="3" cy="7" r="2"/><circle cx="29" cy="7" r="2"/><circle cx="16" cy="3" r="2"/></g></svg>'}
 function win() {
   if(!holdClock323())return;
   state = 'complete'; document.getElementById('toast').classList.remove('show');
@@ -7452,7 +7458,7 @@ function win() {
   cleared[levelIdx] = true;
   level.tries324 = 0;
   var coinPct = level.coins.length ? runCoins / level.coins.length : 0;
-  const challenge353=N3===31?(attempts<=6||coinPct>=.9):attempts===1;var starsGot=1+Number(coinPct>=.6)+Number(challenge353);
+  const challenge353=attempts<=(N3===31?6:4)||coinPct>=.9;var starsGot=1+Number(coinPct>=.6)+Number(challenge353);
   runPct = 100;
   if (starsGot > earnedStars[levelIdx]) earnedStars[levelIdx] = starsGot;
   if (runCoins > bestCoins[levelIdx]) bestCoins[levelIdx] = runCoins;
@@ -7462,7 +7468,7 @@ function win() {
   starEls.forEach(function (el, i) {
     el.classList.remove('earned');
     void el.offsetWidth;
-    el.innerHTML=icon('star')+['通關','金幣 60%',N3===31?'魔王挑戰':'零重生'][i];
+    el.innerHTML=icon('star')+['通關','金幣 60%',N3===31?'魔王挑戰':'挑戰星'][i];
     if ([true,coinPct>=.6,challenge353][i]) el.classList.add('earned');
   });
   for (var i = 0; i < 90; i++) {
@@ -7470,9 +7476,9 @@ function win() {
       vx: (Math.random() - 0.5) * 260, vy: 120 + Math.random() * 320, life: 1.4 + Math.random(),
       max: 2.2, size: 4 + Math.random() * 6, color: CUBE_COLORS[i % CUBE_COLORS.length], grav: -420, shape: 'rect' });
   }
-  document.getElementById('complete-title').textContent = '過關啦！';
+  document.getElementById('complete-title').innerHTML = starsGot===3&&attempts===1 ? crown334()+' 完美通關！' : '過關啦！';
   document.getElementById('complete-sub').textContent = '「' + level.def.name + '」100% 完成，拿到 ' + starsGot + ' 顆星！' +
-      (starsGot < 3 ? '（' + [coinPct<.6?'收集滿 60% 金幣':'',!challenge353?(N3===31?'重生 5 次內或收集 90% 金幣':'從起點一次通關'):''].filter(Boolean).join('、')+'）' : N3===31&&attempts===1?'完美皇冠！':'滿星通關，太強了！');
+      (starsGot < 3 ? '（' + [coinPct<.6?'收集滿 60% 金幣':'',!challenge353?(N3===31?'重生 5 次內或收集 90% 金幣':'重生 3 次內或收集 90% 金幣'):''].filter(Boolean).join('、')+'）' : attempts===1?'完美皇冠！':'滿星通關，太強了！');
   if(wonArmor325)document.getElementById('complete-sub').textContent+=' 解鎖「'+(levelIdx===10?'機械巨龍裝甲':'時核星冠')+'」，到選關地圖穿上！';
   document.getElementById('st-attempts').textContent = attempts;
   document.getElementById('k-attempts').textContent = '嘗試次數';
@@ -7499,7 +7505,7 @@ function pauseGame() {
   document.getElementById('pause-sub').textContent = endless
     ? '無盡模式・已跑 ' + Math.floor(player.x / T) + ' 公尺'
     : label321(levelIdx) + ' ' + level.def.name + '（' + level.def.diff + '）・進度 ' + Math.floor(runPct) + '%';
-  if(!endless)document.getElementById('pause-sub').textContent+=' · '+(attempts===1&&!pausedFromDead?'零重生挑戰中':'本回已重試');
+  if(!endless)document.getElementById('pause-sub').textContent+=' · '+(N3===31?'挑戰星：重生 5 次內或金幣 90%':'挑戰星：重生 3 次內或金幣 90%');
   showOverlay('pause');
 }
 function resumeGame() {if(offer333)return;
@@ -9097,7 +9103,7 @@ load353();
 document.getElementById('playD').onclick=()=>{initAudio();requestStart('level',12)};
 document.getElementById('return353').onclick=()=>{if(!ticketPending)exit353()};
 const pass353=parent.JieZouTicketStatus();
-document.getElementById('info353').textContent=(pass353.heldMs?'剩餘 '+Math.ceil(pass353.heldMs/1000)+' 秒':'1 張遊戲券玩 5 分鐘')+'　·　'+(N3===31?'第三星需重生 5 次內或收集 90% 金幣':'第三星需零重生');
+document.getElementById('info353').textContent=(pass353.heldMs?'剩餘 '+Math.ceil(pass353.heldMs/1000)+' 秒':'1 張遊戲券玩 5 分鐘')+'　·　'+(N3===31?'第三星需重生 5 次內或收集 90% 金幣':'第三星需重生 3 次內或收集 90% 金幣');
 refreshTicketPill();
 </script>
 </body>
