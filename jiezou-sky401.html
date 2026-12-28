@@ -112,9 +112,11 @@ main:not(.paused) .pause-only{display:none}
 #cards .card:nth-child(4){background:linear-gradient(135deg,#7038bf,#214782)}
 #cards .card:nth-child(5){background:linear-gradient(140deg,#a94a13,#592051)}
 #cards .card:nth-child(6){background:linear-gradient(140deg,#b32277,#27489b)}
+#cards .card:nth-child(7){background:linear-gradient(135deg,#df5916,#812340)}
 @media(min-width:680px){#cards{grid-template-columns:repeat(3,minmax(0,1fr));width:min(680px,100%)}#cards .card{gap:3px;font-size:15px}}
 #cards [aria-current]{border-color:#ffe189;box-shadow:0 0 12px #ffd86370}
 main:not(.ready) #cards,main:not(.win) #next{display:none}
+@media(max-height:420px) and (min-width:680px){#cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-height:420px){.ready h1{font-size:32px;margin:3px}.ready p{margin:3px}#cards{margin:4px auto}#cards .card{padding:6px 2px}}
 
 </style></head><body>
@@ -136,7 +138,7 @@ main:not(.ready) #cards,main:not(.win) #next{display:none}
 <script>
 'use strict';
 
-const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"],[36,"雙星共振"]]);
+const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"],[36,"雙星共振"],[37,"重力投射器"]]);
 const requested=new URLSearchParams(location.search).get('lv');
 const id=requested==='boss'?requested:Number(requested);
 const stage=book.has(id)?id:31;
@@ -201,27 +203,36 @@ function playerSize() {
   var base = player.mode === 'wave' ? 30 : 38;
   return player.mini ? Math.round(base * 0.62) : base;
 }
-// Keep the close playfield at uniform scale. Only the distant preview
-// beyond the player's reach needs a shorter horizontal scale on narrow screens.
-let horizon=0,nearEdge=0,baseView;
-function viewW() { return horizon||W/SCALE }
+let baseView,preview;
+function viewW(){return W/SCALE}
+// Sample the full forward interval, including horizontal teleports. Extend
+// each speed limit both ways in time so zoom starts before a faster section.
+function previewLimits(){
+ const a=new Float64Array(Math.ceil(duration*60)+2),r=Math.exp(.56/60);
+ for(let i=0;i<a.length;i++)a[i]=1/(X(i/60+1.23)-X(i/60));
+ for(let i=a.length-2;i>=0;i--)a[i]=Math.min(a[i],a[i+1]*r);
+ for(let i=1;i<a.length;i++)a[i]=Math.min(a[i],a[i-1]*r);
+ return a
+}
 function frameView(snap){
+ const prev=SCALE;
  if(!snap&&baseView)[camX,camY,SCALE]=baseView;
- horizon=0;camera(snap);baseView=[camX,camY,SCALE];
- const t=totalTime;
- if(t>=level.exitTime||stage===34&&t>=79.72&&t<80.42)return;
- const old=SCALE,anchor=Math.min(.26,(player.x-camX)*old/W);
- SCALE=Math.max(old,24/(1.4*player.size));
+ camera(snap);baseView=[camX,camY,SCALE];
+ const t=totalTime,old=SCALE,center=camY+H*.43/old;
+ preview??=previewLimits();
+ const i=Math.min(preview.length-2,Math.floor(t*60)),u=Math.min(1,t*60-i);
+ const limit=W*((1-u)*preview[i]+u*preview[i+1]);
+ const anchor=level.anchor?.(t)??Math.min(W<500?.10:.26,Math.max(.1,(player.x-camX)*old/W));
+ const target=Math.min(limit*(1-anchor),Math.max(old,stage===36?.48:.604));
+ const rate=Math.exp(.65*dt);
+ SCALE=snap?target:Math.max(prev/rate,Math.min(prev*rate,target));
  camX=player.x-W*anchor/SCALE;
- const center=camY+H*.43/old;
  camY=center-H*.43/SCALE;
  const focus=stage===35&&player.mini;
  const margin=focus?H*.37:Math.min(H*.27,94);
  const high=player.dual?Math.max(player.y,player.twin.y):player.y;
  const low=player.dual?Math.min(player.y,player.twin.y):player.y;
  camY=Math.max(high-(H-margin)/SCALE,Math.min(camY,low-(player.dual?23:focus?H*.26:46)/SCALE));
- horizon=Math.max(W/SCALE,player.x-camX+X(t+1.21)-X(t));
- nearEdge=W*anchor+Math.min(62,W*.15)
 }
 function coverImage(c,pan=.5){
  const u=Math.max(W/c.width,H/c.height);
@@ -446,7 +457,7 @@ function applyPortal(p) {
   if(!level.coast)player.sub=!!p.sub;
   player.flux=!!p.flux;
   if(!p.sharedSound)sfx.portal();
-  burst(p.x, stage>=34?gateY.get(p):p.cy, '#ffffff', 14, 260);
+  burst(p.x, stage>=34?(level.portalY?.(p)??gateY.get(p)):p.cy, '#ffffff', 14, 260);
   player.web21=false;
   if (p.type === 'ship') {player.glideAge=player.glideOn=player.glideTrim=0;player.glideDown=null;player.mode = 'ship'; player.vy = Math.max(-200, Math.min(200, player.vy));  }
   else if (p.type === 'ball') { player.mode = 'ball'; player.gdir = 1;  }
@@ -735,6 +746,9 @@ function drawPlayer(SX, SY) {
   // Keep the equipped silhouette legible even in miniature. Physics stays in world units.
   ps=Math.min(ps*1.4,Math.max(ps,24/(38*SCALE)));
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
+  if(player.mini||38*ps*SCALE<22){
+    ctx.save();ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.strokeStyle="#091238";ctx.lineWidth=6/(SCALE*ps);ctx.stroke();ctx.strokeStyle="#fff986";ctx.lineWidth=3.5/(SCALE*ps);ctx.stroke();ctx.restore()
+  }
   if(equipped()){}else if(player.sub){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
@@ -1000,14 +1014,7 @@ function draw(){
  ctx.save();
  if(MIR){ctx.translate(W,0);ctx.scale(-1,1)}
  if(!calm.matches&&shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
- const full=vw*SCALE;
- if(full>W+.01){
-  for(const far of [false,true]){
-   ctx.save();ctx.beginPath();ctx.rect(far?nearEdge:0,0,far?W-nearEdge:nearEdge,H);ctx.clip();
-   if(far){ctx.translate(nearEdge,0);ctx.scale((W-nearEdge)/(full-nearEdge),1);ctx.translate(-nearEdge,0)}
-   playfield(t,vw,MIR,exited,elapsed);ctx.restore()
-  }
- }else playfield(t,vw,MIR,exited,elapsed);
+ playfield(t,vw,MIR,exited,elapsed);
  function playfield(t,vw,MIR,exited,elapsed){
  ctx.save();ctx.translate(-camX*SCALE,H+camY*SCALE);ctx.scale(SCALE,-SCALE);
  const world=ctx.getTransform();
@@ -1018,7 +1025,7 @@ function draw(){
  for(const o of track.beds)panel(o,t,world);
  if(!exited)for(const o of track.haz){
   if(o.grade){ctx.save();ctx.transform(1,-o.grade,0,1,0,o.grade*SX(X(o.a)))}
-  if(!o.art||(stage!==33&&stage!==35&&stage!==36))danger(o,t);
+  if(!o.art||(stage!==33&&stage!==35&&stage!==36&&!level.customHazards))danger(o,t);
   if(o.grade)ctx.restore()
  }
  routeArt(t,world);
@@ -1059,7 +1066,7 @@ function draw(){
     var st=portalStyle[p.type] || portalStyle.cube;
     if (p.type === 'speed' && p.value < 1) st = ['#38bdf8', '«'];
     if (p.type === 'speed' && p.value === 1) st = ['#4ade80', '='];
-    var cxp = SX(p.x), cyp = SY(gateY.get(p));
+    var cxp = SX(p.x), cyp = SY(level.portalY?.(p)??gateY.get(p));
     if(p.type==='teleport'){
       ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle='#c6faff';
       ctx.beginPath();ctx.moveTo(cxp,cyp);ctx.lineTo(SX(p.destX),SY(p.destY));ctx.stroke();
@@ -1088,7 +1095,7 @@ function draw(){
   // 終點門
   if (level.finishX > camX - 100 && level.finishX < camX + vw + 100) {
     var fx2 = SX(level.finishX);
-    ctx.save(); ctx.translate(fx2, SY(360)); ctx.scale(SCALE, SCALE);
+    ctx.save(); ctx.translate(fx2, SY(level.flagY??360)); ctx.scale(SCALE, SCALE);
     for (var fy = 0; fy < 8; fy++) for (var fxx = 0; fxx < 2; fxx++) {
       ctx.fillStyle = (fy + fxx) % 2 ? '#111827' : '#fff';
       ctx.fillRect(fxx * 17, -fy * 17 - 17, 17, 17);
