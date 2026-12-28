@@ -4,6 +4,7 @@ window.Run296=(()=>{
  const cfg={subject:'quick',unit:null,grade:6,cost:1,outfit:[0,300,600,1000,1500,2000,3000,4000,6000],fx:[0,20,40,60,90,120,160,220,300],draw:500,refund:150,rare:.05};
  const num=(x,max=1e9)=>Number.isFinite(+x)?Math.max(0,Math.min(max,Math.floor(+x))):0;
  const fields={stars:3,bestPct:100,unlockPct:100,cleared:1,bestCoins:9999};
+ const stageCount=33,starCap=stageCount*fields.stars;
  const catalog={
   outfit:['叢林探險家','珊瑚海岸','薄荷森林','極地冰川','日落峽谷','月光忍者','熔岩騎士','星雲法師','黃金傳奇'],
   trail:['無拖尾','海浪','焰火','薄荷','蜜糖','櫻花','冰晶','紫電','極光','流螢','泡泡','彩虹流星','黃金星河'],
@@ -79,7 +80,7 @@ function balance(r,pk){
  function merge(a={},b={}){
   a=a||{};b=b||{};
   const r={};
-  for(const [key,max] of Object.entries(fields))r[key]=Array.from({length:33},(_,i)=>{
+  for(const [key,max] of Object.entries(fields))r[key]=Array.from({length:stageCount},(_,i)=>{
    const n=Math.max(num(a[key]?.[i],max),num(b[key]?.[i],max));return key==='cleared'?!!n:n
   });
   for(const key of ['distance','bestEndless'])r[key]=Math.max(num(a[key]),num(b[key]));
@@ -381,7 +382,7 @@ r.coins={};
     if(!Number.isInteger(i)||i>32||!(teacherAll||r.cleared[i]||r.stars[i]||r.bestPct[i]||r.unlockPct[i]||r.cleared[i-1]||r.unlockPct[i-1]>=50))
      return {ok:false,message:'先把前一關跑到 50%！'}
    }
-   const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=33;
+   const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=stageCount;
    const reuse=timed&&readPass();
    // 新畫面在角色可以操作時才開始計時。舊畫面仍取得絕對到期時間。
    if(reuse&&!ctx.playClock323)resumePass(reuse);
@@ -414,7 +415,7 @@ r.coins={};
     const earned=Number.isSafeInteger(v.earned354)?num(v.earned354):Math.min(log.coins,Math.max(0,num(snap.totalCoins)-bank));
     r.coins[DEV]=num(num(r.coins[DEV])+earned);bank=num(snap.totalCoins);
     r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),perfect334:snap.perfect334,bestEndless:v.mode==='endless'?Math.max(log.distance,num(snap.bestEndless)):snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
-    Object.assign(log,{mode:v.mode,level:num(v.level,33),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
+    Object.assign(log,{mode:v.mode,level:num(v.level,stageCount),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
    write(r);if(!test){
     clear351(run);
@@ -493,7 +494,7 @@ r.coins={};
   const r=merge(sum.run296);
   for(const [id,n,img,desc,record,label] of [
    ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
-   ['jiezou','601 節奏跳躍','jump-entry','三章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / 99</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
+   ['jiezou','601 節奏跳躍','jump-entry','三章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / '+starCap+'</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);
@@ -516,7 +517,7 @@ r.coins={};
    box.replaceChildren();
    for(const [key,title,unit,img,color] of [
     ['r296','跑酷最遠距離',' 公尺','run-entry','#e77a2e'],
-    ['j296','節奏星星（滿分 99）',' 顆','jump-entry','#795bca'],
+    ['j296','節奏星星（滿分 '+starCap+'）',' 顆','jump-entry','#795bca'],
     ['e296','節奏無盡距離',' 公尺','jump-entry','#3973c7']]){
     const col=el('div','bcol'),seats=SEATS.flat().filter(s=>!isTest(s)&&num(data[s]?.[key])).sort((a,b)=>data[b][key]-data[a][key]||a-b);
     col.style.setProperty('--dc',color);col.dataset.rank=key;

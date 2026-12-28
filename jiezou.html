@@ -375,7 +375,7 @@ if(window.parent!==window){
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
-          <span class="res-pill" id="res-stars"><span data-ic="star"></span> 0 / 99</span>
+          <span class="res-pill" id="res-stars"><span data-ic="star"></span> <span id="star-count">…</span></span>
           <span class="res-pill" id="res-coins"><span data-ic="coin"></span> 0</span>
         </div>
         <span class="res-pill" id="res-endless"><span data-ic="infinity"></span> 無盡最佳 0 m</span>
@@ -400,9 +400,9 @@ if(window.parent!==window){
       <div class="menu-row" style="margin-top:12px">
         <button class="toggle-btn" id="btn-menu-sound" aria-pressed="true"><span data-ic="sound"></span> 音樂音效：開</button>
       </div>
-      <h2 class="section-title"><span data-ic="map"></span> 選關地圖 <small>30 關＋3 場魔王戰，前一關跑到 50% 就解鎖下一關</small></h2>
+      <h2 class="section-title"><span data-ic="map"></span> 選關地圖 <small><span id="map-count"></span>，前一關跑到 50% 就解鎖下一關</small></h2>
       <div id="chapters"></div><div class="cards" id="cards"></div>
-      <h2 class="section-title"><span data-ic="palette"></span> 我的造型 <small>通關賺星星，解鎖新造型（三章共 99 顆星）</small></h2>
+      <h2 class="section-title"><span data-ic="palette"></span> 我的造型 <small>通關賺星星，解鎖新造型（共 <span id="skin-cap"></span> 顆星）</small></h2>
       <div class="skins" id="skins"></div>
       <h2 class="section-title"><span data-ic="star"></span> 跳躍特效 <small id="money298"></small></h2>
       <div class="skins" id="fx298"></div><div id="fxMsg298" role="status"></div>
@@ -6938,7 +6938,7 @@ function updateHUD() {
   updateProgress();
 }
 function syncResources() {
-  document.getElementById('res-stars').innerHTML = icon('star') + ' ' + totalStars() + ' / 66';
+  document.getElementById('star-count').textContent = totalStars() + ' / ' + earnedStars.length * 3;
   document.getElementById('res-coins').innerHTML = icon('coin') + ' ' + (window.RunShop298?.inventory()?.money??totalCoins);
   document.getElementById('res-endless').innerHTML = icon('infinity') + ' 無盡最佳 ' + bestEndless + ' m';
   refreshTicketPill();
@@ -7041,7 +7041,10 @@ function finish353(w,n,v){
 function dreamCards353(){return ["浮空夢島","星鈴鐘樓","逆流瀑布","月蝕盆地","懸根森林","熔晶鑄造廠","雙潮水壩","碎晶稜線","極光轉轍站","午夜列車","織夢者・月蛾"].map((name,i)=>({def:{name},coins:{length:[95,131,117,112,136,139,122,97,117,85,164][i]}}))}
 function buildCards() {
   const nav=document.getElementById('chapters');nav.replaceChildren();
-  for(let c=0;c<3;c++){
+  const chapters=earnedStars.length/11;
+  document.getElementById('map-count').textContent=(chapters*10)+' 關＋'+chapters+' 場魔王戰';
+  document.getElementById('skin-cap').textContent=earnedStars.length*3;
+  for(let c=0;c<chapters;c++){
     const tab=document.createElement('button'),start=c*11;
     tab.innerHTML=(c===2?'第三章 · 21～30':c?'第二章 · 11～20':'第一章 · 1～10')+'<small>闖關 '+earnedStars.slice(start,start+10).reduce((n,x)=>n+x,0)+'/30 ・ 魔王 '+earnedStars[start+10]+'/3</small>';
     tab.setAttribute('aria-pressed',String(mapPage===c));tab.onclick=()=>{mapPage=c;buildCards()};nav.append(tab)

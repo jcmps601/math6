@@ -449,7 +449,7 @@ else (()=>{
     <div class="panel">
       <div class="topbar">
         <div class="res-group">
-          <span class="res-pill" id="res-stars"><span data-ic="star"></span> 0 / 66</span>
+          <span class="res-pill" id="res-stars"><span data-ic="star"></span> 前兩章 …</span>
           <span class="res-pill" id="res-coins"><span data-ic="coin"></span> 0</span>
         </div>
         <span class="res-pill" id="res-endless"><span data-ic="infinity"></span> 無盡最佳 0 m</span>
@@ -508,7 +508,7 @@ else (()=>{
       </div>
       <h2 class="section-title"><span data-ic="map"></span> 選關地圖 <small>20 關＋2 場魔王戰，前一關跑到 50% 就解鎖下一關</small></h2>
       <div id="chapters"></div><div class="cards" id="cards"></div>
-      <h2 class="section-title"><span data-ic="palette"></span> 我的造型 <small>通關賺星星，解鎖新造型（兩章共 66 顆星）</small></h2>
+      <h2 class="section-title"><span data-ic="palette"></span> 我的造型 <small>通關賺星星，解鎖新造型（試玩只計前兩章）</small></h2>
       <div class="skins" id="skins"></div>
       <h2 class="section-title"><span data-ic="star"></span> 跳躍特效 <small id="money298"></small></h2>
       <div class="skins" id="fx298"></div><div id="fxMsg298" role="status"></div>
@@ -7036,7 +7036,7 @@ function updateHUD() {
   updateProgress();
 }
 function syncResources() {
-  document.getElementById('res-stars').innerHTML = icon('star') + ' ' + totalStars() + ' / 66';
+  document.getElementById('res-stars').innerHTML = icon('star') + ' 前兩章 ' + totalStars() + ' / ' + earnedStars.length * 3;
   document.getElementById('res-coins').innerHTML = icon('coin') + ' ' + (window.RunShop298?.inventory()?.money??totalCoins);
   document.getElementById('res-endless').innerHTML = icon('infinity') + ' 無盡最佳 ' + bestEndless + ' m';
   refreshTicketPill();
