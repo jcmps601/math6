@@ -89,3 +89,10 @@
 .aq-room-title .aq-btn{font-size:.92rem;padding:.27rem .8rem;min-height:36px}
 .aq-name-input{padding:.7rem;border:2px solid #87bfd4;border-radius:12px;font:inherit;min-width:0;width:100%;box-sizing:border-box}
 .aq-house-row .aq-row b{white-space:nowrap}
+
+.aq-count378{display:inline-flex;align-items:center;gap:.25em;padding:.18em .6em;margin:.15em 0;border-radius:1em;background:#075c78;color:white;font-weight:900}
+.aq-count378 .aq-icon{width:1.35em;height:1.35em}
+.aq-pending[hidden]{display:none}
+.aq-endbubble.aq-rise378 .aq-icon{animation:aqFloat378 1.35s ease-out both}
+@keyframes aqFloat378{0%{opacity:0;transform:translateY(.7em) scale(.5)}38%{opacity:1;transform:translateY(-.55em) scale(1.38)}65%{transform:translateY(.08em) scale(.96)}82%{transform:translateY(-.23em) scale(1.12)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.aq-endbubble.aq-rise378 .aq-icon{animation:none}}

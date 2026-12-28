@@ -195,7 +195,7 @@ root.FISH251=api;
 if(typeof document==='undefined'||!document.getElementById('fishApp'))return;
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic=(id,cls='')=>'<img class="icon '+cls+'" src="img/ui/'+id+'.webp" alt="">',art=(id,cls='')=>'<img class="'+cls+'" src="img/fish/'+id+'.webp" alt="">';
-const fishArt=f=>art(FISH[f]?'wild-'+f:f);
+const fishArt=f=>art(fishKey(f));
 let P=null;try{P=parent!==window&&parent.__learn601}catch(e){}
 let info=null,spot='stream',bait='worm',session=null,E=null,raf=0,last=0,lastDraw=0,busy=false,keep=new Set(),screen='menu',best={},frames=0,settled=false,exitSellAll=false;
 const call=(name,...args)=>{try{return P?.[name]?.(...args)}catch(e){return null}},sound=id=>call('fishSound',id);
