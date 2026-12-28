@@ -109,8 +109,8 @@ main:not(.paused) .pause-only{display:none}
 #cards .lv-name{white-space:nowrap;text-shadow:0 2px 3px #000}
 #cards .card:nth-child(2){background:linear-gradient(140deg,#bb5576,#372454)}
 #cards .card:nth-child(3){background:linear-gradient(140deg,#168c83,#164358)}
-@media(min-width:520px){#cards{grid-template-columns:repeat(3,minmax(0,1fr));width:min(610px,100%)}}
-@media(max-width:519px){#cards .card:nth-child(3){grid-column:1/-1}}
+@media(min-width:680px){#cards{grid-template-columns:repeat(4,minmax(0,1fr));width:min(700px,100%)}}
+#cards .card:nth-child(4){background:linear-gradient(135deg,#7038bf,#214782)}
 #cards [aria-current]{border-color:#ffe189;box-shadow:0 0 12px #ffd86370}
 main:not(.ready) #cards,main:not(.win) #next{display:none}
 @media(max-height:420px){.ready h1{font-size:32px;margin:3px}.ready p{margin:3px}#cards{margin:4px auto}#cards .card{padding:6px 2px}}
@@ -134,7 +134,7 @@ main:not(.ready) #cards,main:not(.win) #next{display:none}
 <script>
 'use strict';
 
-const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"]]);
+const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"]]);
 const requested=new URLSearchParams(location.search).get('lv');
 const id=requested==='boss'?requested:Number(requested);
 const stage=book.has(id)?id:31;
@@ -305,8 +305,11 @@ function stepPhysics(dt) {
       pressTime = -9;
     }
     player.grounded = false;
-    if (player.mode === 'ship') {
-      player.vy = glide31(player,holding,h);
+    if(player.sub){
+      const flow=level.currents.find(c=>player.x>=c.x&&player.x<c.x+c.w);
+      player.vy=Math.max(-480,Math.min(480,player.vy+((holding?-2850:2550)+(flow?.force||0))*h));
+    } else if (player.mode === 'ship') {
+      player.vy = level.coast?level.coast(player,holding,h):glide31(player,holding,h);
     } else if (player.mode === 'wave') {
       var waveV = speed * 0.62 * player.gdir;
       if(level.def.score321)player.vy=holding?waveV:-waveV;else player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
@@ -413,7 +416,8 @@ function stepPhysics(dt) {
 }
 function applyPortal(p) {
   if (p.type === 'teleportExit') return;
-  player.sub=!!p.sub;player.flux=!!p.flux;
+  if(!level.coast)player.sub=!!p.sub;
+  player.flux=!!p.flux;
   if(!p.sharedSound)sfx.portal();
   burst(p.x, p.cy, '#ffffff', 14, 260);
   player.web21=false;
@@ -464,7 +468,7 @@ function resetRun(fromCheckpoint) {
     (level.orbs || []).forEach(function (o) { o.used = false; });
   }
   level.coins.forEach(c=>{c.taken=!endless&&!!c.banked});
-  runCoins = level.coins.filter(c=>c.taken).length;
+  runCoins = level.coins.filter(c=>c.taken&&(!level.coinMax||c.lane!==2)).length;
   runPct = cp ? Math.max(0,100*cp.x/level.finishX) : 0;
   level.pads.forEach(function (p) { p.cool = 0; });
   shake=beatPulse=0;lastBeat=-1;particles=[];trail=[];rings=[];totalTime=musicTime;clearHolding();level.gems[0].taken=true;elapsed=totalTime;camera(true);if(cp?.view?.[2]===W&&cp.view[3]===H)[camX,camY]=cp.view;}
@@ -530,6 +534,7 @@ function noise(t, dur, vol, filterType, freq) {
 function musicStart(def, fromTime) {
   if (!AC) return;
   if(music.playing)musicStop();
+  level.filter?.();
   music.bpm = def.bpm; music.chords = def.chords;
   var stepDur = 60 / def.bpm / 4;
   music.step = Math.max(0, Math.ceil((fromTime || 0) / stepDur));
@@ -642,7 +647,7 @@ function step(){
  if(tick%4===0)animateFX(1/60);
  camera(false);if(checkpoint&&checkpoint.musicTime===totalTime)checkpoint.view=[camX,camY,W,H]
 }
-function getState(){return {lv:stage,t:totalTime,state,coins:runCoins,coinTotal:level.coins.length,attempts,grounded:player.grounded,y:player.y,mode:player.mode,speed:player.speedF,gdir:player.gdir}}
+function getState(){return {lv:stage,t:totalTime,state,coins:runCoins,coinTotal:level.coinMax??level.coins.length,attempts,grounded:player.grounded,y:player.y,mode:player.mode,speed:player.speedF,gdir:player.gdir}}
 // Extract just the equipped sprite through the workshop's frozen renderer.
 const spiderBodies=new Map(),ink='#141633';
 function prepareLegs(){
@@ -701,7 +706,15 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if(equipped()){}else if (player.mode === 'ship') {
+  if(equipped()){}else if(player.sub){
+    ctx.rotate(-player.vy/1700);
+    ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
+    ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
+    ctx.beginPath();ctx.ellipse(0,0,20,14,0,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#8bfcff';ctx.beginPath();ctx.arc(6,-1,8,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#143053';ctx.fillRect(7,-5,3,6);
+    for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-27-i*9,-5-i*3+3*Math.sin(elapsed*8+i),3-i*.5,0,7);ctx.fillStyle='#9affffce';ctx.fill()}
+  }else if (player.mode === 'ship') {
     var tilt = Math.max(-0.5, Math.min(0.5, -player.vy * player.gdir / 900));
     ctx.rotate(tilt * player.gdir);
     if (holding && state === 'playing') {           // 火焰
@@ -947,7 +960,7 @@ function updateHUD(){
  set('tries','第 '+(attempts+1)+' 次嘗試');
  set('gold',runCoins);
  set('saves',(gems.filter(g=>g.taken).length-1)+'/'+(gems.length-1));
- set('mode',(player.dual?'雙人':player.mini?'迷你':'')+modeNames[player.mode]);
+ set('mode',(player.dual?'雙人':player.mini?'迷你':'')+(player.sub?'潛艇':modeNames[player.mode]));
  set('speed',player.speedF+' ×')
 }
 function draw(){
@@ -962,10 +975,11 @@ function draw(){
  ctx.restore();
  // Draw the rails and hazards at screen resolution, keeping wing geometry in world space.
  ctx.lineJoin='round';
+ level.underlay?.(t,world);
  for(const o of track.beds)panel(o,t,world);
  for(const o of track.haz){
   if(o.grade){ctx.save();ctx.transform(1,-o.grade,0,1,0,o.grade*SX(X(o.a)))}
-  danger(o,t);
+  if(stage!==33||!o.art)danger(o,t);
   if(o.grade)ctx.restore()
  }
  routeArt(t,world);
@@ -1158,7 +1172,7 @@ function overlay(title,copy,action){
  $('main').className=state==='paused'?'paused':'win';
  $('#go').classList.toggle('green',state==='paused');
  if(state==='complete'){
-   const values=[attempts,jumps,runCoins+' / '+level.coins.length,Math.round(totalTime)+' 秒'];
+   const values=[attempts,jumps,runCoins+' / '+(level.coinMax??level.coins.length),Math.round(totalTime)+' 秒'];
    document.querySelectorAll('.stat .v').forEach((el,i)=>el.textContent=values[i])
  }
  $('main').hidden=false;$('header').inert=true;$('h1').textContent=title;
