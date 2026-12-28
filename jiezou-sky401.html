@@ -109,8 +109,9 @@ main:not(.paused) .pause-only{display:none}
 #cards .lv-name{white-space:nowrap;text-shadow:0 2px 3px #000}
 #cards .card:nth-child(2){background:linear-gradient(140deg,#bb5576,#372454)}
 #cards .card:nth-child(3){background:linear-gradient(140deg,#168c83,#164358)}
-@media(min-width:680px){#cards{grid-template-columns:repeat(4,minmax(0,1fr));width:min(700px,100%)}}
 #cards .card:nth-child(4){background:linear-gradient(135deg,#7038bf,#214782)}
+#cards .card:nth-child(5){background:linear-gradient(140deg,#a94a13,#592051)}
+@media(min-width:680px){#cards{grid-template-columns:repeat(5,minmax(0,1fr));width:min(850px,100%)}#cards .card{gap:3px;font-size:15px}}
 #cards [aria-current]{border-color:#ffe189;box-shadow:0 0 12px #ffd86370}
 main:not(.ready) #cards,main:not(.win) #next{display:none}
 @media(max-height:420px){.ready h1{font-size:32px;margin:3px}.ready p{margin:3px}#cards{margin:4px auto}#cards .card{padding:6px 2px}}
@@ -134,7 +135,7 @@ main:not(.ready) #cards,main:not(.win) #next{display:none}
 <script>
 'use strict';
 
-const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"]]);
+const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"]]);
 const requested=new URLSearchParams(location.search).get('lv');
 const id=requested==='boss'?requested:Number(requested);
 const stage=book.has(id)?id:31;
@@ -419,7 +420,7 @@ function applyPortal(p) {
   if(!level.coast)player.sub=!!p.sub;
   player.flux=!!p.flux;
   if(!p.sharedSound)sfx.portal();
-  burst(p.x, p.cy, '#ffffff', 14, 260);
+  burst(p.x, stage>=34?gateY.get(p):p.cy, '#ffffff', 14, 260);
   player.web21=false;
   if (p.type === 'ship') {player.glideAge=player.glideOn=player.glideTrim=0;player.glideDown=null;player.mode = 'ship'; player.vy = Math.max(-200, Math.min(200, player.vy));  }
   else if (p.type === 'ball') { player.mode = 'ball'; player.gdir = 1;  }
@@ -581,7 +582,7 @@ function resetInput(){
 function start(){
  attempts=jumps=level.tries324=deadTimer=0;level.coins.forEach(c=>c.banked=false);resetRun(false);resetInput();state='playing';musicStart(level.def,0);
 }
-function win(){state='complete';musicStop();sfx.win();clearHolding()}
+function win(){level.finishFX?.();state='complete';musicStop();sfx.win();clearHolding()}
 // Third chapter frame effects, sampled at 60 Hz independently of display refresh.
 const accent='#ffdb65',accent2='#86f7ff';
 function animateFX(dt){
@@ -705,6 +706,8 @@ function drawParticles(SX, SY) {
 function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
+  // Keep the equipped silhouette legible even in miniature. Physics stays in world units.
+  if(stage>=34)ps=Math.max(ps,(player.mini?25:29)/(38*SCALE));
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
   if(equipped()){}else if(player.sub){
     ctx.rotate(-player.vy/1700);
@@ -964,7 +967,7 @@ function updateHUD(){
  set('speed',player.speedF+' ×')
 }
 function draw(){
- const t=totalTime,vw=viewW(),MIR=player.mirror;
+ const t=totalTime,vw=viewW(),MIR=player.mirror,exited=t>=level.exitTime;
  const elapsed=calm.matches?0:t;
  backdrop(t);
  ctx.save();
@@ -977,9 +980,9 @@ function draw(){
  ctx.lineJoin='round';
  level.underlay?.(t,world);
  for(const o of track.beds)panel(o,t,world);
- for(const o of track.haz){
+ if(!exited)for(const o of track.haz){
   if(o.grade){ctx.save();ctx.transform(1,-o.grade,0,1,0,o.grade*SX(X(o.a)))}
-  if(stage!==33||!o.art)danger(o,t);
+  if(!o.art||(stage!==33&&stage!==35))danger(o,t);
   if(o.grade)ctx.restore()
  }
  routeArt(t,world);
@@ -1014,8 +1017,9 @@ function draw(){
     dual: ['#f472b6', '雙'], dualOff: ['#4ade80', '雙'],
     teleport: ['#22d3ee', '傳'], teleportExit: ['#e879f9', '傳']
   };
-  level.portals.forEach(function (p) {
+  if(!exited)level.portals.forEach(function (p) {
     if (p.x < camX - 80 || p.x > camX + vw + 80) return;
+    if(stage>=34&&p.type==='teleportExit')return; // destination already marked by gold ring
     var st=portalStyle[p.type] || portalStyle.cube;
     if (p.type === 'speed' && p.value < 1) st = ['#38bdf8', '«'];
     if (p.type === 'speed' && p.value === 1) st = ['#4ade80', '='];
@@ -1037,6 +1041,10 @@ function draw(){
     ctx.fillStyle = '#fff'; ctx.font = '900 ' + (st[1].length > 1 ? 17 : 25) + 'px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (MIR) ctx.scale(-1, 1);
+    if(stage>=34){
+      ctx.font='900 '+Math.max(st[1].length>1?17:25,12/SCALE)+'px sans-serif';
+      ctx.lineWidth=3/SCALE;ctx.strokeStyle='#131335';ctx.strokeText(st[1],0,1)
+    }
     ctx.fillText(st[1], 0, 1);
     ctx.restore();
   });
@@ -1060,7 +1068,7 @@ function draw(){
   // 重生寶石
   if (!endless && state !== 'menu') {
     level.gems.forEach(function (gem,i) {
-      if (!i || gem.x < camX - 60 || gem.x > camX + vw + 60) return;
+      if (exited || !i || gem.x < camX - 60 || gem.x > camX + vw + 60) return;
       var gy2=gemY[i];
       var bob = Math.sin(elapsed * 3.4 + gem.x * 0.01) * 7;
       ctx.save(); ctx.translate(SX(gem.x), SY(gy2 + bob)); ctx.scale(SCALE, SCALE);
@@ -1097,7 +1105,7 @@ function draw(){
   });
   // 跳躍寶珠
   var orbStyle = { yellow:['#facc15','▲'], pink:['#f472b6','△'], blue:['#38bdf8','↕'], green:['#4ade80','↕'], dash:['#ef4444','»'] };
-  level.orbs.forEach(function (orb) {
+  if(!exited)level.orbs.forEach(function (orb) {
     if (orb.lane&&player.lane&&orb.lane!==player.lane)return;
     if (orb.x < camX - 70 || orb.x > camX + vw + 70) return;
     var ost = orbStyle[orb.type] || orbStyle.yellow;
@@ -1244,6 +1252,13 @@ for(const p of level.portals){
  if(p.type==='dual')y+=232;
  if(p.type==='big'&&!p.center)y+=116;
  if(p.type==='normal'&&!p.center)y+=148;
+ if(stage>=34&&p.type!=='teleportExit'){
+  if(stage===35)y=Math.max(157,Math.min(628,y));
+  const near=[...gateY].filter(([q])=>q.type!=='teleportExit'&&Math.abs(q.x-p.x)<74);
+  if(near.some(([,z])=>Math.abs(y-z)<145)){
+   y=Array.from({length:stage===35?50:61},(_,i)=>(stage===35?155:95)+i*10).sort((a,b)=>Math.abs(a-y)-Math.abs(b-y)).find(v=>near.every(([,z])=>Math.abs(v-z)>=145))??y
+  }
+ }
  gateY.set(p,y)
 }
 

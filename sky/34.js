@@ -106,11 +106,14 @@ const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=114,{value,sharedSound:level.portals.some(p=>p.t===t)});
 level.portals.sort((a,b)=>a.t-b.t);
 function camera(){
- const wide=smooth21(74.5,77.625,totalTime)-smooth21(79.6,81.75,totalTime);
- SCALE=Math.min(H/1000,W/(W<H?980:1150))*(1-.57*wide);
- camX=player.x-viewW()*(.23+.245*wide);
+ const wide=calm.matches?0:smooth21(79.72,79.98,totalTime)-smooth21(79.98,80.42,totalTime);
+ const close=smooth21(74.75,76,totalTime)-smooth21(79.72,80.4,totalTime);
+ SCALE=Math.min(H/(1010-280*close),W/(W<H?790-135*close:1150))*(1-.52*wide);
+ camX=player.x-viewW()*(.19+.285*wide);
  const rise=130*(smooth21(27,28,totalTime)-smooth21(31.875,33,totalTime))*(player.lane===1?1:0)+100*(smooth21(59,61,totalTime)-smooth21(62.6,63.6,totalTime));
- camY=360+rise+75*wide-viewH()*(.43+.07*wide)
+ camY=398+rise+37*wide+74*(smooth21(74.65,75.65,totalTime)-smooth21(76.25,77.2,totalTime))-viewH()*(.43+.07*wide);
+ // Keep the boundary on screen during an off-course climb or fall.
+ camY=Math.max(player.y-(H-101)/SCALE,Math.min(camY,player.y-27/SCALE))
 }
 // Red reef organisms. Intersect the same moving ellipse as the rendered shell.
 // Red reef organisms. Intersect the same moving ellipse as the rendered shell.
@@ -347,7 +350,7 @@ function skyPlate(id){
  }
  if(id===12){
   for(let j=0;j<1400;j++){
-   const t=j*.04,r=j*.54,x=710+r*Math.cos(t),y=390+r*.54*Math.sin(t);
+   const t=j*.04,r=j*.54,x=710+r*Math.cos(t),y=390+r*Math.sin(t);
    ellipse(x,y,rand()*15+1,1.8,t+1.57,'#85cbff88')
   }
   aura(710,390,380,'#e584ff')
@@ -361,7 +364,8 @@ function backdrop(t){
  ctx.save();
  for(let j=f<1?i-1:i;j<=i;j++){
   ctx.globalAlpha=i===j?f:1;
-  ctx.drawImage(views[j]??=skyPlate(j),-W*.045*(1+Math.sin(calm.matches?0:t*.65)),0,W*1.1,H)
+  const c=views[j]??=skyPlate(j),u=Math.max(W*1.1/c.width,H/c.height);
+  ctx.drawImage(c,(W-c.width*u)/2-W*.045*Math.sin(calm.matches?0:t*.65),(H-c.height*u)/2,c.width*u,c.height*u)
  }
  ctx.restore()
 }
@@ -441,10 +445,15 @@ level.underlay=(t,world)=>{
  // The lower and upper limits of open flight are marked by red ion bands.
  const left=camX-60;
  for(const [y,dir] of [[-12,-1],[1050,1]]){
+  const depth=dir>0?camY+viewH()-y+60:y-camY+60;if(depth<=0)continue;
+  ctx.fillStyle='#53002699';ctx.fillRect(left,y,viewW()+120,dir*depth);
+  for(let x=Math.floor(left/70)*70;x<left+viewW()+160;x+=70){
+   for(let h=0;h<depth;h+=70)poly([x,y+dir*h,x+23,y+dir*h,x+93,y+dir*(h+70),x+70,y+dir*(h+70)],'#ff386335')
+  }
   const haze=ctx.createLinearGradient(0,y,0,y+dir*32);
   haze.addColorStop(0,'#ff346556');haze.addColorStop(1,'#be155000');
   ctx.fillStyle=haze;ctx.fillRect(left,y,viewW()+120,dir*32);
-  ctx.fillStyle='#ff5886';ctx.fillRect(left,y,viewW()+120,dir*2)
+  ctx.fillStyle='#ff5886';ctx.fillRect(left,y,viewW()+120,dir*5)
  }
  ctx.restore()
 };
