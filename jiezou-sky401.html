@@ -112,6 +112,12 @@ main:not(.paused) .pause-only{display:none}
 #cards .card:nth-child(4){background:linear-gradient(135deg,#7038bf,#214782)}
 #cards .card:nth-child(5){background:linear-gradient(140deg,#a94a13,#592051)}
 #cards .card:nth-child(6){background:linear-gradient(140deg,#b32277,#27489b)}
+@media(max-width:560px){
+ .ready:has(.card:nth-child(11)[aria-current]) h1,.win:has(#cards .card:nth-child(11)[aria-current]) h1{font-size:clamp(22px,7.6vw,34px);letter-spacing:0;margin:5px auto}
+ #cards:has(.card:nth-child(11)){row-gap:5px}
+ #cards:has(.card:nth-child(11)) .card{padding:7px 2px}
+}
+#cards .card:nth-child(11){grid-column:span 2;background:linear-gradient(135deg,#ac6e27,#44206f,#132b56)}
 #cards .card:nth-child(10){background:linear-gradient(140deg,#957126,#193052)}
 #cards .card:nth-child(9){background:linear-gradient(140deg,#b44f12,#361b67)}
 #cards .card:nth-child(8){background:linear-gradient(140deg,#07988f,#362168)}
@@ -141,13 +147,14 @@ main:not(.ready) #cards,main:not(.win) #next{display:none}
 <script>
 'use strict';
 
-const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"],[36,"雙星共振"],[37,"重力投射器"],[38,"空間印刷廠"],[39,"日冕風暴"],[40,"天空收納日"]]);
+const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"],[36,"雙星共振"],[37,"重力投射器"],[38,"空間印刷廠"],[39,"日冕風暴"],[40,"天空收納日"],['boss','天穹執行者・零號']]);
 const requested=new URLSearchParams(location.search).get('lv');
 const id=requested==='boss'?requested:Number(requested);
 const stage=book.has(id)?id:31;
 // Stage scripts supply the score, camera, geometry and artwork in this iframe.
 // Only IDs from the chapter catalogue can be loaded.
-const title=stage+' · '+book.get(stage);
+const label401=stage==='boss'?'魔王':stage;
+const title=label401+' · '+book.get(stage);
 
 const chapter=4,track={beds:[],haz:[]},level={def:{speed:420,bpm:120,score321:true},pads:[],portals:[],coins:[],orbs:[],gems:[]};
 function X(t){
@@ -226,7 +233,7 @@ function frameView(snap){
  const i=Math.min(preview.length-2,Math.floor(t*60)),u=Math.min(1,t*60-i);
  const limit=W*((1-u)*preview[i]+u*preview[i+1]);
  const anchor=level.anchor?.(t)??Math.min(W<500?.10:.26,Math.max(.1,(player.x-camX)*old/W));
- const target=Math.min(limit*(1-anchor),Math.max(old,stage===36?.48:.604));
+ const target=Math.min(limit*(1-anchor),Math.max(old,stage===36?.48:level.minScale??.604));
  const rate=Math.exp(.65*dt);
  SCALE=snap?target:Math.max(prev/rate,Math.min(prev*rate,target));
  camX=player.x-W*anchor/SCALE;
@@ -460,7 +467,7 @@ function applyPortal(p) {
   if(!level.coast)player.sub=!!p.sub;
   player.flux=!!p.flux;
   if(!p.sharedSound)sfx.portal();
-  burst(p.x, stage>=34?(level.portalY?.(p)??gateY.get(p)):p.cy, '#ffffff', 14, 260);
+  burst(p.x, (stage>=34||stage==='boss')?(level.portalY?.(p)??gateY.get(p)):p.cy, '#ffffff', 14, 260);
   player.web21=false;
   if (p.type === 'ship') {player.glideAge=player.glideOn=player.glideTrim=0;player.glideDown=null;player.mode = 'ship'; player.vy = Math.max(-200, Math.min(200, player.vy));  }
   else if (p.type === 'ball') { player.mode = 'ball'; player.gdir = 1;  }
@@ -994,6 +1001,15 @@ const top=SY(hi),bot=SY(lo);box(l,top,w,bot-top,'#410f42');for(let i=0;i<2;i++){
  }
 }
 // Shared portal artwork. Keep each trigger at its original x; stack simultaneous symbols.
+function portalRings(ctx,st){
+    for (var ring = 0; ring < 3; ring++) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 17 + ring * 7, 52 + ring * 9, 0, 0, 7);
+      ctx.strokeStyle = st[0]; ctx.globalAlpha = 0.95 - ring * 0.28;
+      ctx.lineWidth = 4.5 - ring; ctx.shadowColor = st[0]; ctx.shadowBlur = 15;
+      ctx.stroke();
+    }
+}
 const gateY=new Map();
 const modeNames={cube:'方塊',robot:'機器人',ship:'飛行船',wave:'波浪',ufo:'飛碟',ball:'球',spider:'蜘蛛',swing:'鞦韆'};
 function updateHUD(){
@@ -1003,7 +1019,7 @@ function updateHUD(){
   if(fill.style.width!==pct)fill.style.width=pct;
   if(label.textContent!==text)label.textContent=text;
  const set=(id,value)=>{const el=document.getElementById(id);if(el.textContent!==String(value))el.textContent=value};
- set('scene',stage+' · '+scenes[sceneIndex(totalTime)][1]);
+ set('scene',label401+' · '+scenes[sceneIndex(totalTime)][1]);
  set('tries','第 '+(attempts+1)+' 次嘗試');
  set('gold',runCoins);
  set('saves',(gems.filter(g=>g.taken).length-1)+'/'+(gems.length-1));
@@ -1065,7 +1081,7 @@ function draw(){
   };
   if(!exited)level.portals.forEach(function (p) {
     if (p.x < camX - 80 || p.x > camX + vw + 80) return;
-    if(stage>=34&&p.type==='teleportExit')return; // destination already marked by gold ring
+    if((stage>=34||stage==='boss')&&p.type==='teleportExit')return; // destination already marked by gold ring
     var st=portalStyle[p.type] || portalStyle.cube;
     if (p.type === 'speed' && p.value < 1) st = ['#38bdf8', '«'];
     if (p.type === 'speed' && p.value === 1) st = ['#4ade80', '='];
@@ -1076,18 +1092,12 @@ function draw(){
       ctx.setLineDash([]);ctx.strokeStyle='#ffd963';ctx.beginPath();ctx.arc(SX(p.destX),SY(p.destY),16*SCALE,0,7);ctx.stroke();ctx.restore()
     }
     ctx.save(); ctx.translate(cxp, cyp); ctx.scale(SCALE, SCALE);
-    for (var ring = 0; ring < 3; ring++) {
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 17 + ring * 7, 52 + ring * 9, 0, 0, 7);
-      ctx.strokeStyle = st[0]; ctx.globalAlpha = 0.95 - ring * 0.28;
-      ctx.lineWidth = 4.5 - ring; ctx.shadowColor = st[0]; ctx.shadowBlur = 15;
-      ctx.stroke();
-    }
+    if(level.paintRings)level.paintRings(st,portalRings);else portalRings(ctx,st);
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
     ctx.fillStyle = '#fff'; ctx.font = '900 ' + (st[1].length > 1 ? 17 : 25) + 'px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (MIR) ctx.scale(-1, 1);
-    if(stage>=34){
+    if(stage>=34||stage==='boss'){
       ctx.font='900 '+Math.max(st[1].length>1?17:25,12/SCALE)+'px sans-serif';
       ctx.lineWidth=3/SCALE;ctx.strokeStyle='#131335';ctx.strokeText(st[1],0,1)
     }
@@ -1299,7 +1309,7 @@ for(const p of level.portals){
  if(p.type==='dual')y+=232;
  if(p.type==='big'&&!p.center)y+=116;
  if(p.type==='normal'&&!p.center)y+=148;
- if(stage>=34&&p.type!=='teleportExit'){
+ if((stage>=34||stage==='boss')&&p.type!=='teleportExit'){
   if(stage===35)y=Math.max(157,Math.min(628,y));
   const near=[...gateY].filter(([q])=>q.type!=='teleportExit'&&Math.abs(q.x-p.x)<74);
   if(near.some(([,z])=>Math.abs(y-z)<145)){
@@ -1310,15 +1320,15 @@ for(const p of level.portals){
 }
 
  document.title=title+' · 天穹計畫';
- $('small').textContent='第四章　天穹計畫　／　'+stage;
+ $('small').textContent='第四章　天穹計畫　／　'+label401;
  $('h1').textContent=book.get(stage);
- $('p').replaceChildren(intro,document.createElement('br'),duration+' 秒　·　試玩不列入紀錄');
+ $('p').replaceChildren(intro,document.createElement('br'),(stage==='boss'?'約 150':duration)+' 秒　·　試玩不列入紀錄');
  const visit=lv=>location.replace('?lv='+lv);
  for(const [lv,name] of book){
   const card=document.createElement('button');
   card.className='card';
   const badge=document.createElement('span'),label=document.createElement('span');
-  badge.className='lv-badge';badge.textContent=lv;
+  badge.className='lv-badge';badge.textContent=lv==='boss'?'魔王':lv;
   label.className='lv-name';label.textContent=name;
   card.append(badge,label);
   if(lv===stage)card.setAttribute('aria-current','page');
