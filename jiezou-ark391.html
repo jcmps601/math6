@@ -116,14 +116,16 @@ function floorAt(time){
  for(const b of L.beds)if(time>=b.a&&time<=b.e)f=Math.max(f,b.y+(b.z-b.y)*(time-b.a)/(b.e-b.a));
  return f;
 }
+function respawning(){return delay>0}
 function spawn(){
+ delay=0;
  t=L.gems[cp].t;y=floorAt(t)+R;vy=rot=0;grounded=true;lastGround=press=-9;
  held=false;used.clear();cool.clear();hits.clear();trail.length=0;
  keyIndex=L.keys.findIndex(k=>k[0]>=t-.001);
 }
 function play(){
  if(!check())return;
- if(state!=='paused'){attempts=cp=delay=0;taken.clear();spawn()}
+ if(state!=='paused'){attempts=cp=0;taken.clear();spawn()}
  state='playing';prev=performance.now();acc=0;
  $('section').hidden=true;$('header').hidden=false;
 }
@@ -137,7 +139,7 @@ function pause(){
  state='paused';panel('暫停中',sections[cp].name+' · '+Math.floor(t/L.finish*100)+'%','繼續');
 }
 function step(){
- if(delay>0){delay-=h;if(delay<=0)spawn();return}
+ if(respawning()){delay-=h;if(!respawning())spawn();return}
  let down=held;
  if(auto){
   while(keyIndex>=0&&keyIndex<L.keys.length&&L.keys[keyIndex][0]<=t){press=t;keyIndex++}
@@ -361,7 +363,7 @@ function draw(){
    oval((time-t)*V,-height,12,look.cubeColor);
   }
   g.globalAlpha=1;
-  if(state==='playing'&&!delay){trail.push([t,y]);while(trail.length&&trail[0][0]<t-.2)trail.shift()}
+  if(state==='playing'&&!respawning()){trail.push([t,y]);while(trail.length&&trail[0][0]<t-.2)trail.shift()}
  }
  g.translate(0,-y);if(!reduced.matches)g.rotate(rot);
  look.face(g,0,0,38,1);if(!look.armor)look.gear?.hat(g,1);
@@ -371,8 +373,8 @@ function draw(){
  $('i b').style.transform='scaleX('+t/L.finish+')';
  $('output').textContent=pct+'%';$('#count').textContent=taken.size;
  const tip=$('#tip'),s=sections[cp];
- tip.hidden=!delay&&t-s.t>3.4;
- if(!tip.hidden)tip.textContent=delay?'回到'+s.name+' · 重生 '+attempts+' 次':s.name+'　'+s.tip;
+ tip.hidden=!respawning()&&t-s.t>3.4;
+ if(!tip.hidden)tip.textContent=respawning()?'回到'+s.name+' · 重生 '+attempts+' 次':s.name+'　'+s.tip;
  const bar=$('#signal');bar.hidden=!q;
  if(q){
   const code=q.map(({a,c})=>hits.has(a)?'hit':c&&t>=c.t?'call':'').join(',');
@@ -390,7 +392,7 @@ function frame(now){
  }
  prev=now;requestAnimationFrame(frame);
 }
-function jump(){if(state==='playing'&&!delay&&!auto&&!held){press=t;held=true}}
+function jump(){if(state==='playing'&&!respawning()&&!auto&&!held){press=t;held=true}}
 canvas.onpointerdown=e=>{if(e.isPrimary){e.preventDefault();jump()}};
 for(const event of ['pointerup','pointercancel'])addEventListener(event,e=>{if(e.isPrimary)held=false});
 addEventListener('keydown',e=>{
