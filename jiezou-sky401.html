@@ -112,6 +112,7 @@ main:not(.paused) .pause-only{display:none}
 #cards .card:nth-child(4){background:linear-gradient(135deg,#7038bf,#214782)}
 #cards .card:nth-child(5){background:linear-gradient(140deg,#a94a13,#592051)}
 #cards .card:nth-child(6){background:linear-gradient(140deg,#b32277,#27489b)}
+#cards .card:nth-child(10){background:linear-gradient(140deg,#957126,#193052)}
 #cards .card:nth-child(9){background:linear-gradient(140deg,#b44f12,#361b67)}
 #cards .card:nth-child(8){background:linear-gradient(140deg,#07988f,#362168)}
 #cards .card:nth-child(7){background:linear-gradient(135deg,#df5916,#812340)}
@@ -140,7 +141,7 @@ main:not(.ready) #cards,main:not(.win) #next{display:none}
 <script>
 'use strict';
 
-const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"],[36,"雙星共振"],[37,"重力投射器"],[38,"空間印刷廠"],[39,"日冕風暴"]]);
+const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"],[36,"雙星共振"],[37,"重力投射器"],[38,"空間印刷廠"],[39,"日冕風暴"],[40,"天空收納日"]]);
 const requested=new URLSearchParams(location.search).get('lv');
 const id=requested==='boss'?requested:Number(requested);
 const stage=book.has(id)?id:31;

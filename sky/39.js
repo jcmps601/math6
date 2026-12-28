@@ -503,10 +503,33 @@ const grades=[
  ['#291339','#96325e','#ffd48a'],['#191044','#592bbb','#57d5ff'],
  ['#4a2155','#da663a','#ffed98'],['#050f31','#154679','#59f4ed']
 ];
+// Re-light the sky itself. The solar limb at 77 keeps its original exposure.
+const flare=[
+ ['#db1350','#ff9d00'],['#572aff','#00caff'],['#ff4700','#ffc000'],
+ ['#5120fa','#d046ff'],['#005af6','#00f6bf'],['#9923ff','#ff41ba'],
+ ['#3842f5','#b22fff'],['#fa173b','#ff8300'],['#4a22fa','#00bfff'],
+ ['#0049dc','#00ebcb'],['#db1268','#ff7923'],['#4630ff','#b62eff'],
+ ['#ff3521','#ffb400'],['#1250cb','#00cdfb']
+];
+function force(s){
+ return s.a<15?1:s.a<32?(s.side>0?1:2):s.a<50?2:s.a===82.5?1:3
+}
+function exposure(s,t){
+ if(calm.matches)return 0;
+ const end=s.a===82.5?84.25:s.e+.22;
+ return smooth21(s.a-.22,s.a+.12,t)*(1-smooth21(end-(s.a===82.5?1.15:.32),end,t))
+}
+function mix(a,b,u){
+ const rgb=[1,3,5].map(k=>Math.round(parseInt(a.slice(k,k+2),16)*(1-u)+parseInt(b.slice(k,k+2),16)*u));
+ return 'rgb('+rgb+')'
+}
 function backdrop(t){
  const i=sceneIndex(t),[deep,mid,glow]=grades[i],a=calm.matches?0:t,r=Math.min(W,H);
  const g=ctx.createLinearGradient(0,0,W*.22,H);
- g.addColorStop(0,deep);g.addColorStop(.74,mid);g.addColorStop(1,deep);
+ const s=storms.find(q=>t>=q.a-.22&&t<q.e+.22&&(!q.lane||q.lane===player.lane));
+ const heat=s&&s.a!==77?exposure(s,t)*(.55+.15*force(s)):0;
+ const skyTop=heat?mix(deep,flare[i][0],heat):deep;
+ g.addColorStop(0,skyTop);g.addColorStop(heat ? .66 : .74,heat?mix(mid,flare[i][1],heat):mid);g.addColorStop(1,skyTop);
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  ctx.save();
  for(let j=1;j<95;j++){
@@ -662,17 +685,31 @@ level.underlay=(t,world)=>{
 
   ctx.save();ctx.translate(x,y);ctx.scale(d,1);
   const w=viewW()*1.5;
-  if(active){
-   ctx.fillStyle=calm.matches?'#ffbf4400':'#ffcd6038';
-   ctx.fillRect(-w,r,2*w,viewH());ctx.fillRect(-w,-r,2*w,-viewH());
-   ctx.fillRect(0,-r,w,2*r)
+  if(active&&s.a!==77){
+   const f=force(s),hot=grades[sceneIndex(t)][2];
+   ctx.save();
+   ctx.globalAlpha=calm.matches?.42:exposure(s,t);
+   // Fan out from the exposed face. Seed positions by row, never by frame.
+   for(let j=0;j<10+f*6;j++){
+    const sign=j%2?1:-1,v=sign*(r+9+(j*137%395));
+    const p=w-((j*.618+(calm.matches?0:(t-s.a)*(.52+.12*f)))%1)*w*2;
+    const len=85+f*48+j%5*21;
+    poly([p,v,p+len,v-sign*(6+j%9),p+len,v+sign*5],j%3?hot+'aa':'#fffadf');
+    circle(p,v,2+j%4,'#fffde5')
+   }
+   for(const sign of [-1,1]){
+    const b=sign*r;
+    poly([-w,b,0,b,0,b+sign*(10+f*5)],hot);
+    poly([35,b,35,0],null,hot,10)
+   }
+   ctx.restore()
   }
   ctx.fillStyle=active?'#032450ee':'#043559aa';ctx.fillRect(-w,-r,w,2*r);
   for(const sign of [-1,1]){
    const b=sign*r;
    poly([-w,b,0,b],null,'#001838',9);
    poly([-w,b,0,b],null,active?'#84ffff':'#60d6ff',4);
-   if(!active)continue;
+   if(!active||s.a!==77)continue;
    for(let j=1;j<9;j++){
     const v=b+sign*j*37;
     const dx=calm.matches?0:((t-s.a)*800+j*171)%315;
@@ -693,10 +730,15 @@ level.cue=t=>{
   if(!visibleVane(s,t))continue;
   const r=s.r,x=SX(player.x+offset(s,t)),y=SY(centre(s,t));
   ctx.save();ctx.translate(x,y);ctx.scale(s.side*SCALE,SCALE);
+  if(s.a===82.5){
+   const gap=level.finishX-player.x-offset(s,t);
+   ctx.globalAlpha=smooth21(30,93,gap);
+   ctx.scale(.7+.3*smooth21(80,178,gap),1)
+  }
   poly([0,-r,22,-r,41,-r+24,41,r-24,22,r,0,r,0,-r],'#0d1a44','#fffada',5);
   poly([4,-r,4,r],null,'#2af7ff',9);
   for(let v=-r+15;v<r-9;v+=23)poly([28,v,15,v+7,28,v+12],null,'#ffda49',6);
-  const compact=s.side<0&&W<620;
+  const compact=s.side<0&&W<620||s.a===82.5&&t>84;
   for(let j=0;j<(compact?1:3);j++){
    const p=compact?49:62+j*32+(calm.matches?0:10*Math.cos(5*t));
    const path=[p+(compact?12:18),-21,p,0,p+(compact?12:18),21];
