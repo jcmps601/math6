@@ -5884,6 +5884,26 @@ function lkGameEgg(frame, pages, key){
 }
 const lkFxPreview=id=>`<span class="lkfxchip"><img src="img/look/${id==='fx-cloudtrail'?id+'-preview-v2':id+'-preview'}.webp" alt=""></span>`;
 let lkTab='fr';
+function mythPreviewButton(box){
+  const owner=user,allowed=()=>testEntrance&&owner&&owner===user&&isTest(owner.seat)&&[98,99].includes(+owner.seat)&&box.isConnected;
+  if(!allowed())return;
+  const b=el('button','shop-close','神話試穿');b.type='button';
+  b.style.cssText='background:linear-gradient(115deg,#303171,#652c89);color:#fff4bf;border-color:#eac480;white-space:nowrap;padding-inline:.5em';
+  box.querySelector('.shop-close').before(b);
+  tap(b,()=>{
+    if(!allowed()||box.querySelector('#mythPreview'))return;
+    const panel=el('dialog'),frame=el('iframe'),back=el('button','shop-close','返回商店');
+    panel.id='mythPreview';panel.setAttribute('aria-label','神話試衣間');
+    panel.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#0a0e24;border:0;padding:0;z-index:999;display:flex;flex-direction:column';
+    frame.title='神話試衣間';frame.style.cssText='width:100%;flex:1;min-height:0;border:none';
+    back.style.cssText='margin:6px auto max(6px,env(safe-area-inset-bottom));width:min(90%,420px)';
+    const leave=()=>{panel.remove();b.focus()};
+    back.onclick=leave;panel.oncancel=e=>{e.preventDefault();leave()};
+    frame.mythAccess=w=>allowed()&&frame.isConnected&&frame.contentWindow===w?{seat:+owner.seat,still:cfgRM()||liteOn()}:null;
+    frame.src='myth-preview377.html';
+    panel.append(frame,back);box.append(panel);panel.showModal?.();back.focus()
+  })
+}
 function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!user||!sum)return;lkAch(true);const old=document.getElementById('lkshop');if(old)old.remove();
   const box=el('div');box.id='lkshop';document.body.appendChild(box);const close=()=>{box.remove();paintMeLook();if(view==='home')render()};
   const coins=()=>{try{const p=PET.P();return p?PET.coinOf(p):0}catch(e){return 0}};
@@ -5904,6 +5924,7 @@ function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!
       <div class="lktabs">${[['fr','頭像框'],['np','名牌'],['tt','稱號'],['fx','遊戲裝飾']].map(([k,n])=>`<button data-t="${k}" class="${lkTab===k?'on':''}">${n}</button>`).join('')}</div></div><div class="lkscroll">
       ${lkTab==='tt'?`<div class="lktt">🎖️ 稱號不能買，做到條件就會自動解鎖（已經拿到 <b>${LK_TT.filter(x=>lkVisible(x[0])&&lkHas(x[0])).length}</b> / ${LK_TT.filter(x=>lkVisible(x[0])).length} 個）</div>`+LK_CAT.filter(([c])=>!['xmas','ny27'].includes(c)||ids.some(id=>LK[id].cat===c)).map(([c,n,ic])=>`<div class="lkcat"><img class="ico ii" src="img/ui/${ic}.webp" alt="">${n}</div><div class="lkg tt">${ids.filter(id=>LK[id].cat===c).map(card).join('')}</div>`).join(''):`<div class="lkg ${lkTab}">${ids.map(card).join('')}</div>`}
       <div class="lkfoot"><button class="lkx">好了</button></div></div></div>`;
+    mythPreviewButton(box);
     box.querySelector('.lkscroll').scrollTop=st;box.querySelectorAll('.lktabs button').forEach(b=>tap(b,()=>{lkTab=b.dataset.t;paint();box.querySelector('.lkscroll').scrollTop=0}));tap(box.querySelector('.lkx'),close);tap(box.querySelector('.shop-close'),close);
     const set=(k,id)=>{if(!needConnection())return;const L=lkMe();L[k]=id;if(LK_FX_SLOTS.includes(k))L[k+'u']=srvNow();else L.u=Date.now();saveSum(true);lkPub();paintMeLook();try{sfx.ok()}catch(e){}paint()};
     box.querySelectorAll('[data-use]').forEach(b=>tap(b,()=>{const id=b.dataset.use;set(LK[id].slot||LK[id].k,id)}));
