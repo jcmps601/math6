@@ -1,5 +1,5 @@
 'use strict';
-const T=THREE, paints=['#89ce59','#b77950','#99a5b6','#ffe099','#bb7740','#43b86a','#de6951','#9fe9fa','#ff5459','#ffca36','#4994ff','#fff48a'];
+const T=THREE, paints=IslandBlocks.list.slice(1).map(d=>d.paint);
 function tile(type,side){
   const c=document.createElement('canvas');c.width=c.height=32;
   const g=c.getContext('2d');
@@ -25,26 +25,52 @@ function tile(type,side){
     rect('#ffad36',0,0,32,32);rect('#fff486',3,3,26,26);
     rect('#fffde1',7,7,18,18);
   }
+  if(type===13)for(let i=4;i<32;i+=12){rect('#cce6ff',i,7,2,8);rect('#cce6ff',i-3,10,8,2)}
+  if(type===14)for(let i=0;i<32;i++){rect('#baffff',i,28-i,4,4);rect('#e4ffff',i,15-i,2,2)}
+  if(type===15)for(let i=0;i<32;i++){rect('#ab3826',i,5+3*Math.sin(i/3),1,7);rect('#ffdc43',i,18+4*Math.cos(i/4),1,5)}
+  if(type===20)for(let i=0;i<32;i+=8){rect('#995326',0,i,32,1);rect('#ae642f',i+2,i+3,2,2)}
+  if(type===21)for(let i=0;i<32;i+=16){rect('#555d74',0,i,32,2);rect('#555d74',i+6,i,2,16)}
+  if(type===22)for(let i=0;i<32;i+=8){rect('#285076',i,0,3,32);rect('#72afcc',i+3,0,2,32);rect('#23466d',0,i*2,32,2)}
+  if(type===23)for(const i of [2,26])for(const j of [2,26]){rect('#536e86',i,j,4,4);rect('#ebffff',i,j,3,2)}
+  if(type===24)for(const [x,y] of [[0,14],[7,9],[14,5],[20,13]])rect('#fff',x,y,12,11);
+  if(type===25||type===26)for(let i=0;i<4;i++)for(let j=0;j<4;j++)rect(type===25?['#76eede','#2288a6','#fff7cf'][(i+2*j)%3]:'#5287ce',i*8,j*8,7,7);
+  if(type===60)[9,27,10,28,11,29].forEach((t,i)=>rect(paints[t-1],0,i*5.34,32,6));
   rect('#ffffff38',0,0,32,1);rect('#ffffff25',0,0,1,32);
   rect('#37232118',31,0,1,32);rect('#37232118',0,31,32,1);
   return c;
 }
-function cubeIcon(type){
-  const c=document.createElement('canvas');c.width=c.height=80;
-  const g=c.getContext('2d');
-  for(const [side,shade,...matrix] of [[0,0,1,.5,-1,.5,40,4],[1,.08,1,.5,0,1.15,8,20],[1,.24,1,-.5,0,1.15,40,36]]){
-    g.setTransform(...matrix);g.drawImage(tile(type,side),0,0);
-    g.fillStyle='rgba(26,35,70,'+shade+')';g.fillRect(0,0,32,32);
+const atlas=document.createElement('canvas'),count=paints.length;
+atlas.width=count*32;atlas.height=96;
+for(let i=0;i<count;i++)for(let j=0;j<3;j++)atlas.getContext('2d').drawImage(tile(i+1,j),32*i,32*j);
+function cubeIcon(type,rot=0){
+  const c=document.createElement('canvas');c.width=c.height=144;
+  const g=c.getContext('2d'),d=IslandBlocks.list[type],v=IslandBlocks.variants[d.code+rot];
+  const parts=v.parts.flatMap(({model},i)=>model.map(b=>{
+    const a=b.slice();for(let j=0;j<6;j++)a[j]+=16*i*v.offset[j%3];return a;
+  }));
+  const project=(x,y,z)=>[x*.95-z*.69,x*.38+z*.5-y*1.14];
+  const points=parts.flatMap(([x,y,z,X,Y,Z])=>[project(x,y,Z),project(X,Y,z),project(X,y,Z),project(x,Y,z)]);
+  const bounds=[0,1].map(i=>[Math.min(...points.map(p=>p[i])),Math.max(...points.map(p=>p[i]))]);
+  const k=130/Math.max(24,...bounds.map(([a,b])=>b-a));
+  g.translate(...bounds.map(([a,b])=>72-k*(a+b)/2));g.scale(k,k);
+  const depth=b=>b[0]+b[3]+b[1]+b[4]+1.35*(b[2]+b[5]);
+  for(const [x,y,z,X,Y,Z,t] of parts.sort((a,b)=>depth(a)-depth(b))){
+    function face(row,shade,p,u,v){
+      g.save();g.transform(...u,...v,...p);
+      g.drawImage(atlas,(t-1)*32,row*32,32,32,0,0,1,1);
+      g.fillStyle='rgba(20,32,65,'+shade+')';g.fillRect(0,0,1,1);g.restore();
+    }
+    face(1,.09,project(x,Y,Z),project(X-x,0,0),project(0,y-Y,0));
+    face(1,.28,project(X,Y,Z),project(0,0,z-Z),project(0,y-Y,0));
+    face(0,0,project(x,Y,z),project(X-x,0,0),project(0,0,Z-z));
   }
   return c;
 }
 function createTerrain(scene,world){
-  const atlas=document.createElement('canvas');atlas.width=384;atlas.height=96;
-  for(let i=0;i<12;i++)for(let j=0;j<3;j++)atlas.getContext('2d').drawImage(tile(i+1,j),32*i,32*j);
   const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;
   map.magFilter=T.NearestFilter;map.minFilter=T.LinearFilter;map.generateMipmaps=false;
   const material=new T.MeshBasicMaterial({map,vertexColors:true,alphaTest:.45,side:T.DoubleSide});
-  const chunks=[],lights=Array.from({length:9},()=>[]);
+  const chunks=[],lights=Array.from({length:36},()=>[]);
   // One batch for the soft halos, independent of the number of lamps.
   const halos=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -70,33 +96,59 @@ function createTerrain(scene,world){
     [0,0,1, 1,0,0, 0,1,0, 0,0,1, .83],
     [0,0,-1, -1,0,0, 0,1,0, 1,0,0, .61]
   ];
-  const max=16*16*24*6*4,pos=new Float32Array(max*3),uv=new Float32Array(max*2),
-    rgb=new Uint8Array(max*3),idx=new Uint32Array(max*1.5);
-  for(let i=0;i<max;i+=4)idx.set([i,i+1,i+2,i,i+2,i+3],i*1.5);
-  const get=world.get;
+  // Bake local quads once. Skip covered full faces at chunk boundaries.
+  const templates=new Map();
+  function bake(c){
+    const d=IslandBlocks.list[IslandBlocks.variants[c&127].type],quads=[];
+    for(const b of world.part(c).model)for(let f=0;f<6;f++){
+      const a=faces[f],row=f===0?0:f===1?2:1,verts=[];
+      const axis=[1,1,0,0,2,2][f],outer=f%2?b[axis]===0:b[axis+3]===16;
+      for(let k=0;k<4;k++){
+        const u=+(k===1||k===2),v=+(k>=2);
+        for(let j=0;j<3;j++)verts.push((a[9+j]+a[3+j]*u+a[6+j]*v?b[j+3]:b[j])/16);
+        verts.push((b[6]-1+.02+.96*u)/count,1-(row+.98-.96*v)/3,d.glow?1:a[12]*(row&&!v?.84:1));
+      }
+      quads.push({a,outer,verts,top:!row&&d.solid&&!d.glow});
+    }
+    templates.set(c,quads);return quads;
+  }
+  let max=0,pos,uv,rgb,idx;
+  function reserve(size){
+    if(size<=max)return;
+    max=Math.max(size,16384);
+    pos=new Float32Array(max*3);uv=new Float32Array(max*2);
+    rgb=new Uint8Array(max*3);idx=new Uint32Array(max*1.5);
+    for(let i=0;i<max;i+=4)idx.set([i,i+1,i+2,i,i+2,i+3],i*1.5);
+  }
+  const {get,raw}=world;
   function rebuild(id){
-    const X=id%3*16,Z=Math.floor(id/3)*16;
-    let n=0;lights[id].length=0;
-    for(let z=Z;z<Z+16;z++)for(let x=X;x<X+16;x++)for(let y=0;y<24;y++){
-      const type=get(x,y,z);if(!type)continue;
-      if(type===12)lights[id].push(x+.5,y+.5,z+.5);
+    const X=id%6*8,Z=Math.floor(id/6)*8;
+    let n=0,size=0;lights[id].length=0;
+    for(let z=Z;z<Z+8;z++)for(let x=X;x<X+8;x++)for(let y=0;y<24;y++){
+      const c=raw(x,y,z);if(c)size+=(templates.get(c)||bake(c)).length*4;
+    }
+    reserve(size);
+    for(let z=Z;z<Z+8;z++)for(let x=X;x<X+8;x++)for(let y=0;y<24;y++){
+      const c=raw(x,y,z);if(!c)continue;
+      const type=IslandBlocks.variants[c&127].type;
+      if(IslandBlocks.list[type].glow)lights[id].push(x+.5,y+.5,z+.5);
       const variation=1-((x*71+z*31+y*43)%11)*.009;
-      for(let f=0;f<6;f++){
-        const a=faces[f],bx=x+a[0],by=y+a[1],bz=z+a[2];
-        const other=get(bx,by,bz);
-        if(by<0||other&&(other!==8||type===8))continue;
-        const row=f===0?0:f===1?2:1;
-        for(let k=0;k<4;k++,n++){
-          const u=+(k===1||k===2),v=+(k>=2);
-          for(let j=0;j<3;j++)pos[n*3+j]=(j===0?x:j===1?y:z)+a[9+j]+a[3+j]*u+a[6+j]*v;
-          uv[n*2]=(type-1+.02+.96*u)/12;uv[n*2+1]=1-(row+.98-.96*v)/3;
-          let light=type===12?1.4:a[12]*variation;
-          if(!row&&type!==12){
-            const adj=get(x+2*u-1,y+1,z)||get(x,y+1,z+1-2*v);
+      for(const q of templates.get(c)){
+        const a=q.a,b=q.verts;
+        if(q.outer){
+          const other=get(x+a[0],y+a[1],z+a[2]);
+          if(y+a[1]<0||other&&IslandBlocks.list[other].solid&&(other!==8||type===8))continue;
+        }
+        for(let k=0;k<24;k+=6,n++){
+          pos[n*3]=x+b[k];pos[n*3+1]=y+b[k+1];pos[n*3+2]=z+b[k+2];
+          uv[n*2]=b[k+3];uv[n*2+1]=b[k+4];
+          let light=b[k+5]*variation;
+          if(q.top){
+            const adj=get(x+(k===6||k===12?1:-1),y+1,z)||get(x,y+1,z+(k>=12?-1:1));
             if(adj)light*=adj===12?1.35:.77;
             if(type===1)for(let dy=2;dy<=6;dy++)if(get(x,y+dy,z)===6){light*=.79;break}
-          }else if(!v&&type!==12)light*=.84;
-          rgb[3*n]=rgb[3*n+1]=rgb[3*n+2]=Math.min(255,light*255);
+          }
+          rgb[3*n]=rgb[3*n+1]=rgb[3*n+2]=light*255;
         }
       }
     }
@@ -105,7 +157,8 @@ function createTerrain(scene,world){
     g.setAttribute('color',new T.BufferAttribute(rgb.slice(0,n*3),3,true));
     g.setAttribute('uv',new T.BufferAttribute(uv.slice(0,n*2),2));
     g.setIndex(new T.BufferAttribute(n<65536?new Uint16Array(idx.subarray(0,n*1.5)):idx.slice(0,n*1.5),1));
-    g.computeBoundingSphere();
+    g.boundingBox=new T.Box3(new T.Vector3(X,0,Z),new T.Vector3(X+8,24,Z+8));
+    g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere());
     if(chunks[id]){chunks[id].geometry.dispose();chunks[id].geometry=g}
     else scene.add(chunks[id]=new T.Mesh(g,material));
   }
@@ -117,7 +170,7 @@ function createTerrain(scene,world){
     halos.geometry=new T.BufferGeometry();
     halos.geometry.setAttribute('position',new T.Float32BufferAttribute(coords,3));
   }
-  function all(){build([0,1,2,3,4,5,6,7,8])}
+  function all(){build(lights.map((_,i)=>i))}
   all();return {chunks,build,all};
 }
 const colors=['#ff6846','#ffbd22','#24c999','#358aff','#9760ee','#ff70ac'];

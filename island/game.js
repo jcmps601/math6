@@ -7,13 +7,14 @@ function say(text='',ms=1900){
 }
 const p=new T.Vector3(),scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,140);
 const world=createIsland(p,ids=>{terrain.build(ids);queueSave()});
-let color=0,first=true,saveTimer;
+let writable=true,color=0,first=true,saveTimer;
 try{
   first=localStorage.getItem('island-trial401')===null;
   color=world.load(localStorage);
-}catch{warning='讀不到存檔，先從新島開始。';say()}
+}catch{writable=false;warning='讀不到存檔，先保留原作品。這次的變化不會儲存。';say()}
 function save(){
   clearTimeout(saveTimer);saveTimer=null;
+  if(!writable)return;
   try{world.save(localStorage,color)}
   catch{warning='存檔空間不足或無法使用，這次的變化可能會消失。';say()}
 }
@@ -68,19 +69,9 @@ function spawn(){
   drift=null;vy=0;ground=true;yaw=.22;pitch=.32;avatar.root.rotation.y=yaw;
 }
 spawn();
-function blocked(x,y,z){
-  for(let i=Math.floor(x-.3399);i<=x+.3399;i++)for(let k=Math.floor(z-.3399);k<=z+.3399;k++)
-    for(let j=Math.floor(y);j<y+1.7799;j++)if(world.get(i,j,k))return true;
-  return false;
-}
+const blocked=world.blocked;
 function move(axis,amount){
-  if(!amount)return;
-  const prev=p[axis];p[axis]=T.MathUtils.clamp(prev+amount,.35,47.65);
-  if(!blocked(p.x,p.y,p.z))return;
-  const step=Math.floor(p.y)+1;
-  if(ground&&!blocked(p.x,step,p.z)&&!blocked(axis==='x'?prev:p.x,step,axis==='z'?prev:p.z)){
-    p.y=step;land=.55;
-  }else p[axis]=prev;
+  if(amount&&world.move(p,axis,amount,ground))land=.55;
 }
 function jump(){
   if(ground&&!drift&&!lost&&overlay.hidden){vy=7.5;ground=false}
@@ -99,8 +90,8 @@ function step(dt){
     p.y=Math.min(drift.y,p.y+dt*5);
     if(p.y>=drift.y){
       const d=p.distanceTo(drift);p.lerp(drift,Math.min(1,dt*5/d));
-      if(d<.09){p.copy(drift);drift=null;vy=0;ground=true}
     }
+    if(p.distanceTo(drift)<.09||blocked(p.x,p.y,p.z)){p.copy(drift);drift=null;vy=0;ground=true}
     return;
   }
   const down=(a,b)=>+(keys.has(a)||keys.has(b));
@@ -119,7 +110,7 @@ function step(dt){
   vy-=21*dt;
   const y=p.y+vy*dt;
   if(blocked(p.x,y,p.z)){
-    if(vy<0){if(!ground)land=1;p.y=Math.floor(y)+1;ground=true}
+    if(vy<0){if(!ground)land=1;p.y=world.surface(p.x,y,p.z);ground=true}
     vy=0;
   }else{p.y=y;ground=false}
   if(p.y<2.05)returnToLand();
@@ -134,29 +125,46 @@ function follow(){
     const x=target.x+d*dir.x,y=target.y+d*dir.y,z=target.z+d*dir.z;
     let hit=false;
     for(const a of [-.09,.09])for(const b of [-.09,.09])for(const c of [-.09,.09])
-      if(world.get(Math.floor(x+a),Math.floor(y+b),Math.floor(z+c)))hit=true;
+      {
+        const i=Math.floor(x+a),j=Math.floor(y+b),k=Math.floor(z+c),code=world.raw(i,j,k);
+        if(code&&world.part(code).hit.some(r=>x+a>=i+r[0]/16&&x+a<=i+r[3]/16&&y+b>=j+r[1]/16&&y+b<=j+r[4]/16&&z+c>=k+r[2]/16&&z+c<=k+r[5]/16))hit=true;
+      }
     if(hit||y<2.43){distance=d;break}
   }
   avatar.root.visible=distance>1.65;
   camera.position.multiplyScalar(distance).add(target);
   camera.lookAt(target);camera.updateMatrixWorld();
 }
+let copying=false,turn=0,dirty=true;
+const {list,groups,door}=IslandBlocks;
+function rotation(){
+  return list[selected].dir?(Math.round(yaw/(Math.PI/2))+turn & 3):0;
+}
 function pick(){
   ray.setFromCamera(aim,camera);
   const hit=ray.intersectObjects(terrain.chunks,false)[0];
   if(!hit||hit.point.y<2.31||hit.point.distanceTo(p)>8)return null;
-  const cell=hit.point.addScaledVector(hit.face.normal,removeMode?-.5:.5).floor();
-  const {x,y,z}=cell;
-  if(x<0||x>=48||z<0||z>=48||y<1||y>=24||
-    (!removeMode&&(world.get(x,y,z)||world.overlaps(x,y,z))))return null;
-  return {x,y,z,type:removeMode?0:selected};
+  const normal=hit.face.normal;
+  const cell=hit.point.addScaledVector(normal,-.0001).floor();
+  const old=world.read(cell.x,cell.y,cell.z);
+  if(copying)return old.type?{...old,...cell}:null;
+  let e;
+  if(removeMode)e={...cell,type:0,rot:0,state:0};
+  else if(old.type===door)e={...old,state:1-old.state};
+  else{
+    cell.add(normal).round();
+    e={...cell,type:selected,rot:rotation(),state:0};
+  }
+  return world.canEdit(e)?e:null;
 }
-let dirty=true;
 function defaultAim(){aim.set(Math.min(.66,.31*innerHeight/innerWidth),-.045)}
 function preview(){
   const e=pick();outline.visible=!!e;
   if(e){
-    outline.position.set(e.x+.5,e.y+.5,e.z+.5);
+    const d=list[e.type];
+    const [a,b,c]=d?.pair&&!copying?IslandBlocks.variants[d.code+e.rot].offset:[0,0,0];
+    outline.scale.set(1+Math.abs(a),1+b,1+Math.abs(c));
+    outline.position.set(e.x+.5+a/2,e.y+.5+b/2,e.z+.5+c/2);
     // Keep the target readable even when the avatar stands in front of it.
     const screen=outline.position.clone().project(camera);
     stroke.depthTest=!(Math.abs(screen.x*camera.aspect)<.32&&screen.y<.25&&screen.y>-.8);
@@ -201,7 +209,8 @@ view.onpointerup=e=>{
   if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=8&&!drift&&!lost){
     point(e);follow();
     const edit=preview();
-    if(edit&&world.applyEdit(edit)){wave=1;dirty=true}
+    if(edit&&copying){select(edit.type);say('拿到'+list[edit.type].name+'了！')}
+    else if(edit&&world.applyEdit(edit)){wave=1;dirty=true}
     else say('靠近一點，選一格空位或換個角度試試。');
   }
   drag=null;
@@ -215,25 +224,69 @@ for(const event of ['blur','orientationchange'])addEventListener(event,clearInpu
 for(const event of ['contextmenu','dblclick','gesturestart','selectstart'])addEventListener(event,e=>e.preventDefault(),{passive:false});
 document.onvisibilitychange=onpagehide=()=>{clearInput();if(saveTimer)save()};
 
-function mode(cut){
-  removeMode=cut;
-  $('put').setAttribute('aria-pressed',!cut);$('cut').setAttribute('aria-pressed',cut);
+function mode(cut,copy=false){
+  copying=copy;removeMode=cut;
+  $('copy').setAttribute('aria-pressed',copy);
+  $('put').setAttribute('aria-pressed',!cut&&!copy);$('cut').setAttribute('aria-pressed',cut);
   stroke.color.set(cut?0xff3838:0xffffff);tint.color.set(cut?0xff3030:0xffef75);dirty=true;
 }
+const recentKey='island-trial401-recent';
+let recent=[1,5,7,8,37,45,47,12],shownRot;
+try{
+  const a=JSON.parse(localStorage.getItem(recentKey));
+  if(Array.isArray(a)&&a.length===8&&new Set(a).size===8&&a.every(i=>Number.isInteger(i)&&list[i]))recent=a;
+}catch{}
 function select(type){
-  selected=type;mode(false);
-  [...$('tray').children].forEach((btn,i)=>btn.setAttribute('aria-pressed',i+1===type));
-  $('tray').children[type-1].scrollIntoView({inline:'nearest',block:'nearest'});
+  selected=type;turn=0;mode(false);
+  recent=[type,...recent.filter(t=>t!==type)].slice(0,8);
+  try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
+  $('rotate').disabled=!list[type].dir;
+  shownRot=rotation();
+  $('tray').replaceChildren(...recent.map((t,i)=>{
+    const btn=document.createElement('button');btn.append(cubeIcon(t,i?0:shownRot),list[t].name);
+    btn.setAttribute('aria-pressed',!i);btn.onclick=()=>select(t);return btn;
+  }));
+  $('tray').scrollLeft=0;
 }
-'草 土 石 沙 木頭 樹葉 磚 玻璃 紅 黃 藍 燈'.split(' ').forEach((name,i)=>{
-  const btn=document.createElement('button');btn.append(cubeIcon(i+1),name);
-  btn.title=(i<9?i+1:['0','-','='][i-9])+' '+name;
-  btn.onclick=()=>select(i+1);$('tray').append(btn);
-});
-select(1);
+select(recent[0]);
+$('copy').onclick=()=>{mode(false,!copying);if(copying)say('點一下，拿到同款方塊！')};
+$('rotate').onclick=()=>{
+  turn=(turn+1)%4;mode(false);say('轉了四分之一圈，點一下就能放！',1000);
+};
+function menu(group){
+  panel('想蓋什麼？','',[['回小島',closePanel,'primary']]);
+  overlay.className='catalog';
+  const tabs=document.createElement('div'),grid=document.createElement('div');
+  tabs.className='tabs';grid.className='grid';
+  groups.forEach((name,i)=>{
+    const b=document.createElement('button');b.textContent=name;
+    b.setAttribute('aria-pressed',i===group);b.onclick=()=>menu(i);tabs.append(b);
+  });
+  for(const d of list.slice(1))if(d.group===group){
+    const b=document.createElement('button');b.append(cubeIcon(d.type),d.name);
+    b.onclick=()=>{select(d.type);closePanel()};grid.append(b);
+  }
+  $('message').append(tabs,grid);
+}
+$('more').onclick=()=>menu(list[selected].group);
+const ideas=['幫小狗蓋一間有小院子的家','蓋一座能走過去的彩虹橋','蓋一間會發光的夜市攤位','用冰和雪蓋一座有高塔的城堡','在海邊蓋一間看得到珊瑚的旅館','幫太空人蓋一座看星星的太空站','用氣球和旗子布置遊樂園入口','在樹上蓋一間秘密圖書館','開一間只賣甜甜圈的商店','蓋一座有噴泉的花園迷宮','幫小龍蓋一座有岩漿的山洞','在雲朵上蓋一間會飛的教室'];
+let lastIdea=-1;
+function inspire(){
+  let i=Math.floor(Math.random()*(ideas.length-(lastIdea>=0)));
+  if(lastIdea>=0&&i>=lastIdea)i++;
+  lastIdea=i;
+  panel('靈感卡',ideas[i],[['換一張',inspire],['開始蓋',closePanel,'primary']]);
+  const icons=document.createElement('div');
+  icons.style.width='100%';
+  for(const t of [[39,44],[60,24],[54,56],[14,38],[19,46],[65,64],[61,57],[6,50],[67,54],[63,16],[15,21],[24,49]][i]){
+    const c=cubeIcon(t);c.style.width='72px';icons.append(c);
+  }
+  $('message').prepend(icons);
+}
+$('idea').onclick=inspire;
 $('put').onclick=()=>mode(false);$('cut').onclick=()=>mode(true);
 $('undo').onclick=()=>{
-  if(world.undo()){wave=1;dirty=true}
+  if(!drift&&world.undo()){wave=1;dirty=true}
   else say(world.history.length?'先走開一點再復原。':'還沒有可以復原的方塊。');
 };
 onkeydown=e=>{
@@ -246,7 +299,7 @@ onkeydown=e=>{
 onkeyup=e=>keys.delete(e.code);
 function closePanel(){overlay.hidden=true;if(first)save();first=false}
 function panel(title,msg,actions){
-  clearInput();overlay.hidden=false;
+  clearInput();overlay.className='';overlay.hidden=false;
   document.querySelector('h2').textContent=title;
   $('message').textContent=msg;$('actions').replaceChildren();
   for(const [label,fn,cls=''] of actions){
@@ -270,7 +323,7 @@ function restart(confirming=false){
   panel(confirming?'最後一次確認':'重新開始？',confirming?'確定清掉你蓋的所有方塊嗎？清掉後就不能復原了。':'小島會變回一開始的樣子。',[
     ['取消',closePanel],[confirming?'確定清掉':'繼續',()=>{
       if(!confirming)return restart(true);
-      world.reset();terrain.all();spawn();select(1);save();closePanel();
+      writable=true;world.reset();terrain.all();spawn();select(1);save();closePanel();
     },'danger']]);
 }
 function guide(i=0){
@@ -282,7 +335,7 @@ function guide(i=0){
   panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
     ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('601 方塊島 · 更新說明','現在可以自己逛小島，用 12 種方塊蓋房子！小島會存在這台裝置上。',[
+$('info').onclick=()=>panel('601 方塊島 · 更新說明','按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
   ['玩法',()=>guide()],['重新開始',()=>restart()],['回小島',closePanel,'primary']]);
 if(first)guide();
 function resize(){
@@ -307,10 +360,15 @@ function frame(now){
   const t=now*.001;
   avatar.root.position.copy(p);
   avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI));
-  let floor=Math.floor(p.y);
-  while(floor>0&&!world.get(Math.floor(p.x),floor-1,Math.floor(p.z)))floor--;
+  let floor=p.y;
+  while(floor>0&&!blocked(p.x,floor-.01,p.z))floor-=.125;
+  floor=world.surface(p.x,floor-.01,p.z);
+  if(!Number.isFinite(floor))floor=0;
   shadow.position.set(p.x,floor+.012,p.z);shadow.visible=floor>=3;
   follow();
+  if(shownRot!==rotation()){
+    shownRot=rotation();$('tray').firstChild.firstChild.replaceWith(cubeIcon(selected,shownRot));
+  }
   if(dirty||walk||!ground||drift||land>0)preview();
   sea.material.uniforms.clock.value=t;
   renderer.render(scene,camera);

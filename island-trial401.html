@@ -18,6 +18,7 @@
 </svg>
 <header>
 <div class="brand"><svg viewBox="0 0 44 44"><path fill="#a65d34" d="M3 13 22 4l19 9v18l-19 9-19-9Z"/><path fill="#e2954e" d="m3 13 19 9v18L3 31Z"/><path fill="#48bd67" d="m3 13 19-9 19 9v8l-19 9-19-9Z"/><path fill="#a9eb61" d="M3 13 22 4l19 9-19 9Z"/><path stroke="#266870" stroke-width="3" stroke-linecap="round" d="M18 14v1m9-3v1"/></svg><span><small>601</small>方塊島</span></div>
+<button id="idea">靈感</button>
 <button id="undo" title="復原"><svg><use href="#back"/></svg><span>復原</span></button>
 <button id="look" aria-label="選顏色"><svg><use href="#face"/></svg></button>
 <button id="info" aria-label="玩法和重新開始"><svg><use href="#help"/></svg></button>
@@ -28,10 +29,13 @@
 <div id="modes">
 <button id="put"><svg><use href="#cube"/></svg>放</button>
 <button id="cut"><svg><use href="#hammer"/></svg>拆</button>
+<button id="copy">吸取</button>
+<button id="rotate">旋轉</button>
 </div>
-<div id="tray" aria-label="方塊列"></div>
+<div id="dock"><div id="tray" aria-label="常用格"></div><button class="primary" id="more">更多</button></div>
 <div id="overlay" hidden><section><h2></h2><div id="message"></div><div id="actions"></div></section></div>
 <script src="island/three.js"></script>
+<script src="island/blocks.js"></script>
 <script src="island/world.js"></script>
 <script src="island/art.js"></script>
 <script src="island/game.js"></script>
