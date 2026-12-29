@@ -1429,6 +1429,22 @@
   }
   /* 試穿：還沒買的配件、異色、房間，先看寵物換上的樣子再決定要不要買（2026-11-23 學生說看不到不知道要買哪個）
      kind：'i' 配件、'x' 異色、'r' 房間。按「買下」才會回傳 true；等級不夠、金幣不夠的也能看，只是不能買 */
+  // 清單可能在購買後重畫，只攔截落在清單上的殘留點擊。
+  function bindPreview(m, res) {
+    const close = bought => {
+      const block = e => {
+        if (!e.target.closest('#ptab')) return;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      document.addEventListener('pointerdown', block, true);
+      setTimeout(() => document.removeEventListener('pointerdown', block, true), 400);
+      m.remove();
+      res(bought);
+    };
+    m.querySelectorAll('[data-a]').forEach(b => tap(b, () => { if (!b.disabled) close(b.dataset.a === '1'); }));
+    tap(m, e => { if (e.target === m) close(false); });
+  }
   function tryOn(kind, id) {
     const p = P(), L = lvOf(p.xp || 0).lv, ML = maxLv(p), c = p.coin || 0; let ex = {}, rid = p.room || 'home', nm, price, need, note, verb;
     if (kind === 'i') { const I = ITEMS[id]; ex = { [I.k]: id }; nm = I.n; price = I.p; need = !TST() && ML < I.lv ? I.lv : 0; note = '買了以後，每一隻寵物都可以戴'; verb = '買下並換上'; }
@@ -1442,8 +1458,7 @@
         <div class="ptryi">${note}${ok ? '' : `<br><b>${need ? `現在 Lv.${kind === 'x' ? L : ML}，還要再升 ${need - (kind === 'x' ? L : ML)} 級` : `你現在有 🪙${c}`}</b>`}</div>
         <div class="pbtns"><button class="go" data-a="1"${ok ? '' : ' disabled'}>${btn}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
       document.body.appendChild(m);
-      m.querySelectorAll('[data-a]').forEach(b => tap(b, () => { if (b.disabled) return; m.remove(); res(b.dataset.a === '1'); }));
-      tap(m, e => { if (e.target === m) { m.remove(); res(false); } });
+      bindPreview(m, res);
     });
   }
   /* 調整配件（2026-12-03）：配件圖是全部寵物共用的，有些寵物戴起來位置、大小不剛好，學生可以自己拖曳、調大小、轉角度、左右翻轉。
@@ -1607,8 +1622,7 @@
         <div class="ptryi">放在${FZ_ROOM[rid][z][0]}，每一隻寵物的房間都看得到${lack ? `<br><b>你現在有 🪙${c}</b>` : ''}</div>
         <div class="pbtns"><button class="go" data-a="1"${lack ? ' disabled' : ''}>${lack ? `金幣不夠，還差 🪙${lack}` : `🪙 ${pr} 買下並擺上去`}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
       document.body.appendChild(m);
-      m.querySelectorAll('[data-a]').forEach(b => tap(b, () => { if (b.disabled) return; m.remove(); res(b.dataset.a === '1'); }));
-      tap(m, e => { if (e.target === m) { m.remove(); res(false); } });
+      bindPreview(m, res);
     });
   }
   async function furPut(id) {

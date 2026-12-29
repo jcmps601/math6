@@ -1132,12 +1132,14 @@
   /* 結算用：每個人的命中率、最遠的一砲、最痛的一擊 */
   function statsHTML(S, names) {
     if (!S || !S.T) return '';
+    const escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const n = (names || []).map(escN);
     if (S.boss) {   // 一起打王：打了魔王多少、補了隊友多少血；傷害王、補血王
-      const n = names || [], pl = S.T.map((t, i) => i).filter(i => i !== S.bi), dm = Math.max(0, ...pl.map(i => S.T[i].st.dmg)), hl = Math.max(0, ...pl.map(i => S.T[i].st.heal));
+      const pl = S.T.map((t, i) => i).filter(i => i !== S.bi), dm = Math.max(0, ...pl.map(i => S.T[i].st.dmg)), hl = Math.max(0, ...pl.map(i => S.T[i].st.heal));
       const row = i => { const st = S.T[i].st; return `<tr><td><i style="background:${TEAMC.ffa[i].main}"></i>${n[i] || '玩家' + (i + 1)}</td><td>${st.dmg}${dm && st.dmg === dm ? '<small>傷害王</small>' : ''}</td><td>${st.heal ? '+' + st.heal : '—'}${hl && st.heal === hl ? '<small>補血王</small>' : ''}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td></tr>`; };
       return `<table class="tkst"><tr><th></th><th>打魔王</th><th>補血</th><th>命中率</th></tr>${pl.map(row).join('')}</table>`;
     }
-    const n = names || [], row = (t, i) => { const st = t.st; return `<tr><td><i style="background:${(TEAMC[S.mode === 'team' ? 'team' : 'ffa'][i] || TEAMC.ffa[0]).main}"></i>${n[i] || '玩家' + (i + 1)}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.far ? Math.round(st.far / 10) + ' 公尺' : '—'}</td><td>${st.best ? '-' + st.best : '—'}</td></tr>`; };
+    const row = (t, i) => { const st = t.st; return `<tr><td><i style="background:${(TEAMC[S.mode === 'team' ? 'team' : 'ffa'][i] || TEAMC.ffa[0]).main}"></i>${n[i] || '玩家' + (i + 1)}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.far ? Math.round(st.far / 10) + ' 公尺' : '—'}</td><td>${st.best ? '-' + st.best : '—'}</td></tr>`; };
     return `<table class="tkst"><tr><th></th><th>命中率</th><th>最遠一砲</th><th>最痛一擊</th></tr>${S.T.map(row).join('')}</table>`;
   }
   function winDecoration(title, bridge, result, player, won, reason, looks = [], names = [], roundKey = '') {

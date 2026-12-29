@@ -1411,20 +1411,22 @@
   /* 結算用：每個人的命中率、最遠的一砲、最痛的一擊 */
   function statsHTML(S, names) {
     if (!S || !S.T) return '';
+    const escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const n = (names || []).map(escN);
     if (S.boss) {   // 改版結算：MVP＋傷害統計（總分＝打魔王＋補血＋弱點命中×10；由棋譜重播統計，各端一致）
-      const n = names || [], pl = S.T.map((t, i) => i).filter(i => i !== S.bi);
+      const pl = S.T.map((t, i) => i).filter(i => i !== S.bi);
       const score = i => { const st = S.T[i].st; return st.dmg + st.heal + (st.weak || 0) * 10; };
       const dm = Math.max(0, ...pl.map(i => S.T[i].st.dmg)), hl = Math.max(0, ...pl.map(i => S.T[i].st.heal)), wk = Math.max(0, ...pl.map(i => S.T[i].st.weak || 0));
       const sorted = pl.slice().sort((a, b) => score(b) - score(a) || S.T[b].st.dmg - S.T[a].st.dmg);
       const mvp = sorted[0], total = pl.reduce((s2, i) => s2 + S.T[i].st.dmg, 0);
       const escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const row = i => { const st = S.T[i].st, isM = i === mvp && score(i) > 0;
-        return `<tr${isM ? ' style="background:#fff3bf"' : ''}><td><i style="background:${TEAMC.ffa[i].main}"></i>${isM ? ' ' : ''}${escN(n[i] || '玩家' + (i + 1))}${isM ? '<small>MVP</small>' : ''}</td><td>${st.dmg}${dm && st.dmg === dm ? '<small>傷害王</small>' : ''}</td><td>${st.weak || 0}${wk && (st.weak || 0) === wk ? '<small>弱點王</small>' : ''}</td><td>${st.heal ? '+' + st.heal : '—'}${hl && st.heal === hl ? '<small>補血王</small>' : ''}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.taken || 0}</td><td>${score(i)}</td></tr>`; };
+        return `<tr${isM ? ' style="background:#fff3bf"' : ''}><td><i style="background:${TEAMC.ffa[i].main}"></i>${isM ? ' ' : ''}${n[i] || '玩家' + (i + 1)}${isM ? '<small>MVP</small>' : ''}</td><td>${st.dmg}${dm && st.dmg === dm ? '<small>傷害王</small>' : ''}</td><td>${st.weak || 0}${wk && (st.weak || 0) === wk ? '<small>弱點王</small>' : ''}</td><td>${st.heal ? '+' + st.heal : '—'}${hl && st.heal === hl ? '<small>補血王</small>' : ''}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.taken || 0}</td><td>${score(i)}</td></tr>`; };
       const mvpLine = mvp != null && score(mvp) > 0 ? `<div style="font-weight:900;color:#b45309;font-size:1.05rem;margin:.2rem 0"> 本場 MVP：${n[mvp] || '玩家' + (mvp + 1)}（${score(mvp)} 分）　全隊共打魔王 ${total} 點傷害</div>` : '';
       const fr = TK.bossFragments ? TK.bossFragments(S) : null, frLine = fr ? `<div style="font-weight:900;color:#7c3aed;margin:.2rem 0"> ${fr.name} +${fr.shards}（打掉 ${fr.dealtPct}% 血・弱點 ${fr.weak} 次・最高連擊 ×${fr.comboBest}）</div>` : '';
       return `${mvpLine}${frLine}<table class="tkst bossScores"><tr><th></th><th>打魔王</th><th>弱點命中</th><th>補血</th><th>命中率</th><th>承受傷害</th><th>總分</th></tr>${sorted.map(row).join('')}</table><div style="font-size:.78rem;color:#b89a6a;font-weight:800;margin-top:.25rem">總分＝打魔王＋補血＋弱點命中×10</div>`;
     }
-    const n = names || [], escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), row = (t, i) => { const st = t.st; return `<tr><td><i style="background:${(TEAMC[S.mode === 'team' ? 'team' : 'ffa'][i] || TEAMC.ffa[0]).main}"></i>${escN(n[i] || '玩家' + (i + 1))}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.far ? Math.round(st.far / 10) + ' 公尺' : '—'}</td><td>${st.best ? '-' + st.best : '—'}</td></tr>`; };
+    const row = (t, i) => { const st = t.st; return `<tr><td><i style="background:${(TEAMC[S.mode === 'team' ? 'team' : 'ffa'][i] || TEAMC.ffa[0]).main}"></i>${n[i] || '玩家' + (i + 1)}</td><td>${st.shots ? Math.round(st.hits / st.shots * 100) + '%' : '—'}<small>${st.hits}/${st.shots}</small></td><td>${st.far ? Math.round(st.far / 10) + ' 公尺' : '—'}</td><td>${st.best ? '-' + st.best : '—'}</td></tr>`; };
     return `<table class="tkst"><tr><th></th><th>命中率</th><th>最遠一砲</th><th>最痛一擊</th></tr>${S.T.map(row).join('')}</table>`;
   }
   function winDecoration(title, bridge, result, player, won, reason, looks = [], names = [], roundKey = '') {

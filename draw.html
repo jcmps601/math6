@@ -312,12 +312,13 @@ const hasTicket=()=>!inPlat()||isTestMe()||(P.tickets()||0)>0;
 const payTicket=order=>!inPlat()||P.useTicket('dr',order);
 const mySeat=()=>inPlat()?P.seat():0;
 const NO_TK='要有 1 張遊戲券才能玩（前幾名會退回）。回平台練習 10 題答對 8 題就能拿到！';
-function paintMe(){const n=myName();$('#me').innerHTML=(n?`我是 <b>${n}</b>`+(inPlat()?'':' <button id="bName">改名字</button>'):'<button id="bName">先輸入你的名字</button>')
+const escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function paintMe(){const n=myName();$('#me').innerHTML=(n?`我是 <b>${escN(n)}</b>`+(inPlat()?'':' <button id="bName">改名字</button>'):'<button id="bName">先輸入你的名字</button>')
     +(inPlat()?`<div style="margin-top:.3rem"><img class="ti" src="img/ui/rw-ticket.webp" alt="">遊戲券 × ${P.tickets()||0}</div>`:'');
   const b=$('#bName');if(b)b.onclick=askName}
 function askName(){const v=(prompt('你的名字或座號：',LS.get('xq_name',''))||'').trim().slice(0,10);if(v){LS.set('xq_name',v);paintMe()}return v}
 async function paintRec(){const e=$('#rec');if(!inPlat()||!P.xqStats){e.textContent='';return}
-  try{const s=await P.xqStats('dr');e.innerHTML=s.n?`我的你畫我猜：玩了 <b>${s.n}</b> 局，<b>${s.w}</b> 次前幾名`:'還沒有玩過你畫我猜，快找同學一起來！'}catch(x){}}
+  try{const s=await P.xqStats('dr');e.innerHTML=s.n?`我的你畫我猜：玩了 <b>${escN(s.n)}</b> 局，<b>${escN(s.w)}</b> 次前幾名`:'還沒有玩過你畫我猜，快找同學一起來！'}catch(x){}}
 let AC=null;function tone(f,d,type='triangle',v=.08,at=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 const sfx={join(){tone(660,.1,'triangle',.06);tone(880,.14,'triangle',.06,.08)},ok(){tone(784,.12,'triangle',.08);tone(1175,.2,'triangle',.08,.1)},
   other(){tone(988,.08,'sine',.05)},no(){tone(220,.15,'square',.03)},tick(){tone(1400,.04,'square',.025)},turn(){[523,659,784].forEach((f,i)=>tone(f,.15,'triangle',.06,i*.08))},
@@ -331,7 +332,10 @@ const myIdx=()=>order().indexOf(G.slot);
 const gameKey=()=>`dr${G.pin}_${G.created||0}_${(G.st&&G.st.g)||1}`;
 const RP=()=>`rooms/${G.pin}/r${(G.st&&G.st.g)||0}`;
 const plName=p=>p?(p.seat&&inPlat()&&P.seatName?P.seatName(p.seat):p.name||'同學'):'同學';
+// 寫回房間、畫布和 textContent 都用原文。只有 HTML 顯示用的讀取函式轉換一次。
+const plNameHTML=p=>escN(plName(p));
 const names=()=>{const nm=String((G.st&&G.st.names)||'').split('|');return order().map((k,i)=>nm[i]||plName(G.players[k]))};
+const namesHTML=()=>names().map(escN);
 const hostSlot=()=>{const ks=SLOTS.filter(k=>G.players[k]&&!G.players[k].off);return ks[0]||SLOTS.find(k=>G.players[k])||''};
 const isHost=()=>G.mode==='net'&&hostSlot()===G.slot;
 const outOf=i=>{const o=G.st&&G.st.out;return o&&o['i'+i]!=null?+o['i'+i]:null};
@@ -425,26 +429,26 @@ function canRep(){const st=G.st,me=myIdx();return !!st&&st.phase==='play'&&st.tp
 function hintHTML(w,el){const ch=[...w.d],idx=ch.map((c,i)=>c===' '?-1:i).filter(i=>i>=0),n=idx.length;
   let r=(el>=TURN_MS/2&&n>=3?1:0)+(el>=TURN_MS*3/4&&n>=2?1:0);r=Math.min(r,n-1);
   const seed=((G.st.g||1)*131+G.st.tn*977)%9973,ord=idx.slice().sort((a,b)=>((a*7919+seed)%101)-((b*7919+seed)%101)),open=new Set(ord.slice(0,r));
-  return ch.map((c,i)=>c===' '?'<span class="gap"></span>':open.has(i)?c:'<span class="u"></span>').join('')+`<small>${w.c}・${w.en?`英文 ${n} 個字母（打中文也可以）`:`${n} 個字`}</small>`}
-function wordHTML(w){return w.d+(w.en?`<small>${w.c}・中文：${w.zh}　猜英文或中文都算對</small>`:`<small>${w.c}・只能畫圖，不能寫字</small>`)}
-function paintTop(){const st=G.st,ord=order(),nm=names(),me=myIdx(),tn=st.tn,R=tlOf(tn)||{a:Net.now()},w=wordOf(tn),now=Net.now();
-  $('#tTurn').innerHTML=`第 ${tn+1}/${ord.length} 題<b>${nm[tn]}${tn===me?'（我）':''} 畫</b>`;
+  return ch.map((c,i)=>c===' '?'<span class="gap"></span>':open.has(i)?escN(c):'<span class="u"></span>').join('')+`<small>${escN(w.c)}・${w.en?`英文 ${n} 個字母（打中文也可以）`:`${n} 個字`}</small>`}
+function wordHTML(w){return escN(w.d)+(w.en?`<small>${escN(w.c)}・中文：${escN(w.zh)}　猜英文或中文都算對</small>`:`<small>${escN(w.c)}・只能畫圖，不能寫字</small>`)}
+function paintTop(){const st=G.st,ord=order(),nm=namesHTML(),me=myIdx(),tn=st.tn,R=tlOf(tn)||{a:Net.now()},w=wordOf(tn),now=Net.now();
+  $('#tTurn').innerHTML=`第 ${+tn+1}/${ord.length} 題<b>${nm[tn]}${tn===me?'（我）':''} 畫</b>`;
   const el=now-R.a,left=st.tp==='draw'?Math.min(TURN_MS/1000,Math.max(0,Math.ceil((TURN_MS-el)/1000))):0;
   const hitMe=me>=0&&G.hit[tn]&&G.hit[tn]['i'+me];
   const W=$('#tWord'),html=st.tp==='show'||tn===me||hitMe?wordHTML(w):me<0?hintHTML(w,el):hintHTML(w,el);if(W.dataset.h!==html){W.dataset.h=html;W.innerHTML=html}
   const T=$('#tTime');T.querySelector('span').textContent=left;T.classList.toggle('hurry',st.tp==='draw'&&left<=10);
   if(st.tp==='draw'&&left<=5&&left>0&&paintTop.last!==left){paintTop.last=left;sfx.tick()}}
-function paintScores(){const st=G.st,c=calc(),ord=order(),nm=names(),me=myIdx(),tn=st.tn;
+function paintScores(){const st=G.st,c=calc(),ord=order(),nm=namesHTML(),me=myIdx(),tn=st.tn;
   const list=[...ord.keys()].sort((a,b)=>c.pts[b]-c.pts[a]||a-b);
   const html=list.map(i=>{const hit=G.hit[tn]&&G.hit[tn]['i'+i]&&st.tp==='draw';
     return `<div class="sc${i===tn?' dr':''}${hit?' hit':''}${i===me?' me':''}${isOut(i)?' out':!online(i)?' off':''}"><em>${c.rank[i]||''}</em>${i===tn?'<img src="img/ui/ic-palette.webp" onerror="this.onerror=null;this.src=\'img/ui/pr-marker.webp\'" alt="">':hit?'<img src="img/ui/pr-ok.webp" alt="">':''}<span>${nm[i]}${isOut(i)?'（離開）':''}</span><b>${c.pts[i]}</b></div>`}).join('');
   const S=$('#scores');if(S.dataset.h!==html){S.dataset.h=html;S.innerHTML=html}return c}
-function paintFeed(){const st=G.st;if(!st||st.phase!=='play')return;const tn=st.tn,me=myIdx(),nm=names(),c=calc(),T=c.T[tn];
+function paintFeed(){const st=G.st;if(!st||st.phase!=='play')return;const tn=st.tn,me=myIdx(),nm=namesHTML(),c=calc(),T=c.T[tn];
   const ev=[];(T?T.H:[]).forEach((h,k)=>ev.push({ts:h.ts,h:`<div class="fd ok"><b>${nm[h.i]}</b> 猜對了！ ${T.voided?'':'+'+Math.max(4,10-2*k)}</div>`}));
-  Object.values(G.gs[tn]||{}).forEach(g=>{if(!g)return;if(me===tn||g.i===me)ev.push({ts:+g.t||0,h:`<div class="fd"><b>${nm[g.i]||''}</b>：${String(g.x||'').replace(/[<>&]/g,'')}</div>`})});
+  Object.values(G.gs[tn]||{}).forEach(g=>{if(!g)return;if(me===tn||g.i===me)ev.push({ts:+g.t||0,h:`<div class="fd"><b>${nm[g.i]||''}</b>：${escN(g.x)}</div>`})});
   ev.sort((a,b)=>a.ts-b.ts);let html=ev.map(e=>e.h).join('');
   const nb=T?T.by.length:0;if(nb&&st.tp==='draw')html+=`<div class="fd bad">有 ${nb} 個人檢舉亂畫（${T.need} 個人就作廢）</div>`;
-  if(nearMsg)html+=`<div class="fd near">${nearMsg}</div>`;
+  if(nearMsg)html+=`<div class="fd near">${escN(nearMsg)}</div>`;
   if(!html)html=`<div class="fd sys">${me===tn?'開始畫吧！猜錯的答案會出現在這裡':'猜對的人會出現在這裡'}</div>`;
   const F=$('#feed');if(F.dataset.h!==html){F.dataset.h=html;F.innerHTML=html;F.scrollTop=F.scrollHeight}}
 function paintSide(){const st=G.st,me=myIdx(),tn=st.tn,draw=st.tp==='draw',hit=me>=0&&G.hit[tn]&&G.hit[tn]['i'+me];
@@ -459,9 +463,9 @@ function paintSide(){const st=G.st,me=myIdx(),tn=st.tn,draw=st.tp==='draw',hit=m
   $('#tools').hidden=!amDrawer();
   if(amDrawer()){const R=tlOf(tn),sw=st.sw&&st.sw['t'+tn];$('#bSwap').disabled=!!sw||!R||Net.now()-R.a>SWAP_MS;$('#bSwap').textContent=sw?'已經換過了':'換一個詞';$('#tUndo').disabled=!mine.length;$('#tClr').disabled=!mine.length}
   cv.classList.toggle('pen',amDrawer())}
-function paintBMsg(){const st=G.st,tn=st.tn,nm=names(),c=calc(),T=c.T[tn],w=wordOf(tn),B=$('#bMsg');let h='';
-  if(st.tp==='show'){h=T&&T.voided?`這一題被檢舉<b>作廢</b><small>答案是「${w.d}」${w.en?'（'+w.zh+'）':''}，這題大家都不得分</small>`
-      :`答案是 <b>${w.d}</b>${w.en?'（'+w.zh+'）':''}<small>${T&&T.H.length?`${T.H.length} 個人猜對`:'沒有人猜對'}${isOut(tn)?'（畫的人離開了）':''}</small>`}
+function paintBMsg(){const st=G.st,tn=st.tn,nm=namesHTML(),c=calc(),T=c.T[tn],w=wordOf(tn),B=$('#bMsg');let h='';
+  if(st.tp==='show'){h=T&&T.voided?`這一題被檢舉<b>作廢</b><small>答案是「${escN(w.d)}」${w.en?'（'+escN(w.zh)+'）':''}，這題大家都不得分</small>`
+      :`答案是 <b>${escN(w.d)}</b>${w.en?'（'+escN(w.zh)+'）':''}<small>${T&&T.H.length?`${T.H.length} 個人猜對`:'沒有人猜對'}${isOut(tn)?'（畫的人離開了）':''}</small>`}
   else if(tlOf(tn)&&Net.now()-tlOf(tn).a<2200&&!(G.dw[tn]&&Object.keys(G.dw[tn]).length)&&!mine.length)h=myIdx()===tn?'輪到你畫了！<small>只能畫圖，不能寫字</small>':`<b>${nm[tn]}</b> 開始畫了<small>看圖打字猜答案</small>`;
   if(st.tp==='show'&&drawEggTurn===gameKey()+'_'+tn)h+='<small class="egg-draw-note">發現「靈魂畫手」！</small>';
   if(B.dataset.h!==h){B.dataset.h=h;B.innerHTML=h}}
@@ -508,7 +512,7 @@ function logVoid(){if(!inPlat()||!P.drLog)return;const me=myIdx();if(me<0)return
     const w=wordOf(T.t);P.drLog({rk:k,dr:seats[T.t]||0,w:w.d,by:T.by.map(i=>seats[i]||0).join(','),gn:T.gN,me:me===T.t?'dr':'rp'})})}
 /* 有人離線：20 秒沒回來就出局 */
 function watchOff(){const st=G.st,box=$('#offMsg');if(!st||st.phase!=='play'){G.offSince={};box.innerHTML='';return}
-  const ord=order(),now=Date.now(),nm=names(),lines=[],me=myIdx();
+  const ord=order(),now=Date.now(),nm=namesHTML(),lines=[],me=myIdx();
   const first=[...ord.keys()].find(i=>online(i)&&!isOut(i)),watcher=first===me;
   ord.forEach((k,i)=>{const p=G.players[k],gone=!p||p.off;if(!gone||isOut(i)||i===me){delete G.offSince[i];return}
     const t0=G.offSince[i]||(G.offSince[i]=now),left=Math.ceil((OFF_MS-(now-t0))/1000);
@@ -539,7 +543,7 @@ function onState(){const st=G.st;if(!st)return;watchRound(G.mode==='net'&&st.pha
     if(!$('#game').classList.contains('on')){show('game');if(myIdx()>=0)rulesOnce()}armPlay();paintGame();$('#over').classList.remove('on');return}
   if(st.phase==='end'&&G.ovHide!==gameKey()&&G.st.order){record();paintOver();show('lobby');armLobby();paintLobby();return}
   $('#over').classList.remove('on');show('lobby');armLobby();paintLobby()}
-function paintOver(){const st=G.st,c=calc(),ord=order(),nm=names(),me=myIdx(),n=ord.length,K=c.K;
+function paintOver(){const st=G.st,c=calc(),ord=order(),nm=namesHTML(),me=myIdx(),n=ord.length,K=c.K;
   const free=String(st.winner||'').split(',').filter(x=>x!=='').map(Number);
   const list=[...ord.keys()].sort((a,b)=>(isOut(a)-isOut(b))||c.pts[b]-c.pts[a]||a-b);
   $('#ovT').textContent=me<0?'這一局結束了':free.includes(me)?'太厲害了！':'這一局結束了';
@@ -553,7 +557,7 @@ function paintOver(){const st=G.st,c=calc(),ord=order(),nm=names(),me=myIdx(),n=
 function paintNext(){const el=$('#ovNext'),b=$('#bRe'),st=G.st;if(!el||!b)return;
   if(G.mode!=='net'||!st||st.phase!=='end'||!G.players[G.slot]){el.textContent='';b.hidden=true;return}
   const pl=G.players,on=SLOTS.filter(k=>pl[k]&&!pl[k].off),rd=on.filter(isRdy),wait=on.filter(k=>!isRdy(k)),mr=isRdy(G.slot),can=hasTicket();
-  el.innerHTML=`下一局：已準備 ${rd.length}／${on.length} 人`+(wait.length?`（還沒準備：${wait.map(k=>plName(pl[k])+(pl[k].tk===false?'<span class="no">・沒有遊戲券</span>':'')).join('、')}）`:'')
+  el.innerHTML=`下一局：已準備 ${rd.length}／${on.length} 人`+(wait.length?`（還沒準備：${wait.map(k=>plNameHTML(pl[k])+(pl[k].tk===false?'<span class="no">・沒有遊戲券</span>':'')).join('、')}）`:'')
     +'<br>下一局每個人要有 1 張遊戲券，前幾名退回（3～4 人第 1 名、5～6 人前 2 名、7～8 人前 3 名）'+(on.length<MIN_N?`<br>現在不到 ${MIN_N} 個人，可以等同學加入，或回大廳`:'')+(!can&&!mr?'<br><span class="no">🎟️ 你沒有遊戲券，不能準備下一局</span>':'');
   b.hidden=false;b.disabled=mr||!can||!!G.reBusy;b.querySelector('span').textContent=mr?'已準備，等房主開始':'再玩一局'}
 $('#bRe').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot]||isRdy(G.slot)||G.reBusy)return;if(!hasTicket())return paintNext();
@@ -615,7 +619,7 @@ function lobbyLine(st,host,mr,why,n,hsName){let ic='waiting',t;
   else if(!mr)t=host?'按「我準備好了」，大家都準備好就可以開始':'按「我準備好了」，等房主按開始';
   else if(!host){ic='ready';t=`你準備好了。${why}`}
   else t=why;
-  return (ic?MPI(ic,'big'):'')+`<span>${t}</span>`}
+  return (ic?MPI(ic,'big'):'')+`<span>${escN(t)}</span>`}
 function startBlock(){const pl=G.players;if(G.st&&G.st.phase==='play')return '這一局還在玩';
   const on=SLOTS.filter(k=>pl[k]&&!pl[k].off&&pl[k].tk!==false),rd=on.filter(isRdy);
   if(on.length<MIN_N&&!(isTestMe()&&on.length>=2))return `至少要 ${MIN_N} 個人（有遊戲券、在線上）才能開始`;
@@ -626,7 +630,7 @@ function paintLobby(){const pl=G.players,st=G.st||{},host=isHost(),bank=BANK_N[s
   $('#bankTip').textContent=BANK_TIP[bank];
   const hs=hostSlot(),n=SLOTS.filter(k=>pl[k]).length;
   $('#slots').innerHTML=SLOTS.map((k,i)=>{const p=pl[k];if(!p)return `<div class="slot empty">等同學加入…</div>`;const rd=isRdy(k);
-    return `<div class="slot${k===G.slot?' me':''}${p.off?' off':''}${rd?' ok':''}"><i>${i+1}</i><div><b>${plName(p)}${k===G.slot?'（我）':''}</b><small>${k===hs?'房主・':''}${p.off?MPI('reconnecting')+'重新連線中':p.tk===false?'🎟️ 沒有遊戲券':rd?'<span class="rd">'+MPI('ready')+'準備好了</span>':MPI('waiting')+'還沒準備'}</small></div></div>`}).join('');
+    return `<div class="slot${k===G.slot?' me':''}${p.off?' off':''}${rd?' ok':''}"><i>${i+1}</i><div><b>${plNameHTML(p)}${k===G.slot?'（我）':''}</b><small>${k===hs?'房主・':''}${p.off?MPI('reconnecting')+'重新連線中':p.tk===false?'🎟️ 沒有遊戲券':rd?'<span class="rd">'+MPI('ready')+'準備好了</span>':MPI('waiting')+'還沒準備'}</small></div></div>`}).join('');
   const ready=SLOTS.filter(isRdy).length,why=startBlock(),mr=isRdy(G.slot);
   $('#bStart').hidden=!host;$('#bStart').disabled=!!why;
   const rb=$('#bReady');rb.textContent=mr?'取消準備':'我準備好了';rb.disabled=!mr&&(!hasTicket()||st.phase==='play');

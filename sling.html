@@ -296,10 +296,11 @@ const curS=()=>V.sim?V.sim.S:V.S;
 /* ═════════════ 首頁 ═════════════ */
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='game'){fit();loopOn()}else loopOff()}
 function ov(id,on){$('#'+id).classList.toggle('on',!!on)}
+const escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function paintMe(){const p=myPet(),src=petSrc(p)||'img/ps/ps-pucks-guest.webp';
-  $('#me').innerHTML=`<img class="pv" src="${src}" alt="" onerror="this.src='img/ps/ps-pucks-guest.webp'"><div style="text-align:left">我是 <b>${myName()}</b><small>${p?'帶著我的寵物出戰（能力大家都一樣）':'還沒有寵物：用爪印底座出戰'}</small>${inPlat()?`<small>遊戲券 × ${P.tickets()||0}　線上輸的人用 1 張</small>`:''}</div>`}
+  $('#me').innerHTML=`<img class="pv" src="${src}" alt="" onerror="this.src='img/ps/ps-pucks-guest.webp'"><div style="text-align:left">我是 <b>${escN(myName())}</b><small>${p?'帶著我的寵物出戰（能力大家都一樣）':'還沒有寵物：用爪印底座出戰'}</small>${inPlat()?`<small>遊戲券 × ${P.tickets()||0}　線上輸的人用 1 張</small>`:''}</div>`}
 async function paintRec(){const e=$('#rec');if(!inPlat()||!P.xqStats){e.textContent='';return}
-  try{const s=await P.xqStats('ps');e.innerHTML=s.n?`我的彈射對戰戰績：<b>${s.w}</b> 勝 ${s.l} 敗${s.d?` ${s.d} 平手`:''}（共 ${s.n} 局）`:'還沒有玩過線上彈射對戰，快邀請同學！'}catch(x){}}
+  try{const s=await P.xqStats('ps');e.innerHTML=s.n?`我的彈射對戰戰績：<b>${escN(s.w)}</b> 勝 ${escN(s.l)} 敗${s.d?` ${escN(s.d)} 平手`:''}（共 ${escN(s.n)} 局）`:'還沒有玩過線上彈射對戰，快邀請同學！'}catch(x){}}
 const msg=t=>$('#msg').textContent=t||'';
 const MAP_DESC={meadow:'岩石、反彈墊',spring:'石牆、彈簧',portal:'岩石、傳送門','bomb-ice':'炸彈、冰面、泥地、洞口'};
 function mapBtns(box,sel,cb,withRandom=true,xm='classic'){const E=xm==='trap'?PS2:PS;box.innerHTML=[...E.MAP_IDS.map(id=>`<button data-m="${id}">${E.MAPS[id].n}<small>${MAP_DESC[id]||''}</small></button>`),withRandom&&E.MAP_IDS.length>1?'<button data-m="random">隨機<small>開局時抽一張</small></button>':''].join('');
@@ -345,7 +346,7 @@ function paintHud(){const S=curS();if(!S)return;const T=S.mode==='trap';$('#skil
     e.querySelector('.nm').textContent=V.names[i]+(G.mode==='net'&&i===G.me?'（我）':'');
     e.querySelector('.hp').style.display=T?'none':'';if(!T)e.querySelector('.hp i').style.width=Math.max(0,b.hp)+'%';
     if(T){e.querySelector('.st').innerHTML=`<span class="lives">${[0,1,2].map(k=>`<img src="img/ps/ps2-ui-life-${k<b.life?'full':'empty'}.webp" alt="">`).join('')}</span><span class="ens" title="能量">${[0,1,2].map(k=>`<i class="${k<b.en?'f':''}"></i>`).join('')}</span>${b.gd?'<span class="tag">護盾</span>':''}${b.gh?'<span class="tag">保護中</span>':''}`}
-    else e.querySelector('.st').innerHTML=`<span><img src="img/ps/ps-ui-heart.webp" alt="">${b.hp}</span><span><img src="img/ps/ps-ui-gem.webp" alt="">${b.gem}${G.mode==='prac'?'':' / '+C.GOAL}</span>${b.sh?'<span><img src="img/ps/ps-objects-shield.webp" alt="">護盾</span>':''}`;
+    else e.querySelector('.st').innerHTML=`<span><img src="img/ps/ps-ui-heart.webp" alt="">${escN(b.hp)}</span><span><img src="img/ps/ps-ui-gem.webp" alt="">${escN(b.gem)}${G.mode==='prac'?'':' / '+C.GOAL}</span>${b.sh?'<span><img src="img/ps/ps-objects-shield.webp" alt="">護盾</span>':''}`;
     e.classList.toggle('turn',!S.over&&S.turn===i&&G.mode!=='prac')});
   $('#game').classList.toggle('solo290',G.mode==='prac');$('#p1').style.visibility=G.mode==='prac'?'hidden':'';
   $('#rnd').textContent=G.mode==='prac'?'練習中':S.over?'結束':`第 ${Math.min(C.ROUNDS,Math.floor(S.n/2)+1)} / ${C.ROUNDS} 回合`;
@@ -539,7 +540,7 @@ function gameOver(){const S=V.S;paintHud();paintCtl();
   $('#ovT').textContent=draw?'🤝 平手！':me>=0?(w===me?'🎉 你贏了！':'再接再厲！'):`🏆 ${V.names[w]} 贏了！`;
   $('#ovT').style.color=draw?'#7a5a32':w===1?'#1e88e5':'#e53935';$('#ovIcon').style.display=draw?'none':'';
   $('#ovS').textContent=S.why||G.abort||'';
-  $('#ovR').innerHTML=[0,1].map(i=>`<div class="${SIDE[i]}${w===i?' w':''}"><img class="av" src="${petSrc(V.pets[i])||'img/ps/ps-pucks-guest.webp'}" alt="" onerror="this.src='img/ps/ps-pucks-guest.webp'">${V.names[i]}${w===i?' 🏆':''}<br>${S.mode==='trap'?`<span class="lives">${[0,1,2].map(k=>`<img src="img/ps/ps2-ui-life-${k<S.B[i].life?'full':'empty'}.webp" alt="">`).join('')}</span><br><small>撞掉對手 ${S.B[i].ko} 次</small></div>`:`<img class="ic" src="img/ps/ps-ui-gem.webp" alt=""> ${S.B[i].gem}　<img class="ic" src="img/ps/ps-ui-heart.webp" alt=""> ${S.B[i].hp}</div>`}`).join('');
+  $('#ovR').innerHTML=[0,1].map(i=>`<div class="${SIDE[i]}${w===i?' w':''}"><img class="av" src="${petSrc(V.pets[i])||'img/ps/ps-pucks-guest.webp'}" alt="" onerror="this.src='img/ps/ps-pucks-guest.webp'">${escN(V.names[i])}${w===i?' 🏆':''}<br>${S.mode==='trap'?`<span class="lives">${[0,1,2].map(k=>`<img src="img/ps/ps2-ui-life-${k<S.B[i].life?'full':'empty'}.webp" alt="">`).join('')}</span><br><small>撞掉對手 ${escN(S.B[i].ko)} 次</small></div>`:`<img class="ic" src="img/ps/ps-ui-gem.webp" alt=""> ${escN(S.B[i].gem)}　<img class="ic" src="img/ps/ps-ui-heart.webp" alt=""> ${escN(S.B[i].hp)}</div>`}`).join('');
   $('#ovN').textContent=G.mode==='net'&&inPlat()&&!draw&&w!==me&&!isTestMe()?'🎟️ 用掉 1 張遊戲券':G.mode==='net'?(S.mode==='trap'?'生命、能量只是這一局的資料':'寶石只是這一局的分數，不會變成金幣'):'';
   $('#bAgain').hidden=G.mode!=='net';$('#bAgain').disabled=false;$('#bAgain').textContent='🏠 回房間';
   setTimeout(()=>{if(V.S===S&&S.over){ov('over',1);fxAdd('victory',480,300);if(draw||me<0||w===me)sfx.win()}},500)}
@@ -594,7 +595,7 @@ function syncNet(){const st=G.st;if(!st||!st.snap||st.g!==G.g||V.sim||V.pending)
   turnStart();paintCtl()}
 function paintLobby(){const st=G.st||{},pl=G.players||{};
   $('#slots').innerHTML=[0,1].map(i=>{const p=pl[SIDE[i]];if(!p)return `<div class="card slot ${SIDE[i]} empty"><div class="pk"><img src="img/ps/ps-pucks-${SIDE[i]==='r'?'red':'blue'}.webp" alt=""></div>等同學加入…</div>`;
-    const src=petSrc(p.pet);return `<div class="card slot ${SIDE[i]}"><div class="pk"><img src="img/ps/ps-pucks-${i?'blue':'red'}.webp" alt=""><img src="${src||'img/ps/ps-pucks-guest.webp'}" alt="" onerror="this.src='img/ps/ps-pucks-guest.webp'"></div>${V.names[i]}${i===G.me?'（我）':''}<span class="rd${isRdy(i)?' y':''}">${p.off?'📴 斷線中':p.tk===false?'🎟️ 沒有遊戲券':isRdy(i)?'✅ 準備好了':'還沒準備'}</span></div>`}).join('');
+    const src=petSrc(p.pet);return `<div class="card slot ${SIDE[i]}"><div class="pk"><img src="img/ps/ps-pucks-${i?'blue':'red'}.webp" alt=""><img src="${src||'img/ps/ps-pucks-guest.webp'}" alt="" onerror="this.src='img/ps/ps-pucks-guest.webp'"></div>${escN(V.names[i])}${i===G.me?'（我）':''}<span class="rd${isRdy(i)?' y':''}">${p.off?'📴 斷線中':p.tk===false?'🎟️ 沒有遊戲券':isRdy(i)?'✅ 準備好了':'還沒準備'}</span></div>`}).join('');
   const host=G.me===0,xm=st.xm==='classic'?'classic':'trap';
   modeBtns($('#lMode'),xm,x=>{if(host)Net.update(`rooms/${G.pin}/state`,{xm:x,sel:x==='trap'?PS2.MAP_IDS[0]:'random'}).catch(()=>{});if(host)LS.set('ps_xmode',x)},!host);
   mapBtns($('#lMaps'),st.sel||'random',m=>{if(host)Net.update(`rooms/${G.pin}/state`,{sel:m}).catch(()=>{})},true,xm);

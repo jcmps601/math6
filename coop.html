@@ -155,7 +155,8 @@ const TICKET_MS=Q.has('local')&&Q.get('tm')?+Q.get('tm')*1000:5*60*1000,GRACE_MS
 const paidKey=pk=>pk+'_'+mySeat(),paidBefore=pk=>!!LS.get('co601_paid',{})[paidKey(pk)];
 function paidMark(pk){const m=LS.get('co601_paid',{}),t=Date.now();for(const k in m)if(t-m[k]>864e5)delete m[k];m[paidKey(pk)]=t;LS.set('co601_paid',m)}
 const NO_TK='要有 1 張遊戲券才能玩。回平台練習 10 題答對 8 題就能拿到！';
-function paintMe(){$('#me').innerHTML=`我是 <b>${myName()}</b>`+(inPlat()?`　<img class="ti" src="img/ui/rw-ticket.webp" alt="" style="width:1.4em;height:1.4em;vertical-align:-.4em">遊戲券 × ${P.tickets()||0}`:'')}
+const escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function paintMe(){$('#me').innerHTML=`我是 <b>${escN(myName())}</b>`+(inPlat()?`　<img class="ti" src="img/ui/rw-ticket.webp" alt="" style="width:1.4em;height:1.4em;vertical-align:-.4em">遊戲券 × ${P.tickets()||0}`:'')}
 let AC=null;function tone(f,d,type='triangle',v=.07,at=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 const sfx={jump(){tone(520,.12,'square',.03);tone(780,.08,'square',.02,.05)},gem(){[880,1175,1568].forEach((f,i)=>tone(f,.12,'triangle',.06,i*.06))},die(){tone(300,.25,'sawtooth',.05);tone(180,.3,'sawtooth',.04,.1)},
   click(){tone(660,.08,'square',.04)},clear(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.07,i*.1))},join(){tone(660,.1);tone(880,.14,'triangle',.07,.08)}};
@@ -623,6 +624,8 @@ const G={mode:'',pin:'',slot:'',st:null,players:{},w:{},live:{},created:0,un:[],
 const me=()=>G.slot==='p1'?1:0;   // 0 紅、1 藍
 const isHost=()=>G.slot==='p0';
 const plName=p=>p?(p.seat&&inPlat()&&P.seatName?P.seatName(p.seat):p.name||'同學'):'等待中…';
+// 寫回房間、畫布和 textContent 都用原文。只有 HTML 顯示用的讀取函式轉換一次。
+const plNameHTML=p=>escN(plName(p));
 const best=()=>LS.get('co601_best',{});   // {關卡: 拿到幾顆寶石}
 const progress=()=>{const b=best();let n=0;while(n<LEVELS.length-1&&b[n]!=null)n++;return n};   // 打到第幾關
 const unlocked=()=>isTestMe()?LEVELS.length-1:progress();   // 能選到第幾關（測試帳號可以直接選任何一關）
@@ -871,7 +874,7 @@ async function startLevel(i,ren){if(!isHost())return;const st=G.st||{};
 
 /* ═════════════ 房間（等人） ═════════════ */
 function paintLobby(){const pl=G.players,host=isHost();$('#pinBig').textContent=G.pin;
-  $('#pls').innerHTML=SLOTS.map((k,i)=>{const p=pl[k],pet=p&&p.pet;return `<div class="pl ${p?(i?'b':'r'):'empty'}"><div class="av">${pet?`<img src="img/pet/${pet.sp}-${pet.st||0}.webp" alt="">`:p?`<img src="img/co/hero-${i?'blue':'red'}-idle.webp" alt="">`:'<span style="font-size:2.6rem">⏳</span>'}</div>${i?'藍色':'紅色'}<br>${plName(p)}${p?`<small>${p.tk===false?'⚠ 沒有遊戲券':k===G.slot?'（我）':''}</small>`:'<small>等同學加入</small>'}</div>`}).join('');
+  $('#pls').innerHTML=SLOTS.map((k,i)=>{const p=pl[k],pet=p&&p.pet;return `<div class="pl ${p?(i?'b':'r'):'empty'}"><div class="av">${pet?`<img src="img/pet/${escN(pet.sp)}-${escN(pet.st||0)}.webp" alt="">`:p?`<img src="img/co/hero-${i?'blue':'red'}-idle.webp" alt="">`:'<span style="font-size:2.6rem">⏳</span>'}</div>${i?'藍色':'紅色'}<br>${plNameHTML(p)}${p?`<small>${p.tk===false?'⚠ 沒有遊戲券':k===G.slot?'（我）':''}</small>`:'<small>等同學加入</small>'}</div>`}).join('');
   const both=!!(pl.p0&&pl.p1),tkOK=SLOTS.every(k=>!pl[k]||pl[k].tk!==false);
   $('#lnote').innerHTML=host?(both?'選一關，按「開始」！（打過的關卡才能選下一關）':'把房號告訴同學，或按「邀請同學」。'):'等開房間的同學選關卡、按開始…';
   const U=Math.max(unlocked(),G.lvPick);const b=best();

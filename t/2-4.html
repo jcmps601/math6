@@ -123,6 +123,21 @@ main{flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;align
   .eq{font-size:29px} .eq.dim{font-size:23px} .stp{font-size:24px} .ans{font-size:30px}
   .eqs{margin-top:8px} .brk{font-size:19px}
 }
+@media (max-width:480px) and (orientation:portrait){
+  body{flex-direction:column}
+  aside{width:100%;padding:6px 10px;gap:4px}
+  .brand .t{display:inline-block;margin:0 0 0 8px}
+  .rule{display:none}
+  #nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .nav{padding:5px 8px}
+  main{min-height:0}
+  .btn{min-height:72px}
+  .ug,.chunks{max-width:100%}
+  .ug{grid-template-columns:repeat(var(--cells),minmax(0,1fr))!important;width:100%}
+  .cell,.chk{min-width:0}
+  .brk{max-width:100%;white-space:normal}
+  .eq{max-width:100%;flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -214,7 +229,7 @@ function visUnit(p,d,s){
   const k=d.b.n, N=d.b.d, cells=Math.max(k,N);
   const W=Math.max(54,Math.min(110,Math.floor(900/cells)));
   const one=div(d.o,F(k)), ans=div(d.o,d.b);
-  let h='<div class="ug" style="grid-template-columns:repeat('+cells+','+W+'px)">';
+  let h='<div class="ug" style="--cells:'+cells+';grid-template-columns:repeat('+cells+','+W+'px)">';
   h+='<div class="brk top" style="grid-column:1/span '+k+'">'+(p.knownName?p.knownName+' ':'')+
      H(d.b,1)+(p.bU||'')+' ＝ '+H(d.o,1)+p.oU+'</div>';
   if(k<cells)h+='<div style="grid-column:'+(k+1)+'/span '+(cells-k)+'"></div>';

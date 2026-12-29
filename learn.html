@@ -180,6 +180,8 @@ body.vw #bnav{display:none!important}   /* 開遊戲、教具時不顯示下方�
 #pbar{height:.6rem;border-radius:9px;background:#e9ecef;overflow:hidden;margin-top:.4rem}#pbar i{display:block;height:100%;background:var(--c);width:0;transition:width .3s}
 #pcnt{font-size:1.05rem;font-weight:900;color:#888;margin-top:.2rem}
 main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:.6rem .8rem .7rem;gap:.55rem}
+#unitNotice{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:3px 8px;border-radius:10px;background:#fff3bf;color:#663c00;font-size:14px;font-weight:800}
+#unitNotice button{flex:none;min-height:32px;padding:2px 10px;border:0;border-radius:8px;background:#804900;color:white;font:inherit}
 #top{display:flex;align-items:center;gap:.6rem}
 #qno{flex:none;background:var(--g);color:#fff;font-weight:900;font-size:1.4rem;border-radius:14px;padding:.25rem .8rem}
 #qno .rvtag{font-size:.7em;font-weight:800;margin-left:.45em;padding:.05em .45em;border-radius:8px;background:rgba(255,255,255,.28);vertical-align:.1em}   /* 延後複習的題目：低調的「複習」標籤 */
@@ -2423,7 +2425,7 @@ function aqMergeGuard(local,remote,pure){const merged=aqTry(()=>AQUA.merge(local
  return remote||local;
 }
 const toolById=id=>{for(const u of UN)for(const t of u.tools)if(t.id===id)return t;return null};
-function show$(id){if(id==='login')stopPlay332();if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(id!=='home')aqTry(()=>AQUA.leave());document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo&&window.scrollTo(0,0);try{xmasApplyTheme(id)}catch(e){}xmEggView(id);if(id==='login')setTimeout(()=>{try{lkSeats()}catch(e){}},0)}
+function show$(id){if(id!=='prac')clearUnitNotices();if(id==='login')stopPlay332();if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(id!=='home')aqTry(()=>AQUA.leave());document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo&&window.scrollTo(0,0);try{xmasApplyTheme(id)}catch(e){}xmEggView(id);if(id==='login')setTimeout(()=>{try{lkSeats()}catch(e){}},0)}
 
 /* ===================== 雲端(Firebase)＋離線佇列 ===================== */
 let db=null,fauth=null,online=false,flushing=false,boundKey='';
@@ -4258,6 +4260,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v384',d:'12/30',it:[['','手機直著拿，也能按到教具的按鈕了。很多題目的解說改得更清楚，也修好了一些錯字。空間不夠時，提醒不會每題都跳出來了。','img/ui/game-num.webp']]},
 {v:'v383',d:'12/29',it:[['','節奏跳躍打敗第三章魔王月蛾，就能穿上「月繭夢翼」！以前過關的同學也能直接穿。節奏工坊還有 4 款新流星，快去試試跳起來再急降！','img/ui/jump-entry.webp']]},
 {v:'v382',d:'12/29',it:[['','幫同學澆水、除草、捉蟲，成功就能馬上拿金幣！之前登記了還沒領到的，開平台時會補發。加起來每天最多 10 枚。','img/ui/nav-farm.webp']]},
 {v:'v381',d:'12/28',it:[['','長按遊戲按鈕時，不會再跳出選字選單了！','img/ui/fish-entry.webp']]},
@@ -6675,6 +6678,19 @@ function pruneUnitRuns(){
   const prefix='learn601_unitrun_'+user.seat+'_';
   try{for(const k of Object.keys(localStorage))if(k.startsWith(prefix)){const r=LS.get(k,null);if(r?.d!==dkey()&&!r?.pending)LS.del(k)}}catch{}
 }
+function clearUnitNotices(){
+  $('#unitNotice')?.remove();$('#unitRetry')?.remove()
+}
+function unitSaveFailed(){
+  if(!$('#prac').classList.contains('on'))return;
+  if(!$('#unitNotice')){
+    const bar=el('div','','<span role="status">空間不足，進度還沒存好</span><button type="button">再存一次</button>');
+    bar.id='unitNotice';$('#top').before(bar);
+    const owner=round;
+    tap(bar.querySelector('button'),()=>{if(round===owner&&saveUnitRun())toast('這一回已存好')})
+  }
+  if(!round.saveWarned){round.saveWarned=true;unitWarning()}
+}
 function unitWarning(){
   if($('#unitRetry'))return;
   const m=el('div','pmod','');m.id='unitRetry';m.style.zIndex='99999';
@@ -6696,9 +6712,9 @@ function saveUnitRun(){
   if(old?.rid&&old.rid!==rid)return false;
   if(old?.pending&&!pending)return false;
   if(LS.set(k,{d:round.runDay,wbFirst:round.wbFirst,cur,qs,res,det,lgd,rf,got,rushed,miss,last10,aqBonuses,aqRew,aqRushed,aqSettled,ids,rid,pending,finishedAt,pc,fw,bd,afert,capped,rvd,elapsed:Date.now()-round.t0})){
-    round.saveFailed=false;return true
+    round.saveFailed=false;clearUnitNotices();return true
   }
-  LS.del(k);round.saveFailed=true;unitWarning();return false
+  LS.del(k);round.saveFailed=true;unitSaveFailed();return false
 }
 function unitReceipt(r,k=pu){
   const key=ukeyOf(k);
@@ -6753,7 +6769,7 @@ function resumeUnitRun(M,fresh,seen,inR){
   round={...R,runKey:k,runDay:R.d,lgd:R.lgd||[],t0:Date.now(),logged:false};
   saveUnitRun();showQ();paintDots();paintP();toast('接著上次的第 '+(cur+1)+' 題');return true;
 }
-function newRound(){let qs;
+function newRound(){clearUnitNotices();let qs;
   const M=mixByKey(pu);
   /* 出題避開今天做過的題目（做過的再做沒有獎勵），這一輪裡也不重複；同一種題型抽 8 次都是做過的，就換這個單元的其他題型；真的都做過了才讓重複題出現 */
   const seen=new Set(qdDay().k),inR=new Set();let dupN=0;
@@ -6986,6 +7002,7 @@ function endRound(){
   const r=round;
   if(!r?.runKey)return renderRoundResult();
   if(r.settled||unitCommitting||r.runKey!==unitRunKey())return;
+  $('#unitNotice')?.remove();
   if(r.settlingDone)return persistUnitResult(r);
   if(unitReceipt(r)){clearUnitResult(r);return}
   unitCommitting=true;
@@ -8002,7 +8019,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v383';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v384';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

@@ -2,15 +2,20 @@
    第一次有網路時打開平台，就把平台、遊戲和雲端程式存在平板上；之後沒網路也能打開練習。
    網頁本身「先抓網路上最新的，抓不到才用存起來的」，所以老師更新後學生一連網就會拿到新版。
    改版時 CACHE 的版本號要跟 learn.html 的 APP_VER 一起改（learn.html 靠這個號碼知道有新版、自動重新載入）。 */
-const CACHE = 'learn601-v383';
+const CACHE = 'learn601-v384';
 /* 圖片、錄音另外放一個「不跟著版本清掉」的櫃子：學生按「帶回家前準備」下載的東西，平台改版後還在 */
 const ASSETS = 'learn601-assets';
-const PAGES = ['./myth-preview377.html','./ny27-trial.js','./ny27-trial.css',/* cards-index */'./bank/cards-math.js','./bank/cards-zh.js',/* end-cards */'./study-cards.js','./study-cards.css','./img/ui/cards-entry.webp','./pako-2.1.0.js','./honor-v58-home.js','./teacher.html','./teacher.webmanifest','./teacher-192.png','./teacher-512.png','./run296.js','./record-chase367.js','./paoku.html','./jiezou.html','./jiezou-isles353.html','./workshop341.js','./winter290.js','./winter290.css','./bgm-audio.js', './xmas-carols.js', './xmas-games.js', './xmas-games.css', './learn.html', './game.html', './chess.html', './xq.js', './aq.js', './tank.js', './tank-look.js', './tank-look.css', './tankv.js', './party.html', './coop.html', './sling.html', './ps.js', './ps2.js', './blocks.html', './bk.js', './fish.html', './fish.js', './sky.html', './sky.js', './sky-items.js', './skyrace.js', './img/sky/items.webp', './draw.html', './ico.js', './am.js', './pet.js', './farm.js', './aqua.js', './aqua.css', './xmas.js', './xmas-ui.js', './xmas-bridge.js', './xmas.css', './xmas-theme.js', './xmas-theme.css', './xmas-polish.js', './xmas-polish.css', './xmas-eggs.js', './xmas-eggs.css', ...['m5', 'm6', 'zh', 'en', 'sci', 'soc', 'am_zh', 'am_cy'].map(k => `./bank/${k}.js`)];
+// learn.html 的 modules376 在 pako 或 run296 載入失敗時會中止啟動。
+const CORE = ['./learn.html', './pako-2.1.0.js', './run296.js'];
+const TOOL_ICONS = ['game-num','rw-trophy','pr-pen','pr-hint','vs-vs','pr-hand','ic-rematch','ic-classmates','rw-star'].map(k => './img/ui/'+k+'.webp');
+const PAGES = [...TOOL_ICONS,'./myth-preview377.html','./ny27-trial.js','./ny27-trial.css',/* cards-index */'./bank/cards-math.js','./bank/cards-zh.js',/* end-cards */'./study-cards.js','./study-cards.css','./img/ui/cards-entry.webp','./honor-v58-home.js','./teacher.html','./teacher.webmanifest','./teacher-192.png','./teacher-512.png','./record-chase367.js','./paoku.html','./jiezou.html','./jiezou-isles353.html','./workshop341.js','./winter290.js','./winter290.css','./bgm-audio.js', './xmas-carols.js', './xmas-games.js', './xmas-games.css', './game.html', './chess.html', './xq.js', './aq.js', './tank.js', './tank-look.js', './tank-look.css', './tankv.js', './party.html', './coop.html', './sling.html', './ps.js', './ps2.js', './blocks.html', './bk.js', './fish.html', './fish.js', './sky.html', './sky.js', './sky-items.js', './skyrace.js', './img/sky/items.webp', './draw.html', './ico.js', './am.js', './pet.js', './farm.js', './aqua.js', './aqua.css', './xmas.js', './xmas-ui.js', './xmas-bridge.js', './xmas.css', './xmas-theme.js', './xmas-theme.css', './xmas-polish.js', './xmas-polish.css', './xmas-eggs.js', './xmas-eggs.css', ...['m5', 'm6', 'zh', 'en', 'sci', 'soc', 'am_zh', 'am_cy'].map(k => `./bank/${k}.js`)];
 const SDK = ['app', 'database', 'auth'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`);
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
+    // addAll 全部成功才寫入。失敗交給 install 拒絕，讓原本的 worker 繼續服務。
+    await c.addAll(CORE.map(path => new Request(new URL(path, self.location.href), {cache:'reload'})));
     const sky='./img/game/jz-tour-dream.webp';
     const background=caches.open(ASSETS).then(async a=>{if(!await a.match(sky))await a.add(sky)}).catch(()=>{});
     await Promise.all([...PAGES.map(u => c.add(u).catch(() => {})),background]);
@@ -21,7 +26,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE && k !== ASSETS) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && /^learn601-v\d+$/.test(k)) await caches.delete(k);
     await self.clients.claim();
   })());
 });

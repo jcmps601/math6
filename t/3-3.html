@@ -80,7 +80,7 @@ header{display:flex;align-items:center;gap:.6rem}
 .pill.on{border-color:var(--o);background:#fff3e3;color:#c45f00}
 .pill.ex{color:#e8384f;border-color:#ffc9c9;background:#fff5f5}
 .pill.ex.on{border-color:#e8384f;background:#ffe3e3}
-.pill.dn{position:relative}.pill.dn::after{content:"✔";position:absolute;right:-.2rem;top:-.55rem;font-size:.95rem;color:var(--g)}
+.pill.dn{position:relative}.pill.dn::after{content:"✓";position:absolute;right:-.2rem;top:-.55rem;font-size:.95rem;color:var(--g)}
 .big-btn{border:0;background:var(--o);color:#fff;border-radius:18px;font-size:1.5rem;font-weight:900;padding:.45rem 1.2rem;box-shadow:0 5px 0 var(--od)}
 .big-btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--od)}
 .big-btn.g{background:var(--g);box-shadow:0 5px 0 var(--gd)}
@@ -92,6 +92,7 @@ header{display:flex;align-items:center;gap:.6rem}
 .strip{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .strip .lab{font-size:1.15rem;font-weight:900;color:var(--gd);margin:0 .2rem 0 .4rem}
 .strip .pill{padding:.2rem .75rem}
+.tool-icon{width:1em;height:1em;vertical-align:-.13em;object-fit:contain}
 </style>
 <style>
 
@@ -141,7 +142,7 @@ header{display:flex;align-items:center;gap:.6rem}
 .mol .sign{background:#fff9db;border:4px solid #c8915e;border-radius:16px;padding:.1rem .7rem;font-size:min(3.4rem,6.8vh);font-weight:900;color:#5c3a1e;white-space:nowrap;box-shadow:0 4px 0 #c8915e;margin-top:-.4rem}
 .hole.hit .sign{background:#d3f9d8;border-color:#37b24d;color:#2b8a3e}
 .hole.miss .sign{background:#ffe3e3;border-color:#fa5252;color:#c92a2a;animation:shake .35s}
-.hole.hit .face::after{content:"💫"}
+.hole.hit .face::after{content:"✦"}
 .bonk{position:absolute;z-index:4;font-size:3rem;font-weight:900;color:#e8590c;pointer-events:none;animation:up .9s forwards}
 /* 樹與朋友 */
 .fr{background:linear-gradient(#ebfbee,#fff9db)}
@@ -251,7 +252,7 @@ header{display:flex;align-items:center;gap:.6rem}
 .zxsel{display:flex;gap:.8rem;justify-content:center}
 .zxs{position:relative;width:5rem;height:5rem;border-radius:18px;border:4px solid #e9dcc6;background:#fff;font-size:3.4rem;line-height:1;color:#333;box-shadow:0 4px 0 #e9dcc6}
 .zxs.on{border-color:var(--o);background:#fff3e3}
-.zxs.dn::after{content:"✔";position:absolute;right:-.3rem;top:-.6rem;font:900 1.1rem sans-serif;color:var(--g)}
+.zxs.dn::after{content:"✓";position:absolute;right:-.3rem;top:-.6rem;font:900 1.1rem sans-serif;color:var(--g)}
 .zxc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1rem 1.4rem;overflow:hidden}
 .zxc>*{flex-shrink:0}
 .zxrow{display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:min(7rem,15vh);min-height:1.5em;width:100%;overflow:hidden;white-space:nowrap;padding:1.3rem .4rem .4rem}
@@ -430,6 +431,29 @@ header{display:flex;align-items:center;gap:.6rem}
 .dq .gv{display:block;font-size:.62em;color:#868e96}
 .do span{font-family:'Avenir Next','Helvetica Neue',Arial,sans-serif;font-weight:900}
 @media (orientation:portrait){.qopts,.esopts{grid-template-columns:1fr 1fr}.arw{grid-template-columns:1fr}.rulec{display:none}}
+@media (max-width:480px) and (orientation:portrait){
+  header{flex-wrap:wrap;justify-content:space-between;gap:.35rem}
+  .banner{flex:0 0 100%;overflow:hidden}
+  .banner span{min-width:0;white-space:normal;font-size:1.1rem;padding-right:0}
+  .who,.hbtn,.hbtn.m{padding-inline:.45rem;white-space:nowrap}
+  .who,.hbtn,.reset{min-height:40px;min-width:38px}
+  .big-btn{padding-inline:.5rem}
+  .rbw{overflow:auto;padding:.65rem}
+  .rbhead{flex-wrap:wrap;gap:.3rem}
+  .req{order:1;flex-basis:100%;justify-content:center;font-size:1.65rem}
+  .req:has(em){margin-top:1.7rem}
+  .rcnt,.rbmsg{font-size:1.4rem}
+  .rbctl{gap:.5rem}
+  .rbctl .grp2{min-width:0}
+  .rbctl .lab{font-size:1.2rem;white-space:nowrap}
+  .rbctl .chip{font-size:1.5rem;padding-inline:.35rem;min-height:52px;word-break:keep-all}
+  .qzw,.esw{overflow:auto;padding:.65rem}
+  .qopts,.esopts{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+  .qo,.eo{gap:.2rem;font-size:1.6rem;min-height:58px}
+  .qbig{font-size:2.2rem}
+  .given{font-size:1.6rem;padding-inline:.4rem}
+  .actrow .big-btn{min-height:44px;font-size:1.35rem}
+}
 </style>
 </head>
 <body>
@@ -437,10 +461,10 @@ header{display:flex;align-items:center;gap:.6rem}
 <main>
   <header>
     <div class="banner"><b id="ptitle">緞帶剪一剪</b><span id="psub">小數除法：商怎麼變？</span></div>
-    <button class="who" id="who" title="抽籤"><span class="wb" id="wb">🎲</span><span id="wt">抽籤</span></button>
-    <button class="hbtn" id="plus">⭕ +1</button>
+    <button class="who" id="who" title="抽籤"><span class="wb" id="wb"><img class="tool-icon" src="../img/ui/game-num.webp" alt=""></span><span id="wt">抽籤</span></button>
+    <button class="hbtn" id="plus">+1</button>
     <button class="hbtn m" id="minus">−1</button>
-    <button class="hbtn t" id="boardBtn">🏆</button>
+    <button class="hbtn t" id="boardBtn" aria-label="加分板"><img class="tool-icon" src="../img/ui/rw-trophy.webp" alt=""></button>
     <button class="reset" id="reset" title="重來">↺</button>
   </header>
   <div class="page" id="page"></div>
@@ -501,7 +525,7 @@ window.addEventListener('storage',e=>{if(e.key==='dv'){sync();paintWho()}});
 function nextPool(){sync();let p=pool();if(!p.length){S.used=[];p=pool();if(p.length>1&&S.cur)p=p.filter(n=>n!==S.cur)}return p}
 function takeOne(){const p=nextPool();if(!p.length)return null;const n=pick1(p);S.used.push(n);S.cur=n;save();return n}
 function paintWho(){const wb=$('#wb'),wt=$('#wt');
-  if(S.cur){wb.className='wb '+(isBoy(S.cur)?'boy':'girl');wb.textContent=S.cur;wt.textContent=`${S.cur} 號`}else{wb.className='wb';wb.textContent='🎲';wt.textContent='抽籤'}
+  if(S.cur){wb.className='wb '+(isBoy(S.cur)?'boy':'girl');wb.textContent=S.cur;wt.textContent=`${S.cur} 號`}else{wb.className='wb';wb.innerHTML='<img class="tool-icon" src="../img/ui/game-num.webp" alt="">';wt.textContent='抽籤'}
   $('#plus').disabled=$('#minus').disabled=!S.cur;if($('#board'))paintBoard()}
 let rolling=false;
 function doDraw(after){if(rolling)return;const p=nextPool();if(!p.length)return;rolling=true;
@@ -517,7 +541,7 @@ tap($('#plus'),()=>addScore(S.cur,1));
 tap($('#minus'),()=>addScore(S.cur,-1,$('#minus')));
 let offMode=false,clrArm=0;
 function openBoard(){if($('#board'))return;const ov=E('div',null,null,document.body);ov.id='board';const bd=E('div','bd',null,ov);
-  const h=E('div','bh',null,bd);E('span',null,'🏆 加分板',h);E('span','left',null,h);E('span','sp',null,h);
+  const h=E('div','bh',null,bd);E('span',null,'<img class="tool-icon" src="../img/ui/rw-trophy.webp" alt=""> 加分板',h);E('span','left',null,h);E('span','sp',null,h);
   const off=E('button',null,'請假',h),nr=E('button',null,'新一輪',h),clr=E('button',null,'清除分數',h),x=E('button',null,'✕',h);
   const g=E('div','btiles',null,bd);
   CLASS.forEach(n=>{const t=E('div','bt '+(isBoy(n)?'b':'g'),`<span class="n">${n}</span><span class="s"></span>`,g);t.dataset.n=n;
@@ -529,16 +553,16 @@ function openBoard(){if($('#board'))return;const ov=E('div',null,null,document.b
   tap(x,()=>{offMode=false;ov.remove()});tap(ov,e=>{if(e.target===ov){offMode=false;ov.remove()}});
   paintBoard()}
 function paintBoard(){const ov=$('#board');if(!ov)return;const mx=Math.max(0,...Object.values(S.score));
-  ov.querySelectorAll('.bt').forEach(t=>{const n=+t.dataset.n,s=S.score[n]||0;t.querySelector('.s').textContent=s?(s<=4?'⭐'.repeat(s):'⭐×'+s):'';
+  ov.querySelectorAll('.bt').forEach(t=>{const n=+t.dataset.n,s=Number(S.score[n])||0;t.querySelector('.s').innerHTML=s?(s<=4?'<img class="tool-icon" src="../img/ui/rw-star.webp" alt="">'.repeat(s):'<img class="tool-icon" src="../img/ui/rw-star.webp" alt="">×'+s):'';
     t.classList.toggle('off',S.off.includes(n));t.classList.toggle('used',S.used.includes(n));t.classList.toggle('cur',S.cur===n);t.classList.toggle('top1',mx>0&&s===mx)});
   ov.querySelector('.left').textContent=`還有 ${pool().length} 位沒抽到`}
 tap($('#boardBtn'),openBoard);
 
 /* ================= 頁面框架 ================= */
 const PAGES={
- rb:['緞帶剪一剪','✂️','剪緞帶',pgRibbon,'a'],ar:['箭頭找規律','↕️','找規律',pgArrow,'a'],
- es:['先估一估','🎯','估一估',pgEst,'b'],
- qz:['抽籤考考你','🎲','考考你',pgQuiz,'c'],duel:['大對決','⚔️','大對決',pgDuel,'c']};
+ rb:['緞帶剪一剪','<img class="tool-icon" src="../img/ui/pr-pen.webp" alt="">','剪緞帶',pgRibbon,'a'],ar:['箭頭找規律','↕','找規律',pgArrow,'a'],
+ es:['先估一估','<img class="tool-icon" src="../img/ui/game-num.webp" alt="">','估一估',pgEst,'b'],
+ qz:['抽籤考考你','<img class="tool-icon" src="../img/ui/game-num.webp" alt="">','考考你',pgQuiz,'c'],duel:['大對決','<img class="tool-icon" src="../img/ui/vs-vs.webp" alt="">','大對決',pgDuel,'c']};
 const NAV=$('#nav');const navs={};let lastGrp='';
 Object.entries(PAGES).forEach(([k,[t,ic,lab,fn,grp]])=>{if(grp!==lastGrp){E('div','grp '+grp,{a:'想一想',b:'檢查',c:'練習'}[grp],NAV);lastGrp=grp}
   const b=E('button','nav',`<span class="ic">${ic}</span>${lab}`,NAV);navs[k]=b;tap(b,()=>go(k))});
@@ -564,7 +588,7 @@ function pgRibbon(){const card=E('div','card rbw',null,PG);
   const ctl=E('div','rbctl',null,card);
   const g1=E('div','grp2',null,ctl);E('span','lab','緞帶長',g1);const cd=[['552',0],['55.2',-1]].map(([t,e])=>{const b=E('button','chip num'+(rbD===e?' on':''),t+' 公分',g1);tap(b,()=>{rbD=e;store.set('dv_rbd',e);draw()});return [b,e]});
   const g2=E('div','grp2',null,ctl);E('span','lab','每段剪',g2);const cs=[['12',0],['1.2',-1]].map(([t,e])=>{const b=E('button','chip num'+(rbS===e?' on':''),t+' 公分',g2);tap(b,()=>{rbS=e;store.set('dv_rbs',e);draw()});return [b,e]});
-  const db=E('button','big-btn',`🎲 抽人`,ctl);db.style.marginLeft='auto';tap(db,()=>doDraw());
+  const db=E('button','big-btn',`<img class="tool-icon" src="../img/ui/game-num.webp" alt=""> 抽人`,ctl);db.style.marginLeft='auto';tap(db,()=>doDraw());
   /* 原來 */
   const A=E('div','rbrow',null,card);const ah=E('div','rbhead',null,A);E('span','rtag a','原來',ah);
   E('div','req num','<span class="n">552</span>÷<span class="n">12</span>=<span class="q">46</span>',ah);E('span','rcnt','46 段',ah);
@@ -609,11 +633,11 @@ function pgRibbon(){const card=E('div','card rbw',null,PG);
       stx(Z,bx+bw+16,by+bh/2+9,rbD<0?`放大 ${zk} 倍`:'把 12 公分放大來看',{'text-anchor':'start','font-size':24,fill:'#1c7ed6'})}
     /* 預測 */
     pred.innerHTML='';
-    if(isBase){E('span','rbmsg','👆 改一改上面的「緞帶長」或「每段剪」，猜猜段數怎麼變',pred).style.color='#868e96';return}
+    if(isBase){E('span','rbmsg','<img class="tool-icon" src="../img/ui/pr-hand.webp" alt=""> 改一改上面的「緞帶長」或「每段剪」，猜猜段數怎麼變',pred).style.color='#868e96';return}
     E('span','qq','段數會怎麼變？',pred);
     const ans=Q.qe>0?0:Q.qe<0?1:2;const P=[['變多，是 10 倍',0],['變少，只剩 1/10',1],['一樣多',2]];let pk=null;
     const pbs=P.map(([t,k])=>{const b=E('button','pb',t,pred);tap(b,()=>{if(done)return;pk=k;pbs.forEach(x=>x.classList.toggle('sel',x===b))});return b});
-    const go2=E('button','big-btn g','✂️ 剪剪看',pred);let done=false;
+    const go2=E('button','big-btn g','剪剪看',pred);let done=false;
     tap(go2,()=>{if(done)return;done=true;go2.remove();pred.querySelector('.qq').remove();pbs.forEach((b,i)=>{b.classList.remove('sel');if(i===ans)b.classList.add('ok');else if(i===pk)b.classList.add('no');else b.remove()});
       const full=len*CM,t0=performance.now(),T=1600;const cr=sb.querySelector('.cutr'),zr=sb.querySelector('.cutz');const zw=zr?zlen*CM*zk:0;
       const step=t=>{const k=Math.min(1,(t-t0)/T);cr.setAttribute('width',full*k);if(zr)zr.setAttribute('width',zw*k);
@@ -628,11 +652,11 @@ let arBi=store.get('dv_arbi',0),arLv=store.get('dv_arlv',1);
 const FOPT=[3,2,1,0,-1,-2];
 function pgArrow(){const W0=E('div','arw',null,PG);const card=E('div','card arcard',null,W0);
   const top=E('div','tabs',null,card);levelPills(top,arLv,k=>{arLv=k;store.set('dv_arlv',k);newQ()});
-  const nb=E('button','big-btn','🔄 換一題',top);nb.style.marginLeft='auto';tap(nb,newQ);
+  const nb=E('button','big-btn','<img class="tool-icon" src="../img/ui/ic-rematch.webp" alt=""> 換一題',top);nb.style.marginLeft='auto';tap(nb,newQ);
   const grid=E('div','argrid num',null,card);const pick=E('div','fpick',null,card);const chk=E('div','chkline num',null,card);const act=E('div','actrow',null,card);
-  const db=E('button','big-btn','🎲 抽人',act);tap(db,()=>doDraw());const ck=E('button','big-btn g','✔ 對答案',act);
+  const db=E('button','big-btn','<img class="tool-icon" src="../img/ui/game-num.webp" alt=""> 抽人',act);tap(db,()=>doDraw());const ck=E('button','big-btn g','✓ 對答案',act);
   /* 規律卡 */
-  const rc=E('div','card rulec',null,W0);E('h4',null,'📌 規律',rc);
+  const rc=E('div','card rulec',null,W0);E('h4',null,'<img class="tool-icon" src="../img/ui/pr-hint.webp" alt=""> 規律',rc);
   const RR=[['被除數 ×10，商會？','商也 ×10（同方向）','same2'],['除數 ×10，商會？','商反而 ÷10（反方向）','opp'],['除數 ÷10，商會？','商反而 ×10（反方向）','opp']];
   const rrs=RR.map(([a,b,c])=>{const d=E('div','rr '+c,`<span class="t1">${a}</span><span class="t2">${b}</span>`,rc);tap(d,()=>d.classList.add('open'));return d});
   E('div','memo','被除數和商　同方向<br>除數和商　反方向',rc);
@@ -649,7 +673,7 @@ function pgArrow(){const W0=E('div','arw',null,PG);const card=E('div','card arca
     ck.disabled=pk==null||done;rrs.forEach(r=>r.classList.remove('hot'))}
   tap(ck,()=>{if(pk==null||done)return;done=true;const good=pk===Q.qe;const keep=pk;draw();
     pick.querySelectorAll('.fb').forEach(b=>{if(b._f===Q.qe)b.classList.add('ok');else if(b._f===keep)b.classList.add('no')});
-    chk.innerHTML=`<span class="lab">乘回去驗算</span>${Q.q} × ${Q.s} = ${Q.d} ✔`;ck.disabled=true;
+    chk.innerHTML=`<span class="lab">乘回去驗算</span>${Q.q} × ${Q.s} = ${Q.d} ✓`;ck.disabled=true;
     if(Q.ed&&!Q.es)rrs[0].classList.add('hot');if(Q.es>0)rrs[1].classList.add('hot');if(Q.es<0)rrs[2].classList.add('hot');
     if(!good)shake(grid.querySelector('.c.q'))});
   newQ()}
@@ -658,10 +682,10 @@ function pgArrow(){const W0=E('div','arw',null,PG);const card=E('div','card arca
 let esLv=store.get('dv_eslv',2);
 function pgEst(){const card=E('div','card esw',null,PG);
   const top=E('div','tabs',null,card);levelPills(top,esLv,k=>{esLv=k;store.set('dv_eslv',k);newQ()});
-  const nb=E('button','big-btn','🔄 換一題',top);nb.style.marginLeft='auto';tap(nb,newQ);
+  const nb=E('button','big-btn','<img class="tool-icon" src="../img/ui/ic-rematch.webp" alt=""> 換一題',top);nb.style.marginLeft='auto';tap(nb,newQ);
   const qq=E('div','esq num',null,card);const st=E('div','esstep num',null,card);
   const nl=sv('svg',{viewBox:'0 0 1200 120',class:'nl'},card);const ops=E('div','esopts num',null,card);const chk=E('div','chkline num',null,card);
-  const act=E('div','actrow',null,card);const db=E('button','big-btn','🎲 抽人',act);tap(db,()=>doDraw());const eb=E('button','big-btn p','① 先估一估',act);const ck=E('button','big-btn g','✔ 對答案',act);
+  const act=E('div','actrow',null,card);const db=E('button','big-btn','<img class="tool-icon" src="../img/ui/game-num.webp" alt=""> 抽人',act);tap(db,()=>doDraw());const eb=E('button','big-btn p','① 先估一估',act);const ck=E('button','big-btn g','✓ 對答案',act);
   let Q,O,pk,done,est;
   function newQ(){let q;do{q=Qrand(esLv)}while(Q&&q.d===Q.d&&q.s===Q.s);Q=q;O=Qopts(Q);pk=null;done=false;est=Qest(Q);draw()}
   const lg=Math.log10;
@@ -673,7 +697,7 @@ function pgEst(){const card=E('div','card esw',null,PG);
     if(showEst){const x=X(est.v);sv('path',{d:`M${x} 56 l-12 -20 h24z`,fill:'#7048e8'},nl);stx(nl,x,26,`約 ${est.t}`,{'font-size':26,fill:'#7048e8'})}
     ops.innerHTML='';O.forEach(o=>{const b=E('button','eo',o.t,ops);b._o=o;if(done){if(o.ok)b.classList.add('ok');else if(o===pk)b.classList.add('no');else b.classList.add('dim')}else if(o===pk)b.classList.add('sel');
       tap(b,()=>{if(done)return;pk=o;draw(eb.disabled)})});
-    chk.innerHTML=done?`<span class="lab">乘回去驗算</span>${Q.q} × ${Q.s} = ${Q.d} ✔`:'';
+    chk.innerHTML=done?`<span class="lab">乘回去驗算</span>${Q.q} × ${Q.s} = ${Q.d} ✓`:'';
     if(!showEst&&!done){eb.disabled=false}ck.disabled=!pk||done;fitE()}
   tap(eb,()=>{eb.disabled=true;draw(true)});
   tap(ck,()=>{if(!pk||done)return;done=true;eb.disabled=true;draw(true)});
@@ -685,15 +709,15 @@ let qzLv=store.get('dv_qzlv',1),qzN=0;
 function pgQuiz(){const card=E('div','card qzw',null,PG);
   const top=E('div','qtop',null,card);levelPills(top,qzLv,k=>{qzLv=k;store.set('dv_qzlv',k);qzN=0;newQ()});const pr=E('span','qprog',null,top);
   const gv=E('div','given num',null,card);const qb=E('div','qbig num',null,card);const ops=E('div','qopts num',null,card);const ex=E('div','expl num',null,card);
-  const act=E('div','actrow',null,card);const db=E('button','big-btn','🎲 抽人回答',act);tap(db,()=>doDraw());
-  const ck=E('button','big-btn g','✔ 對答案',act);const xb=E('button','big-btn p','💡 看解析',act);const nb=E('button','big-btn','下一題 ▶',act);
+  const act=E('div','actrow',null,card);const db=E('button','big-btn','<img class="tool-icon" src="../img/ui/game-num.webp" alt=""> 抽人回答',act);tap(db,()=>doDraw());
+  const ck=E('button','big-btn g','✓ 對答案',act);const xb=E('button','big-btn p','<img class="tool-icon" src="../img/ui/pr-hint.webp" alt=""> 看解析',act);const nb=E('button','big-btn','下一題 ▶',act);
   let Q,O,pk,done,shown;
   function newQ(){let q;do{q=Qrand(qzLv)}while(Q&&q.d===Q.d&&q.s===Q.s);Q=q;O=Qopts(Q);pk=null;done=false;shown=false;qzN++;draw()}
   function draw(){const B=BASE[Q.bi];pr.textContent=`第 ${qzN} 題`;
     gv.innerHTML=`<b>已知</b>${B[0]} ÷ ${B[1]} = ${B[2]}`;qb.innerHTML=`${Q.d} ÷ ${Q.s} = <span class="q${done?' show':''}">${done?Q.q:'?'}</span>`;
     ops.innerHTML='';const L='ABCD';O.forEach((o,i)=>{const b=E('button','qo',`<i>${L[i]}</i>${o.t}`,ops);if(done){if(o.ok)b.classList.add('ok');else if(o===pk)b.classList.add('no');else b.classList.add('dim')}else if(o===pk)b.classList.add('sel');
       tap(b,()=>{if(done)return;pk=o;draw()})});
-    ex.innerHTML=shown?`<div class="row1">被除數 <span class="tagf ${dir(Q.ed)}">${fl(Q.ed)}</span>　除數 <span class="tagf ${dir(Q.es)}">${fl(Q.es)}</span>　→　商 <span class="tagf ${dir(Q.qe)}">${fl(Q.qe)}</span></div><div class="chkline"><span class="lab">乘回去驗算</span>${Q.q} × ${Q.s} = ${Q.d} ✔</div>`:'';
+    ex.innerHTML=shown?`<div class="row1">被除數 <span class="tagf ${dir(Q.ed)}">${fl(Q.ed)}</span>　除數 <span class="tagf ${dir(Q.es)}">${fl(Q.es)}</span>　→　商 <span class="tagf ${dir(Q.qe)}">${fl(Q.qe)}</span></div><div class="chkline"><span class="lab">乘回去驗算</span>${Q.q} × ${Q.s} = ${Q.d} ✓</div>`:'';
     ck.disabled=!pk||done;xb.disabled=shown;requestAnimationFrame(()=>fit([qb,gv,...ops.children,ex],[card],1.4))}
   tap(ck,()=>{if(!pk||done)return;done=true;draw()});tap(xb,()=>{shown=true;done=true;draw()});tap(nb,newQ);
   newQ();window.onresize=draw}
@@ -701,19 +725,19 @@ function pgQuiz(){const card=E('div','card qzw',null,PG);
 /* ================= 5 大對決(PK) ================= */
 function endScreen(g,{t1,big,t3,award,again}){const e=E('div','gend',null,g);E('div','t1',t1,e);E('div','t2',big,e);if(t3)E('div','t3',t3,e);
   const row=E('div','row',null,e);row.style.display='flex';row.style.gap='.8rem';
-  (award||[]).forEach(([n,pts])=>{if(!n||!pts)return;const b=E('button','big-btn g',`⭐ 給 ${n} 號 +${pts}`,row);tap(b,()=>{addScore(n,pts,b);b.disabled=true;b.textContent=`✔ ${n} 號 已加 ${pts} 分`})});
+  (award||[]).forEach(([n,pts])=>{if(!n||!pts)return;const b=E('button','big-btn g',`<img class="tool-icon" src="../img/ui/rw-star.webp" alt=""> 給 ${n} 號 +${pts}`,row);tap(b,()=>{addScore(n,pts,b);b.disabled=true;b.textContent=`✓ ${n} 號 已加 ${pts} 分`})});
   const a=E('button','big-btn',again||'再玩一次',row);return a}
 function pgDuel(){const g=E('div','card game pk',null,PG);let timers=[];const clearAll=()=>{timers.forEach(clearTimeout);timers=[]};cleanup=clearAll;
   let pl={L:null,R:null};const LET='ABCD';
-  function intro(){clearAll();g.innerHTML='';const s=E('div','gstart',null,g);E('div','gt','⚔️ 商怎麼變大對決',s);E('div','gd','藍、粉兩位同學 PK！<br>看已知的算式，搶先按下正確答案的字母，共 10 題',s);
+  function intro(){clearAll();g.innerHTML='';const s=E('div','gstart',null,g);E('div','gt','<img class="tool-icon" src="../img/ui/vs-vs.webp" alt=""> 商怎麼變大對決',s);E('div','gd','藍、粉兩位同學 PK！<br>看已知的算式，搶先按下正確答案的字母，共 10 題',s);
     const row0=E('div','row',null,s);const lab=E('div','gd',null,s);
     const paint=()=>{lab.innerHTML=`<span style="color:var(--boy)">藍方 ${pl.L?pl.L+' 號':'—'}</span>　vs　<span style="color:var(--girl)">粉方 ${pl.R?pl.R+' 號':'—'}</span>`};paint();
-    const d=E('button','big-btn','🎲 抽兩位選手',row0);tap(d,()=>{pl.L=takeOne();pl.R=takeOne();save();paintWho();paint()});
+    const d=E('button','big-btn','<img class="tool-icon" src="../img/ui/game-num.webp" alt=""> 抽兩位選手',row0);tap(d,()=>{pl.L=takeOne();pl.R=takeOne();save();paintWho();paint()});
     const st=E('button','big-btn g gbig','▶ 開始',row0);tap(st,play)}
   function play(){clearAll();g.innerHTML='';const w=E('div','pkw',null,g);const sides={};
     const mk=k=>{const sd=E('div','side '+k,null,w);E('div','who2',`${k==='L'?'藍方':'粉方'}${pl[k]?`<span class="pnum" style="background:var(--${k==='L'?'boy':'girl'})">${pl[k]}</span>`:''}`,sd);
       const pts=E('div','pts','0',sd);const lets=E('div','lets',null,sd);const opts=[0,1,2,3].map(i=>E('button','opt',LET[i],lets));sides[k]={sd,pts,opts,score:0}};
-    mk('L');const mid=E('div','mid',null,w);const rd=E('div','rd',null,mid);const qq=E('div','dq num',null,mid);const ol=E('div','dol',null,mid);const res=E('div','res',null,mid);const skip=E('button','skipb','⏭ 看答案',mid);mk('R');
+    mk('L');const mid=E('div','mid',null,w);const rd=E('div','rd',null,mid);const qq=E('div','dq num',null,mid);const ol=E('div','dol',null,mid);const res=E('div','res',null,mid);const skip=E('button','skipb','≫ 看答案',mid);mk('R');
     tap(skip,()=>{if(done)return;done=true;res.textContent=`答案是 ${LET[ans]}`;reveal();timers.push(setTimeout(nextQ,2600))});
     const lvs=shuffle([1,1,1,2,2,2,3,3,3,3]);const qs=[];lvs.forEach(l=>{let q;do{q=Qrand(l)}while(qs.some(x=>x.d===q.d&&x.s===q.s));qs.push(q)});
     let qi=-1,done=false,ans=0;
@@ -728,7 +752,7 @@ function pgDuel(){const g=E('div','card game pk',null,PG);let timers=[];const cl
       else{b.classList.add('no');sd.sd.classList.add('lock');
         if(Object.values(sides).every(x=>x.sd.classList.contains('lock'))){done=true;res.textContent=`答案是 ${LET[ans]}`;reveal();timers.push(setTimeout(nextQ,2600))}}})));
     function end(){const a=sides.L.score,b=sides.R.score;const win=a>b?'L':b>a?'R':null;const aw=win?[[pl[win],1]]:[[pl.L,1],[pl.R,1]];
-      const btn=endScreen(g,{t1:win?`🏆 ${win==='L'?'藍方':'粉方'}獲勝！`:'🤝 平手！',big:`${a} : ${b}`,t3:'藍方 vs 粉方',award:aw,again:'再來一局'});tap(btn,()=>{pl={L:null,R:null};intro()})}
+      const btn=endScreen(g,{t1:win?`<img class="tool-icon" src="../img/ui/rw-trophy.webp" alt=""> ${win==='L'?'藍方':'粉方'}獲勝！`:'<img class="tool-icon" src="../img/ui/ic-classmates.webp" alt=""> 平手！',big:`${a} : ${b}`,t3:'藍方 vs 粉方',award:aw,again:'再來一局'});tap(btn,()=>{pl={L:null,R:null};intro()})}
     nextQ()}
   intro()}
 
