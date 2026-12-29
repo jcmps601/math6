@@ -17,7 +17,10 @@ h1,h2,p{margin:0}h1,h2,.big,#count{color:#ffe29b;text-shadow:0 2px 6px #090921,0
 .lit .intro,.wish .greet,.lit .secret,.end :is(.intro,.greet,.secret){opacity:1;visibility:visible}.stage.end .intro,.stage.end .greet{transition:none}
 .greet{position:absolute;bottom:0;left:0;right:0;padding:0 12px 21px;background:linear-gradient(transparent,#080e32df 44%,#060c29fa);text-shadow:0 2px 5px #000}
 .greet p{margin:5px auto 13px;font-size:clamp(14px,1.9vw,18px)}.greet button+button{margin-left:9px}
-.pet{position:relative;display:grid;place-items:center;width:min(152px,22vh);height:min(152px,22vh);margin:auto;filter:drop-shadow(0 4px 10px #321b54)}.pet :is(svg,.pa,img){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pet{position:relative;display:grid;place-items:center;width:min(152px,22vh);height:min(152px,22vh);margin:auto;filter:drop-shadow(0 4px 10px #321b54)}
+/* Mirror pet.js inside the shadow root. Nested accessory SVGs own their size and clipping. */
+.pet>:is(svg,.pa,img),.pet>.pa>:is(svg,.pspk){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pet>svg,.pet>.pa>svg{overflow:visible}
 .secret{position:absolute;right:7%;top:7%;padding:0;border:0;background:none;width:55px;filter:drop-shadow(0 0 10px #ffbe6a)}.secret img{width:100%}
 .skip{position:absolute;left:12px;top:12px;background:#081a4690}.stage [role=status]{position:absolute;top:5%;width:100%;pointer-events:none;text-shadow:0 2px 7px #000}
 .content{background:linear-gradient(#080c26aa,#1216379c 50%,#030b23e6);gap:13px}.content>*{width:min(100%,580px)}.content>.gold{width:auto}
@@ -32,7 +35,7 @@ h1,h2,p{margin:0}h1,h2,.big,#count{color:#ffe29b;text-shadow:0 2px 6px #090921,0
 .medals{padding:0 15px}.medals>div{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 0}.medals>div+div{border-top:1px solid #a6c4ff33}.medals img{width:clamp(56px,10vw,88px)}.medals div:not(.got)>img{filter:grayscale(.88);opacity:.65}.medals b{font-size:1.13em;color:#ffe39c}.medals span{display:block;color:#d2def9;font-size:.94em}.medals small{white-space:nowrap;margin-left:auto}.got small{color:#83ffdb}
 @media(max-width:600px){dialog{border:none;border-radius:0}header{padding:max(7px,env(safe-area-inset-top)) 9px 7px;gap:6px}header button,header select{padding:6px 9px;font-size:14px}header b{font-size:15px;letter-spacing:0}nav{padding:6px 4px 0;gap:0}nav button{font-size:15px}footer{padding-inline:12px;font-size:13px}.content{padding:16px 10px}.loot{font-size:14px}.shelf button{font-size:13px}.shelf img{height:46px}.medals{padding:0 10px}.medals>div{gap:7px}.medals small{font-size:13px}.medals b{font-size:16px}.medals span{font-size:14px}.intro{top:21%}.secret{right:4%;top:9%}}
 @media(max-height:600px){dialog{border:0;border-radius:0}header{padding:2px max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left))}footer{position:absolute;top:2px;left:30%;font-size:12px}footer span{display:none}nav{padding:2px 7px}.intro{width:46%;top:36%}.intro h1{font-size:clamp(26px,5vw,42px)}.greet{left:45%;bottom:0;padding:4px 10px 12px;background:radial-gradient(ellipse,#070e34c7,transparent)}.greet h2{font-size:19px}.greet p{margin:3px 0 8px;font-size:13px}.greet button{padding:6px 10px;font-size:14px}.greet .pet{width:19vh;height:19vh}.secret{left:35%;top:6%;width:46px}.stage [role=status]{top:auto;bottom:6%;width:45%}.skip{top:5px}.content{gap:10px}.center{min-height:100%;padding:6px;gap:5px}.center img{width:18vh}.center p{display:none}.center h1,#count{font-size:25px}.box{padding:0}}
-@media(prefers-reduced-motion:no-preference){.motion .wish:not(.end) .pet{animation:bounce 1s ease-out}.motion .secret img{animation:shine 2s ease-in-out infinite alternate}@keyframes bounce{0%{transform:translateY(42px) scale(.7)}60%{transform:translateY(-16px)}100%{transform:none}}@keyframes shine{to{transform:rotate(10deg) scale(1.12)}}}
+@media(prefers-reduced-motion:no-preference){.motion .wish:not(.end) .pet{animation:bounce 1s ease-out}.motion .secret img{animation:shine 2s ease-in-out infinite alternate}@keyframes bounce{0%{transform:translateY(12%) scale(.7)}60%{transform:translateY(-16px)}100%{transform:none}}@keyframes shine{to{transform:rotate(10deg) scale(1.12)}}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 [hidden]{display:none!important}.intro em{display:block;font:900 clamp(70px,12vw,125px)/1 Georgia,serif;letter-spacing:.02em;background:linear-gradient(#fff9d9,#ffc03c 62%,#fff2ad);-webkit-text-fill-color:transparent;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 2px 1px #81411d) drop-shadow(0 0 12px #ff9b3777);text-shadow:none}.intro h1{font-size:clamp(21px,4vw,28px)}.intro{top:25%}.intro small{letter-spacing:.22em;color:#fff3ca}.stage [role=status]{top:14%;color:#fff3a5}.stage:not(.motion) *{transition:none!important}.motion:has(.skip:not([hidden])) .secret img{animation-iteration-count:3}.end .secret img{animation:none}.secret img{pointer-events:none}
 @media(max-height:600px){.intro{top:30%}.intro em{font-size:clamp(46px,19vh,74px)}.stage [role=status]{top:auto}.intro small{font-size:13px}}
@@ -72,3 +75,25 @@ h1,h2,p{margin:0}h1,h2,.big,#count{color:#ffe29b;text-shadow:0 2px 6px #090921,0
 }
 footer span:only-child{margin:auto} .sample:empty{display:none}
 @media(max-width:420px){#count{font-size:clamp(24px,8vw,34px)}}
+@supports(height:1cqh){
+/* Stack the title above the greeting, reserving room for the tallest hat and bounce. */
+@media(min-height:601px){
+ .stage{display:flex;flex-direction:column;container-type:size}
+ .stage .intro,.stage .greet{position:relative;top:auto;flex:none}
+ .stage .intro{margin:auto 0 max(0px,50cqh - 280px)}
+ .stage [role=status]{top:3px}
+ .stage .secret{top:max(60px,9%)}
+ .intro em{font-size:min(18cqh,clamp(70px,12vw,125px))}
+ .greet{--pet-size:clamp(64px,36cqh - 76px,152px);padding-top:calc(.3 * var(--pet-size) + 23px)}
+ .greet .pet{width:var(--pet-size);height:var(--pet-size)}
+}
+}
+@supports not (height:1cqh){
+ @media(min-height:601px){
+  /* Below the title at 25%, leave room for the controls, greeting, hat and bounce. */
+  .greet .pet{--space:368px;--limit:clamp(64px,(75vh - var(--space) - clamp(70px,12vw,125px)) / 1.3,152px);max-width:var(--limit);max-height:var(--limit)}
+ }
+ @media(min-height:601px) and (max-width:600px){
+  .greet .pet{--space:330px}
+ }
+}
