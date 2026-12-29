@@ -6873,8 +6873,9 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if(forms3[player.mode]){drawForm3();ctx.restore();return}
-  if(window.previewLeg?.(ctx,player,elapsed)||trialLook349?.gear?.form(ctx,player,elapsed,holding)){}else if(player.sub){
+  if(forms3[player.mode]){
+    if(!trialLook349?.gear?.form(ctx,player,elapsed,holding))drawForm3();
+  }else if(window.previewLeg?.(ctx,player,elapsed)||trialLook349?.gear?.form(ctx,player,elapsed,holding)){}else if(player.sub){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
     ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);

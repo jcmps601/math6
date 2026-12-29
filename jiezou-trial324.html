@@ -349,8 +349,8 @@ else (()=>{
  if(![98,99].includes(seat)||!shop.inventory()?.trial){location.replace('about:blank');return}
  const allowed=()=>!!gate()&&Number(parent.__learn601.seat())===seat;
  const key='learn601_trial341_'+seat,studyConnected=()=>parent.studyConnected(),num=(x,m)=>Math.max(0,Math.min(m,Math.floor(+x||0)));
- const forgeSlots=["hat","hat","hat","hat","hat","hat","hat","hat","ship","ship","ufo","robot","spider","wave","ball","swing","ship","ship","ufo","ufo","ufo","robot","robot","robot","spider","spider","spider","wave","wave","wave","ball","ball","ball","swing","swing","swing","sub","sub","sub","sub","flux","flux","flux","flux"];
- const forgePrice=[60,90,120,180,240,300,480,900,210,540,240,420,420,360,270,540,270,420,270,420,540,210,270,540,210,270,540,210,270,540,210,420,540,210,270,420,210,270,420,540,210,270,420,540];
+ const forgeSlots=["hat","hat","hat","hat","hat","hat","hat","hat","ship","ship","ufo","robot","spider","wave","ball","swing","ship","ship","ufo","ufo","ufo","robot","robot","robot","spider","spider","spider","wave","wave","wave","ball","ball","ball","swing","swing","swing","sub","sub","sub","sub","flux","flux","flux","flux","meteor","meteor","meteor","meteor"];
+ const forgePrice=[60,90,120,180,240,300,480,900,210,540,240,420,420,360,270,540,270,420,270,420,540,210,270,540,210,270,540,210,270,540,210,420,540,210,270,420,210,270,420,540,210,270,420,540,210,270,420,540];
  function gearMerge(a={},b={}){
   const paid={},worn={};
   for(let i=0;i<forgePrice.length;i++){

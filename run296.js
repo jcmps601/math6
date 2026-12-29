@@ -25,8 +25,8 @@ window.Run296=(()=>{
  }
  const add=m=>Object.values(m).reduce((s,x)=>s+x,0);
  const spent=(o,prices)=>Object.keys(o).reduce((s,k)=>s+prices[k],0);
- const forgeSlots=["hat","hat","hat","hat","hat","hat","hat","hat","ship","ship","ufo","robot","spider","wave","ball","swing","ship","ship","ufo","ufo","ufo","robot","robot","robot","spider","spider","spider","wave","wave","wave","ball","ball","ball","swing","swing","swing","sub","sub","sub","sub","flux","flux","flux","flux"];
- const forgePrice=[60,90,120,180,240,300,480,900,210,540,240,420,420,360,270,540,270,420,270,420,540,210,270,540,210,270,540,210,270,540,210,420,540,210,270,420,210,270,420,540,210,270,420,540];
+ const forgeSlots=["hat","hat","hat","hat","hat","hat","hat","hat","ship","ship","ufo","robot","spider","wave","ball","swing","ship","ship","ufo","ufo","ufo","robot","robot","robot","spider","spider","spider","wave","wave","wave","ball","ball","ball","swing","swing","swing","sub","sub","sub","sub","flux","flux","flux","flux","meteor","meteor","meteor","meteor"];
+ const forgePrice=[60,90,120,180,240,300,480,900,210,540,240,420,420,360,270,540,270,420,270,420,540,210,270,540,210,270,540,210,270,540,210,420,540,210,270,420,210,270,420,540,210,270,420,540,210,270,420,540];
  function gearMerge(a={},b={}){
   const paid={},worn={};
   for(let i=0;i<forgePrice.length;i++){
@@ -309,7 +309,7 @@ r.coins={};
    w.Studio324=(action='read',i)=>{
     if(!allowed())return null;
     if(action==='read')return bag();
-    if(pending||!Number.isInteger(i)||!forgeSlots[i]||!studyConnected())return null;
+    if(pending||!Number.isInteger(i)||!forgeSlots[i]||(i>=44&&KV()<383)||!studyConnected())return null;
     const slot=forgeSlots[i],ts=Date.now();
     function change(){
      if(!allowed()||!studyConnected())return false;
@@ -448,8 +448,8 @@ r.coins={};
     if(blocked())return false;
     const k='learn601_jz_armor325_'+owner.seat;
     if(choice===undefined)return test?0:LS.get(k,0);
-    if(active||next||![0,1,2].includes(choice))return false;
-    const r=read(),idx=choice===1?10:21;
+    if(active||next||![0,1,2,3].includes(choice))return false;
+    const r=read(),idx=[null,10,21,32][choice];
     if(choice&&!r.cleared[idx]&&!r.stars[idx])return false;
     if(!test)LS.set(k,choice);
     return true
@@ -542,6 +542,6 @@ r.coins={};
   const all=typeof readBoard==='function'?await readBoard():(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{};
   return Object.fromEntries(SEATS.flat().map(s=>[s,stat(all[s])]))
  }
- return {sync369:true,sync354:true,chase367,attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
+ return {sync383:true,sync369:true,sync354:true,chase367,attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
 })();
 
