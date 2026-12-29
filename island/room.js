@@ -1,0 +1,300 @@
+'use strict';
+// The single-player world stays in memory while the room is open.
+function islandRoom(){
+  const names=['星星貓','小海豹','草莓兔','薄荷熊','月亮狐','布丁狗','小飛魚','彩虹鹿','橘子鴨','雲朵羊','小企鵝','泡泡龍']
+  const base=['localhost','127.0.0.1'].includes(location.hostname)?'ws://127.0.0.1:8787':document.querySelector('meta[name=island-room]').content
+  const badge=$('roomStatus'),friends=new Map(),owners=new Map()
+  const busy='小島現在很忙，可能用完今天的連線次數了。可以先自己玩，晚點再試。'
+  const denied='這是同學蓋的，要先請房主打開互相拆。'
+  const errors={4001:'通行碼不對，請再試一次。',4004:'找不到這個房號，請再看一次。',4006:'這間已經有六個人了。',4007:'這台裝置在另一頁進房了。',4029:'動作太快了，等一分鐘再試。'}
+  function load(k){try{return localStorage.getItem('island-room-'+k)||''}catch{return ''}}
+  function keep(k,v){try{localStorage.setItem('island-room-'+k,v)}catch{say('這台裝置無法記住房間設定。')}}
+  let token=load('key'),pass=load('pass'),code=load('code'),name=+load('name')||0,hue=+load('color')||0
+  if(!names[name])name=0
+  if(!colors[hue])hue=0
+  let solo=null,socket=null,start=null,ready=false,me,host,count,shared,seq,num=0,quality='普通',retry,attempt=0,watch,round=0
+  let pending=[],lastPose='',sent=0,lastPing=0,lastReply=0,lastSound=0
+  const cell=e=>e.x+N*(e.z+N*e.y),read=e=>world.read(e.x,e.y,e.z)
+  function title(){
+    panel('601 方塊島','自己蓋一座島，或和同學一起蓋！',[
+      ['自己玩',()=>first?guide():closePanel(),'primary'],['一起玩',()=>lobby()]])
+  }
+  function lobby(note=''){
+    panel('一起玩',note||'先選名字和顏色。房間 60 天沒人來就會清空。',[
+      ['返回',title],['開房',()=>join(true)],['進房',()=>join(false),'primary']])
+    const area=document.createElement('div')
+    area.className='roomForm';$('message').append(area)
+    function field(label,options,index){
+      const el=document.createElement(options?'select':'input')
+      el.setAttribute('aria-label',label)
+      const l=document.createElement('label');l.textContent=label;l.append(el);area.append(l)
+      if(options){options.forEach(t=>el.add(new Option(t)));el.selectedIndex=index}
+      return el
+    }
+    const who=field('名字',names,name),paint=field('顏色',['橘色','黃色','綠色','藍色','紫色','粉色'],hue)
+    paint.style.borderColor=colors[hue]
+    paint.onchange=()=>paint.style.borderColor=colors[paint.selectedIndex]
+    const pw=field('通行碼'),room=field('房號')
+    pw.type='password';pw.autocomplete='off';pw.value=pass;pw.maxLength=64
+    room.value=code;room.placeholder='開房不用填';room.maxLength=10;room.autocomplete='off'
+    async function join(create){
+      pass=pw.value.trim();name=who.selectedIndex;hue=paint.selectedIndex
+      if(!create)code=room.value.trim().toUpperCase()
+      if(!base||!crypto.getRandomValues)return lobby(busy)
+      if(!/^[\w-]{8,64}$/.test(pass))return lobby(errors[4001])
+      if(!create&&!/^[NS][A-HJ-NP-Z2-9]{9}$/.test(code))return lobby(errors[4004])
+      if(!/^[a-f0-9]{48}$/.test(token)){
+        token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
+        keep('key',token)
+      }
+      const current=++round
+      panel('一起玩',create?'正在找比較快的路…':'正在進房…',[['取消',leave]])
+      if(!create)return connect(code)
+      const values=await Promise.all(['N','S'].map(async region=>{
+        const times=[]
+        for(let i=0;i<3&&current===round;i++)times.push(await probe(region))
+        return times.sort((a,b)=>a-b)[1]
+      }))
+      if(current!==round)return
+      if(!Number.isFinite(Math.min(...values)))return lobby(errors[probeError]||busy)
+      connect('new/'+(values[0]<=values[1]?'N':'S'))
+    }
+  }
+  function open(path){return new WebSocket(base+'/'+path,['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])}
+  let probeError
+  function probe(region){
+    return new Promise(resolve=>{
+      const t=performance.now(),s=open('ping/'+region),timer=setTimeout(()=>{resolve(Infinity);s.close()},4000)
+      s.onmessage=()=>resolve(performance.now()-t)
+      s.onclose=e=>{clearTimeout(timer);probeError=e.code;resolve(Infinity)}
+    })
+  }
+  function status(){
+    badge.hidden=!solo
+    if(solo)badge.textContent=code+' · '+count+'人 · '+(ready?quality+' · '+(shared?'互相拆':'只拆自己的'):'連線中，保留作品…')
+  }
+  function panelRoom(){
+    panel(code+' · '+count+' 人',(host===me?'你是房主。':'')+(shared?'現在大家可以互相拆。':'只能拆自己的，原來的地形都可以挖。')+' 房間 60 天沒人來就會清空。',[
+      ...((host===me&&ready)?[[shared?'關掉互相拆':'打開互相拆',()=>{request('rule',!shared);closePanel()}]]:[]),
+      ['離開房間',leave,'danger'],['繼續蓋',closePanel,'primary']])
+  }
+  badge.onclick=panelRoom
+  function leave(){
+    round++;clearTimeout(retry);clearTimeout(watch)
+    const s=socket;socket=null;s?.close()
+    if(solo){
+      world.unpack(solo.data);world.history.push(...solo.history);color=solo.color;first=solo.first
+      terrain.all();spawn();suit();dirty=true
+    }
+    placement.cancelFade();solo=null;ready=false;pending=[];owners.clear();clearFriends();status();title()
+  }
+  function connect(path){
+    if(document.hidden&&solo){retry=setTimeout(()=>connect(path),4000);return}
+    const s=socket=open(path)
+    s.binaryType='arraybuffer'
+    const timeout=setTimeout(()=>{if(socket===s&&!ready)disconnect(1011)},9000)
+    function disconnect(k){
+      clearTimeout(timeout)
+      if(socket!==s)return
+      socket=null;ready=false;clearTimeout(watch);s.close()
+      if(!solo)return lobby(errors[k]||busy)
+      status()
+      if([4001,4004,4007].includes(k)){leave();return lobby(errors[k])}
+      say(errors[k]||'連線中斷，正在找回小島。如果一直連不上，可能今天太多人玩了。',6000)
+      retry=setTimeout(()=>connect(code),k===4029?60000:Math.min(30000,1000*2**attempt++))
+    }
+    s.onclose=e=>disconnect(e.code)
+    s.onmessage=e=>{
+      if(socket!==s)return
+      lastReply=performance.now()
+      if(typeof e.data!=='string'){
+        clearTimeout(timeout);restore(e.data);attempt=0
+        function check(){
+          if(socket!==s)return
+          if(document.hidden){watch=setTimeout(check,4000);return}
+          if(performance.now()-lastReply>23000)return disconnect(1011)
+          watch=setTimeout(check,4000)
+        }
+        clearTimeout(watch);check();return
+      }
+      const m=JSON.parse(e.data)
+      if(m.kind==='start'){start=m;ready=false;return}
+      if(m.kind==='people'){
+        host=m.host;count=m.people.length;people(m.people);status();dirty=true
+      }
+      if(m.kind==='move')for(const [id,...pose] of m.items)movePeer(id,pose)
+      if(m.kind==='pong'){
+        const ms=performance.now()-m.num;quality=ms<130?'好':ms<270?'普通':'差';status()
+      }
+      if(m.kind==='home'){spawn();dirty=true;lastPose='';say('位置變了，先回出生點。')}
+      if(ready&&(m.kind==='edit'||m.kind==='deny'))reconcile(m)
+    }
+  }
+  function restore(buf){
+    if(!solo){
+      if(saveTimer)save()
+      solo={data:world.pack(),history:world.history.slice(),color,first}
+      color=hue;suit()
+    }
+    const v=new DataView(buf),n=v.getUint32(0,true)
+    world.unpack(new Uint8Array(buf,4,n));owners.clear()
+    for(let i=4+n;i<buf.byteLength;i+=4){
+      const word=v.getUint32(i,true);owners.set(word%524288,word>>>19)
+    }
+    ;({id:me,code,seq,shared}=start)
+    for(const [k,val] of Object.entries({pass,code,name,color:hue}))keep(k,val)
+    pending=pending.filter(q=>q.msg[1]>start.last);num=Math.max(start.last,...pending.map(q=>q.msg[1]))
+    terrain.all();spawn();p.set(...start.at);visual.copy(p);camY=peakY=p.y;dirty=true;ready=true;lastPose='';lastPing=-Infinity
+    clearFriends();closePanel();status()
+    for(const q of pending){optimistic(q);send(q.msg)}
+  }
+  function send(a){if(socket?.readyState===1)socket.send(JSON.stringify(a))}
+  function allowed(e){
+    if(!solo)return true
+    const owner=owners.get(cell(read(e)))
+    return ready&&(!owner||owner===me||shared||e.type===door)
+  }
+  function optimistic(q){
+    if(!q.edit)return
+    q.old=read(q.edit);q.applied=world.applyEdit(q.edit,[],false)
+  }
+  function request(op,arg,edit){
+    if(!ready||pending.length>=8){say('等一下，正在同步小島。');return false}
+    const q={msg:[op,++num,arg],edit}
+    if(edit){
+      q.old=read(edit)
+      if(!world.applyEdit(edit,undefined,false))return false
+      q.applied=true
+    }
+    pending.push(q);send(q.msg);return true
+  }
+  function reconcile(m){
+    const deny=m.kind==='deny'
+    if(!deny&&m.seq!==seq+1){ready=false;status();send(['sync']);return}
+    const own=deny||m.id===me,front=pending[0]
+    const already=!deny&&own&&front?.msg[1]===m.num&&front.applied
+    if(!already)for(const q of pending.slice().reverse())if(q.applied)world.applyEdit(q.old,[],false)
+    if(own)pending=pending.filter(q=>q.msg[1]!==m.num)
+    if(deny){
+      if(front?.applied)placement.fade(front.edit.type?front.edit:front.old)
+      say(({owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
+      fx('deny')
+    }else{
+      seq=m.seq
+      if(m.edit){
+        const e=m.edit,old=already?front.old:read(e),i=cell(old)
+        if(!already&&!world.applyEdit(e,[],false)){ready=false;status();send(['sync']);return}
+        if(m.owner)owners.set(i,m.owner);else owners.delete(i)
+        if(!own)action(m.id,e,old)
+        else if(m.undo){fx('undo');wave=1}
+      }else {shared=m.rule;status();say(shared?'現在可以互相拆！':'現在只能拆自己蓋的。')}
+    }
+    if(!already)for(const q of pending)optimistic(q)
+    if(blocked(p.x,p.y,p.z)){p.y=world.surface(p.x,p.y,p.z);visual.copy(p);climb=null;if(blocked(p.x,p.y,p.z))spawn()}
+    dirty=true
+  }
+  function drop(id){
+    const {root}=friends.get(id)
+    scene.remove(root)
+    root.traverse(o=>{
+      if(o.isMesh)o.geometry.dispose()
+      if(o.material){o.material.map?.dispose();o.material.dispose()}
+    })
+    friends.delete(id)
+  }
+  function clearFriends(){for(const id of friends.keys())drop(id)}
+  function people(items){
+    for(const id of friends.keys())if(!items.some(x=>x.id===id))drop(id)
+    for(const {id,color,name,pose} of items)if(id!==me){
+      let f=friends.get(id)
+      if(f&&f.name!==name){drop(id);f=null}
+      if(!f){
+        f=createAvatar({color});f.name=name;f.pose=pose.slice();f.to=pose;f.wave=0
+        const canvas=document.createElement('canvas');canvas.width=256;canvas.height=80
+        const ctx=canvas.getContext('2d')
+        ctx.fillStyle='#143752df';ctx.beginPath();ctx.roundRect(2,2,252,76,38);ctx.fill()
+        ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 44px system-ui';ctx.fillText(names[name],128,55)
+        const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+        const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,depthTest:false}))
+        label.renderOrder=6;f.label=label;label.scale.set(1.48,.46,1);label.position.y=2.22;f.root.add(label)
+        friends.set(id,f);scene.add(f.root)
+      }
+      f.setColor(color);movePeer(id,pose)
+    }
+  }
+  function movePeer(id,pose){
+    const f=friends.get(id)
+    if(f){f.to=pose;f.since=performance.now();f.from=f.pose.slice();dirty=true}
+  }
+  function action(id,e,old){
+    const f=friends.get(id);if(f)f.wave=1
+    const now=performance.now()
+    if(now-lastSound<145||p.distanceTo(e)>15)return
+    lastSound=now
+    const kind=e.type===door&&old.type===door?(e.state?'doorOpen':'doorClose'):e.type?'put':'cut'
+    fx(kind,e.type||old.type,e,.33)
+  }
+  function tick(now,dt){
+    if(!solo)return
+    if(ready&&now-lastPing>9000){lastPing=now;send(['ping',now])}
+    if(ready&&now-sent>=145){
+      const c=climb,pose=[p.x,p.y,p.z,visual.x,visual.y,visual.z,avatar.root.rotation.y,phase,walk,+!ground,land,run,
+        c?.u||0,c?.height||0,c?.remaining||0,c?.travel||0,c?.foot||0]
+      const str=JSON.stringify(pose)
+      if(str!==lastPose){send(['p',...pose]);lastPose=str;sent=now}
+    }
+    for(const f of friends.values()){
+      const u=Math.min(1,(performance.now()-f.since)/145)
+      for(let i=0;i<f.pose.length;i++)f.pose[i]=f.from[i]+(f.to[i]-f.from[i])*u
+      const [,,,x,y,z,angle,a,w,air,down,stride,t,h,remaining,travel]=f.pose
+      f.root.position.set(x,y,z);f.root.rotation.y=angle
+      const distance=p.distanceTo(f.root.position)
+      f.root.visible=distance<38
+      // Shared spawn and crossing paths should never cover the local avatar.
+      for(const child of f.root.children)if(child!==f.label)child.visible=distance>.76
+      f.wave=Math.max(0,f.wave-dt*3.6)
+      if(f.root.visible)f.animate(now*.001,a,w,air>.5,down,Math.sin(f.wave*Math.PI),stride,
+        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null)
+    }
+  }
+  // Lay out the sprites in screen space, then return to world space for depth testing.
+  const screen=new T.Vector3()
+  function labels(){
+    if(!solo)return
+    const placed=[]
+    for(const {root,label} of friends.values()){
+      if(!root.visible)continue
+      screen.copy(root.position);screen.y+=2.16
+      screen.applyMatrix4(camera.matrixWorldInverse)
+      const width=-screen.z*2*Math.tan(camera.fov*Math.PI/360)*96/innerHeight
+      screen.applyMatrix4(camera.projectionMatrix)
+      label.visible=width>0&&Math.abs(screen.x)<1.06&&Math.abs(screen.y)<1.1
+      if(!label.visible)continue
+      const x=T.MathUtils.clamp((screen.x+1)*innerWidth/2,54,innerWidth-54)
+      const top=x<350?134:90
+      let y=Math.max(top,(1-screen.y)*innerHeight/2)
+      const overlaps=()=>placed.some(a=>Math.abs(a.x-x)<99&&Math.abs(a.y-y)<32)
+      while(y>=top&&overlaps())y-=33
+      if(y<top){y=top;while(overlaps())y+=33}
+      placed.push({x,y})
+      screen.set(x*2/innerWidth-1,1-y*2/innerHeight,screen.z).unproject(camera)
+      label.position.copy(root.worldToLocal(screen))
+      label.scale.set(width,width*80/256,1)
+    }
+  }
+  addEventListener('pageshow',e=>{if(e.persisted&&solo&&ready)send(['sync'])})
+  document.addEventListener('visibilitychange',()=>{
+    if(solo&&!document.hidden&&ready){lastPing=-Infinity;send(['ping',performance.now()])}
+  })
+  return {title,lobby,panelRoom,tick,labels,get active(){return !!solo},
+    can:e=>{
+      if(!solo)return world.canEdit(e)
+      if(!allowed(e)||Math.hypot(e.x+.5-p.x,e.y+.5-p.y,e.z+.5-p.z)>9)return false
+      const bodies=[p,visual]
+      for(const {to:[x,y,z,vx,vy,vz]} of friends.values())bodies.push({x,y,z},{x:vx,y:vy,z:vz})
+      return world.canEdit(e,bodies)
+    },
+    deny:e=>solo&&!ready?'正在同步，請稍等。':e&&!allowed(e)?denied:'靠近一點，選一格空位或換個角度試試。',
+    apply:e=>solo?request('e',[e.x,e.y,e.z,e.type,e.rot,e.state],e):world.applyEdit(e),
+    undo:()=>request('undo'),color:i=>{hue=i;keep('color',i);send(['color',i])}}
+}

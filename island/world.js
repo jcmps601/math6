@@ -11,6 +11,16 @@ function createIsland(player, changed=()=>{},visual=null) {
   const raw=(x,y,z)=>inside(x,y,z)?cells[index(x,y,z)]:0;
   const get=(x,y,z)=>variants[raw(x,y,z)&127]?.type||0;
   // Read-only chunk traversal for mesh building. Avoid a second dense scan.
+  function home(){
+    const x=N/2,z=x+5;
+    if(top(x,z)>=3)return [x,z];
+    let best=Infinity,spot=[x,z];
+    for(let i=0;i<N;i++)for(let k=0;k<N;k++){
+      const d=(x-i)**2+(z-k)**2;
+      if(d<best&&top(i,k)>=3){best=d;spot=[i,k]}
+    }
+    return spot;
+  }
   function scan(X,Z,buffer){
     let n=0;
     for(let y=0;y<H;y++)for(let z=Z;z<Z+C;z++){
@@ -252,6 +262,6 @@ function createIsland(player, changed=()=>{},visual=null) {
     }
     return color;
   }
-  return {...islandSize,scan,get,raw,part,read,top,applyEdit,canEdit:e=>!!plan(e),undo,reset,load,save,history,pack,unpack,blocked,surface,move};
+  return {...islandSize,home,scan,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),undo,reset,load,save,history,pack,unpack,blocked,surface,move};
 }
 if(typeof module!=='undefined')module.exports=createIsland;

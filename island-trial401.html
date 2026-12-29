@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'none'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline' file:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src ws://127.0.0.1:8787; img-src 'self' file: data:; style-src 'self' 'unsafe-inline' file:">
+<meta name="island-room" content="">
 <title>601 方塊島</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="island/style.css">
@@ -25,6 +26,7 @@
 <button id="sound" title="聲音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
 <button id="info" aria-label="設定、玩法和重新開始" title="設定"><svg><use href="#help"/></svg></button>
 </header>
+<button id="roomStatus" hidden></button>
 <div id="notice" role="status"></div>
 <div id="stick"><i></i></div>
 <button id="jump"><svg><use href="#up"/></svg>跳</button>
@@ -60,5 +62,6 @@
 <script src="island/controls.js"></script>
 <div id="rotationCard" hidden></div>
 <script src="island/preview.js"></script>
+<script src="island/room.js"></script>
 <script src="island/game.js"></script>
 </body></html>

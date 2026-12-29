@@ -115,7 +115,26 @@ function createPlacement(scene,terrain){
     animation={start:performance.now(),angle:from-Math.PI/2};
     root.rotation.y=animation.angle;
   }
+  // A rejected edit leaves only a brief, non-interactive silhouette.
+  let ghost
+  function cancelFade(){
+    if(!ghost)return
+    scene.remove(ghost);ghost.material.dispose();ghost=null
+  }
+  function fade(e){
+    cancelFade()
+    const mesh=model(list[e.type].code+e.rot+4*e.state).mesh
+    ghost=new T.Mesh(mesh.geometry,surface.clone())
+    ghost.material.color.set(0xff7979);ghost.material.depthTest=false
+    ghost.position.set(e.x+.5,e.y,e.z+.5);ghost.renderOrder=4
+    ghost.start=performance.now();scene.add(ghost)
+  }
   function update(now,yaw,camera){
+    if(ghost){
+      const u=Math.max(0,(now-ghost.start)/200)
+      if(u>=1)cancelFade()
+      else {ghost.material.opacity=.7*(1-u);ghost.scale.setScalar(1-.18*u)}
+    }
     if(!root.visible)return;
     if(animation){
       const t=Math.max(0,Math.min(1,(now-animation.start)/120));
@@ -130,11 +149,11 @@ function createPlacement(scene,terrain){
     }
   }
   function dispose(){
-    hide();hideCard();
+    cancelFade();hide();hideCard();
     for(const item of cache.values()){
       item.mesh.geometry.dispose();item.frames.forEach(f=>f.dispose());
     }
     cache.clear();if(active)root.remove(active.group);active=null;
   }
-  return {root,show,hide,spin,settle,update,showCard,hideCard,dispose,get active(){return active},get edit(){return edit}};
+  return {root,show,hide,fade,cancelFade,spin,settle,update,showCard,hideCard,dispose,get active(){return active},get edit(){return edit}};
 }

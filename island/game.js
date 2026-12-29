@@ -17,11 +17,11 @@ try{
 }catch{writable=false;warning='讀不到存檔，先保留原作品。這次的變化不會儲存。';say()}
 function save(){
   clearTimeout(saveTimer);saveTimer=null;
-  if(!writable)return;
+  if(!writable||room.active)return;
   try{world.save(localStorage,color)}
   catch{warning='存檔空間不足或無法使用，這次的變化可能會消失。';say()}
 }
-function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,300)}
+function queueSave(){if(room.active)return;clearTimeout(saveTimer);saveTimer=setTimeout(save,300)}
 const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:devicePixelRatio<1.75});
 const terrain=createTerrain(scene,world), avatar=createAvatar({color});
 scene.add(avatar.root,new T.HemisphereLight(0xfffaf1,0xffe4db,1.95));
@@ -90,16 +90,7 @@ function tread(volume=1){
   const t=tile===53?tile:support(p.x,p.y,p.z).type;
   foot=1-foot;fx('step',t,null,volume,foot?1:-1);
 }
-function home(){
-  const x=center,z=center+5;
-  if(world.top(x,z)>=3)return [x,z];
-  let best=Infinity,spot=[x,z];
-  for(let i=0;i<N;i++)for(let k=0;k<N;k++){
-    const d=(x-i)**2+(z-k)**2;
-    if(d<best&&world.top(i,k)>=3){best=d;spot=[i,k]}
-  }
-  return spot;
-}
+const home=world.home;
 function spawn(){
   const [x,z]=home();
   p.set(x+.5,world.top(x,z),z+.5);
@@ -252,7 +243,7 @@ function pick(){
 function defaultAim(){aim.set(Math.min(.66,.31*innerHeight/innerWidth),-.045)}
 function preview(){
   const e=pick(),placing=!removeMode&&!copying;
-  const valid=!!e&&(copying||world.canEdit(e));
+  const valid=!!e&&(copying||room.can(e));
   if(placing&&e)placement.show(e,valid);else placement.hide();
   outline.visible=!placing&&valid;
   if(outline.visible){
@@ -317,12 +308,12 @@ view.onpointerup=e=>{
     point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
     const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
     if(edit&&copying){select(edit.type,true);fx('copy');say('拿到'+list[edit.type].name+'了！')}
-    else if(edit&&world.applyEdit(edit)){
+    else if(edit&&room.apply(edit)){
       const t=edit.type||prior;
       fx(edit.type===door&&prior===door?(edit.state?'doorOpen':'doorClose'):edit.type?'put':'cut',t);
       if(t===63)fx('fountain');else if(list[t].glow)fx('lamp');
       wave=1;dirty=true;
-    }else{fx('deny');say('靠近一點，選一格空位或換個角度試試。')}
+    }else{fx('deny');say(room.deny(pick()))}
   }
 };
 function cancel(e){
@@ -438,6 +429,7 @@ function inspire(){
 $('idea').onclick=inspire;
 $('put').onclick=()=>mode(false);$('cut').onclick=()=>mode(true);
 $('undo').onclick=()=>{
+  if(!drift&&room.active)return room.undo();
   if(!drift&&world.undo()){fx('undo');wave=1;dirty=true}
   else say(world.history.length?'先走開一點再復原。':'還沒有可以復原的方塊。');
 };
@@ -469,7 +461,7 @@ $('look').onclick=()=>{
   colors.forEach((value,i)=>{
     const btn=document.createElement('button');btn.style.background=value;
     btn.setAttribute('aria-label','橘黃綠藍紫粉'[i]+'色');
-    btn.onclick=()=>{color=i;suit();save();closePanel()};$('message').append(btn);
+    btn.onclick=()=>{color=i;suit();if(room.active)room.color(i);else save();closePanel()};$('message').append(btn);
   });
 };
 function restart(confirming=false){
@@ -488,9 +480,9 @@ function guide(i=0){
   panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
     ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('601 方塊島 · 更新說明','放之前可以看到半透明的樣子！黃箭頭指正面，按「旋轉」就能轉向。紅色虛線表示這裡放不下。按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
-  ['調整按鈕',controls.open],['玩法',()=>guide()],['重新開始',()=>restart()],['回小島',closePanel,'primary']]);
-if(first)guide();
+$('info').onclick=()=>panel('601 方塊島 · 更新說明','選「一起玩」就能和同學共蓋！點房號看規則或離開。房主可以打開互相拆。放之前可以看到半透明的樣子！黃箭頭指正面，按「旋轉」就能轉向。紅色虛線表示這裡放不下。按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！自己玩的作品存在這台裝置，房間作品另存 60 天。',[
+  ['調整按鈕',controls.open],['玩法',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
+const room=islandRoom();room.title();
 function resize(){
   placement.hideCard();clearInput();controls.resize();
   const w=innerWidth,h=innerHeight,light=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4&&navigator.maxTouchPoints>0;
@@ -518,10 +510,11 @@ function frame(now){
   requestAnimationFrame(frame);
   let dt=Math.min(.08,(now-prev)/1000);prev=now;
   if(lost||document.hidden||controls.editing)return;
+  room.tick(now,dt);
   if(overlay.hidden)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
   const t=now*.001;
   pose(t);audioFX.update(world,p);
-  follow();terrain.update(camera);
+  follow();room.labels();terrain.update(camera);
   if(shownRot!==rotation()){
     shownRot=rotation();$('tray').firstChild.firstChild.replaceWith(cubeIcon(selected,shownRot));
   }
