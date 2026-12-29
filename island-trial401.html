@@ -23,7 +23,7 @@
 <button id="undo" title="復原"><svg><use href="#back"/></svg><span>復原</span></button>
 <button id="look" aria-label="選顏色"><svg><use href="#face"/></svg></button>
 <button id="sound" title="聲音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
-<button id="info" aria-label="玩法和重新開始"><svg><use href="#help"/></svg></button>
+<button id="info" aria-label="設定、玩法和重新開始" title="設定"><svg><use href="#help"/></svg></button>
 </header>
 <div id="notice" role="status"></div>
 <div id="stick"><i></i></div>
@@ -36,10 +36,27 @@
 </div>
 <div id="dock"><div id="tray" aria-label="常用格"></div><button class="primary" id="more">更多</button></div>
 <div id="overlay" hidden><section><h2></h2><div id="message"></div><div id="actions"></div></section></div>
+<div id="adjust" hidden>
+  <div id="handles"></div>
+  <div id="editBar">
+    <button id="tune" aria-controls="tools" aria-expanded="true">調整搖桿</button>
+    <button id="discard">取消</button><button id="finish" class="primary">完成</button>
+  </div>
+  <div id="collision" role="alert"></div>
+  <div id="tools">
+    <div class="toolRow"><select id="which" aria-label="選擇要調整的按鈕"></select><button id="fold">收起</button></div>
+    <div class="toolRow"><button id="normal">預設</button><button id="mirror">左手</button><button id="larger">大按鈕</button></div>
+    <label>大小<input id="scaleBtn" type="range" min="75" max="160" step="5"><output></output></label>
+    <label>透明度<input id="alphaBtn" type="range" min="35" max="100" step="5"><output></output></label>
+    <label>視角速度<input id="sense" type="range" min="50" max="180" step="5"><output></output></label>
+    <div class="toolRow"><small>收起後拖動按鈕</small><button id="restore">全部還原</button></div>
+  </div>
+</div>
 <script src="island/three.js"></script>
 <script src="island/blocks.js"></script>
 <script src="island/world.js"></script>
 <script src="island/art.js"></script>
 <script src="island/sound.js"></script>
+<script src="island/controls.js"></script>
 <script src="island/game.js"></script>
 </body></html>

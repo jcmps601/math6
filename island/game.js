@@ -8,6 +8,7 @@ function say(text='',ms=1900){
 const p=new T.Vector3(),scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,140);
 const visual=new T.Vector3();
 const world=createIsland(p,(ids,range)=>{terrain.build(ids,range);queueSave()},visual);
+const controls=createControls();
 const N=world.size,center=N/2;
 let writable=true,color=0,first=true,saveTimer;
 try{
@@ -60,7 +61,7 @@ for(let axis=0;axis<3;axis++)for(const u of [-.507,.507])for(const v of [-.507,.
 scene.add(outline);
 const keys=new Set(),joy=new T.Vector2(),ray=new T.Raycaster(),aim=new T.Vector2(),target=new T.Vector3();
 let yaw=.22,pitch=.32,vy=0,ground=true,phase=0,walk=0,land=0,wave=0,drift=null;
-let stickId=null,drag=null,lost=false,selected=1,removeMode=false;
+let stickId=null,extraTap=null,drag=null,lost=false,selected=1,removeMode=false;
 const audioFX=islandSound($('sound'),()=>({p,yaw})),fx=audioFX.play;
 let climb=null,foot=0,run=0,held=0,lastDX=0,lastDZ=0,camY=0,peakY=0;
 const smooth=t=>t*t*(3-2*t);
@@ -266,7 +267,7 @@ function point(e){aim.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);di
 function releaseStick(){
   stickId=null;joy.set(0,0);$('stick').firstElementChild.style.transform='';
 }
-function clearInput(){run=held=lastDX=lastDZ=0;releaseStick();drag=null;keys.clear()}
+function clearInput(){run=held=lastDX=lastDZ=0;releaseStick();drag=extraTap=null;keys.clear()}
 $('stick').onpointerdown=e=>{
   if(stickId!==null)return;
   stickId=e.pointerId;$('stick').setPointerCapture(stickId);stickMove(e);
@@ -280,23 +281,37 @@ function stickMove(e){
 $('stick').onpointermove=stickMove;
 $('jump').onpointerdown=jump;
 view.onpointerdown=e=>{
-  if(drag||e.button!==0)return;
+  if(e.button!==0)return;
+  if(drag){
+    if(drag.moved&&!extraTap&&e.pointerType==='touch'){
+      view.setPointerCapture(e.pointerId);
+      extraTap={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+    }
+    return;
+  }
   view.setPointerCapture(e.pointerId);point(e);
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,moved:false};
 };
 view.onpointermove=e=>{
+  if(extraTap?.id===e.pointerId){
+    if(Math.hypot(e.clientX-extraTap.x,e.clientY-extraTap.y)>8)extraTap.moved=true;
+    return;
+  }
   if(!drag){if(e.pointerType==='mouse')point(e);return}
   if(e.pointerId!==drag.id)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(Math.hypot(dx,dy)>8)drag.moved=true;
   if(drag.moved){
-    yaw=drag.yaw-dx*.008;pitch=T.MathUtils.clamp(drag.pitch+dy*.006,-.19,1.26);
+    const sensitivity=e.pointerType==='mouse'?1:controls.sensitivity;
+    yaw=drag.yaw-dx*.008*sensitivity;pitch=T.MathUtils.clamp(drag.pitch+dy*.006*sensitivity,-.19,1.26);
     defaultAim();dirty=true;
   }
 };
 view.onpointerup=e=>{
-  if(!drag||drag.id!==e.pointerId)return;
-  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=8&&!drift&&!lost){
+  const pointer=extraTap?.id===e.pointerId?extraTap:drag;
+  if(!pointer||pointer.id!==e.pointerId)return;
+  if(pointer===extraTap)extraTap=null;else drag=null;
+  if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
     point(e);follow();
     const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
     if(edit&&copying){select(edit.type,true);fx('copy');say('拿到'+list[edit.type].name+'了！')}
@@ -307,9 +322,9 @@ view.onpointerup=e=>{
       wave=1;dirty=true;
     }else{fx('deny');say('靠近一點，選一格空位或換個角度試試。')}
   }
-  drag=null;
 };
 function cancel(e){
+  if(extraTap?.id===e.pointerId)extraTap=null;
   if(stickId===e.pointerId)releaseStick();
   if(drag?.id===e.pointerId)drag=null;
 }
@@ -453,14 +468,17 @@ function guide(i=0){
   panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
     ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('601 方塊島 · 更新說明','現在會抬腳爬階梯了！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
-  ['玩法',()=>guide()],['重新開始',()=>restart()],['回小島',closePanel,'primary']]);
+$('info').onclick=()=>panel('601 方塊島 · 更新說明','按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
+  ['調整按鈕',controls.open],['玩法',()=>guide()],['重新開始',()=>restart()],['回小島',closePanel,'primary']]);
 if(first)guide();
 function resize(){
-  clearInput();
+  clearInput();controls.resize();
   const w=innerWidth,h=innerHeight,light=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4&&navigator.maxTouchPoints>0;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt((light?1450000:1800000)/(w*h)))));
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();defaultAim();dirty=true;
+  if(controls.editing&&!lost){
+    follow();terrain.update(camera);renderer.render(scene,camera);
+  }
 }
 onresize=resize;resize();
 view.addEventListener('webglcontextlost',e=>{
@@ -479,7 +497,7 @@ let prev=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
   let dt=Math.min(.08,(now-prev)/1000);prev=now;
-  if(lost||document.hidden)return;
+  if(lost||document.hidden||controls.editing)return;
   if(overlay.hidden)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
   const t=now*.001;
   pose(t);audioFX.update(world,p);
