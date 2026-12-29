@@ -884,7 +884,7 @@ body.spinning .wgrid{pointer-events:none; opacity:.55}
 .overlay.on{display:flex}
 .modal{background:var(--surface); border-radius:16px; width:100%; max-width:480px; box-shadow:var(--shadow); padding:22px; max-height:92vh; overflow:auto}
 .modal h3{margin:0 0 6px; font-size:19px}
-.modal .desc{color:var(--muted); font-size:14px; margin:0 0 16px; white-space:pre-line}
+.modal .desc{color:var(--muted); font-size:14px; margin:0 0 16px; white-space:pre-line; overflow-wrap:anywhere}
 .modal .foot{display:flex; gap:8px; justify-content:flex-end; margin-top:4px}
 .modal .err{color:var(--danger); font-size:13px; font-weight:700; margin-top:6px; min-height:18px}
 .toast{position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(16px); background:var(--ink); color:var(--bg);
@@ -894,6 +894,7 @@ body.spinning .wgrid{pointer-events:none; opacity:.55}
 .toast button{background:none; border:1px solid currentColor; color:inherit; border-radius:999px; padding:3px 11px; font-size:14px; font-weight:700; pointer-events:auto}
 
 @media (max-width:700px){
+  #xIn{min-height:100px}
   nav{margin-left:0; width:100%} nav button{flex:1; padding:8px 4px; font-size:14px}
   .panel{position:static}
   .qgrid{grid-template-columns:1fr}
@@ -1965,6 +1966,7 @@ function dialog({title,desc,html,okText='確定',okClass='pri',showCancel=true,v
     if(onReady) onReady();
   });
 }
+const reasonSummary=reason=>reason?'名目：'+reason:'沒有填名目';
 function askInt({title,desc,value='',placeholder='',min=null,allowNeg=true,okText='確定',okClass='pri',withReason=false}){
   return dialog({title,desc,okText,okClass,
     html:`<div class="field"><input type="text" inputmode="numeric" id="mNum" value="${esc(value)}" placeholder="${esc(placeholder)}"></div>`+(withReason?`<div class="field"><label for="mReason">加點名目（選填）</label><input type="text" id="mReason" maxlength="60" placeholder="例如：主動協助同學、作業表現優良"><small class="sub">學生會在榮譽卡的紀錄中看到這個名目。</small></div>`:''),
@@ -2308,19 +2310,20 @@ async function batch(sign){
   if(!n) return toast('還沒有學生資料');
   const r=await askInt({title:sign>0?'全班統一加點':'全班統一扣點',
     desc:`共 ${n} 位學生，每人${sign>0?'增加':'扣除'}相同點數。`,placeholder:'請輸入點數',min:1,allowNeg:false,
-    okText:sign>0?'全班加點':'全班扣點',okClass:sign>0?'pos':'neg'});
+    okText:sign>0?'全班加點':'全班扣點',okClass:sign>0?'pos':'neg',withReason:sign>0});
   if(!r) return;
-  const ok=await confirmBox('再確認一次',`確定要讓全班 ${n} 位學生每人${sign>0?'加':'扣'} ${r.n} 點嗎？`,
+  const ok=await confirmBox('再確認一次',`確定要讓全班 ${n} 位學生每人${sign>0?'加':'扣'} ${r.n} 點嗎？`+(sign>0?'\n'+reasonSummary(r.reason):''),
     sign>0?'確定加點':'確定扣點',sign>0?'pos':'neg');
   if(!ok) return;
   snapshot('全班批次加減點');
   const d=curDate();
+  const label=sign<0?'🌟 全班統一扣點':r.reason?'全班加點：'+r.reason:'🌟 全班統一加點';
   let short=0;
   Object.keys(state.students).forEach(seat=>{
     let n=r.n, school=sign*r.n;
     if(sign<0){ n=Math.min(r.n,Math.max(0,num(state.students[seat].points))); school=schoolCut(seat,r.n); if(n<r.n) short++; }
     apply(seat,{id:uid(), date:d, dateText:'', type:'batch',
-      label:(sign>0?'🌟 全班統一加點':'🌟 全班統一扣點')+(sign<0&&n<r.n?`（點數不足，只扣到 0）`:''), cost:0, delta:sign*n, fund:0, school, done:true}); });
+      label:label+(sign<0&&n<r.n?`（點數不足，只扣到 0）`:''), cost:0, delta:sign*n, fund:0, school, done:true}); });
   save(); renderAll(); toast(`全班每人${sign>0?'加':'扣'} ${r.n} 點`+(short?`（${short} 位點數不足，只扣到 0）`:''),{label:'復原',fn:undo});
 }
 $('#bExcel').onclick=excelPaste;
@@ -2331,6 +2334,9 @@ async function excelPaste(){
         <div class="segs" id="xMode">
           <button type="button" data-m="pair" class="on">座號＋分數</button>
           <button type="button" data-m="order">只有分數（依座號順序）</button></div></div>
+      <div class="field"><label for="mReason">名目（選填）</label>
+        <input type="text" id="mReason" maxlength="60" placeholder="例如：作業表現">
+        <small class="sub">學生會在榮譽卡的紀錄中看到這個名目。</small></div>
       <div class="field"><label>從 Excel 貼上</label>
         <textarea id="xIn" placeholder="1&#9;50&#10;2&#9;-10&#10;3&#9;王小明&#9;20"></textarea></div>
       <p class="desc" style="margin:0" id="xTip"></p>`,
@@ -2343,7 +2349,7 @@ async function excelPaste(){
         $$('#xMode button').forEach(x=>x.classList.toggle('on',x===b)); setTip();
         $('#xIn').placeholder=xMode==='order'?'50\n-10\n\n20':'1\t50\n2\t-10\n3\t王小明\t20'; });
     },
-    validate(){ const v=$('#xIn').value.trim(); if(!v) return '請貼上資料'; return {v:$('#xIn').value,mode:xMode}; }});
+    validate(){ const v=$('#xIn').value.trim(); if(!v) return '請貼上資料'; return {v:$('#xIn').value,mode:xMode,reason:$('#mReason').value.trim().slice(0,60)}; }});
   if(!r) return;
   const okRows=[], bad=[], skipped=[];
   const seats=seatsSorted();
@@ -2376,7 +2382,7 @@ async function excelPaste(){
   const mismatch=(r.mode==='order'&&okRows.length+skipped.length<seats.length)
     ? `\n\n⚠️ 只對應到 ${okRows.length+skipped.length} 位，班上有 ${seats.length} 位——請確認是不是少貼了幾行。` : '';
   const ok=await confirmBox('確認寫入',
-    `將更新 ${okRows.length} 位學生（抽獎點數與學校點數會同步異動）：\n\n${preview}${okRows.length>12?`\n…共 ${okRows.length} 筆`:''}`
+    `${reasonSummary(r.reason)}\n將更新 ${okRows.length} 位學生（抽獎點數與學校點數會同步異動）：\n\n${preview}${okRows.length>12?`\n…共 ${okRows.length} 筆`:''}`
     +(skipped.length?`\n\n空白不變動 ${skipped.length} 位：${skipped.slice(0,6).join('、')}${skipped.length>6?'…':''}`:'')
     +(bad.length?`\n\n以下無法對應：\n${bad.slice(0,5).join('\n')}`:'')+mismatch,'確認寫入');
   if(!ok) return;
@@ -2386,8 +2392,10 @@ async function excelPaste(){
     const st=state.students[o.seat];
     const pts=o.pts<0?-Math.min(-o.pts,Math.max(0,num(st.points))):o.pts;
     const school=o.pts<0?schoolCut(o.seat,-o.pts):o.pts;
+    const action=o.pts<0?'扣點':'加點';
+    const label=r.reason?action+'：'+r.reason:'老師'+action;
     apply(o.seat,{id:uid(), date:d, dateText:'', type:'excel',
-      label:'📊 Excel批次計算'+(pts!==o.pts?`（原本 ${o.pts}，只扣到 0）`:''), cost:0, delta:pts, fund:0, school, done:true}); });
+      label:label+(pts!==o.pts?`（原本 ${o.pts}，只扣到 0）`:''), cost:0, delta:pts, fund:0, school, done:true}); });
   save(); renderAll(); toast(`已更新 ${okRows.length} 位學生`,{label:'復原',fn:undo});
 }
 $('#bSchoolPaste').onclick=schoolPaste;
