@@ -1815,7 +1815,7 @@ const moduleFailures=new Set(window.__localModuleFailures||[]);
 const moduleCheck=(name,fn)=>{try{if(!fn())moduleFailures.add(name)}catch(e){moduleFailures.add(name)}};
 moduleCheck('tank-look.js',()=>window.TankLooks?.items&&Array.isArray(window.TankLooks.slots));
 moduleCheck('pet.js',()=>typeof window.PET?.mergePet==='function'&&typeof window.PET?.P==='function');
-moduleCheck('farm.js',()=>typeof window.FARM?.mergeFarm==='function'&&typeof window.FARM?.F==='function');
+moduleCheck('farm.js',()=>typeof window.FARM?.mergeFarm==='function'&&typeof window.FARM?.F==='function'&&typeof window.FARM?.refreshHelp382==='function');
 moduleCheck('aqua.js',()=>typeof window.AQUA?.view==='function');
 moduleCheck('fish.js',()=>!!window.FISH251);
 const economyPaused=moduleFailures.size>0,actualAqua=()=>{try{return typeof window.AQUA?.view==='function'}catch(e){return false}};
@@ -4034,8 +4034,9 @@ function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRe
   sumRef=db.ref(p);sumRef.__p=p;const s0=user.seat,a0=user;
   sumCb=sumRef.on('value',sn=>{if(!user||!sum||user!==a0)return;let v;try{v=readSum337(sn.val())}catch(e){toast(progressMsg337);return}if(!v)return;if(!runSafe354(v)){verMust();return}   // 換了人（就算同座號）就不套用
     const before=JSON.stringify([sum.days,sum.amr||0,sum.amc||0,amPlan()]),beforeXM=JSON.stringify(sum.xm||null),beforeAM=amDone(),beforeTickets=tkN(),beforeAqua=JSON.stringify(sum.aq||null),beforeEggs=xmEggCount(sum.egg?.xm);
-    const beforeSteal=!!sum.farm?.sm, beforeStage=!!sum.pet?.bts?.[sum.pet?.sp];
+    const beforePeer382=sum.farm?.io367?.rev, beforeSteal=!!sum.farm?.sm, beforeStage=!!sum.pet?.bts?.[sum.pet?.sp];
     mergeSum(v);if(acctSync.ok===user)checkJz354();LS.set('learn601_sum_'+user.seat,sum);try{window.XMAS_BRIDGE?.checkAch()}catch(e){}sharpUnlock();hpCur(true);hpPushStat();hpRefresh();
+    if(beforePeer382!==sum.farm?.io367?.rev)FARM.refreshHelp382?.();
     if(FARM.stealNeedsSync(v.farm)){saveSum(true);FARM.pub(true)}
     else if(beforeSteal!==!!sum.farm?.sm){FARM.paintStealMode?.();FARM.pub()}
     if(JSON.stringify(sum.aq||null)!==beforeAqua){
@@ -4256,6 +4257,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v382',d:'12/29',it:[['','幫同學澆水、除草、捉蟲，成功就能馬上拿金幣！之前登記了還沒領到的，開平台時會補發。加起來每天最多 10 枚。','img/ui/nav-farm.webp']]},
 {v:'v381',d:'12/28',it:[['','長按遊戲按鈕時，不會再跳出選字選單了！','img/ui/fish-entry.webp']]},
 {v:'v380',d:'12/28',it:[['','神話殿堂開放了！點頭像就能看進度。以前的努力也算，達標後就能換上神話頭像框、名牌和稱號！','img/look/t-myth4.webp']]},
 {v:'v379',d:'12/28',it:[['','節奏跳躍普通關重生 3 次以內，或撿到 90% 金幣，就能拿挑戰星！零重生拿滿 3 星，每一關都有完美皇冠。午夜列車的車廂也修好了。','img/ui/jump-entry.webp']]},
@@ -7998,7 +8000,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v381';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v382';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

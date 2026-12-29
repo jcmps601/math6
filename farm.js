@@ -611,8 +611,23 @@
   const availableOnline=()=>typeof studyConnected!=='function'||studyConnected();
   let trading=false,staging=false;
   async function trade(fn,peer=false){
+    // 舊 HTML 可能載到新的 farm.js。不能用舊 kv 存下已付的幫忙。
+    if(peer&&KV()<382){verMust();return null}
     if(!availableOnline())return null;
-    if(tst())return fn(F());
+    if(tst()){
+      if(!peer)return fn(F());
+      if(unitCommitting||verForce||economyPaused)return null;
+      // 測試帳號沒有雲端交易。失敗時丟棄整份試算，連初始化的日期、次數也不留下。
+      const live=sum,draft=cloneF(live),afterCommit=[];
+      let answer;
+      try{sum=draft;answer=fn(F(),afterCommit)}
+      finally{sum=live}
+      if(!answer)return answer;
+      live.farm=draft.farm;
+      if(draft.pet)live.pet=draft.pet;
+      for(const notify of afterCommit)notify();
+      return answer
+    }
     if(trading){toast('正在確認上一筆農場操作，請稍候');return null}
     if(!user||!db||!online||navigator.onLine===false||verForce||economyPaused||unitCommitting){
       toast('這項操作需要連線確認庫存，請連線後再試');return null;
@@ -623,7 +638,7 @@
     try{
       const initial367=await timeout(ref.get(),10000);
       if(!same()||!availableOnline()||!online)return null;
-      const src=cloneF(sum),stamp=srvNow();let answer;
+      const src=cloneF(sum),stamp=srvNow();let answer,afterCommit;
       let first367=true;
       const result=await ref.transaction(remote=>{
         // Firebase 首輪可能沒有快取。只在首次空快照採用剛讀到的資料，衝突重算以伺服器為準。
@@ -637,7 +652,8 @@
           sum=sumMergePure(src,remote||{});
           const f=F();
           if(peer&&n0(src.farm?.io367?.rev)>n0(remote?.farm?.io367?.rev))return;
-          answer=fn(f);
+          afterCommit=[];
+          answer=peer?fn(f,afterCommit):fn(f);
           if(!answer)return;
           f.u=Math.max(f.u||0,stamp);
           sum.kv=KV();sum.sy=stamp;
@@ -650,6 +666,7 @@
       if((+latest?.kv||0)>KV()){verMust();return null}
       if(latest){mergeSum(latest);saveSum(false)}
       if(!result.committed){toast('庫存或進度已變更，請重新確認');return null}
+      for(const notify of afterCommit)notify();
       return answer;
     }catch(err){if(same())toast('農場操作未確認，請先核對同步後的庫存');return null}
     finally{clearTimeout(timer);trading=false}
@@ -844,10 +861,6 @@
     });
     clearInterval(tickT); tickT = setInterval(() => { if (!document.getElementById('fbox')) return clearInterval(tickT); paint(); paintPetInfo(); if (curK >= 0) info(curK); }, 15000);
     applyInbox().then(reconcile367).catch(()=>{});
-    clearInterval(peerTimer367);peerTimer367=setInterval(()=>{
-      if(!C.isConnected||view!=='farm'){clearInterval(peerTimer367);return}
-      reconcile367()
-    },45000);
   }
   function switchZone(area) {
     if (!zones[area] || area === activeZone || lvOf(F().xp).lv < zones[area].level) return;
@@ -1502,7 +1515,7 @@
   function paintLog() {
     const e = document.getElementById('flog'); if (!e) return; const f = F();
     const waiting=Object.keys(f.io367?.out||{}).length;
-    e.innerHTML = `<div class="fst">📬 農場消息</div>${waiting?'<div class="fsmall">還有 '+waiting+' 筆互動等對方確認。澆水會先保留水，未生效會退回。</div>':''}${f.log.length ? f.log.slice(0, 6).map(x => `<div class="flg">${x.m}<small>${ago(x.t)}</small></div>`).join('') : '<div class="fsmall">同學來幫忙或摘菜，會顯示在這裡</div>'}`;
+    e.innerHTML = `<div class="fst">📬 農場消息</div>${waiting?'<div class="fsmall">還有 '+waiting+' 筆互動等對方確認。如果田地變了，水滴會退回，幫忙獎勵照樣保留。</div>':''}${f.log.length ? f.log.slice(0, 6).map(x => `<div class="flg">${x.m}<small>${ago(x.t)}</small></div>`).join('') : '<div class="fsmall">同學來幫忙或摘菜，會顯示在這裡</div>'}`;
   }
   const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '剛剛' : m < 60 ? `${m} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : `${Math.floor(m / 1440)} 天前`; };
   function snd(f) { try { if (typeof tone === 'function' && sndOn) tone(f, .07, 'triangle', .06); } catch (e) { } }
@@ -1726,7 +1739,38 @@
     return a.a==='w'?s.thirsty&&n0(p.w)===a.w:a.a==='b'?s.bug:a.a==='g'?s.weed:
       a.a==='s'&&sm&&s.stealOK&&s.yieldN>1
   }
-  function reserve367(f,a){
+  const help382={w:'澆水',g:'除草',b:'捉蟲'};
+  const unpaid382=x=>Object.keys(x?.out||{}).filter(id=>help382[x.out[id].a]&&!x.paid?.[id]);
+  // 只在自己的 sum 交易內累加。paid 與 out 同一版、同時清除，永遠不送到公開農場。
+  function reward382(f,id,today){
+    const x=book367(f);
+    if(x.paid?.[id])return;
+    const d=x.days[today]||={s:f.hd===today?n0(f.tk):0,h:0};
+    d.h=Math.max(n0(d.h),f.hd===today?n0(f.hc):0);
+    const coin=d.h<HELP_COIN_MAX;
+    if(coin){
+      const p=PET.P();
+      // 共用一格累計值，與同台裝置同時賺的其他金幣分開，合併時取最大值。
+      if(!PET.coinOnce(p,'fh382',n0(p.cl.e.fh382)+1))throw Error('farm coin');
+      d.h++;
+    }
+    addXp(1,'fh382');PET.note('fh',1,true);
+    f.hd=today;f.hc=d.h;f.tk=d.s;
+    (x.paid||={})[id]=coin?1:2;
+    return coin
+  }
+  function backfill382(f,afterCommit){
+    const x=book367(f),ids=unpaid382(x),today=dkey();
+    if(!ids.length)return null;
+    let coins=0;
+    for(const id of ids)if(reward382(f,id,today))coins++;
+    PET.checkAch(sum.pet,afterCommit);
+    touch367(x);
+    const line='已補發之前幫忙的獎勵，經驗 +'+ids.length+(coins?'，金幣 +'+coins:'')+
+      (coins<ids.length?'。今天的幫忙金幣已拿滿，明天再來':'');
+    logAdd(line);return line
+  }
+  function reserve367(f,a,afterCommit){
     const x=book367(f),slot=a.to+'_'+a.k+'_'+a.a+(a.a==='w'?a.w:'');
     if(n0(x.used[slot])>=a.pt||x.out[a.id]||Object.values(x.out).some(v=>v.to===a.to&&v.k===a.k&&v.a===a.a&&v.pt===a.pt))return 'duplicate';
     const d=x.days[a.d]||={s:f.hd===a.d?n0(f.tk):0,h:f.hd===a.d?n0(f.hc):0};
@@ -1735,7 +1779,12 @@
       d.s++;
     }else if(a.a==='w'&&!resChange(f,'w',-1))return 'water';
     if(f.hd!==a.d){f.hd=a.d;f.tk=0;f.hc=0}
-    f.tk=d.s;x.used[slot]=a.pt;x.out[a.id]=a;touch367(x);return 'reserved'
+    f.tk=d.s;x.used[slot]=a.pt;x.out[a.id]=a;
+    if(help382[a.a]){
+      reward382(f,a.id,a.d);
+      PET.checkAch(sum.pet,afterCommit);
+    }
+    touch367(x);return 'reserved'
   }
   function receive367(f,all,me){
     const x=book367(f);let changed=0;
@@ -1769,39 +1818,66 @@
     for(const [id,a] of Object.entries(x.out)){
       const result=all[a.to]?.io367?.ack?.[id];
       if(result!==1&&result!==2)continue;
-      const d=x.days[a.d];if(!d)continue;
+      const d=x.days[a.d];
       const steal=a.a==='s',who=seatName(a.to),today=dkey();
+      if(steal ? !d : !x.paid?.[id])continue;
       let line=who+'的農場';
       if(result===2){
         if(a.a==='w')resChange(f,'w',1);
         if(steal)d.s=Math.max(0,d.s-1);
-        line+='已變動，'+(a.a==='w'?'退回 1 滴水':steal?'未摘取，退回次數':'本次未生效')
+        line+='已變動，'+(steal?'未摘取，退回次數':(a.a==='w'?'退回 1 滴水，':'')+'幫忙獎勵照樣保留')
       }else if(steal){
         stockChange(f,a.c,1);line+='已確認，取得 1 個'+CROPS[a.c].n
       }else{
-        addXp(1);PET.note('fh',1,true);line+='已收到幫忙';
-        if(d.h<HELP_COIN_MAX){d.h++;addCoin(1);line+='，金幣 +1'}
+        line+='已收到幫忙';
       }
-      if(f.hd===a.d&&a.d===today){f.tk=d.s;f.hc=d.h}
+      if(steal&&f.hd===a.d&&a.d===today)f.tk=d.s;
+      if(x.paid)delete x.paid[id];
       logAdd(line);delete x.out[id];touch367(x);count++
     }
     return count
   }
-  let peerBusy367=false,peerTimer367=0;
+  function helpMessage382(f,a){
+    const result='幫忙'+help382[a.a]+'成功！';
+    return result+(f.io367.paid[a.id]===1?'金幣 +1（今天還能拿 '+(HELP_COIN_MAX-f.hc)+' 枚）':'今天的幫忙金幣已拿滿，明天再來')
+  }
+  function publishPeer382(){
+    VC=null;
+    // 正式帳號已在 trade 寫入；測試帳號先存進度，再立刻送出 save 排定的公開資料。
+    if(tst()){save();pubFlush()}else pubNow(true);
+    refreshHelp382()
+  }
+  function refreshHelp382(){
+    if(!user||!sum?.farm)return;
+    paintRes();paintLog();
+    if(view==='farm'){paint();paintStore()}
+    const f=F(),left=HELP_COIN_MAX-(f.hd===dkey()?n0(f.hc):0);
+    for(const [id,n] of [['fvc',coins()],['fvw',f.water],['fvleft',Math.max(0,left)]]){
+      const el=document.getElementById(id);if(el)el.textContent=n
+    }
+  }
+  let peerBusy367=false,peerTimer367=0,peerRef382=null,peerCb382=null,rows382=null;
   async function reconcile367(){
-    if(peerBusy367||!user||!availableOnline()||trading||document.hidden)return;
+    if(peerBusy367||!user||!sum||!availableOnline()||trading||document.hidden||verForce||economyPaused||unitCommitting||
+      (typeof acctSync==='function'&&acctSync.ok!==user))return;
     const who=user,me=who.seat;peerBusy367=true;
+    let backfilled=false;
     try{
-      if(!await syncStealChoice()||user!==who)return;
-      const all=(await timeout(db.ref(ROOT+'/farm').get(),8000)).val()||{};
+      // 私人存檔即可補發，不依賴公開農場、偷菜開關或對方回覆。
+      if(unpaid382(sum.farm?.io367).length){
+        const line=await trade(backfill382,true);
+        if(user!==who)return;
+        if(line){backfilled=true;toast(line);publishPeer382()}
+      }
+      const all=rows382??(await timeout(db.ref(ROOT+'/farm').get(),8000)).val()??{};
       if(user!==who||!availableOnline())return;
-      const x=F().io367;
-      if(n0(x?.rev)>n0(all[me]?.io367?.rev))pubNow(true);
+      const x=sum.farm?.io367;
+      if(!backfilled&&n0(x?.rev)>n0(all[me]?.io367?.rev))pubNow(true);
       const need=Object.entries(all).some(([s,row])=>allowed367(+s,me)&&row?.io367&&(
         Object.keys(row.io367.ack||{}).some(id=>x?.out?.[id])||
         (row.io367.rev>n0(x?.seen?.['s'+s])&&(Object.values(row.io367.out||{}).some(a=>a.to===me&&!x?.ack?.[a.id])||
         Object.keys(x?.ack||{}).some(id=>id.startsWith(s+'_')&&!row.io367.out?.[id])))));
-      if(!need)return;
+      if(!need||!await syncStealChoice()||user!==who||trading)return;
       const result=await trade(f=>{
         const rev=f.io367?.rev||0;
         const rejected=Object.entries(f.io367?.out||{}).filter(([id,a])=>all[a.to]?.io367?.ack?.[id]===2).map(([,a])=>a);
@@ -1811,8 +1887,9 @@
       if(user!==who||!result)return;
       for(const a of result.rejected)issue367('settle',a,'not-applied');
       if(result.count&&sum.pet)PET.checkAch(sum.pet);
-      save();VC=null;paintLog();if(view==='farm'){paint();paintStore();paintRes()}
-      if(result.count)toast('有 '+result.count+' 則農場消息')
+      if(!tst())saveSum(true);
+      publishPeer382();
+      if(result.count&&!backfilled)toast('有 '+result.count+' 則農場消息')
     }catch(e){if(user===who)issue367('check', {to:me,k:-1,a:'sync'},qKind(String(e.code||e.message))||'network')}
     finally{peerBusy367=false}
   }
@@ -1820,10 +1897,11 @@
   /* ───────── 拜訪同學的農場 ───────── */
   let VC = null;
   async function loadFarms() {
-    if (VC && Date.now() - VC.at < 20000) return VC;
+    if (VC?.ok && Date.now() - VC.at < 20000) return VC;
     await fbOnline(); let v = null, pets = null;
     if (db && online) { try { const [a, b] = await Promise.all([db.ref(`${ROOT}/farm`).get(), db.ref(`${ROOT}/pet`).get()].map(x => timeout(x, 8000))); v = a.val() || {}; pets = b.val() || {}; } catch (e) { } }
-    VC = { at: Date.now(), ok: !!v, v: v || {}, pets: pets || {} }; return VC;
+    // 讀取途中若收到更新，以監聽到的最新農場為準。
+    VC = { at: Date.now(), ok: !!(rows382||v), v: rows382||v||{}, pets: pets||{} }; return VC;
   }
   const normFarm = x => ({ xp: (x && x.xp) | 0, sm: !!(x && x.sm), p: Array.from({ length: MAXP }, (_, k) => (x && x.p && x.p[k]) || 0), d: fdNorm(x && x.d) });
   async function visitList(C) {
@@ -1834,13 +1912,13 @@
     const cards = seats.map(s => { const x = R.v[s]; if (!x) return null; const Fm = normFarm(x); let help = 0, ripe = 0; Fm.p.slice(0, plotsFor(lvOf(Fm.xp).lv)).forEach(P => { const S = stat(P); if (S.empty) return; if (S.thirsty || S.weed || S.bug) help++; if (S.stealOK && Fm.sm && F().sm) ripe++; }); return { s, Fm, help, ripe, lv: lvOf(Fm.xp).lv }; }).filter(Boolean)
       .sort((a, b) => (b.help + b.ripe) - (a.help + a.ripe) || a.s - b.s);
     const f = F(), today = dkey(), hc = f.hd === today ? f.hc || 0 : 0;
-    C.innerHTML = `<div class="fvhead">👫 去同學的農場幫忙：澆水、除草、捉蟲，每次 🪙+1（今天還能拿 ${Math.max(0, HELP_COIN_MAX - hc)} 枚）。${currentStealOn() ? '🥷 你開了偷菜模式：名字旁邊有 🥷 的同學，成熟超過 1 小時的菜可以偷摘 1 個（每天最多 ' + TAKE_MAX + ' 個）' : '想玩偷菜的話，到「我的農場」打開 🥷 偷菜模式（打開以後別人也能偷你的）'}</div>
+    C.innerHTML = `<div class="fvhead">👫 去同學的農場幫忙：澆水、除草、捉蟲，每天最多拿 ${HELP_COIN_MAX} 枚金幣（今天還能拿 <b id="fvleft">${Math.max(0, HELP_COIN_MAX - hc)}</b> 枚）。${currentStealOn() ? '🥷 你開了偷菜模式：名字旁邊有 🥷 的同學，成熟超過 1 小時的菜可以偷摘 1 個（每天最多 ' + TAKE_MAX + ' 個）' : '想玩偷菜的話，到「我的農場」打開 🥷 偷菜模式（打開以後別人也能偷你的）'}</div>
       ${cards.length ? `<div class="fvg">${cards.map(c => `<button data-s="${c.s}"><div class="fvm">${farmSVG(c.Fm, { mini: 1 })}</div><div class="fvid">${window.lkName ? lkName(c.s, seatName(c.s), R.pets[c.s], true) : seatName(c.s)}${c.Fm.sm ? ' 🥷' : ''}<small>Lv.${c.lv}</small></div><span>${c.help ? `<i class="h">🙋 可以幫忙 ${c.help}</i>` : ''}${c.ripe ? `<i class="r">🥷 可以偷 ${c.ripe}</i>` : ''}${!c.help && !c.ripe ? '<i>一切都好</i>' : ''}</span></button>`).join('')}</div>` : '<div class="ld">同學們還沒開始種菜，邀請大家一起來吧！</div>'}`;
     C.querySelectorAll('[data-s]').forEach(b => tap(b, () => visit(+b.dataset.s)));
   }
   async function visit(s) {
     const visitor367=user;let busy367=false;
-    const R = await loadFarms(); if(user!==visitor367||!R.ok)return; const Fm = normFarm(R.v[s]), pv = R.pets[s];
+    const R = await loadFarms(); if(user!==visitor367||!R.ok)return; const Fm = normFarm(cloneF(R.v[s]||{})), pv = R.pets[s];
     let inbox = {}; try { inbox = (await timeout(db.ref(`${ROOT}/farmact/${s}`).get(), 8000)).val() || {}; } catch (e) { }
     /* 已經有人幫過（主人還沒打開）也先算進去，畫面才會對 */
     if(user!==visitor367)return;
@@ -1892,18 +1970,20 @@
         }
         if(a.d!==dkey()||night())return say('時間已變更，請重新進入');
         let reason='';
-        const result=await trade(f=>{
+        const result=await trade((f,afterCommit)=>{
           if(!valid()||a.d!==dkey()||night())return false;
-          reason=reserve367(f,a);return reason==='reserved'
+          reason=reserve367(f,a,afterCommit);
+          if(reason!=='reserved')return false;
+          return act==='s'?'已登記，等對方農場確認後才會放進倉庫。':helpMessage382(f,a)
         },true);
         if(user!==visitor367)return;
         if(!result){
           issue367('reserve',a,reason&&reason!=='reserved'?reason:'unconfirmed');
           return say(({water:'你的水用完了，去練習拿水吧！',limit:'今天的次數已用完，或偷菜模式未開啟',duplicate:'這株已幫忙過或正在等候確認'})[reason]||'尚未確認，請稍後查看農場消息')
         }
-        save();mine.add(k+act);VC=null;
+        mine.add(k+act);publishPeer382();
         if(m.isConnected)paintV();
-        say('已登記，等對方農場確認後結算。'+(act==='w'?'先保留 1 滴水，未生效會退回。':act==='s'?'確認後才會放進倉庫。':'請查看農場消息。'))
+        say(result)
       }catch(e){if(user===visitor367)issue367('visit',a,qKind(String(e.code||e.message))||'network');say('連線未確認，請稍後查看農場消息')}
       finally{busy367=false}
     });
@@ -2228,8 +2308,20 @@
       }, () => {});
     }
     if (online) syncStealChoice();
+    // listenSum 在登入、重連、回前景都會呼叫。只訂閱一次，忙碌時漏過的通知用最新快照重試。
+    if(!peerRef382&&typeof acctSync==='function'&&acctSync.ok===account){
+      peerRef382=db.ref(ROOT+'/farm');
+      peerCb382=peerRef382.on('value',snap=>{
+        if(user!==account)return;
+        rows382=snap.val()||{};VC=null;reconcile367()
+      },()=>{rows382=null});
+      peerTimer367=setInterval(reconcile367,15000);
+      reconcile367()
+    }else if(peerRef382)reconcile367();
   }
   function stopStealChoice() {
+    if(peerRef382&&peerCb382)peerRef382.off('value',peerCb382);
+    clearInterval(peerTimer367);peerRef382=peerCb382=rows382=VC=null;
     if (choiceRef && choiceCb) try { choiceRef.off('value', choiceCb); } catch (e) {}
     if (publicChoiceRef && publicChoiceCb) try { publicChoiceRef.off('value', publicChoiceCb); } catch (e) {}
     choiceRef = choiceCb = publicChoiceRef = publicChoiceCb = null;
@@ -2340,5 +2432,5 @@
     M.u=Math.max(n0(L.u),n0(R.u));materialStore(M);materialResource(M);
     return mergeStealMode(M,local,remote)
   }
-  window.FARM = { nyGrant371,guardGrant, trade,xmasGrant,xmasGrantOn,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
+  window.FARM = { refreshHelp382,nyGrant371,guardGrant, trade,xmasGrant,xmasGrantOn,stockChange,mergeFarm, alignStealChoice, stealNeedsSync, syncStealChoice, listenStealChoice, stopStealChoice, publicWithChoice, restoreFarm, paintStealMode, produceSrc, pub: pubNow, pubFlush, fdGrant, view: farmView, page, visitList, gain, endRound, homeCard, farmSVG, crop, produce, CROPS, stat, F, lvOf, plotsFor, applyInbox };
 })();

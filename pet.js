@@ -1036,7 +1036,7 @@
     }, 900);
   }
   /* 成就、里程碑：達成就送蛋（只送一次） */
-  function checkAch(p) {
+  function checkAch(p, afterCommit) {
     if (!p || p.st !== 'pet') return;
     const got = [];
     const lv = lvOf(p.xp || 0).lv;
@@ -1054,7 +1054,8 @@
       if (p.got[sp]) { if (!p.eggs.some(e => e.sp === sp) && p.sp !== sp && !(p.box || {})[sp]) { p.eggs.push({ t: S.r, sp, ex: 0 }); got.push(`🥚 找回你之前達成任務拿到的${EGG_N[S.r]}，已經放進蛋籃了！`); } return; }
       const r = S.pr(); if (r[0] >= r[1]) { p.got[sp] = 1; p.eggs.push({ t: S.r, sp, ex: 0 }); got.push(`🥚 達成「${S.need}」！得到一顆${EGG_N[S.r]}！`); }
     });
-    got.forEach((t, i) => setTimeout(() => { toast(t); try { sfx.win(); confetti(80); } catch (e) { } }, 1600 + i * 2600));
+    const notify = () => got.forEach((t, i) => setTimeout(() => { toast(t); try { sfx.win(); confetti(80); } catch (e) { } }, 1600 + i * 2600));
+    if (Array.isArray(afterCommit)) afterCommit.push(notify); else notify();
     return got.length;
   }
   /* 其他地方的事件：wb 錯題練會一題、hv 農場收成一次 */
