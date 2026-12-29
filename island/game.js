@@ -59,6 +59,7 @@ for(let axis=0;axis<3;axis++)for(const u of [-.507,.507])for(const v of [-.507,.
   line.scale.setComponent(axis,28);line.position.setComponent((axis+1)%3,u).setComponent((axis+2)%3,v);outline.add(line);
 }
 scene.add(outline);
+const placement=createPlacement(scene,terrain);
 const keys=new Set(),joy=new T.Vector2(),ray=new T.Raycaster(),aim=new T.Vector2(),target=new T.Vector3();
 let yaw=.22,pitch=.32,vy=0,ground=true,phase=0,walk=0,land=0,wave=0,drift=null;
 let stickId=null,extraTap=null,drag=null,lost=false,selected=1,removeMode=false;
@@ -246,22 +247,22 @@ function pick(){
     cell.add(normal).round();
     e={...cell,type:selected,rot:rotation(),state:0};
   }
-  return world.canEdit(e)?e:null;
+  return e;
 }
 function defaultAim(){aim.set(Math.min(.66,.31*innerHeight/innerWidth),-.045)}
 function preview(){
-  const e=pick();outline.visible=!!e;
-  if(e){
-    const d=list[e.type];
-    const [a,b,c]=d?.pair&&!copying?IslandBlocks.variants[d.code+e.rot].offset:[0,0,0];
-    outline.scale.set(1+Math.abs(a),1+b,1+Math.abs(c));
-    outline.position.set(e.x+.5+a/2,e.y+.5+b/2,e.z+.5+c/2);
+  const e=pick(),placing=!removeMode&&!copying;
+  const valid=!!e&&(copying||world.canEdit(e));
+  if(placing&&e)placement.show(e,valid);else placement.hide();
+  outline.visible=!placing&&valid;
+  if(outline.visible){
+    outline.position.set(e.x+.5,e.y+.5,e.z+.5);
     // Keep the target readable even when the avatar stands in front of it.
     const screen=outline.position.clone().project(camera);
     stroke.depthTest=!(Math.abs(screen.x*camera.aspect)<.32&&screen.y<.25&&screen.y>-.8);
     outline.children.forEach(line=>line.renderOrder=2);
   }
-  dirty=false;return e;
+  dirty=false;return valid?e:null;
 }
 function point(e){aim.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);dirty=true}
 function releaseStick(){
@@ -282,10 +283,11 @@ $('stick').onpointermove=stickMove;
 $('jump').onpointerdown=jump;
 view.onpointerdown=e=>{
   if(e.button!==0)return;
+  placement.settle();placement.hideCard();
   if(drag){
     if(drag.moved&&!extraTap&&e.pointerType==='touch'){
       view.setPointerCapture(e.pointerId);
-      extraTap={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+      extraTap={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};point(e);
     }
     return;
   }
@@ -312,7 +314,7 @@ view.onpointerup=e=>{
   if(!pointer||pointer.id!==e.pointerId)return;
   if(pointer===extraTap)extraTap=null;else drag=null;
   if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
-    point(e);follow();
+    point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
     const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
     if(edit&&copying){select(edit.type,true);fx('copy');say('拿到'+list[edit.type].name+'了！')}
     else if(edit&&world.applyEdit(edit)){
@@ -334,6 +336,7 @@ for(const event of ['contextmenu','dblclick','gesturestart','selectstart'])addEv
 document.onvisibilitychange=onpagehide=()=>{clearInput();if(saveTimer)save()};
 
 function mode(cut,copy=false){
+  placement.hideCard();if(cut||copy)placement.hide();
   copying=copy;removeMode=cut;
   $('copy').setAttribute('aria-pressed',copy);
   $('put').setAttribute('aria-pressed',!cut&&!copy);$('cut').setAttribute('aria-pressed',cut);
@@ -360,9 +363,26 @@ function select(type,quiet=false){
 }
 select(recent[0]);
 $('copy').onclick=()=>{mode(false,!copying);if(copying)say('點一下，拿到同款方塊！')};
-$('rotate').onclick=()=>{
-  fx('rotate');turn=(turn+1)%4;mode(false);say('轉了四分之一圈，點一下就能放！',1000);
+// A touch after dragging the camera may not synthesize a click.
+let rotateTouch=null;
+$('rotate').onpointerdown=e=>{
+  rotateTouch=e.pointerType==='touch'?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
 };
+$('rotate').onpointercancel=()=>{rotateTouch=null};
+$('rotate').onpointerup=e=>{
+  if(rotateTouch?.id===e.pointerId&&Math.hypot(e.clientX-rotateTouch.x,e.clientY-rotateTouch.y)<=8)rotatePreview();
+};
+$('rotate').onclick=e=>{if(!rotateTouch||!e.detail)rotatePreview()};
+function rotatePreview(){
+  if($('rotate').disabled)return;
+  const from=placement.root.rotation.y;
+  fx('rotate');turn=(turn+1)%4;mode(false);
+  const e=preview();
+  const targetEdit=placement.edit;
+  const placing=targetEdit&&!world.get(targetEdit.x,targetEdit.y,targetEdit.z);
+  if(placing)placement.spin(from);
+  if(!e||!placing)placement.showCard(selected,rotation());
+}
 function menu(group){
   panel('想蓋什麼？','',[['回小島',closePanel,'primary']]);
   overlay.className='catalog';
@@ -432,7 +452,7 @@ onkeyup=e=>keys.delete(e.code);
 function closePanel(){fx('close');overlay.hidden=true;if(first)save();first=false}
 function panel(title,msg,actions){
   if(overlay.hidden&&title!=='靈感卡')fx('open');
-  clearInput();overlay.className='';overlay.hidden=false;
+  placement.hideCard();clearInput();overlay.className='';overlay.hidden=false;
   document.querySelector('h2').textContent=title;
   $('message').textContent=msg;$('actions').replaceChildren();
   for(const [label,fn,cls=''] of actions){
@@ -468,11 +488,11 @@ function guide(i=0){
   panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
     ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('601 方塊島 · 更新說明','按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
+$('info').onclick=()=>panel('601 方塊島 · 更新說明','放之前可以看到半透明的樣子！黃箭頭指正面，按「旋轉」就能轉向。紅色虛線表示這裡放不下。按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
   ['調整按鈕',controls.open],['玩法',()=>guide()],['重新開始',()=>restart()],['回小島',closePanel,'primary']]);
 if(first)guide();
 function resize(){
-  clearInput();controls.resize();
+  placement.hideCard();clearInput();controls.resize();
   const w=innerWidth,h=innerHeight,light=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4&&navigator.maxTouchPoints>0;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt((light?1450000:1800000)/(w*h)))));
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();defaultAim();dirty=true;
@@ -482,7 +502,7 @@ function resize(){
 }
 onresize=resize;resize();
 view.addEventListener('webglcontextlost',e=>{
-  e.preventDefault();lost=true;clearInput();say('正在恢復畫面，請稍等…',60000);
+  e.preventDefault();placement.dispose();lost=true;clearInput();say('正在恢復畫面，請稍等…',60000);
   // Release the old renderer bindings before Three.js creates the next context.
   scene.traverse(obj=>obj.geometry?.dispose());
 });
@@ -506,6 +526,7 @@ function frame(now){
     shownRot=rotation();$('tray').firstChild.firstChild.replaceWith(cubeIcon(selected,shownRot));
   }
   if(dirty||walk||!ground||drift||land>0)preview();
+  placement.update(now,yaw,camera);
   sea.material.uniforms.clock.value=t;
   renderer.render(scene,camera);
 }

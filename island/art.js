@@ -240,7 +240,7 @@ function createTerrain(scene,world){
       if(d<15)near.push(mesh);
     }
   }
-  all();return {chunks:near,build,all,update,get ready(){return !pending.length}};
+  all();return {chunks:near,build,all,update,map,quads:code=>templates.get(code)||bake(code),get ready(){return !pending.length}};
 }
 const colors=['#ff6846','#ffbd22','#24c999','#358aff','#9760ee','#ff70ac'];
 function createAvatar(options={}){
