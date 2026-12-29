@@ -173,6 +173,83 @@ function orb(t,y,type='yellow'){level.orbs.push({x:X(t),y,type})}
 function warp(t,cy,destY){gate(t,'teleport',cy,{destX:X(t),destY});gate(t,'teleportExit',destY)}
 const keys=[],tap=(...list)=>list.forEach(k=>keys.push(Array.isArray(k)?k:[k,.075]));
 const teeth=(t,y,h=38,w=.14)=>hit(t-w/2,t+w/2,Math.min(y,y+h),Math.max(y,y+h),{down:h<0});
+// Score helpers for the slower routes. Each phrase starts on a safe face.
+function landing(t,mode,y,flip=false){
+ gate(t,mode,y,{flip});
+ warp(t,327,y);level.portals.at(-2).flip=flip
+}
+function railRun(a,e,y,notes,ceiling=false){
+ (ceiling?roof:bed)(a,e-.001,y);
+ for(const [q,h] of notes){
+  tap(q);teeth(q+.45,y,ceiling?-h:h,.12)
+ }
+}
+function chargeKey(q,y,long){
+ tap([q,long?.5:.0625]);
+ teeth(q+(long?.62:.405),y,long?125:36,.11);
+ if(!long)hit(q+.27,q+.65,y+211,y+288,{down:true})
+}
+function airKey(q,hold,y,sign=1){
+ tap([q,hold]);
+ const edge=(a,b,h,d)=>hit(q+a,q+b,Math.min(h,h+d),Math.max(h,h+d),{down:d<0});
+ edge(.68,.82,y+sign*64,-sign*80);
+ edge(1.13,1.32,y+sign*(hold>.85?257:202),sign*154)
+}
+function forkRoad(a,upper,lowerY){
+ landing(a,'cube',119);
+ bed(a,a+1.824,100);
+ hit(a+.46,a+.72,214,346,{down:true});
+ tap(a+1.375,a+3.25);
+ for(const [lane,y,q] of [[1,upper,a+3.25],[2,lowerY,a+2.875]]){
+  bed(a+1.825,a+4.999,y,y,'root25',1);track.beds.at(-1).lane=lane;
+  teeth(q+.45,y,56,.13);track.haz.at(-1).lane=lane
+ }
+}
+function chooseRoad(t,a){
+ if(Math.abs(t-a-1.825)<dt/2)player.lane=player.y>192?1:2;
+ if(Math.abs(t-a-5)<dt/2)player.lane=0
+}
+function roadScore(a){
+ return [...keys.filter(k=>k[0]<a),[a+2.875,.075],...keys.filter(k=>k[0]>=a+5)]
+}
+// Two-sided passages. The leading lip guards the destination, the trailing
+// lip blocks the old face. Each phrase can be read from its entry gate.
+function crossing(q,y,to,mode){
+ const d=Math.sign(to-y),instant=mode==='spider',ball=mode==='ball';
+ teeth(q-(instant?.39:ball?.045:.09),to,-d*(instant?110:ball?119:135),instant?.23:.16);
+ teeth(q+(instant?.395:ball?.625:.69),y,d*(instant?126:ball?94:112),instant?.24:.24)
+}
+function exchange(a,mode,lo,hi,notes){
+ if(a)landing(a,mode,lo+19);
+ bed(a,a+4.999,lo);roof(a,a+4.999,hi);
+ notes.forEach((q,i)=>{
+  tap(q);crossing(q,i%2?hi:lo,i%2?lo:hi,mode)
+ })
+}
+function skyFlight(a,mode,y,dir,holds){
+ const wave=mode==='wave';
+ landing(a,mode,y+dir*(wave?15:19),dir<0);
+ (dir<0?roof:bed)(a,a+4.999,y);
+ holds.forEach(([q,d],i)=>{
+  tap([q,d]);
+  teeth(q+(wave?.71:.73),y,dir*(wave?50:76),.15);
+  const ceiling=y+dir*(wave?157:d>.88?265:201);
+  teeth(q+(wave?1.215:1.23),ceiling+dir*294,-dir*294,.18)
+ })
+}
+function glideRoute(p,on,h){
+ return p.vy+((on?216:-263)*p.gdir-p.vy)*(1-Math.exp(-h*18))
+}
+function staircase(a,mode,levels,notes,dir=1){
+ if(a)landing(a,mode,levels[0]+dir*19,dir<0);
+ const floor=dir>0?bed:roof;
+ levels.forEach((y,i)=>{
+  floor(i?notes[i-1]+.49:a,notes[i]?notes[i]+.405:a+4.999,y);
+  if(i<notes.length){
+   const q=notes[i];tap(q);teeth(q+.455,y,dir*(mode==='ufo'?77:87),.12)
+  }
+ })
+}
 let coinFirst,sequence,views=[];
 var T = 44;                 // 一格的像素
 var CEIL = 9 * T;           // 天花板高度
@@ -238,6 +315,13 @@ function previewLimits(){
 function frameView(snap){
  const prev=SCALE;
  if(!snap&&baseView)[camX,camY,SCALE]=baseView;
+ if(level.practice){
+  // Fixed framing keeps both rails visible, including the far side of a gate.
+  SCALE=Math.min(H/level.practice.height,W/750);
+  camX=player.x-viewW()*(W<500?.14:.25);
+  camY=level.practice.center-viewH()*.43;
+  return
+ }
  camera(snap);baseView=[camX,camY,SCALE];
  const t=totalTime,old=SCALE,center=camY+H*.43/old;
  preview??=previewLimits();
@@ -331,7 +415,7 @@ function stepPhysics(dt) {
         if (orb.type === 'dash' ? !holding : !freshPress) continue;   // 衝刺寶珠按住觸發，其他寶珠點按觸發
         if (wasGrounded && orb.type !== 'blue' && orb.type !== 'green' && orb.type !== 'dash') continue;
         var odx = orb.x - player.x, ody = orb.y - player.y;
-        if (odx * odx + ody * ody < 158 * 158) {
+        if (odx * odx + ody * ody < (level.practice?200:158)**2) {
           orb.used = true; jumps++; pressTime = -9; sfx.orb(orb.type);
           if (orb.type === 'yellow') player.vy = 985 * player.gdir;
           else if (orb.type === 'pink') player.vy = 770 * player.gdir;
@@ -346,7 +430,7 @@ function stepPhysics(dt) {
     }
     if (pressTime === -9) freshPress = false;   // 已被形態／寶珠消耗的按壓不再觸發跳躍
     if (player.mode === 'robot' && (holding || freshPress) && wasGrounded) {
-      player.vy = 520 * player.gdir * (player.mini ? 0.9 : 1);
+      player.vy = (level.practice?570:520) * player.gdir * (player.mini ? 0.9 : 1);
       player.robotHold = 0.36;
       player.grounded = false; wasGrounded = false;
       jumps++; sfx.jump(); pressTime = -9;
@@ -357,14 +441,16 @@ function stepPhysics(dt) {
         (freshPress && (wasGrounded || totalTime - player.lastGround < 0.09)))) {
       cubeJumped = true;
       player.lastGround = -9;
-      player.vy = JUMP_V * player.gdir * (player.mini ? 0.88 : 1);
+      player.vy = (level.practice?710:JUMP_V) * player.gdir * (player.mini ? 0.88 : 1);
       player.grounded = false; wasGrounded = false;
       jumps++; sfx.jump();
       burst(player.x - half, player.y - half * player.gdir, 'rgba(255,255,255,.85)', 5, 130);
       pressTime = -9;
     }
     player.grounded = false;
-    if(player.sub){
+    if(player.sub&&level.dive){
+      player.vy=level.dive(player,holding,h)
+    }else if(player.sub){
       const flow=level.currents.find(c=>player.x>=c.x&&player.x<c.x+c.w);
       player.vy=Math.max(-480,Math.min(480,player.vy+((holding?-2850:2550)+(flow?.force||0))*h));
     } else if (player.mode === 'ship') {
@@ -373,16 +459,16 @@ function stepPhysics(dt) {
       var waveV = speed * 0.62 * player.gdir;
       if(level.def.score321)player.vy=holding?waveV:-waveV;else player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
     } else if (player.mode === 'ufo') {
-      player.vy += -2350 * player.gdir * h;
+      player.vy += -(level.practice?1370:2350) * player.gdir * h;
       player.vy = Math.max(-680, Math.min(680, player.vy));
     } else if (player.mode === 'swing') {
       player.vy += -2050 * player.gdir * h;
       player.vy = Math.max(-520, Math.min(520, player.vy));
     } else {
-      player.vy += -GRAV * player.gdir * h;
+      player.vy += -(level.practice&&player.mode!=='ball'?1520:GRAV) * player.gdir * h;
       if (player.mode === 'robot') {           // 長按蓄力：上升時持續推力，跳得更高
         if (holding && player.robotHold > 0 && player.vy * player.gdir > 0) {
-          player.vy += 2150 * player.gdir * h;
+          player.vy += (level.practice?1140:2150) * player.gdir * h;
           player.robotHold -= h;
         } else if (!holding) player.robotHold = 0;
       }
@@ -409,7 +495,7 @@ function stepPhysics(dt) {
     // 彈跳板
     for (var k = 0; k < level.pads.length; k++) {
       var pad = level.pads[k];
-      if(totalTime<pad.cool)continue;
+      if(pad.lane&&pad.lane!==player.lane||totalTime<pad.cool)continue;
       var padTop = pad.y + pad.dir * 18;
       var inX = player.x + half > pad.x + 2 && player.x - half < pad.x + T - 2;
       var inY = pad.dir === 1
@@ -856,7 +942,7 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   // Keep the equipped silhouette legible even in miniature. Physics stays in world units.
-  ps=Math.min(ps*1.4,Math.max(ps,24/(38*SCALE)));
+  ps=Math.min(level.practice?Infinity:ps*1.4,Math.max(ps,24/(38*SCALE)));
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
   if(player.mini||38*ps*SCALE<22){
     ctx.save();ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.strokeStyle="#091238";ctx.lineWidth=6/(SCALE*ps);ctx.stroke();ctx.strokeStyle="#fff986";ctx.lineWidth=3.5/(SCALE*ps);ctx.stroke();ctx.restore()
@@ -1066,18 +1152,38 @@ function resize(){
  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);frameView(true);draw()
 }
 const SX=x=>(x-camX)*SCALE,SY=y=>H-(y-camY)*SCALE;
-function poly(a,fill,edge,w=2){
- ctx.beginPath();for(let i=0;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);
- if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
- if(edge){ctx.strokeStyle=edge;ctx.lineWidth=w;ctx.stroke()}
+function poly(a,fill,edge,w=2,g=ctx){
+ g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);
+ if(fill){g.closePath();g.fillStyle=fill;g.fill()}
+ if(edge){g.strokeStyle=edge;g.lineWidth=w;g.stroke()}
 }
-function circle(x,y,r,fill,edge,w=2){
- ctx.beginPath();ctx.arc(x,y,r,0,7);if(fill){ctx.fillStyle=fill;ctx.fill()}if(edge){ctx.strokeStyle=edge;ctx.lineWidth=w;ctx.stroke()}
+function circle(x,y,r,fill,edge,w=2,g=ctx){
+ g.beginPath();g.arc(x,y,r,0,7);if(fill){g.fillStyle=fill;g.fill()}if(edge){g.strokeStyle=edge;g.lineWidth=w;g.stroke()}
 }
 function sceneIndex(t){
  let i=0;while(i+1<scenes.length&&t>=scenes[i+1][0])i++;return i
 }
 // Paint one distant subject at low resolution. Only the playfield has sharp edges.
+// Two sliding box passes on each axis, once per distant plate. No canvas filter.
+function softenPlate(c,radius){
+ const g=c.getContext('2d'),w=c.width,h=c.height,img=g.getImageData(0,0,w,h);
+ const src=img.data,tmp=new Uint8ClampedArray(src.length);
+ function blur(a,b,n,lines,stride,step){
+  for(let i=0;i<lines;i++)for(let k=0;k<3;k++){
+   const start=i*step+k;
+   let sum=0;
+   for(let x=-radius;x<=radius;x++)sum+=a[start+Math.max(0,x)*stride];
+   for(let x=0;x<n;x++){
+    b[start+x*stride]=sum/(2*radius+1);
+    sum+=a[start+Math.min(n-1,x+radius+1)*stride]-a[start+Math.max(0,x-radius)*stride]
+   }
+  }
+ }
+ for(let pass=0;pass<2;pass++){
+  blur(src,tmp,w,h,4,w*4);blur(tmp,src,h,w,w*4,4)
+ }
+ g.putImageData(img,0,0);return c
+}
 function horizon(t,palette){
  const i=sceneIndex(t);
  function paint(j){
@@ -1101,7 +1207,7 @@ function horizon(t,palette){
    g.fillStyle=col;g.fill()
   }
   aura(x,y,r*2,shine+'8c');
-  g.save();g.translate(x,y);g.rotate(side*(1+j%4));
+  g.save();g.globalAlpha=stage===32?.33:stage===33||stage===35?.39:.76;g.translate(x,y);g.rotate(side*(1+j%4));
   // One family of silhouettes per world. Compose in small, scene-local coordinates.
   const n=3+j%5,tilt=(j%5-2)*.21;
   if(stage===32){
@@ -1199,15 +1305,7 @@ function horizon(t,palette){
    shape([-23,-79,23,-79,37,33,0,76,-37,33],night)
   }
   g.restore();g.fillStyle='#08133695';g.fillRect(0,0,w,h);
-  // Bilinear downsampling works without CanvasRenderingContext2D.filter.
-  let src=c;
-  for(const scale of [.5,.22,.5,1]){
-   const dst=document.createElement('canvas');
-   dst.width=Math.ceil(w*scale);dst.height=Math.ceil(h*scale);
-   const b=dst.getContext('2d',{alpha:false});
-   b.imageSmoothingEnabled=true;b.drawImage(src,0,0,dst.width,dst.height);src=dst
-  }
-  return src
+  return softenPlate(c,stage===32||stage===33||stage===35?5:3)
  }
  const u=calm.matches?0:Math.sin(t*.19),fade=i&&!calm.matches?smooth21(scenes[i][0],scenes[i][0]+.42,t):1;
  for(let j=fade<1?i-1:i;j<=i;j++){
@@ -1239,6 +1337,19 @@ function serrate(pts,side){
   skip-=len
  }
  g.strokeStyle='#280f24';g.lineWidth=2;g.stroke();g.fillStyle='#fffdf3';g.fill()
+}
+let boundaryStrip;
+function drawBoundary(y,dir){
+ if(!boundaryStrip||boundaryStrip.width!==W*2){
+  const c=boundaryStrip=document.createElement('canvas');c.width=W*2;c.height=32;
+  const g=c.getContext('2d');g.scale(2,2);g.translate(0,4);
+  g.fillStyle='#150f2b';g.fillRect(0,-2,W,10);
+  g.fillStyle='#fa153c';g.fillRect(0,-1,W,10);
+  g.beginPath();
+  for(let x=0;x<W;x+=14){g.moveTo(x,0);g.lineTo(x+5,8);g.lineTo(x-5,8);g.closePath()}
+  g.strokeStyle='#280f24';g.lineWidth=2;g.stroke();g.fillStyle='#fffdf3';g.fill()
+ }
+ ctx.save();ctx.translate(0,y);ctx.scale(1,dir);ctx.drawImage(boundaryStrip,0,-4,W,16);ctx.restore()
 }
 function warningEdge(pts,dir){
  const path=pts.flat();
@@ -1291,7 +1402,7 @@ function sawProfile(pts){
 }
 // A thin strip cannot fit two opposing rows of teeth at the same height.
 // Stagger the white triangles, allowing their roots to overlap the red core.
-function narrowHazard(l,r,top,bottom,pulse){
+function narrowHazard(l,r,top,bottom,pulse,cache){
  const vertical=r-l<=bottom-top;
  const width=vertical?r-l:bottom-top,length=vertical?bottom-top:r-l;
  const tip=Math.min(width/2+5,Math.max(9,width/2));
@@ -1306,20 +1417,64 @@ function narrowHazard(l,r,top,bottom,pulse){
  g.lineWidth=1.2;g.strokeStyle='#170c24';
  g.strokeRect(-core,-end,2*core,length);
  g.fillStyle='#ff1235';g.fillRect(-core,-end,2*core,length);
- g.beginPath();
- for(const d of [-1,1]){
-  for(let j=0;j<n;j++){
-   const y=(j+.5+d*.2)*pitch-end;
-   g.moveTo(root*d,y-half);g.lineTo(tip*d,y);g.lineTo(root*d,y+half);g.closePath()
+ let path=cache?.tips;
+ if(!path){
+  path=cache?new Path2D():g;
+  if(cache)cache.tips=path;else g.beginPath();
+  for(const d of [-1,1]){
+   for(let j=0;j<n;j++){
+    const y=(j+.5+d*.2)*pitch-end;
+    path.moveTo(root*d,y-half);path.lineTo(tip*d,y);path.lineTo(root*d,y+half);path.closePath()
+   }
+   const y=d*(end+2);
+   path.moveTo(-3.5,y-d*5.5);path.lineTo(0,y);path.lineTo(3.5,y-d*5.5);path.closePath()
   }
-  const y=d*(end+2);
-  g.moveTo(-3.5,y-d*5.5);g.lineTo(0,y);g.lineTo(3.5,y-d*5.5);g.closePath()
  }
- g.stroke();g.fillStyle='#fffef6';g.fill()
+ g.fillStyle='#fffef6';
+ if(cache){g.stroke(path);g.fill(path)}else{g.stroke();g.fill()}
+}
+// The fixed fork tracks only translate. Cache their geometry at the current
+// zoom without storing drawing data on collision objects or restart points.
+const fixedTeeth=new WeakMap();
+function drawFixedTeeth(o,l,r,t){
+ const top=SY(o.z),bottom=SY(o.y),w=r-l,h=bottom-top;
+ let c=fixedTeeth.get(o);
+ if(!c||c.scale!==SCALE){c={scale:SCALE};fixedTeeth.set(o,c)}
+ const pulse=calm.matches?0:Math.sin(4*Math.PI*t);
+ ctx.save();
+ if(Math.min(w,h)<25){
+  narrowHazard(l,r,top,bottom,pulse,c);ctx.restore();return
+ }
+ if(!c.body){
+  const p=sawProfile([[0,0],[w,0],[w,h],[0,h],[0,0]]);
+  const body=c.body=new Path2D(),tips=c.tips=new Path2D();
+  for(const [x,y] of p)body.lineTo(x,y);
+  body.closePath();
+  for(let i=0;i<p.length;i+=2){
+   const [x,y]=p[i];tips.moveTo(x,y);
+   for(const j of [-1,1]){
+    const [a,b]=p[(i+j+p.length)%p.length];
+    tips.lineTo(x+(a-x)*.92,y+(b-y)*.92)
+   }
+   tips.closePath()
+  }
+ }
+ ctx.translate(l,top);
+ ctx.fillStyle='#ff143a';ctx.fill(c.body);
+ ctx.strokeStyle='#ff174638';ctx.lineWidth=10+pulse*4;ctx.stroke(c.body);
+ ctx.strokeStyle='#110b23';ctx.lineWidth=2.6;ctx.stroke(c.body);
+ ctx.save();ctx.clip(c.body);
+ for(let v=Math.max(0,-top);v<Math.min(H-top,h)+24;v+=24)poly([0,v,w,v-20],null,'#991035',7);
+ ctx.restore();
+ if(stage===35){ctx.fillStyle='#ff113c66';ctx.fill(c.body)}
+ ctx.fillStyle='#fffef2';ctx.fill(c.tips);
+ ctx.strokeStyle='#180c23';ctx.lineWidth=1.1;ctx.stroke(c.body);
+ ctx.restore()
 }
 function drawHazard(o,t,world){
  const l=SX(X(o.a)),r=SX(X(o.e));
  if(r<0||l>W||o.lane&&player.lane&&player.lane!==o.lane)return;
+ if(level.fixedTeeth&&!o.art&&typeof Path2D==='function')return drawFixedTeeth(o,l,r,t);
  const pts=hazardShape(o,t);
  if(!pts){
   if(o.bit){
@@ -1453,6 +1608,31 @@ function portalRings(ctx,st){
       ctx.stroke();
     }
 }
+function paintGate(g,st,radius,mirror){
+    g.save();g.scale(1,radius/(70*SCALE));
+    if(level.paintRings)level.paintRings(st,portalRings,g);else portalRings(g,st);
+    g.restore();
+    g.globalAlpha = 1; g.shadowBlur = 0;
+    g.fillStyle = '#fff';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (mirror) g.scale(-1, 1);
+    {
+      g.font='900 '+Math.max(st[1].length>1?17:25,12/SCALE)+'px sans-serif';
+      g.lineWidth=3/SCALE;g.strokeStyle='#131335';g.strokeText(st[1],0,1)
+    }
+    g.fillText(st[1], 0, 1);
+}
+// The symbol and rings share a fixed zoom. Keep the lettering upright
+// through mirror gates; a resize replaces the stamp for each symbol.
+const stamps=new Map();
+function gateStamp(st,radius){
+ const key=st[0]+st[1],old=stamps.get(key);
+ if(old?.scale===SCALE)return old.canvas;
+ const c=document.createElement('canvas');c.width=192;c.height=288;
+ const g=c.getContext('2d');g.translate(96,144);g.scale(1.5,1.5);
+ paintGate(g,st,radius,false);
+ stamps.set(key,{canvas:c,scale:SCALE});return c
+}
 const gateY=new Map();
 const modeNames={cube:'方塊',robot:'機器人',ship:'飛行船',wave:'波浪',ufo:'飛碟',ball:'球',spider:'蜘蛛',swing:'鞦韆'};
 function updateHUD(){
@@ -1487,7 +1667,9 @@ function draw(){
  if(level.restartRates&&!exited){
   for(const [h,d] of [[-12,1],[1050,-1]]){
    const y=SY(h);
-   if(y>=-9&&y<=H+9)warningEdge([[0,y],[W,y]],d)
+   if(y>=-9&&y<=H+9){
+    if(stage>=32&&stage<=40)drawBoundary(y,d);else warningEdge([[0,y],[W,y]],d)
+   }
   }
  }
  for(const o of track.beds)if(stage==='boss'||o.rightX>=camX-100&&o.leftX<=camX+vw+100)panel(o,t,world);
@@ -1503,7 +1685,8 @@ function draw(){
  if(level.paths){
   ctx.save();ctx.setTransform(world);ctx.setLineDash([9,13]);
   for(const path of level.paths){
-   if(t>path.at(-2)||path[0]>t+viewW()/250)continue;
+   if(path.lane&&player.lane&&player.lane!==path.lane)continue;
+   if(t>path.at(-2)||path[0]>t+viewW()/(level.practice?210:250))continue;
    ctx.beginPath();
    for(let j=0;j<path.length;j+=2)ctx.lineTo(X(path[j]),path[j+1]);
    ctx.strokeStyle='#b6faff96';ctx.lineWidth=3;ctx.stroke()
@@ -1513,6 +1696,7 @@ function draw(){
  routeArt(t,world);
   // 彈跳板
   level.pads.forEach(function (pad) {
+    if(pad.lane&&player.lane&&pad.lane!==player.lane)return;
     if (pad.x + T < camX - 20 || pad.x > camX + vw + 20) return;
     var cxp = SX(pad.x + T / 2), by = SY(pad.y);
     var pulse = 1 + 0.12 * Math.sin(elapsed * 7 + pad.x);
@@ -1574,19 +1758,14 @@ function draw(){
       ctx.beginPath();ctx.moveTo(cxp,cyp);ctx.lineTo(SX(p.destX),SY(p.destY));ctx.stroke();
       ctx.setLineDash([]);ctx.strokeStyle='#ffd963';ctx.beginPath();ctx.arc(SX(p.destX),SY(p.destY),16*SCALE,0,7);ctx.stroke();ctx.restore()
     }
-    ctx.save(); ctx.translate(cxp, cyp); ctx.scale(SCALE, SCALE);
-    ctx.save();ctx.scale(1,radius/(70*SCALE));
-    if(level.paintRings)level.paintRings(st,portalRings);else portalRings(ctx,st);
-    ctx.restore();
-    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-    ctx.fillStyle = '#fff'; ctx.font = '900 ' + (st[1].length > 1 ? 17 : 25) + 'px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (MIR) ctx.scale(-1, 1);
-    {
-      ctx.font='900 '+Math.max(st[1].length>1?17:25,12/SCALE)+'px sans-serif';
-      ctx.lineWidth=3/SCALE;ctx.strokeStyle='#131335';ctx.strokeText(st[1],0,1)
+    if(level.fixedTeeth){
+      const stamp=gateStamp(st,radius);
+      ctx.save();ctx.translate(cxp,cyp);if(MIR)ctx.scale(-1,1);
+      ctx.drawImage(stamp,-64*SCALE,-96*SCALE,128*SCALE,192*SCALE);
+      ctx.restore();return
     }
-    ctx.fillText(st[1], 0, 1);
+    ctx.save();ctx.translate(cxp,cyp);ctx.scale(SCALE,SCALE);
+    paintGate(ctx,st,radius,MIR);
     ctx.restore();
   });
 
@@ -1794,7 +1973,21 @@ canvas.addEventListener('pointerdown', pressStart);
 window.addEventListener('pointerup', pressEnd);
 window.addEventListener('pointercancel', pressEnd);
 
+// The colour rings are static. Only the labels need the current mirror transform.
+function cachePracticeRings(){
+ const cache=new Map();
+ level.paintRings=(style,paint,target=ctx)=>{
+  let image=cache.get(style[0]);
+  if(!image){
+   image=document.createElement('canvas');image.width=192;image.height=288;
+   const g=image.getContext('2d');g.translate(96,144);g.scale(1.5,1.5);
+   paint(g,style);cache.set(style[0],image)
+  }
+  target.drawImage(image,-64,-96,128,192)
+ }
+}
 function boot(){
+ if(stage>=32&&stage<=40)cachePracticeRings();
  // Include level-specific effects such as the underwater filter.
  for(const name of Object.keys(sfx))sfx[name]=audioOnly(sfx[name]);
  level.finishX=X(duration)-.01;
