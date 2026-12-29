@@ -272,20 +272,49 @@ function createAvatar(options={}){
     hands.push(hand);toy(hand,0,-.19,0,.215,.46,.29,.105);
     toy(hand,0,-.37,0,.218,.188,.285,.09,'#fff3d9');
     const foot=joint(s<0?'leftFoot':'rightFoot',root,s*.19,0,0);
-    feet.push(foot);toy(foot,0,.3,0,.26,.33,.295,.095,'#34436b');
+    feet.push(foot);foot.leg=toy(root,s*.19,.3,0,.26,.33,.295,.095,'#34436b');
     toy(foot,0,.105,.045,.307,.21,.425,.087,'#fff9e9');
   }
   const smile=new T.Mesh(new T.TorusGeometry(.078,.018,6,16,Math.PI),new T.MeshBasicMaterial({color:0x39263a}));
   smile.rotation.z=Math.PI;smile.position.set(0,-.069,.495);head.add(smile);
-  function animate(t,phase,walk,air,land,wave){
-    body.position.y=.58+.017*Math.sin(t*3)+walk*.04*Math.abs(Math.cos(phase))-.115*land;
+  function animate(t,phase,walk,air,land,wave,stride=0,step=null){
+    const u=step?.u||0,lift=step?Math.min(1,step.height):0;
+    const lean=lift*Math.sin(u*Math.PI),dip=lift*Math.sin(Math.min(1,u*2.8)*Math.PI);
+    body.rotation.x=.18*lean+.075*stride*walk;
+    body.position.z=.04*lean;
+    body.position.y=.58+.017*Math.sin(t*3)+(step?-(.037-.029*stride)*dip:walk*.035*Math.abs(Math.cos(phase)))-.115*land;
     head.rotation.z=.035*Math.sin(t*2);
     eyes.forEach(e=>e.scale.y=t%3.4<.13?.08:1);
     feet.forEach((f,i)=>{
       const a=phase+i*Math.PI;
-      f.position.z=air?(i?.16:-.16):walk*.26*(2/Math.PI)*Math.asin(Math.sin(a));
-      f.position.y=air?(i?.16:.04):walk*.15*Math.max(0,Math.cos(a));
-      hands[i].rotation.x=air?-1.15:walk*.68*Math.sin(a);
+      f.position.z=air?(i?.16:-.16):walk*(.26+.065*stride)*(2/Math.PI)*Math.asin(Math.sin(a));
+      f.position.y=air?(i?.16:.04):walk*(.15+.045*stride)*Math.max(0,Math.cos(a));
+      hands[i].rotation.x=air?-1.15:walk*(.68+.27*stride)*Math.sin(a);
+      f.rotation.x=0;
+      if(step&&!air){
+        const front=i===step.foot,reach=Math.min(1,u/.49),push=Math.max(0,(u-.51)/.49);
+        const h=step.height,remaining=step.remaining;
+        if(front){
+          f.position.y=Math.max(0,remaining-h*(1-reach**1.48))+.04*Math.sin(reach*Math.PI);
+          const plant=Math.min(1,Math.max(0,(u-.46)/.105));
+          const planted=Math.max(-.25,.49-step.travel);
+          f.position.z=.05*reach*(1-plant)+planted*plant;
+          f.rotation.x=-.28*Math.sin(reach*Math.PI);
+        }else{
+          f.position.y=-Math.min(.48,h-remaining)*(1-push)**2+.18*Math.sin(push*Math.PI);
+          f.position.z=-.16*lean-Math.min(.22,step.travel)*(1-push);
+          // Clear the lip before the trailing sole passes over it.
+          if(step.travel+f.position.z>.075)f.position.y=Math.max(f.position.y,remaining+.04);
+          f.rotation.x=.32*lean;
+        }
+        hands[i].rotation.x=(front?.83:-1.24)*lean;
+      }
+      // Link the ankle to the moving hip, keeping the sole independent.
+      const ankle=f.position.y+.16,hip=body.position.y-.12;
+      const dy=hip-ankle,dz=body.position.z-f.position.z;
+      f.leg.position.set(f.position.x,(ankle+hip)/2,(f.position.z+body.position.z)/2);
+      f.leg.rotation.x=Math.atan2(dz,dy);
+      f.leg.scale.y=Math.max(.25,Math.hypot(dy,dz)+.055)/.33;
       if(i)hands[i].rotation.x-=wave*1.95;
     });
   }

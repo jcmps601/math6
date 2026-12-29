@@ -108,3 +108,11 @@ h2{margin:0 0 8px;font-size:22px}
 .map #actions{margin-top:8px}
 .map h2{margin:0;font-size:19px}
 @media(max-height:480px){.map canvas{width:calc(100dvh - 168px)}}
+#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
+#sound[aria-pressed=true]{background:#d4f6ff}
+@media(max-width:478px){
+ .brand span{display:none}.brand{padding:5px}
+ header{gap:3px}header button,#mapBtn,#idea{min-width:44px;padding:0 5px}
+}
+@media(max-width:359px){.brand{display:none}header{justify-content:space-between}}
+@media(max-height:480px) and (min-width:800px){#modes{left:40%}}

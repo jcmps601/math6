@@ -6,7 +6,8 @@ function say(text='',ms=1900){
   if(text)noticeTimer=setTimeout(()=>say(),ms);
 }
 const p=new T.Vector3(),scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,140);
-const world=createIsland(p,(ids,range)=>{terrain.build(ids,range);queueSave()});
+const visual=new T.Vector3();
+const world=createIsland(p,(ids,range)=>{terrain.build(ids,range);queueSave()},visual);
 const N=world.size,center=N/2;
 let writable=true,color=0,first=true,saveTimer;
 try{
@@ -60,6 +61,33 @@ scene.add(outline);
 const keys=new Set(),joy=new T.Vector2(),ray=new T.Raycaster(),aim=new T.Vector2(),target=new T.Vector3();
 let yaw=.22,pitch=.32,vy=0,ground=true,phase=0,walk=0,land=0,wave=0,drift=null;
 let stickId=null,drag=null,lost=false,selected=1,removeMode=false;
+const audioFX=islandSound($('sound'),()=>({p,yaw})),fx=audioFX.play;
+let climb=null,foot=0,run=0,held=0,lastDX=0,lastDZ=0,camY=0,peakY=0;
+const smooth=t=>t*t*(3-2*t);
+function support(x,y,z,centerOnly=false){
+  // Find actual contact, including a stair tread under only one edge of a shoe.
+  let floor=0,type=1;
+  for(const dx of [0,-.33,.33])for(const dz of [0,-.33,.33]){
+    if(centerOnly&&(dx||dz))continue;
+    const a=x+dx,b=z+dz,i=Math.floor(a),k=Math.floor(b);
+    for(let j=Math.min(world.height-1,Math.floor(y));j>=Math.floor(floor);j--){
+      const c=world.raw(i,j,k);if(!c)continue;
+      for(const r of world.part(c).hit){
+        const top=j+r[4]/16;
+        if(top>floor&&top<=y+.001&&a>=i+r[0]/16&&a<=i+r[3]/16&&b>=k+r[2]/16&&b<=k+r[5]/16){
+          floor=top;type=world.get(i,j,k);
+        }
+      }
+    }
+    if(floor>=y-.001)return {floor,type};
+  }
+  return {floor,type};
+}
+function tread(volume=1){
+  const tile=world.get(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));
+  const t=tile===53?tile:support(p.x,p.y,p.z).type;
+  foot=1-foot;fx('step',t,null,volume,foot?1:-1);
+}
 function home(){
   const x=center,z=center+5;
   if(world.top(x,z)>=3)return [x,z];
@@ -73,15 +101,53 @@ function home(){
 function spawn(){
   const [x,z]=home();
   p.set(x+.5,world.top(x,z),z+.5);
+  visual.copy(p);camY=peakY=p.y;climb=null;held=run=walk=land=0;
   drift=null;vy=0;ground=true;yaw=.22;pitch=.32;avatar.root.rotation.y=yaw;
 }
 spawn();
 const blocked=world.blocked;
 function move(axis,amount){
-  if(amount&&world.move(p,axis,amount,ground))land=.55;
+  const base=p.y,edge=p[axis];
+  if(!amount||!world.move(p,axis,amount,ground))return;
+  const height=p.y-visual.y;
+  if(height<=0)return;
+  if(climb&&height>1.15){p.y=base;p[axis]=edge;return}
+  const duration=(height>.65?.234:.14)*Math.min(1,.66+height*.48)-.041*run;
+  climb={axis,edge,sign:Math.sign(amount),height,base:visual.y,remaining:height,
+    duration,elapsed:0,u:0,foot:1-foot,contact:false,travel:0};
+  if(p.y-base>.65)fx('climb',support(p.x,p.y,p.z).type);
+}
+function stridePose(dt){
+  if(!climb){
+    const delta=p.y-visual.y;
+    visual.copy(p);
+    camY+=delta+(visual.y-camY-delta)*(1-Math.exp(-dt*28));
+    return;
+  }
+  const c=climb;
+  c.elapsed+=dt;
+  const t=c.u=Math.min(1,c.elapsed/c.duration);
+  // Ease into the push and soften the final weight transfer. Limit the
+  // vertical velocity even if two risers meet at a diagonal corner.
+  const progress=.32*t+.68*smooth(t);
+  const desired=ground?Math.min(p.y,c.base+c.height*progress):p.y;
+  visual.y=Math.min(visual.y+(5.66+.86*run)*dt,desired);
+  c.remaining=Math.max(0,c.height+c.base-visual.y);
+  const axis=c.axis,other=axis==='x'?'z':'x';
+  visual[other]=p[other];
+  const past=(p[axis]-c.edge)*c.sign;
+  const advance=smooth(Math.max(0,Math.min(1,1-c.remaining/.46)));
+  visual[axis]=past>0?c.edge+c.sign*past*advance:p[axis];
+  c.travel=Math.max(0,(visual[axis]-c.edge)*c.sign);
+  if(ground&&!c.contact&&t>=.55){c.contact=true;tread(.9)}
+  camY+=(visual.y-camY)*(1-Math.exp(-dt*24));
+  if((t===1||!ground)&&visual.y>=p.y-.00001){
+    visual.copy(p);climb=null;
+  }
+  dirty=true;
 }
 function jump(){
-  if(ground&&!drift&&!lost&&overlay.hidden){vy=7.5;ground=false}
+  if(ground&&!drift&&!lost&&overlay.hidden){vy=7.5;ground=false;fx("jump")}
 }
 function returnToLand(){
   let best=Infinity;
@@ -89,7 +155,7 @@ function returnToLand(){
     const h=world.top(x,z),d=Math.hypot(x+.5-p.x,z+.5-p.z)+.5*(h-3);
     if(h>=3&&d<best){drift=new T.Vector3(x+.5,h,z+.5);best=d}
   }
-  if(drift){clearInput();say('海浪把你送回岸上囉！')}
+  if(drift){climb=null;fx('splash');clearInput();say('海浪把你送回岸上囉！')}
   else {p.y=2.32;vy=0}
 }
 function step(dt){
@@ -98,33 +164,50 @@ function step(dt){
     if(p.y>=drift.y){
       const d=p.distanceTo(drift);p.lerp(drift,Math.min(1,dt*5/d));
     }
-    if(p.distanceTo(drift)<.09||blocked(p.x,p.y,p.z)){p.copy(drift);drift=null;vy=0;ground=true}
+    if(p.distanceTo(drift)<.09||blocked(p.x,p.y,p.z)){p.copy(drift);drift=null;vy=0;ground=true;fx('shore')}
+    visual.copy(p);camY=peakY=p.y;
     return;
   }
   const down=(a,b)=>+(keys.has(a)||keys.has(b));
   let x=joy.x+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),
       z=joy.y+down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
-  const speed=4.4*dt/Math.max(1,Math.hypot(x,z)),oldX=p.x,oldZ=p.z;
+  const len=Math.hypot(x,z),dx0=x*Math.cos(yaw)+z*Math.sin(yaw),dz0=z*Math.cos(yaw)-x*Math.sin(yaw);
+  const sharp=len>0&&(dx0*lastDX+dz0*lastDZ)<.55*len&&(lastDX||lastDZ);
+  if(len){lastDX=dx0/len;lastDZ=dz0/len}
+  if(sharp)held=-.2;
+  else if(joy.length()>.96&&len)held+=dt;
+  else held=Math.min(0,held+dt);
+  const sprint=len&&!sharp&&(held>=1||held>=0&&down('ShiftLeft','ShiftRight'));
+  run=T.MathUtils.clamp(run+dt*(sprint?3.8:-6),0,1);
+  const speed=4.4*(1+.4*run*Math.min(1,len))*dt/Math.max(1,len),oldX=p.x,oldZ=p.z;
   move('x',(x*Math.cos(yaw)+z*Math.sin(yaw))*speed);
   move('z',(z*Math.cos(yaw)-x*Math.sin(yaw))*speed);
   const dx=p.x-oldX,dz=p.z-oldZ,d=Math.hypot(dx,dz);
   walk=Math.min(1,d/(dt*2));
   if(d>.00001){
-    phase+=d*Math.PI/.52;
+    const before=Math.floor(phase/Math.PI+.5);
+    phase+=d*Math.PI/(.52+.13*run);
+    if(ground&&!climb&&before!==Math.floor(phase/Math.PI+.5))tread(.75+.2*run);
     const delta=Math.atan2(dx,dz)-avatar.root.rotation.y;
     avatar.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*19);
   }
   vy-=21*dt;
   const y=p.y+vy*dt;
   if(blocked(p.x,y,p.z)){
-    if(vy<0){if(!ground)land=1;p.y=world.surface(p.x,y,p.z);ground=true}
+    if(vy<0){
+      p.y=world.surface(p.x,y,p.z);
+      if(!ground){land=peakY-p.y<1.05?.65:1;fx('land',support(p.x,p.y,p.z).type,null,Math.min(1,.28+.25*(peakY-p.y)))}
+      ground=true;
+    }
     vy=0;
   }else{p.y=y;ground=false}
+  peakY=ground?p.y:Math.max(peakY,p.y);
+  stridePose(dt);
   if(p.y<2.05)returnToLand();
   land=Math.max(0,land-dt*5);wave=Math.max(0,wave-dt*3.6);
 }
 function follow(){
-  target.copy(p);target.y+=1.67;
+  target.copy(visual);target.y=camY+1.67;
   const dir=camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
   let distance=innerHeight<480?6.45:6.05;
   // Sweep a small volume along the camera arm, including the near plane.
@@ -183,7 +266,7 @@ function point(e){aim.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);di
 function releaseStick(){
   stickId=null;joy.set(0,0);$('stick').firstElementChild.style.transform='';
 }
-function clearInput(){releaseStick();drag=null;keys.clear()}
+function clearInput(){run=held=lastDX=lastDZ=0;releaseStick();drag=null;keys.clear()}
 $('stick').onpointerdown=e=>{
   if(stickId!==null)return;
   stickId=e.pointerId;$('stick').setPointerCapture(stickId);stickMove(e);
@@ -215,10 +298,14 @@ view.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return;
   if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=8&&!drift&&!lost){
     point(e);follow();
-    const edit=preview();
-    if(edit&&copying){select(edit.type);say('拿到'+list[edit.type].name+'了！')}
-    else if(edit&&world.applyEdit(edit)){wave=1;dirty=true}
-    else say('靠近一點，選一格空位或換個角度試試。');
+    const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
+    if(edit&&copying){select(edit.type,true);fx('copy');say('拿到'+list[edit.type].name+'了！')}
+    else if(edit&&world.applyEdit(edit)){
+      const t=edit.type||prior;
+      fx(edit.type===door&&prior===door?(edit.state?'doorOpen':'doorClose'):edit.type?'put':'cut',t);
+      if(t===63)fx('fountain');else if(list[t].glow)fx('lamp');
+      wave=1;dirty=true;
+    }else{fx('deny');say('靠近一點，選一格空位或換個角度試試。')}
   }
   drag=null;
 };
@@ -243,7 +330,8 @@ try{
   const a=JSON.parse(localStorage.getItem(recentKey));
   if(Array.isArray(a)&&a.length===8&&new Set(a).size===8&&a.every(i=>Number.isInteger(i)&&list[i]))recent=a;
 }catch{}
-function select(type){
+function select(type,quiet=false){
+  if(!quiet)fx('select');
   selected=type;turn=0;mode(false);
   recent=[type,...recent.filter(t=>t!==type)].slice(0,8);
   try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
@@ -258,7 +346,7 @@ function select(type){
 select(recent[0]);
 $('copy').onclick=()=>{mode(false,!copying);if(copying)say('點一下，拿到同款方塊！')};
 $('rotate').onclick=()=>{
-  turn=(turn+1)%4;mode(false);say('轉了四分之一圈，點一下就能放！',1000);
+  fx('rotate');turn=(turn+1)%4;mode(false);say('轉了四分之一圈，點一下就能放！',1000);
 };
 function menu(group){
   panel('想蓋什麼？','',[['回小島',closePanel,'primary']]);
@@ -300,6 +388,7 @@ $('mapBtn').onclick=()=>{
   $('message').prepend(c);
 };
 function inspire(){
+  fx('idea');
   let i=Math.floor(Math.random()*(ideas.length-(lastIdea>=0)));
   if(lastIdea>=0&&i>=lastIdea)i++;
   lastIdea=i;
@@ -314,7 +403,7 @@ function inspire(){
 $('idea').onclick=inspire;
 $('put').onclick=()=>mode(false);$('cut').onclick=()=>mode(true);
 $('undo').onclick=()=>{
-  if(!drift&&world.undo()){wave=1;dirty=true}
+  if(!drift&&world.undo()){fx('undo');wave=1;dirty=true}
   else say(world.history.length?'先走開一點再復原。':'還沒有可以復原的方塊。');
 };
 onkeydown=e=>{
@@ -325,8 +414,9 @@ onkeydown=e=>{
   else keys.add(k);
 };
 onkeyup=e=>keys.delete(e.code);
-function closePanel(){overlay.hidden=true;if(first)save();first=false}
+function closePanel(){fx('close');overlay.hidden=true;if(first)save();first=false}
 function panel(title,msg,actions){
+  if(overlay.hidden&&title!=='靈感卡')fx('open');
   clearInput();overlay.className='';overlay.hidden=false;
   document.querySelector('h2').textContent=title;
   $('message').textContent=msg;$('actions').replaceChildren();
@@ -363,7 +453,7 @@ function guide(i=0){
   panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
     ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('601 方塊島 · 更新說明','小島變大了！往南跳過窄窄的海面，去找草原和小湖。按「地圖」看方向，還能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
+$('info').onclick=()=>panel('601 方塊島 · 更新說明','現在會抬腳爬階梯了！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
   ['玩法',()=>guide()],['重新開始',()=>restart()],['回小島',closePanel,'primary']]);
 if(first)guide();
 function resize(){
@@ -379,6 +469,12 @@ view.addEventListener('webglcontextlost',e=>{
   scene.traverse(obj=>obj.geometry?.dispose());
 });
 view.addEventListener('webglcontextrestored',()=>{lost=false;resize();say('可以繼續玩了！')});
+function pose(t){
+  avatar.root.position.copy(visual);
+  avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI),run,climb);
+  const {floor}=support(visual.x,visual.y,visual.z,true);
+  shadow.position.set(visual.x,floor+.012,visual.z);shadow.visible=floor>=3;
+}
 let prev=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
@@ -386,13 +482,7 @@ function frame(now){
   if(lost||document.hidden)return;
   if(overlay.hidden)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
   const t=now*.001;
-  avatar.root.position.copy(p);
-  avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI));
-  let floor=p.y;
-  while(floor>0&&!blocked(p.x,floor-.01,p.z))floor-=.125;
-  floor=world.surface(p.x,floor-.01,p.z);
-  if(!Number.isFinite(floor))floor=0;
-  shadow.position.set(p.x,floor+.012,p.z);shadow.visible=floor>=3;
+  pose(t);audioFX.update(world,p);
   follow();terrain.update(camera);
   if(shownRot!==rotation()){
     shownRot=rotation();$('tray').firstChild.firstChild.replaceWith(cubeIcon(selected,shownRot));

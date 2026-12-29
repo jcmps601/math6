@@ -1,7 +1,7 @@
 'use strict';
 const catalog=typeof module!=='undefined'?require('./blocks.js'):IslandBlocks;
 const islandSize=Object.freeze({size:96,height:32,chunk:6});
-function createIsland(player, changed=()=>{}) {
+function createIsland(player, changed=()=>{},visual=null) {
   const {size:N,height:H,chunk:C}=islandSize,A=N*N,R=N/C,shift=(N-48)/2;
   const key='island-trial401', cells=new Uint8Array(A*H);
   const index=(x,y,z)=>x+N*(z+N*y);
@@ -116,7 +116,7 @@ function createIsland(player, changed=()=>{}) {
     }
     p[axis]=prev;return false;
   }
-  function plan(edit,players=player?[player]:[]){
+  function plan(edit,players=player?(visual?[player,visual]:[player]):[]){
     const next=entries(edit);if(!next)return;
     const {x,y,z,type}=edit,old=read(x,y,z);
     if(!type&&!old.type)return;
