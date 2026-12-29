@@ -70,7 +70,8 @@ function createTerrain(scene,world){
   const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;
   map.magFilter=T.NearestFilter;map.minFilter=T.LinearFilter;map.generateMipmaps=false;
   const material=new T.MeshBasicMaterial({map,vertexColors:true,alphaTest:.45,side:T.DoubleSide});
-  const chunks=[],lights=Array.from({length:36},()=>[]);
+  const {size,height,chunk:C}=world,R=size/C;
+  const chunks=[],lights=Array.from({length:R*R},()=>[]);
   // One batch for the soft halos, independent of the number of lamps.
   const halos=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -120,18 +121,40 @@ function createTerrain(scene,world){
     rgb=new Uint8Array(max*3);idx=new Uint32Array(max*1.5);
     for(let i=0;i<max;i+=4)idx.set([i,i+1,i+2,i,i+2,i+3],i*1.5);
   }
-  const {get,raw}=world;
-  function rebuild(id){
-    const X=id%6*8,Z=Math.floor(id/6)*8;
-    let n=0,size=0;lights[id].length=0;
-    for(let z=Z;z<Z+8;z++)for(let x=X;x<X+8;x++)for(let y=0;y<24;y++){
-      const c=raw(x,y,z);if(c)size+=(templates.get(c)||bake(c)).length*4;
+  const {get}=world,occupied=new Uint16Array(C*C*height*4);
+  // scan() returns cells in ascending Y. Reuse the unchanged prefix/suffix
+  // of the previous mesh, including when the edit creates an empty layer.
+  const layers=[];
+  function rebuild(id,range){
+    const old=chunks[id]?.geometry;
+    const cached=old&&range&&!pending.includes(id);
+    const from=cached?range.from:0,to=cached?range.to:height;
+    const offsets=layers[id]??=new Uint32Array(height+1);
+    const X=id%R*C,Z=Math.floor(id/R)*C;
+    let n=0,size=0,high=0;
+    const length=world.scan(X,Z,occupied),previous=lights[id];
+    lights[id]=[];
+    for(let i=3;i<length;i+=4){
+      const c=occupied[i];size+=(templates.get(c)||bake(c)).length*4;
+      high=Math.max(high,occupied[i-2]+1);
     }
     reserve(size);
-    for(let z=Z;z<Z+8;z++)for(let x=X;x<X+8;x++)for(let y=0;y<24;y++){
-      const c=raw(x,y,z);if(!c)continue;
+    function copyVertices(start,end){
+      if(end<=start)return;
+      for(const [attribute,target] of [[old.attributes.position,pos],[old.attributes.color,rgb],[old.attributes.uv,uv]]){
+        const width=attribute.itemSize;
+        target.set(attribute.array.subarray(start*width,end*width),n*width);
+      }
+      n+=end-start;
+    }
+    if(cached)copyVertices(0,offsets[from]);
+    let layer=from;
+    for(let i=0;i<length;i+=4){
+      const x=occupied[i],y=occupied[i+1],z=occupied[i+2],c=occupied[i+3];
       const type=IslandBlocks.variants[c&127].type;
       if(IslandBlocks.list[type].glow)lights[id].push(x+.5,y+.5,z+.5);
+      if(y<from||y>=to)continue;
+      while(layer<=y)offsets[layer++]=n;
       const variation=1-((x*71+z*31+y*43)%11)*.009;
       for(const q of templates.get(c)){
         const a=q.a,b=q.verts;
@@ -152,26 +175,72 @@ function createTerrain(scene,world){
         }
       }
     }
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.BufferAttribute(pos.slice(0,n*3),3));
-    g.setAttribute('color',new T.BufferAttribute(rgb.slice(0,n*3),3,true));
-    g.setAttribute('uv',new T.BufferAttribute(uv.slice(0,n*2),2));
-    g.setIndex(new T.BufferAttribute(n<65536?new Uint16Array(idx.subarray(0,n*1.5)):idx.slice(0,n*1.5),1));
-    g.boundingBox=new T.Box3(new T.Vector3(X,0,Z),new T.Vector3(X+8,24,Z+8));
-    g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere());
-    if(chunks[id]){chunks[id].geometry.dispose();chunks[id].geometry=g}
-    else scene.add(chunks[id]=new T.Mesh(g,material));
+    while(layer<to)offsets[layer++]=n;
+    if(cached){
+      const shift=n-offsets[to];
+      copyVertices(offsets[to],offsets[height]);
+      for(let j=to;j<=height;j++)offsets[j]+=shift;
+    }else offsets[height]=n;
+    // Reuse CPU/GPU buffers when editing an existing chunk. drawRange also
+    // limits ray picking to live triangles after a deletion.
+    let mesh=chunks[id],g=mesh?.geometry;
+    if(!g||g.attributes.position.count<n){
+      const capacity=n+128;
+      g?.dispose();
+      g=new T.BufferGeometry();
+      g.setAttribute('position',new T.BufferAttribute(new Float32Array(capacity*3),3));
+      g.setAttribute('color',new T.BufferAttribute(new Uint8Array(capacity*3),3,true));
+      g.setAttribute('uv',new T.BufferAttribute(new Float32Array(capacity*2),2));
+      const indices=capacity<65536?new Uint16Array(capacity*1.5):new Uint32Array(capacity*1.5);
+      indices.set(idx.subarray(0,indices.length));
+      for(let j=max;j<capacity;j+=4)indices.set([j,j+1,j+2,j,j+2,j+3],j*1.5);
+      g.setIndex(new T.BufferAttribute(indices,1));
+      g.boundingBox=new T.Box3(new T.Vector3(X,0,Z),new T.Vector3(X+C,high,Z+C));
+      g.boundingSphere=new T.Sphere();
+      if(mesh)mesh.geometry=g;
+      else {chunks[id]=new T.Mesh(g,material);scene.add(chunks[id])}
+    }
+    g.setDrawRange(0,n*1.5);
+    g.boundingBox.max.y=high;g.boundingBox.getBoundingSphere(g.boundingSphere);
+    function upload(attr,data){
+      attr.array.set(data.subarray(0,n*attr.itemSize));attr.needsUpdate=true;
+    }
+    upload(g.attributes.position,pos);upload(g.attributes.color,rgb);upload(g.attributes.uv,uv);
+    return previous.length!==lights[id].length||previous.some((value,j)=>value!==lights[id][j]);
   }
-  function build(ids){
-    ids.forEach(rebuild);
+  function build(ids,range){
+    let changed=!ids.length;
+    for(const id of ids)if(rebuild(id,range))changed=true;
+    if(!changed)return;
     const coords=lights.flat();
     halos.visible=coords.length>0;
     halos.geometry.dispose();
     halos.geometry=new T.BufferGeometry();
     halos.geometry.setAttribute('position',new T.Float32BufferAttribute(coords,3));
   }
-  function all(){build(lights.map((_,i)=>i))}
-  all();return {chunks,build,all};
+  let pending=[];
+  function all(){
+    pending=lights.map((_,i)=>i).sort((a,b)=>distance(a)-distance(b));
+    function distance(i){return (i%R+.5-R/2)**2+(Math.floor(i/R)+.5-R/2-5/C)**2}
+    batch();
+  }
+  function batch(){
+    if(!pending.length)return;
+    const until=performance.now()+5;
+    do{rebuild(pending.shift())}while(pending.length&&performance.now()<until);
+    if(!pending.length)build([]);
+  }
+  const frustum=new T.Frustum(),matrix=new T.Matrix4(),near=[];
+  function update(camera){
+    batch();near.length=0;
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const mesh of chunks)if(mesh){
+      const box=mesh.geometry.boundingBox,d=box.distanceToPoint(camera.position);
+      mesh.visible=d<42&&frustum.intersectsBox(box);
+      if(d<15)near.push(mesh);
+    }
+  }
+  all();return {chunks:near,build,all,update,get ready(){return !pending.length}};
 }
 const colors=['#ff6846','#ffbd22','#24c999','#358aff','#9760ee','#ff70ac'];
 function createAvatar(options={}){

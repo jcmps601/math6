@@ -6,7 +6,8 @@ function say(text='',ms=1900){
   if(text)noticeTimer=setTimeout(()=>say(),ms);
 }
 const p=new T.Vector3(),scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,140);
-const world=createIsland(p,ids=>{terrain.build(ids);queueSave()});
+const world=createIsland(p,(ids,range)=>{terrain.build(ids,range);queueSave()});
+const N=world.size,center=N/2;
 let writable=true,color=0,first=true,saveTimer;
 try{
   first=localStorage.getItem('island-trial401')===null;
@@ -23,7 +24,7 @@ const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:devicePixel
 const terrain=createTerrain(scene,world), avatar=createAvatar({color});
 scene.add(avatar.root,new T.HemisphereLight(0xfffaf1,0xffe4db,1.95));
 const sun=new T.DirectionalLight(0xfff5dc,2.05);sun.position.set(-6,10,5);scene.add(sun);
-scene.fog=new T.Fog(0xd4f7ff,21,62);
+scene.fog=new T.Fog(0xd4f7ff,18,42);
 const sea=new T.Mesh(new T.PlaneGeometry(210,210),new T.ShaderMaterial({
   uniforms:{clock:{value:0}},
   vertexShader:`varying vec3 w;
@@ -38,11 +39,11 @@ const sea=new T.Mesh(new T.PlaneGeometry(210,210),new T.ShaderMaterial({
     gl_FragColor=vec4(mix(c,vec3(.85,.97,1.),smoothstep(32.,80.,d)),1.);
   }`
 }));
-sea.rotation.x=-Math.PI/2;sea.position.set(24,2.32,24);scene.add(sea);
+sea.rotation.x=-Math.PI/2;sea.position.set(center,2.32,center);scene.add(sea);
 const clouds=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xffffff,fog:false}),42);
 for(let i=0;i<42;i++){
   const a=Math.floor(i/3)*.449,h=4+i%3*1.4;
-  clouds.setMatrixAt(i,new T.Matrix4().makeScale(5,h*.45,3).setPosition(24+46*Math.sin(a)+i%3*3,9+Math.sin(a*5)*2+(i%3===1?1:0),24+46*Math.cos(a)));
+  clouds.setMatrixAt(i,new T.Matrix4().makeScale(5,h*.45,3).setPosition(center+46*Math.sin(a)+i%3*3,19+Math.sin(a*5)*2+(i%3===1?1:0),center+46*Math.cos(a)));
 }
 scene.add(clouds);
 const shadow=new T.Mesh(new T.CircleGeometry(.44,24),new T.MeshBasicMaterial({color:0x233a49,transparent:true,opacity:.21,depthWrite:false}));
@@ -59,13 +60,19 @@ scene.add(outline);
 const keys=new Set(),joy=new T.Vector2(),ray=new T.Raycaster(),aim=new T.Vector2(),target=new T.Vector3();
 let yaw=.22,pitch=.32,vy=0,ground=true,phase=0,walk=0,land=0,wave=0,drift=null;
 let stickId=null,drag=null,lost=false,selected=1,removeMode=false;
-function spawn(){
-  p.set(24.5,world.top(24,29),29.5);
-  if(p.y<3){
-    for(let i=0;i<2304;i++)if(world.top(i%48,Math.floor(i/48))>=3){
-      p.set(i%48+.5,world.top(i%48,Math.floor(i/48)),Math.floor(i/48)+.5);break;
-    }
+function home(){
+  const x=center,z=center+5;
+  if(world.top(x,z)>=3)return [x,z];
+  let best=Infinity,spot=[x,z];
+  for(let i=0;i<N;i++)for(let k=0;k<N;k++){
+    const d=(x-i)**2+(z-k)**2;
+    if(d<best&&world.top(i,k)>=3){best=d;spot=[i,k]}
   }
+  return spot;
+}
+function spawn(){
+  const [x,z]=home();
+  p.set(x+.5,world.top(x,z),z+.5);
   drift=null;vy=0;ground=true;yaw=.22;pitch=.32;avatar.root.rotation.y=yaw;
 }
 spawn();
@@ -78,7 +85,7 @@ function jump(){
 }
 function returnToLand(){
   let best=Infinity;
-  for(let x=0;x<48;x++)for(let z=0;z<48;z++){
+  for(let x=0;x<N;x++)for(let z=0;z<N;z++){
     const h=world.top(x,z),d=Math.hypot(x+.5-p.x,z+.5-p.z)+.5*(h-3);
     if(h>=3&&d<best){drift=new T.Vector3(x+.5,h,z+.5);best=d}
   }
@@ -271,6 +278,27 @@ function menu(group){
 $('more').onclick=()=>menu(list[selected].group);
 const ideas=['幫小狗蓋一間有小院子的家','蓋一座能走過去的彩虹橋','蓋一間會發光的夜市攤位','用冰和雪蓋一座有高塔的城堡','在海邊蓋一間看得到珊瑚的旅館','幫太空人蓋一座看星星的太空站','用氣球和旗子布置遊樂園入口','在樹上蓋一間秘密圖書館','開一間只賣甜甜圈的商店','蓋一座有噴泉的花園迷宮','幫小龍蓋一座有岩漿的山洞','在雲朵上蓋一間會飛的教室'];
 let lastIdea=-1;
+function islandMap(scale=6){
+  const c=document.createElement('canvas');c.width=c.height=N*scale;
+  const g=c.getContext('2d');
+  for(let z=0;z<N;z++)for(let x=0;x<N;x++){
+    const h=world.top(x,z),t=world.get(x,h-1,z);
+    g.fillStyle=h<3?'#55c4df':t===6?'#1b8055':t===1?'hsl('+ (95-h*1.4)+' 53% '+(51+h*2)+'%)':paints[t-1];
+    g.fillRect(x*scale,z*scale,scale,scale);
+    if(h>=3&&z&&world.top(x,z-1)>h){g.fillStyle='#18364c30';g.fillRect(x*scale,z*scale,scale,scale)}
+  }
+  return c;
+}
+$('mapBtn').onclick=()=>{
+  panel('小島地圖 · 上方是北邊','橘色箭頭是你的視線，紫圈是出生點。',[
+    ['收起地圖',closePanel],['回到出生點',()=>{spawn();defaultAim();dirty=true;closePanel()},'primary']]);
+  overlay.className='map';
+  const c=islandMap(),g=c.getContext('2d');
+  g.lineWidth=6;g.strokeStyle='#7224bc';g.beginPath();const [x,z]=home();g.arc((x+.5)*6,(z+.5)*6,26,0,Math.PI*2);g.stroke();
+  g.translate(p.x*6,p.z*6);g.rotate(-yaw);g.beginPath();g.moveTo(0,-21);g.lineTo(15,15);
+  g.lineTo(0,9);g.lineTo(-15,15);g.closePath();g.strokeStyle='white';g.stroke();g.fillStyle='#fa531b';g.fill();
+  $('message').prepend(c);
+};
 function inspire(){
   let i=Math.floor(Math.random()*(ideas.length-(lastIdea>=0)));
   if(lastIdea>=0&&i>=lastIdea)i++;
@@ -335,7 +363,7 @@ function guide(i=0){
   panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
     ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('601 方塊島 · 更新說明','按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
+$('info').onclick=()=>panel('601 方塊島 · 更新說明','小島變大了！往南跳過窄窄的海面，去找草原和小湖。按「地圖」看方向，還能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！作品存在這台裝置上。',[
   ['玩法',()=>guide()],['重新開始',()=>restart()],['回小島',closePanel,'primary']]);
 if(first)guide();
 function resize(){
@@ -365,7 +393,7 @@ function frame(now){
   floor=world.surface(p.x,floor-.01,p.z);
   if(!Number.isFinite(floor))floor=0;
   shadow.position.set(p.x,floor+.012,p.z);shadow.visible=floor>=3;
-  follow();
+  follow();terrain.update(camera);
   if(shownRot!==rotation()){
     shownRot=rotation();$('tray').firstChild.firstChild.replaceWith(cubeIcon(selected,shownRot));
   }
