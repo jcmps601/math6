@@ -116,7 +116,7 @@ train(1,high,[324,356,437,426,508,500,580,559]);
 train(2,low,[100,125,104,185,170,211,184,265,245]);
 const lowerStart=[[38.25,.375],...low];
 change(45,'wave',346);
-tap([45.125,0.75],[46.125,0.1875],[46.625,0.375],[47.25,0.125],[47.625,0.25],[48.25,0.5625],[49,0.25],[49.625,0.125],[50,0.625]);
+tap([45.125,0.75],[46.075,0.1875],[46.625,0.375],[47.25,0.125],[47.625,0.25],[48.25,0.5625],[49,0.25],[49.625,0.125],[50,0.625]);
 change(51,'swing',358);
 tap([51.375,0.1875],[51.875,0.3125],[52.375,0.125],[53.125,0.25],[53.5,0.1875],[54.5,0.375],[55,0.125],[55.5,0.1875],[56.125,0.3125],[56.625,0.125]);
 warp(54,414,411);
@@ -145,11 +145,9 @@ tap([85.375,0.1875],[86.5,0.1875],[87.375,0.125],[88.25,0.1875],[89,0.1875],[89.
 orb(86.5,337);orb(89.375,503);
 level.flagY=562;
 const lower=[...keys.filter(k=>k[0]<38),...lowerStart,...keys.filter(k=>k[0]>=45)];
-const gems=level.gems=scenes.map(([a])=>{
- // Save the inverted ship after the last spider sustain has ended.
- const t=a===69?69.125:a;
- return {t,x:X(t)-.0001,cy:675}
-}),gemY=gems.map(g=>g.cy),speedY={};
+// Only the first beat after a restart can run slower.
+level.restartRates=[1,0.875,0.875,0.875,0.75,0.8,0.875,0.7,0.875,1,0.875,0.75,1,0.8,1];
+const gems=level.gems=[0,6.3125,13.875,18.8125,25.375,31.8375,36.0125,46.275,52.5,56.8375,61.625,70,74.875,79.2625,85.9].map((t)=>({t,x:X(t)-.0001,cy:675})),gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=126,{value,sharedSound:true});
 level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='teleport'));
 // Sloping flight decks slide in between the red heads.
@@ -568,19 +566,17 @@ function panel(o,t,world){
 }
 level.underlay=(t,world)=>{
  ctx.save();ctx.setTransform(world);
- for(const y of [0,1050]){
-  const d=y?1:-1;
+ for(const y of [-12,1050]){
+  const d=y>0?1:-1;
   ctx.fillStyle='#430d35';ctx.fillRect(camX,y,viewW(),viewH()*d);
   poly([camX,y,camX+viewW(),y],null,'#ff3760',6);
   for(let x=camX;x<camX+viewW();x+=49)poly([x,y,x+16,y+15*d],null,'#ffae8b',4)
  }
  ctx.restore()
 };
-function routeArt(t,world){
- ctx.save();ctx.setTransform(world);
- for(const o of track.haz){
+level.hazardInk=(o,t)=>{
   const x=X(o.a),w=o.path[2],h=o.z-o.y;
-  if(x+w<camX||x>camX+viewW()||o.lane&&player.lane&&player.lane!==o.lane)continue;
+  if(x+w<camX||x>camX+viewW()||o.lane&&player.lane&&player.lane!==o.lane)return;
   ctx.save();ctx.translate(x,o.down?o.z:o.y);if(o.down)ctx.scale(1,-1);
   poly(o.path,'#f01544','#210a28',8);
   ctx.save();ctx.clip();
@@ -595,9 +591,8 @@ function routeArt(t,world){
    }
   }
   ctx.restore();poly(o.path,null,'#fff6e0',2.8);ctx.restore()
- }
- ctx.restore()
-}
+ };
+function routeArt(){}
 level.modeLabel=()=>player.mode==='ball'&&totalTime<14?'磁軌球':null;
 // Plucked notes against a 3+3+2 ostinato. The final bar leaves the latch audible.
 function scheduleStep(i,when){
