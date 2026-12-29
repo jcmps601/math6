@@ -143,7 +143,7 @@ window.STUDY_CARDS=Object.assign(window.STUDY_CARDS||{},{
       "svg": "<svg viewBox=\"0 0 364 92\" role=\"img\"><rect x=\"2\" y=\"4\" width=\"152\" height=\"84\" rx=\"9\" fill=\"#e3f2fd\" stroke=\"#9aa7b5\" stroke-width=\"2\"/><rect x=\"210\" y=\"4\" width=\"152\" height=\"84\" rx=\"9\" fill=\"#fde8ef\" stroke=\"#9aa7b5\" stroke-width=\"2\"/><text x=\"78\" y=\"39\" font-size=\"18\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">一方面</text><text x=\"78\" y=\"65\" font-size=\"18\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">第一件事</text><text x=\"286\" y=\"39\" font-size=\"18\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">另一方面</text><text x=\"286\" y=\"65\" font-size=\"18\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">第二件事</text><text x=\"182\" y=\"53\" font-size=\"20\" fill=\"#c2255c\" text-anchor=\"middle\" font-weight=\"700\">並排</text></svg>",
       "quiz": [
        {
-        "q": "「公共藝術□□□美化環境，□□□也讓人認識在地文化。」",
+        "q": "「公共藝術□□□美化環境，□□□□也讓人認識在地文化。」",
         "opts": [
          "雖然／竟然",
          "一方面／另一方面",
