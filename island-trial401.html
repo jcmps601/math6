@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src ws://127.0.0.1:8787; img-src 'self' file: data:; style-src 'self' 'unsafe-inline' file:">
-<meta name="island-room" content="">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'self' wss://*.workers.dev ws://127.0.0.1:8787; img-src 'self' file: data:; style-src 'self' 'unsafe-inline' file:">
+<script src="island/room.js"></script>
 <title>601 方塊島</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="island/style.css">
@@ -62,6 +62,5 @@
 <script src="island/controls.js"></script>
 <div id="rotationCard" hidden></div>
 <script src="island/preview.js"></script>
-<script src="island/room.js"></script>
 <script src="island/game.js"></script>
 </body></html>
