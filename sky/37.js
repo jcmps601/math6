@@ -1,6 +1,6 @@
 'use strict';
 const duration=82,victory='穿過天環！你飛出大氣層了！';
-const intro='沿金軌起飛，接寶珠飛更高。變成流星時，按住急降，放開上升。';
+const intro='反重力飛碟點一下往下衝。擺盪靠金軌發射，看清楚弧頂再翻向！';
 const scenes=[[0,'點火坡'],[7,'雲港'],[14,'配重塔'],[20,'燃料管'],[26,'擺錘谷'],[32,'雙層棧橋'],[39,'流星雨'],[45,'倒懸遺城'],[51,'電弧室'],[57,'解鎖齒'],[63,'彈射井'],[69,'逆風帶'],[75,'三級升空']];
 const tempo=[[0,1.1],[7,1.35],[14,.75],[20,1.25],[26,1.4],[32,.9],[39,1.35],[45,1.1],[51,1.25],[57,1.4],[63,.75],[69,1.35],[75,.9]];
 const spawn={mode:'robot',y:89,speedF:1.1,lane:0};
@@ -71,15 +71,16 @@ gate(39.875,'ship',165);
 tap([39.875,0.125],[40.75,0.5],[41.625,0.5],[42.5,0.25],[43.25,0.625],[44.375,0.375]);
 warp(42,280,540);
 enter(45,'ufo',710);gate(45.125,'flip',211);
-tap([45.25,0.125],[45.5625,0.1875],[46.0625,0.125],[46.375,0.125],[46.875,0.125],[47.375,0.125],[47.9375,0.1875],[48.25,0.1875],[48.5625,0.25],[49.5,0.125],[49.75,0.1875],[50.1875,0.1875],[50.625,0.125],50.875);
-gate(47.875,'mirror',290);gate(50.875,'mirrorOff',258);
+roof(45,51,740);
+tap(45.5,46.375,46.8125,47.75,48.5625,48.9375,49.875,50.3125);
 enter(51,'robot',99);bed(51,51.5,80);gate(51.125,'mini',180,{center:true});
 tap([51.125,.375]);rail(52,164,84,1190);gate(52.375,'big',255,{center:true});gate(52.375,'wave',423);
 tap([52.5,0.375],[53.25,0.1875],[53.75,0.25],[54.125,0.125],[54.5,0.25],[54.875,0.25],[55.5,0.375],[56,0.125],[56.3125,0.25]);
 warp(53.5,300,341);
-enter(57,'spider',99);bed(57,63,80);roof(57,63,480);
-tap(57.25,57.5,58.3125,58.625,58.8125,59.5625,59.8125,60.375,60.6875,61.25,61.625,62.5);
-gate(59.75,'mirror',302);gate(62.75,'mirrorOff',285);
+enter(57,'swing',99);
+rail(57.5,165,85,510);rail(60.375,208,128,520);
+tap(57.6875,58.3125,58.875,59.375,60.625,61.125,61.625,62.375);
+bed(57.5,59.875,80);bed(60.375,62.999,80);roof(57,62.999,720);
 enter(63,'robot',99);bed(63,63.875,80);level.pads.push({x:X(63.625),y:80,dir:1,power:1120,cool:0});
 tap(64, [65,.375],[66,.25],[67.75,.375]);
 orb(64,315);bed(64.45,65.15,264);bed(65.57,66.14,356);rail(66.875,312,59,1000);bed(67.45,67.9,363);bed(68.22,69,310);
@@ -88,12 +89,26 @@ tap([69.25,0.5],[69.875,0.125],[70.125,0.25],[70.625,0.125],[70.9375,0.125],[71.
 enter(75,'cube',79);bed(75,75.25,60);
 rail(75.75,132,72,990);tap(76.125,77,78.125,79.125,80.25,80.625);
 orb(76.125,322,'pink');bed(76.66,77.25,190);
-rail(77.75,304,114,1120);orb(78.125,541);bed(78.85,79.375,436);
+rail(77.75,304,114,1120);orb(78.125,541);bed(78.795,79.375,436);
 rail(79.875,489,53,1230);orb(80.25,766,'pink');orb(80.625,853,'pink');bed(81.11,82.8,707);
 const lower=[...keys.filter(k=>k[0]<32),...low.map(t=>[t,.075]),...keys.filter(k=>k[0]>=39)];
 // Only the first beat after a restart can run slower.
 level.restartRates=[0.75,0.8,1,1,0.875,1,0.7,0.7,0.7,0.875,1,0.7,1];
-const gems=level.gems=[0,5.6125,14.375,21.875,25.4375,31.9375,39.0625,44.75,51.8125,56.6125,62.9375,68.75,74.9375].map((t)=>({t,x:X(t)-.0001,cy:635}));
+// tick, x, y, vy, mode, speed, restart overrides
+const gems=level.gems=savePoints([
+ [781,1613.425,374.456597222,640.208333333,"ufo",1.1,{grounded:false,rot:-7.19159247,lane:0,usedOrbs:[0]}],
+ [3450,7431.125,156.25,0,"robot",0.75,{rot:-13.976069691,lastGround:14.370833333,lane:0,usedOrbs:[0,1]}],
+ [5250,10187.375,328.630714406,215.654458044,"ship",1.25,{grounded:false,rot:-36.128096074,lastGround:20,lane:0,glideTrim:0,glideOn:0,glideAge:0,glideDown:null,usedOrbs:[0,1]}],
+ [6211,12289.5625,277.18522037,-274.616995113,"ship",1.25,{grounded:false,rot:-36.128096074,lastGround:23,lane:0,glideTrim:0,glideOn:0,glideAge:0,glideDown:null,usedOrbs:[0,1]}],
+ [7650,15807.5,799.869791667,-520,"swing",1.4,{grounded:false,rot:-24.467436051,lastGround:29,lane:0,usedOrbs:[0,1,2]}],
+ [9315,18456.125,638.25,-590,"cube",0.9,{grounded:false,rot:-50.682526155,lane:1,usedOrbs:[0,1,2,3,4,5]}],
+ [10740,21787.25,306.529617951,-549.267747775,"ship",1.35,{grounded:false,rot:-53.861277117,lastGround:42,lane:1,glideTrim:0,glideOn:0,glideAge:0,glideDown:null,usedOrbs:[0,1,2,3,4,5]}],
+ [12435,25127.5625,144.5,0,"robot",1.25,{size:24,grounded:true,rot:-57.067750245,lastGround:51.125,mini:true,lane:1,usedOrbs:[0,1,2,3,4,5]}],
+ [13536,27536,349.1375,325.5,"wave",1.25,{size:30,grounded:false,rot:-58.581219164,lastGround:53.5,lane:1,usedOrbs:[0,1,2,3,4,5]}],
+ [15105,31342.250000001,421.756145833,-520,"swing",1.4,{grounded:false,rot:-58.581219164,lastGround:-9,lane:1,usedOrbs:[0,1,2,3,4,5]}],
+ [15841,32325.3125,377.155381944,517.291666667,"robot",0.75,{grounded:false,rot:-67.567062519,lastGround:66,robotHold:0.355833333,lane:1,usedOrbs:[0,1,2,3,4,5,6]}],
+ [17985,36635.5625,390.02875,351.54,"wave",1.35,{size:30,gdir:-1,grounded:false,rot:-61.26104378,lastGround:69,lane:1,usedOrbs:[0,1,2,3,4,5,6]}]
+],635);
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=132,{value,sharedSound:true});
 level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='teleport'));
@@ -455,11 +470,10 @@ for(const [t,w,y,z,art,lane] of [
  [80.5,0.2,781,533,"flare",0],
  [80.875,0.2,847,599,"flare",0]
 ]){
- // Give the opening tap room on both sides of these narrow passages.
- const pad=t>=40.75&&t<=41.625?7:t>=45.25&&t<=45.5625?6:
-  t>=52.5&&t<=53.25?4:t>=69.75&&t<=74.875?5:0;
- const tip=y+Math.sign(z-y)*pad;
- hit(t-w/2,t+w/2,Math.min(tip,z),Math.max(tip,z),{art,lane,down:z>y})
+ if(art==='jaw'||art==='crown')continue;
+ const slack=({mine:83,nozzle:78,rock:85,coil:88,fin:69})[art]??(art==='bob'&&t>=29?85:t===78.375?55:0);
+ const shift=Math.sign(z-y)*slack;
+ hit(t-w/2,t+w/2,Math.min(y,z)+shift,Math.max(y,z)+shift,{art,lane,down:z>y})
 }
 for(const [t,y] of [
  [0.25,89],[0.75,140],[1.25,132],[2.75,485],[3.25,372],[4.25,195],[5.75,483],
@@ -471,12 +485,12 @@ for(const [t,y] of [
  [25.25,309],[25.75,315],[26.25,435],[26.75,293],[27.25,392],[27.75,266],[28.25,179],
  [28.75,313],[29.25,345],[29.75,378],[30.25,571],[30.75,511],[31.25,768],[31.75,861],
  [39.25,659],[39.875,224],[40.25,217],[40.75,397],[41.25,168],[41.75,230],[42.25,502],
- [42.75,496],[43.25,631],[43.75,402],[44.25,422],[44.75,307],[45.75,529],[46.25,500],
- [46.75,416],[47.25,387],[48.25,357],[48.75,191],[49.25,364],[49.75,446],[50.25,353],
+ [42.75,496],[43.25,631],[43.75,402],[44.25,422],[44.75,307],[45.75,633],[46.25,721],
+ [46.75,644],[47.25,606],[48.25,692],[48.75,641],[49.25,557],[49.75,721],[50.25,644],
  [51.25,145],[51.75,181],[52.25,385],[52.75,471],[53.75,260],[54.25,341],
- [54.75,341],[55.25,341],[55.75,341],[56.25,341],[56.75,341],[57.25,99],[57.75,99],
- [58.25,99],[58.75,99],[59.25,461],[60.25,461],[60.75,461],[61.25,461],[61.75,461],
- [62.25,461],[63.25,99],[63.75,251],[64.25,477],[64.75,283],[65.25,392],[65.75,375],
+ [54.75,341],[55.25,341],[55.75,341],[56.25,341],[56.75,341],[57.25,142],[57.75,249],
+ [58.25,477],[58.75,379],[59.25,412],[60.25,195],[60.75,309],[61.25,485],[61.75,327],
+ [62.25,552],[63.25,99],[63.75,251],[64.25,477],[64.75,283],[65.25,392],[65.75,375],
  [66.25,484],[66.75,316],[67.25,507],[67.75,382],[68.25,539],[68.75,329],[69.75,236],
  [70.25,236],[70.75,236],[71.25,280],[71.75,280],[72.25,236],[72.75,412],[73.25,412],
  [73.75,412],[74.25,324],[74.75,412],[75.25,79],[75.75,151],[76.75,254],[77.25,335],
@@ -492,6 +506,14 @@ const contours={
  coil:[37,8,0,8,37],jaw:[0,12,0],piston:[9,0,0,0,9],fin:[0,47],
  flare:[60,0,79,24,65,0,40]
 };
+// The short nozzles allow one dive. Paired nozzles demand an extra pulse.
+for(const q of [45.75,46.625,47.0625,48,48.8125,49.1875,50.125,50.5625]){
+ hit(q-.028,q+.028,688,840,{art:'crown',down:true})
+}
+for(const q of [47.125,49.25,50.625])hit(q-.045,q+.045,322,514,{art:'crown'});
+for(const [q,y,z] of [[58.25,0,305],[58.875,503,830],[59.5,0,285],[60.25,400,828],[61.25,0,291],[61.75,510,788],[62.375,0,350]]){
+ hit(q-.055,q+.055,y,z,{art:'jaw',down:y>370})
+}
 for(const o of track.haz){
  const rim=contours[o.art],h=o.z-o.y,w=X(o.e)-X(o.a);
  o.rim=rim.map(v=>Math.min(v,h*.58));
@@ -524,96 +546,7 @@ function wheel(x,y,r,a,c){
  circle(0,0,r*.54,null,dark,.08*r);ctx.restore()
 }
 function backdrop(t){
- const i=sceneIndex(t),[top,mid,light]=climates[i],a=calm.matches?0:t;
- const g=ctx.createLinearGradient(0,0,0,H);
- g.addColorStop(0,top);g.addColorStop(.69,mid);g.addColorStop(1,light);
- ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- ctx.save();
- const r=Math.min(W,H),cx=W*.67,cy=H*.36;
- for(let j=1;j<86;j++){
-  const x=W*((j*.61803)%1),y=H*((j*j*.0721)%1);
-  ctx.fillStyle=j%4?'#ffffff57':'#fff6daaa';ctx.fillRect(x,y,j%3+1,1.6);
-  if(i===6||i===11){
-   const dy=(y+a*64*(j%3+1))%(H+90)-45;
-   poly([x,dy,x+(i===6?24:-50),dy+42],null,light+'47',1+j%3)
-  }
- }
- if(i===0||i===12){
-  // Layered streamers along the solar limb.
-  for(let j=0;j<12;j++){
-   const y=H*(.56+.038*j),x=W*(.54+.33*Math.sin(j*.94));
-   ctx.beginPath();ctx.moveTo(0,y);ctx.quadraticCurveTo(x,y-r*(.23+.09*Math.cos(j+a*.21)),W,y-r*.11);
-   ctx.strokeStyle=j%3?'#ffb75233':'#ffd76d47';ctx.lineWidth=j%3?2:6;ctx.stroke()
-  }
- }
- if([0,2,5,7,12].includes(i)){
-  const z=i===12?.12:i===5?.34:.21,x=i===7?W*.24:cx,y=i===12?H*.23:cy;
-  const sun=ctx.createRadialGradient(x,y,0,x,y,r*z*2.2);
-  sun.addColorStop(0,'#fffad5');sun.addColorStop(.45,light);sun.addColorStop(.46,light+'95');sun.addColorStop(1,light+'00');
-  circle(x,y,r*z*2.2,sun);circle(x,y,r*z,null,'#fff4c5',2);
-  if(i===0||i===12){
-   ctx.save();ctx.translate(x,y);
-   for(let j=0;j<48;j++){
-    ctx.rotate(Math.PI/24);
-    const length=r*z*(1.14+.18*Math.cos(j*7+a*.6));
-    poly([0,r*z*1.04,0,length],null,'#ffdf9355',j%3?1:3)
-   }
-   ctx.restore()
-  }
-  if(i===2)circle(x-r*.05,y-r*.04,r*z*.94,top)
- }
- ctx.globalAlpha=.59;
- if(i===3){
-  for(let j=0;j<6;j++){
-   const y=H*(.1+.17*j),k=W*(.18+.11*j);
-   for(const [c,b] of [[dark,32],[mid,22],[light,3]])
-    poly([0,y,k,y,k+r*.25,y+r*.25,W,y+r*.25],null,c,b);
-   for(let n=0;n<4;n++)circle(k+(n+.5)*r*.0625,y+(n+.5)*r*.0625,5,light)
-  }
- }else if(i===9){
-  for(let j=0;j<10;j++){
-   const x=W*j/10,b=j%2?H:0,d=j%2?-1:1,y=b+d*H*(.25+.22*Math.cos(j*3.8+a*.45));
-   poly([x,b,x,y,x+W*.067,y,x+W*.067,b],dark,light,2);
-   for(let k=0;k<4;k++)poly([x,y-d*(9+10*k),x+W*.067,y-d*(9+10*k)],null,mid,5)
-  }
- }else if(i===0){
-  wheel(W*.15,H*.46,r*.49,a*.17,light);
-  for(let j=0;j<5;j++){
-   const y=H*(.95-j*.047);
-   poly([0,y,W,y-H*.23],null,dark,j===2?13:4)
-  }
- }else if(i===1||i===5||i===7){
-  for(let j=0;j<19;j++){
-   let x=W*((j*.377)%1),dir=i===7?-1:1,y=dir===1?H:0,h=H*(.12+.47*((j*.713)%1)),w=r*(.04+(j%4)*.014);
-   ctx.save();ctx.translate(x,y);ctx.scale(1,-dir);
-   poly([-w,0,-w,h*.66,-w*.55,h*.71,-w*.55,h,w*.55,h,w*.55,h*.71,w,h*.66,w,0],top,light,1);
-   for(let n=0;n<4;n++){ctx.fillStyle=light;ctx.fillRect(-w*.35,h*.77+h*.054*n,w*.7,2)}
-   ctx.restore()
-  }
-  for(let j=0;j<14;j++)circle(j*W/12,H*(.98-.07*Math.sin(j)),r*(.13+.04*Math.cos(j)),light+'82')
- }else if(i===2||i===4){
-  for(let j=0;j<7;j++){
-   const x=W*(j+.5)/7,y=H*(.24+.18*Math.sin(j*2)+.07*Math.sin(a+j)),w=r*(j%2?.075:.038);
-   poly([x,0,x,y],null,dark,4);circle(x,y,w,dark,light,2);circle(x,y,w*.53,null,light,3);
-   if(i===4)poly([x,y+w,x+W*.12,H],null,light,2)
-  }
- }else if(i===10){
-  for(let j=0;j<13;j++){
-   const u=(j/13+.025*a)%1,x=W*.33,y=H*.26;
-   poly([x*(1-u),y*(1-u),x+(W-x)*u,y*(1-u),x+(W-x)*u,y+(H-y)*u,x*(1-u),y+(H-y)*u,x*(1-u),y*(1-u)],null,j%3?dark:light,2+u*6)
-  }
- }else if(i===8){
-  for(let j=0;j<9;j++){
-   let x=W*(j+.5)/9;
-   poly([x-r*.19,0,x+r*.12,H*.47,x-r*.14,H],null,dark,13);poly([x-r*.19,0,x+r*.12,H*.47,x-r*.14,H],null,light,2)
-  }
- }else{
-  const R=Math.max(W,H)*1.6,y=R+H*(i===12?.42+.43*smooth21(75,81,t):.72);
-  circle(W*.47,y,R,'#10235f',light,15);circle(W*.47,y,R+11,null,'#ddffff',3);
-  for(let j=0;j<4;j++)circle(W*.47,y,R-12-j*13,null,'#4096bd',4);
-  if(i===12)wheel(W*.25,y-R+r*.22,r*.17,a*.4,light)
- }
- ctx.restore()
+ horizon(t,i=>climates[i]);
 }
 function panel(o,t,world){
  const x=X(o.a),w=X(o.e)-x;
@@ -748,3 +681,8 @@ function scheduleStep(i,when){
   tone(midiHz(note+7),when,.108,'square',.029)
  }
 }
+// Eighth-second flight guides in score time.
+level.paths=[
+ [45,710,45.125,691,45.25,695,45.375,721,45.5,721,45.625,659,45.75,633,45.875,644,46,692,46.125,721,46.25,721,46.375,721,46.5,659,46.625,633,46.75,644,46.875,628,47,584,47.125,577,47.25,606,47.375,673,47.5,721,47.625,721,47.75,721,47.875,659,48,633,48.125,644,48.25,692,48.375,721,48.5,721,48.625,685,48.75,641,48.875,634,49,609,49.125,565,49.25,557,49.375,587,49.5,653,49.625,721,49.75,721,49.875,721,50,659,50.125,633,50.25,644,50.375,628,50.5,584,50.625,577,50.75,606,50.875,673],
+ [57,99,57.125,120,57.25,142,57.375,163,57.5,184,57.625,231,57.75,249,57.875,285,58,347,58.125,412,58.25,477,58.375,513,58.5,494,58.625,444,58.75,379,58.875,314,59,316,59.125,351,59.25,412,59.375,477,59.5,475,59.625,441,59.75,379,59.875,314,60,249,60.125,184,60.25,195,60.375,227,60.5,275,60.625,292,60.75,309,60.875,357,61,422,61.125,487,61.25,485,61.375,451,61.5,389,61.625,324,61.75,327,61.875,361,62,422,62.125,487,62.25,552,62.375,617,62.5,615,62.625,581,62.75,519,62.875,454]
+];

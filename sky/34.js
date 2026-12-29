@@ -1,5 +1,5 @@
 'use strict';
-const duration=82,victory='衝出水球，整片星海都在下雨！',intro='太空中按住上升，放開會滑行。水裡剛好相反，按住下潛，放開上浮！';
+const duration=82,victory='衝出水球，整片星海都在下雨！',intro='船入水按住下潛。鞦韆過水線會反向，等漂到金幣再換向！';
 const tempo=[[0,1],[8,1.2],[14,.85],[19,.8],[26,1.2],[33,1],[40,1.3],[46,.85],[51,1.2],[57,1],[63,1.15],[69,.8],[75,1]];
 const scenes=[[0,'潮汐搖籃'],[8,'衛星群'],[14,'倒轉船塢'],[19,'雙泡海峽'],[26,'分流礁'],[33,'月面潮池'],[40,'流星雨'],[46,'倒懸冰架'],[51,'珊瑚裂谷'],[57,'水母燈海'],[63,'貝殼梯田'],[69,'星河接力'],[75,'海洋之心']];
 const spawn={mode:'ship',y:400,vy:-135,grounded:false,sub:false};
@@ -32,6 +32,13 @@ sfx.splash=wet=>{
  tone(wet?530:183,t,.24,'sine',.27,wet?107:960)
 };
 level.interact=t=>{
+ if(player.mode==='swing'&&(Math.abs(t-16)<dt/2||Math.abs(t-18.375)<dt/2)){
+  player.gdir*=-1;player.vy*=.2;sfx.splash(true);burst(player.x,player.y,'#65ffee',16,190)
+ }
+ if(Math.abs(t-53.875)<dt/2){
+  burst(player.x,player.y,'#65ffee',14,190);sfx.splash(true)
+ }
+ if(t>=53.875&&t<54.375)player.y-=dt*160;
  if(t>=27&&t<27+dt)player.lane=player.y>350?1:2;
  let wet=false;
  if(player.mode==='ship'&&t<pop)for(const o of seas){
@@ -50,14 +57,10 @@ tap([.5,.25],[1.5,.375],[2.5,.625],[3.375,.625],[4.625,.25],[5.25,.75],[6.625,.3
 warp(7.875,430,250);gate(8,'ufo',230);
 tap(8.25,8.5,8.75,9.5,9.75,10,10.75,11,11.25,12,12.25,12.5,13.25,13.5);
 warp(10.625,350,275);warp(13.75,440,238);gate(10.5,'mini',560,{center:true});gate(13.875,'big',560,{center:true});
-gate(14,'spider',340);gate(14.25,'mirror',210);gate(18.5,'mirrorOff',380);
-const hooks=[14.375,14.75,15.5,15.75,16.5,16.75,17,17.375,17.625,18.375,18.75,19];
-tap(...hooks.slice(0,-1));
-[96,535,175,622,300,487,92,416,209,616,314,520].forEach((y,i)=>{
- const a=i?hooks[i-1]-.1:14;
- bed(a,hooks[i]+.11,y,y,i%2?'vault':'root25');
- if(i<11)teeth(hooks[i]+.151,y,i%2?-52:52,.083)
-});
+gate(14,'swing',260);warp(14.0625,260,420);
+bed(14,19,92);roof(14,19,625);
+tap(14.625,15.5,16.875,17.875,18.625);
+teeth(15.4,92,205);teeth(16.12,625,-82);teeth(16.84,92,237);teeth(17.79,625,-155);teeth(18.53,92,94);
 gate(19,'ship',481);warp(19.125,490,423);
 tap([19.875,.5],[20.75,.375],[21.625,.75],[23,.375],[23.875,.5],[24.75,.5]);
 warp(25.875,410,390);gate(26,'cube',370);
@@ -80,9 +83,9 @@ warp(45.875,400,260);gate(46,'cube',240,{flip:true});roof(46,46.74,465);
 tap(46.625,47.5,47.875,49.125,50);
 roof(47,47.62,370);orb(47.875,228,'pink');roof(48.36,49.26,316);
 roof(49.5,50.12,388);roof(50.36,51,305);
-gate(51,'wave',280);gate(51.25,'mini',512,{center:true});
-tap([51.375,.375],[52.25,.75],[53.625,.5],[54.375,.5],[55.875,.625]);
-gate(53,'mirror',380);gate(56.625,'mirrorOff',310);gate(56.75,'big',471,{center:true});
+gate(51,'wave',280);
+tap([51.375,.375],[52.25,.75],[53.625,.375],[54.5,.5],[55.875,.625]);
+
 warp(56.875,341,380);gate(57,'ufo',215);
 tap(57.25,57.5,57.75,58,58.875,59.125,59.375,59.75,60.5,60.75,61,61.25,62.125,62.375,62.625);
 gate(63,'robot',335);bed(63,63.875,110);
@@ -103,7 +106,21 @@ reef(28.94,29.469,165);reef(29.843,30.235,219);reef(30.62,31.356,104);reef(31.63
 const lower=[...keys.filter(k=>k[0]<26),...[27.375,28.5,29.375,30.125,31.25,32.125].map(t=>[t,.075]),...keys.filter(k=>k[0]>=33)];
 // Only the first beat after a restart can run slower.
 level.restartRates=[0.875,1,1,1,0.7,1,0.875,1,1,1,1,1,1];
-const gems=level.gems=[0,8.825,12.75,18.9375,25.9375,33.825,40.0625,45.9375,50.875,56.6875,61.625,69.0625,74.9375].map((t)=>({t,x:X(t)-.0001,cy:626}));
+// tick, x, y, vy, mode, speed, restart overrides
+const gems=level.gems=savePoints([
+ [2118,3885.8,386.694010417,473.75,"ufo",1.2,{grounded:false,lastGround:7.875,splash:{x:3396.5,y:386.772482639,t:7.825}}],
+ [3030,5801,533.255208333,356.25,"ufo",1.2,{size:24,grounded:false,lastGround:10.625,mini:true,splash:{x:3396.5,y:386.772482639,t:7.825}}],
+ [4545,8256.6875,347.9448125,520,"swing",0.85,{gdir:-1,grounded:false,rot:0,lastGround:16.875,splash:{x:3396.5,y:386.772482639,t:7.825},usedOrbs:[]}],
+ [6225,10610,389.677083333,-9.6875,"ship",0.8,{grounded:false,rot:-9.583552632,lastGround:25.875,splash:{x:10570.799999999,y:403.826388889,t:25.820833333},glideTrim:0,glideOn:0,glideAge:0,glideDown:null}],
+ [8118,14505.5,441,0,"ball",1,{gdir:-1,rot:-34.853985998,lastGround:33.820833333,splash:{x:10570.799999999,y:403.826388889,t:25.820833333},lane:1,usedOrbs:[0,1]}],
+ [9615,17133.125,485.864583333,190.3125,"ship",1.3,{gdir:-1,grounded:false,rot:-36.603985998,lastGround:39.625,splash:{x:10570.799999999,y:403.826388889,t:25.820833333},glideTrim:0,glideOn:0,glideAge:0,glideDown:null,lane:1,usedOrbs:[0,1]}],
+ [11010,20306.75,260,0,"ship",1.3,{rot:-36.603985998,lastGround:40.125,splash:{x:20092.900000002,y:442.5921875,t:45.483333333},glideTrim:0,glideOn:0,glideAge:0,glideDown:null,lane:1,usedOrbs:[0,1]}],
+ [12120,21981.5,286,0,"cube",0.85,{gdir:-1,rot:-20.421528759,lastGround:50.495833333,splash:{x:20092.900000002,y:442.5921875,t:45.483333333},lane:1,usedOrbs:[0,1,2]}],
+ [13590,24994.999999997,327.18,312.48,"wave",1.2,{size:30,gdir:-1,grounded:false,rot:-10.995578334,lastGround:51,splash:{x:20092.900000002,y:442.5921875,t:45.483333333},lane:1,usedOrbs:[0,1,2]}],
+ [14760,27074,736.804583333,62.5,"ufo",1,{grounded:false,rot:-20.420356295,lastGround:56.875,splash:{x:20092.900000002,y:442.5921875,t:45.483333333},lane:1,usedOrbs:[0,1,2]}],
+ [16575,30623,406.658854167,-209.6875,"ship",0.8,{grounded:false,rot:-42.843081524,lastGround:68.625,splash:{x:20092.900000002,y:442.5921875,t:45.483333333},glideTrim:0,glideOn:0,glideAge:0,glideDown:null,lane:1,usedOrbs:[0,1,2]}],
+ [17985,32597,441.413628472,480,"ship",0.8,{grounded:false,rot:-42.843081524,lastGround:69.125,sub:true,splash:{x:31461.600000001,y:438.49609375,t:71.558333333},glideTrim:0,glideOn:0,glideAge:0,glideDown:null,lane:1,usedOrbs:[0,1,2]}]
+],626);
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=114,{value,sharedSound:level.portals.some(p=>p.t===t)});
 level.portals.sort((a,b)=>a.t-b.t);
@@ -173,7 +190,7 @@ for(const [at,r,y,z,art] of [
 [52.93,0.15,362,904,"coral"],
 [53.58,0.15,-40,254,"coral"],
 [54.12,0.15,381,904,"coral"],
-[54.8,0.15,324,904,"coral"],
+[54.8,0.15,375,904,"coral"],
 [55.79,0.15,-40,319,"coral"],
 [56.43,0.15,440,904,"coral"],
 [57.33,0.13,393,505,"jelly"],
@@ -218,9 +235,9 @@ for(const [t,y,lane] of [
 [5,345],[5.25,435],[5.5,465],[5.75,372],[6,325],[6.25,308],[6.5,396],[6.75,493],[7,435],[7.25,396],
 [7.5,473],[8.25,169],[8.5,257],[8.75,345],[9,433],[9.25,374],[9.5,209],[9.75,296],[10,384],
 [10.25,472],[11,344],[11.25,432],[11.5,520],[11.75,461],[12,295],[12.25,383],[12.5,471],[12.75,559],
-[13,500],[13.25,335],[13.5,422],[14.5,516],[14.75,516],[15,194],[15.25,194],[15.5,194],[15.75,603],
-[16,319],[16.25,319],[16.5,319],[16.75,468],[17,111],[17.25,397],[17.5,228],[17.75,597],[18,597],
-[18.25,597],[18.75,333],[19.5,412],[19.75,450],[20,547],[20.25,490],[20.5,390],[20.75,431],
+[13,500],[13.25,335],[13.5,422],[14.5,257],[14.75,195],[15,291],[15.25,421],[15.5,551],[15.75,514],
+[16,387],[16.25,427],[16.5,554],[16.75,606],[17,589],[17.25,476],[17.5,346],[17.75,216],[18,153],
+[18.25,249],[18.75,280],[19.5,412],[19.75,450],[20,547],[20.25,490],[20.5,390],[20.75,431],
 [21,459],[21.25,370],[21.5,411],[21.75,508],[22,450],[22.25,363],[22.5,267],[22.75,308],[23,428],
 [23.25,458],[23.5,368],[23.75,409],[24,506],[24.25,449],[24.5,349],[24.75,390],[25,419],[25.25,309],
 [25.5,270],[26.25,319],[26.5,319],[26.75,319],[27,445,1],[27,304,2],[27.25,417,1],[27.25,162,2],
@@ -236,9 +253,9 @@ for(const [t,y,lane] of [
 [43.25,260],[43.5,326],[43.75,414],[44,511],[44.25,454],[44.5,354],[44.75,395],[45,515],[45.25,544],
 [45.5,436],[46.25,343],[46.5,446],[46.75,361],[47,323],[47.25,351],[47.5,351],[48.25,138],[48.5,297],
 [48.75,297],[49,297],[49.25,212],[49.5,174],[49.75,310],[50,369],[50.25,243],[50.5,286],[50.75,286],
-[51.5,363],[51.75,285],[52,363],[52.25,441],[52.5,363],[52.75,285],[53.25,285],[53.5,363],[53.75,363],
-[54,285],[54.25,285],[54.5,285],[54.75,206],[55,206],[55.25,285],[55.5,363],[55.75,441],[56,441],
-[56.25,363],[57.25,227],[57.5,315],[57.75,403],[58,491],[58.25,579],[58.5,520],[58.75,354],
+[51.5,368],[51.75,290],[52,368],[52.25,446],[52.5,368],[52.75,290],[53.25,290],[53.5,368],[53.75,368],
+[54,269],[54.25,307],[54.5,366],[54.75,288],[55,210],[55.25,288],[55.5,366],[55.75,444],[56,444],
+[56.25,366],[57.25,227],[57.5,315],[57.75,403],[58,491],[58.25,579],[58.5,520],[58.75,354],
 [59,332],[59.25,420],[59.5,507],[59.75,522],[60,610],[60.25,551],[60.5,385],[60.75,473],[61,561],
 [61.25,649],[61.5,737],[61.75,678],[62,513],[62.25,490],[62.5,578],[62.75,666],[63.25,533],
 [63.5,238],[63.75,129],[64,238],[64.25,239],[64.5,211],[64.75,271],[65,360],[65.25,333],[65.5,329],
@@ -260,116 +277,8 @@ for(const c of level.coins)if(c.lane){
 level.coinMax=level.coins.filter(c=>c.lane!==2).length;
 // The sky is exposed once per scene. Render the moving water and its inhabitants in world space.
 const hues=['#236eff','#dd41bc','#008fa7','#804bff','#00a876','#ff972c','#4254fe','#0aaece','#af36fc','#ed4992','#b27523','#008982','#5830ff'];
-function skyPlate(id){
- const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});
- c.width=1360;c.height=800;
- const col=hues[id],ink='#060824';
- let seed=94+id;
- const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
- function ellipse(x,y,a,b,r,fill,stroke,w){
-  g.beginPath();g.ellipse(x,y,a,b,r,0,Math.PI*2);
-  if(fill){g.fillStyle=fill;g.fill()}
-  if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}
- }
- function aura(x,y,r,color){
-  const m=g.createRadialGradient(x,y,0,x,y,r);m.addColorStop(0,color);m.addColorStop(1,color.slice(0,7)+'00');
-  g.fillStyle=m;g.fillRect(x-r,y-r,2*r,2*r)
- }
- function planet(x,y,r,tilt,ring){
-  aura(x,y,1.6*r,col);
-  const m=g.createRadialGradient(x-r*.26,y+r*.21,0,x,y,r);
-  m.addColorStop(0,'#060522');m.addColorStop(.73,'#0b1238');m.addColorStop(.96,col);m.addColorStop(1,'#a7eeff');
-  ellipse(x,y,r,r,0,m);
-  g.save();g.clip();
-  for(let i=0;i<26;i++)ellipse(x,y-r+i*r*.08,r*1.5,r*.11,tilt,null,i%3?'#c0eaff11':'#07073636',3+rand()*13);
-  g.restore();
-  if(ring)for(let j=0;j<9;j++)ellipse(x,y,r*(1.53+j*.08),r*(.31+j*.024),tilt,null,j%3?col+'9a':'#befdff8f',j%3?9:3)
- }
- g.fillStyle='#050320';g.fillRect(0,0,1360,800);
- aura(300+rand()*850,120+rand()*580,859,col+'b5');
- for(let i=0;i<45;i++){
-  const x=rand()*1500;
-  aura(x,120+x*(id%2?.36:.47)+rand()*173,90+rand()*223,col+'24')
- }
- for(let i=0;i<970;i++){
-  const x=rand()*1360,y=rand()*800,r=.5+rand()*1.63;
-  if(i%42===0)aura(x,y,18,'#a6ebff90');
-  g.fillStyle=i%4?'#ffffff99':'#fff6bf';g.fillRect(x,y,r,r)
- }
- if(id===0){planet(1030,253,162,-.34,true);planet(151,780,311,-.16,false)}
- if(id===1)for(let i=0;i<10;i++)planet(i*164-40,360+270*Math.cos(i*1.5),40+rand()*86,.23,i%4===0);
- if(id===2||id===7){
-  for(let k=0;k<11;k++){
-   const x=k*150-90,h=185+rand()*300;
-   g.save();g.translate(x,id===7?0:k%2?800:0);g.scale(1,id===7||k%2===0?1:-1);
-   for(let j=0;j<5;j++){
-    const y=h-j*133;
-    g.fillStyle=j%2?'#103259':'#0c1746';g.fillRect(0,y-126,133,128);
-    ellipse(66,y,66,19,0,ink,col,5);
-    for(let n=0;n<6;n++){g.fillStyle=n%2?col:'#a6eeff';g.fillRect(12+n*19,y-57,10,5)}
-   }
-   g.restore()
-  }
- }
- if(id===3||id===11){
-  for(let j=0;j<46;j++){
-   g.beginPath();g.moveTo(-10,230+j*7);
-   if(id===3)g.bezierCurveTo(460,1180-j*10,910,-480+j*8,1400,460);
-   else g.bezierCurveTo(240,820,890,1040-j*11,1410,10+j*5);
-   g.strokeStyle=j%7?col+'55':'#92ffff75';g.lineWidth=j%7?9:2;g.stroke()
-  }
-  if(id===11)planet(357,167,135,.4,false)
- }
- if(id===4||id===10){
-  for(let i=0;i<35;i++){
-   const x=rand()*1360,y=350+440*rand();
-   if(id===4){
-    g.lineCap='round';
-    for(let j=0;j<4;j++){
-     g.beginPath();g.moveTo(x,850);g.bezierCurveTo(x,680,x+92-j*57,y+110,x+99-j*64,y+rand()*82);
-     g.strokeStyle=i%2?'#063751':'#07446b';g.lineWidth=34;g.stroke();
-     ellipse(x+99-j*64,y+62,11,22,0,col)
-    }
-   }else for(let j=0;j<8;j++)ellipse(x,y,92-j*10,98-j*10,-.6,'#391343',col+'ab',4)
-  }
- }
- if(id===5){planet(725,930,727,.05,false);planet(243,145,74,.1,false)}
- if(id===6)for(let j=0;j<92;j++){
-  const x=rand()*1700,y=rand()*950;
-  const m=g.createLinearGradient(x,y,x+230,y-123);m.addColorStop(0,'#a8ebff');m.addColorStop(1,'#8afeff00');
-  ellipse(x+115,y-61,130,1+rand()*3,-.49,m)
- }
- if(id===8)for(let j=0;j<14;j++)ellipse(990,240,868-j*62,530-j*37,-.36,null,j%3?col+'74':'#deaeff95',j%3?20:4);
- if(id===9)for(let j=0;j<15;j++){
-  const x=rand()*1360,y=rand()*640,r=31+rand()*96;
-  aura(x,y,r*1.75,col);
-  for(let i=-2;i<=2;i++){
-   g.beginPath();g.moveTo(x+i*r*.31,y);g.bezierCurveTo(x-110,y+170,x+120,y+110,x+i*r*.4,y+260);
-   g.strokeStyle='#ffbcdd93';g.lineWidth=3;g.stroke()
-  }
-  ellipse(x,y,r,r*.73,0,'#922b89','#ffadf3',4);
-  ellipse(x,y+18,r*.86,r*.48,0,'#36155d',col,6)
- }
- if(id===12){
-  for(let j=0;j<1400;j++){
-   const t=j*.04,r=j*.54,x=710+r*Math.cos(t),y=390+r*Math.sin(t);
-   ellipse(x,y,rand()*15+1,1.8,t+1.57,'#85cbff88')
-  }
-  aura(710,390,380,'#e584ff')
- }
- g.fillStyle='#05042249';g.fillRect(0,0,1360,800);
- return c
-}
 function backdrop(t){
- const i=sceneIndex(t);if(i>=2)views[i-2]=null;
- const f=i&&!calm.matches?smooth21(scenes[i][0],scenes[i][0]+.4,t):1;
- ctx.save();
- for(let j=f<1?i-1:i;j<=i;j++){
-  ctx.globalAlpha=i===j?f:1;
-  const c=views[j]??=skyPlate(j),u=Math.max(W*1.1/c.width,H/c.height);
-  ctx.drawImage(c,(W-c.width*u)/2-W*.045*Math.sin(calm.matches?0:t*.65),(H-c.height*u)/2,c.width*u,c.height*u)
- }
- ctx.restore()
+ horizon(t,i=>["#0a153e",hues[i],"#a2ffef"]);
 }
 function panel(o,t,world){
  const l=X(o.a),w=X(o.e)-l;
@@ -378,7 +287,7 @@ function panel(o,t,world){
  const d=o.a>=63&&o.a<69?220:o.a>=33&&o.a<40?95:54;
  const m=ctx.createLinearGradient(0,0,0,d);
  m.addColorStop(0,'#88fff3');m.addColorStop(.13,hues[sceneIndex(o.a)]);m.addColorStop(1,'#080c2e');
- ctx.fillStyle=m;ctx.beginPath();ctx.roundRect(0,0,w,d,[0,0,25,25]);ctx.fill();
+ ctx.fillStyle=m;ctx.beginPath();const rad=Math.min(25,w/2,d);ctx.moveTo(0,0);ctx.lineTo(w,0);ctx.arcTo(w,d,0,d,rad);ctx.arcTo(0,d,0,0,rad);ctx.closePath();ctx.fill();
  ctx.fillStyle='#d7ffff';ctx.fillRect(0,0,w,6);
  for(let x=21;x<w-8;x+=39){
   circle(x,26,6,'#111840','#9fffea',2);
@@ -417,10 +326,7 @@ function ocean(t){
    ctx.beginPath();ctx.arc(0,0,.92-j*.012,p,p+.38+.22*(j%2));
    ctx.strokeStyle=j%2?'#76eaff':'#f4ffff';ctx.lineWidth=j===0?.051:.019;ctx.lineCap='round';ctx.stroke()
   }
-  for(let j=0;j<11;j++){
-   const p=j*2.4+.14*time,r=.68+.19*Math.cos(j+time);
-   bubble(r*Math.cos(p),r*Math.sin(p),.009+j%5*.005)
-  }
+
   ctx.restore()
  }
  if(t>=pop){
@@ -510,6 +416,18 @@ level.hazardInk=(o,t)=>{
  };
 function routeArt(t,world){
  ctx.save();ctx.setTransform(world);
+ for(const [q,dir] of [[16,1],[18.375,-1]]){
+  if(t<q-3||t>q+.4)continue;
+  const x=X(q);
+  const g=ctx.createLinearGradient(x-60,0,x+60,0);
+  g.addColorStop(0,'#4bffff00');g.addColorStop(.5,'#4bffff65');g.addColorStop(1,'#4bffff00');
+  ctx.fillStyle=g;ctx.fillRect(x-60,92,120,533);
+  for(const y of [205,435])poly([x-19,y,x,y+dir*25,x+19,y],null,'#bfffff',8)
+ }
+ if(t>=51&&t<54.6)for(let j=0;j<3;j++){
+  const x=X(53.9375+j*.1875);
+  poly([x-20,420,x,394,x+20,420],null,'#89efff',8)
+ }
  const wake=player.splash;
  if(!calm.matches&&wake&&t-wake.t<.46){
   const u=(t-wake.t)/.46;
@@ -534,3 +452,8 @@ function scheduleStep(i,when){
   pluck(n,.17,.22);pluck(n+12,.045,.09)
  }
 }
+// Eighth-second flight guides in score time.
+level.paths=[
+ [14.125,416,14.25,383,14.375,322,14.5,257,14.625,192,14.75,195,14.875,229,15,291,15.125,356,15.25,421,15.375,486,15.5,551,15.625,548,15.75,514,15.875,452,16,387,16.125,391,16.25,427,16.375,489,16.5,554,16.625,606,16.75,606,16.875,606,17,589,17.125,541,17.25,476,17.375,411,17.5,346,17.625,281,17.75,216,17.875,151,18,153,18.125,187,18.25,249,18.375,314,18.5,310,18.625,275,18.75,280,18.875,318],
+ [51,290,51.125,329,51.25,368,51.375,407,51.5,368,51.625,329,51.75,290,51.875,329,52,368,52.125,407,52.25,446,52.375,407,52.5,368,52.625,329,52.75,290,52.875,251,53,212,53.125,251,53.25,290,53.375,329,53.5,368,53.625,407,53.75,368,53.875,328,54,269,54.125,288,54.25,307,54.375,327,54.5,366,54.625,327,54.75,288,54.875,249,55,210,55.125,249,55.25,288,55.375,327,55.5,366,55.625,405,55.75,444,55.875,483,56,444,56.125,405,56.25,366,56.375,327,56.5,288,56.625,327,56.75,366]
+];

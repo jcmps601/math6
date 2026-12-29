@@ -1,6 +1,6 @@
 'use strict';
 const duration=86,victory='你踩著自己的腳印，跳出了印刷廠！';
-const intro='記住掃描線上的色條！同色印記會印出白邊的路，或變成紅色障礙。';
+const intro='鏡像蜘蛛最後留在上面就印出高路，翻到下面就走低路。反重力波沿空白處滑行！';
 const scenes=[[0,'試印室'],[7,'活字溪谷'],[14,'滾筒架'],[21,'翻版槽'],[27,'負片廊'],[33,'雙色分版'],[40,'裁紙風洞'],[47,'穿孔紙帶'],[53,'墨滴星港'],[60,'顛倒字模'],[66,'摺頁機'],[72,'噴墨瀑布'],[79,'最後一頁']];
 const tempo=[[0,1],[7,1.2],[14,.8],[21,1.15],[27,1.3],[33,1.1],[40,1.25],[47,.85],[53,1.2],[60,.8],[66,1.15],[72,1.3],[79,1.1]];
 const spawn={mode:'spider',y:129,lane:0,prints:0,high:0};
@@ -41,9 +41,9 @@ function stencil(t,bit,invert=false,w=.22){
  block(t,a,a+220,w,bit,invert?-250:250)
 }
 bed(-1,6.999,110);roof(0,6.999,450);
-tap(0.75,1.375,1.625,1.875,2.25,3,3.875,4.5,[5.5625,0.125],5.875,6.5);
+tap(0.75,1.3125,1.625,1.9375,2.25,3,3.875,4.5,[5.5625,0.125],5.875,6.5);
 const proof=[scan(1,280),scan(2,280),scan(2.625,280)];
-block(1.5,480,330,.061);block(1.75,110,250,.066);block(1,110,216,.29);block(2.0625,450,330,.12);block(2.625,110,230,.36);
+block(1.47,480,330,.045);block(1.78,110,250,.05);block(1,110,216,.29);block(2.09375,450,330,.07);block(2.625,110,230,.36);
 stencil(3.375,proof[0]);stencil(4.125,proof[1]);stencil(5,proof[2],false,.54);
 block(5.71875,110,234,.09);block(6.18,450,318,.29);block(6.75,110,235,.2);
 
@@ -79,15 +79,15 @@ stencil(22.94,rollB,true,.39);stencil(25.125,rollB,true,.54);
 enter(27,'spider',129);bed(27,30,110,177);roof(27,30,450,387);
 bed(30,32.99,177,62);roof(30,32.99,387,541);
 const negative=[scan(27.625,280),scan(28.5,280),scan(29.125,280),scan(29.5,280)];
-tap(27.25,27.75,29,29.375,29.75,30.25,30.875,31.625,32.25,32.625);
+tap(27.25,27.75,29,29.375,29.75,30.25,30.875,31.625,32.25);
 for(const [i,t] of [27.5,28.375,29.1875,29.5625].entries())block(t,i%2?450:110,i%2?326:224,i===1?.87:.097);
 gate(29.875,'mirror',280);
 for(const [i,t] of [30,30.5,31.25,32].entries())stencil(t,negative[3-i],false,i>1?.31:.18);
-block(32.44,110,230,.095);block(32.82,560,300,.13);
+block(32.44,110,230,.095);
 
 enter(33,'cube',249);bed(33,33.69,230);
-const split=scan(33.75,292);
-block(33.36,420,300,.08);
+const split=scan(32.958333333333336,292);gate(33,'mirrorOff',306);
+block(33.36,420,300,.08,0,0,1);
 tap(33.5,33.875,[35.0625,0.375],[35.75,0.125],[36.5,0.25],[36.875,0.125],[38,0.25],[38.875,0.25]);
 for(const [t,y] of [[35.125,450],[39.625,546]]){
  level.pads.push({x:X(t)+16,get y(){return player.lane===1?y:-5000},power:860,dir:1,cool:0})
@@ -97,7 +97,7 @@ for(const [lane,steps] of [[1,[[34.25,35.24,450],[35.49,35.88,509],[36.16,36.63,
  for(const [a,e,y] of steps){plate(a,e,y,split,0,false,lane);block(e+.13,y-50,y+53,.14,0,0,lane)}
 }
 for(const [t,y] of [[33.875,375],[36.875,545]]){orb(t,y);level.orbs.at(-1).lane=1}
-gate(37.5,'mirrorOff',306);
+
 
 enter(40,'wave',463);
 tap([40.25,0.25],[40.625,0.1875],[40.9375,0.125],[41.6875,0.25],[42.1875,0.125],[42.5625,0.125],[42.875,0.125],[43.125,0.125],[43.625,0.25],[44,0.125],[44.375,0.125],[45.375,0.125],[45.6875,0.125],[46.1875,0.25],[46.5625,0.125]);
@@ -136,10 +136,10 @@ tap(69.375,70.625,71.5);
 for(const [i,t] of [70,71.0625,71.75].entries())stencil(t,i%2?foldB:foldA,true,[.85,.56,.21][i]);
 gate(72,'big',306,{center:true});
 enter(72,'ship',335);gate(72.125,'flip',214);
-tap([72.25,0.125],[72.5,0.1875],[72.9375,0.1875],[73.375,0.125],[73.625,0.3125],[74.25,0.125],[74.5,0.375],[75.3125,0.25],[75.75,0.375],[76.3125,0.1875],[77,0.125],[77.25,0.125],[77.5625,0.125],[77.8125,0.1875],78.4375,[78.625,0.125]);
+tap([72.25,0.125],[72.5,0.1875],[72.9375,0.1875],[73.375,0.125],[73.625,0.3125],[74.25,0.125],[74.5,0.375],[75.3125,0.25],[75.75,0.375],[76.25,.3125],[77.125,.375],[78,.25],[78.625,.125]);
 const jet=scan(73,364),jetB=scan(73.75,217);
 warp(74.375,136,480);level.portals.at(-2).flip=true;
-gate(75.625,'wave',285);gate(76.25,'mirror',366);gate(78.625,'mirrorOff',271);
+gate(75.625,'wave',285);
 enter(79,'cube',109);bed(79,79.63,90);
 tap(79.5,80.25,81.125,81.5,82.5,83.25,83.625,84.625,85);
 const lastA=scan(79.75,165),lastB=scan(81,274),lastC=scan(81.875,310);
@@ -159,7 +159,7 @@ for(const [t,y] of [
  [19.25,381],[19.75,422],[20.25,306],[20.75,415],[21.25,129],[21.75,431],[22.25,345],
  [22.75,129],[23.25,129],[23.75,324],[24.25,410],[24.75,129],[25.25,129],[25.75,150],
  [26.25,431],[26.75,236],[27.25,135],[27.75,415],[28.25,157],[28.75,168],[29.25,384],
- [30.25,381],[30.75,167],[31.25,432],[31.75,129],[32.25,109],[32.75,90],[40.25,382],
+ [30.25,381],[30.75,167],[31.25,432],[31.75,129],[32.25,109],[32.75,510],[40.25,382],
  [40.75,463],[41.25,422],[41.75,300],[42.25,300],[42.75,260],[43.25,260],[43.75,667],
  [44.25,667],[44.75,586],[45.25,423],[45.75,382],[46.25,301],[46.75,341],[47.75,443],
  [48.25,164],[48.75,116],[49.25,555],[49.75,164],[50.25,164],[50.75,498],[51.25,116],
@@ -169,14 +169,28 @@ for(const [t,y] of [
  [63.25,350],[63.75,353],[64.75,410],[65.25,261],[65.75,299],[66.25,129],[66.75,431],
  [67.25,410],[67.75,129],[68.25,129],[68.75,431],[69.75,438],[70.25,438],[70.75,122],
  [71.25,122],[71.75,438],[72.75,285],[73.25,299],[73.75,317],[74.75,452],[75.25,469],
- [76.75,437],[77.25,522],[77.75,522],[78.25,564],[79.25,109],[79.75,235],[80.25,172],
+ [76.75,353],[77.25,437],[77.75,437],[78.25,437],[79.25,109],[79.75,235],[80.25,172],
  [80.75,249],[81.25,186],[81.75,382],[82.25,304],[82.75,430],[83.25,364],[84.25,488],
  [84.75,573],[85.25,769],[85.75,673]
 ])level.coins.push({t,x:X(t),y});
-const lower=[...keys.filter(k=>k[0]<33),...low.map(t=>[t,.075]),...keys.filter(k=>k[0]>=40)];
+const lower=[...keys.filter(k=>k[0]<33),[32.875,.075],...low.map(t=>[t,.075]),...keys.filter(k=>k[0]>=40)];
 // Only the first beat after a restart can run slower.
 level.restartRates=[0.7,1,0.875,0.875,1,1,0.7,0.8,1,1,1,1,0.875];
-const gems=level.gems=[0,6.9375,13.025,22.475,27.825,32.9375,41.0625,46.6875,52.125,59.1875,67.6,71,78.925].map((t)=>({t,x:X(t)-.0001,cy:635}));
+// tick, x, y, vy, mode, speed, restart overrides
+const gems=level.gems=savePoints([
+ [1620,2945,431,0,"spider",1,{gdir:-1,grounded:true,rot:-24.868421053,lastGround:6.745833333,lane:0,prints:7,high:5,usedOrbs:[]}],
+ [3060,5948,582.125,-280,"cube",1.2,{grounded:false,rot:-40.571932013,lastGround:-9,lane:0,prints:31,high:13,usedOrbs:[0,1]}],
+ [5394,9642.425,129,0,"ball",1.15,{grounded:true,rot:-69.660133819,lastGround:22.470833333,lane:0,prints:255,high:173,usedOrbs:[0,1]}],
+ [6678,12278.45,147.425,0,"spider",1.3,{grounded:true,rot:-103.398291714,lastGround:27.820833333,lane:0,prints:1023,high:685,usedOrbs:[0,1]}],
+ [7741,14696.775,484.100891862,0,"spider",1.3,{gdir:-1,grounded:true,rot:-137.044344345,lastGround:32.25,mirror:true,lane:0,prints:8191,high:2733,usedOrbs:[0,1]}],
+ [10680,20700.5,667,325.5,"wave",1.25,{size:30,grounded:false,rot:-141.824044375,lastGround:43.5,lane:1,prints:65535,high:27309,usedOrbs:[0,1,2,3]}],
+ [11851,22862.3625,164,0,"spider",0.85,{size:24,grounded:true,rot:-134.971412796,lastGround:49.375,mini:true,lane:1,prints:262143,high:92845,usedOrbs:[0,1,2,3]}],
+ [12435,23731.062499999,116,0,"spider",0.85,{size:24,grounded:true,rot:-157.205623322,lastGround:51.808333333,mini:true,lane:1,prints:262143,high:92845,usedOrbs:[0,1,2,3]}],
+ [14940,28439.000000001,455.247395833,-438.75,"robot",0.8,{gdir:-1,grounded:false,rot:-157.969971733,lastGround:62.125,robotHold:0.235,lane:1,prints:4194303,high:2452141,usedOrbs:[0,1,2,3]}],
+ [16224,30471.8,129,0,"ball",1.15,{grounded:true,rot:-141.015337034,lastGround:67.595833333,lane:1,prints:8388607,high:6646445,usedOrbs:[0,1,2,3]}],
+ [16969,31971.1125,122,0,"spider",1.15,{size:24,grounded:true,rot:-118.454152824,lastGround:70.7,mini:true,lane:1,prints:16777215,high:6646445,usedOrbs:[0,1,2,3]}],
+ [18900,36282.500000002,521.973606871,-338.52,"wave",1.3,{size:30,gdir:-1,grounded:false,rot:-126.080468613,lastGround:74.375,lane:1,prints:67108863,high:40200877,usedOrbs:[0,1,2,3]}]
+],635);
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=132,{value,sharedSound:true});
 level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='teleport'));
@@ -187,6 +201,8 @@ function camera(snap){
 }
 // Short knife slots, isolated drops and a continuous doubled fan.
 function slot(t,L,U,w,b,dy,style){
+ const slack=t<43.5?42:t<47?92:t<56.625?79:t<60?58:75;
+ L-=slack;U+=slack;
  const d=b===cut||b===port||b===jetB?dy:0;
  if(style!==1)block(t,style===2?L-112-d:-5,L-d,w,b,dy);
  if(style!==-1)block(t,style===2?U+112-d:1050,U-d,w,b,dy)
@@ -201,8 +217,14 @@ for(const [t,L,U,b=0,d=0] of [
 ])slot(t,L,U,.18,b,d,t===57.81?0:2);
 for(const [t,L,U,b=0,d=0] of [
  [72.25,298,335],[72.94,248,359],[73.25,239,345],[73.56,272,382],[73.75,276,384],[74.18,204,318],[74.75,406,526,jet,188],[75,343,449,jet,-210],[75.56,415,527,jetB,178],
- [75.875,394,517,jetB,192],[76.125,322,433],[76.375,352,468],[77.125,449,560],[77.5,442,558],[77.875,479,595],[78.375,527,643],[78.75,568,678]
+ [75.875,394,517,jetB,192],
 ])slot(t,L,U,.123,b,d,t===77.125?0:2);
+// Negative space below the first stamp becomes the upper slot on the second.
+for(const [t,y] of [[76.5,310],[77.125,480],[77.5,353],[78,522],[78.25,437],[78.625,564]]){
+ const d=t===76.5||t===77.5?148:-148;
+ block(t,0,y-100-d,.085,jetB,d);
+ block(t,960,y+100-d,.085,jetB,d)
+}
 const stacks=new Map();
 level.portalY=p=>{
  if(!stacks.has(p)){
@@ -225,119 +247,7 @@ const palette=[
  ['#502281','#ff6381','#fff89a']
 ];
 function backdrop(t){
- const i=sceneIndex(t),[deep,mid,light]=palette[i],a=calm.matches?0:t;
- const g=ctx.createLinearGradient(0,0,W*.24,H);
- g.addColorStop(0,deep);g.addColorStop(.61,mid);g.addColorStop(1,light);
- ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- const r=Math.min(W,H),rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
- ctx.save();
- for(let j=1;j<=82;j++){
-  const x=W*((.618*j+a*.008)%1),y=H*(.731*j*j%1);
-  rect(x,y,j%3?2:9,2,'#fffacd99');if(!(j%3))rect(x+4,y-4,2,10,'#fffacd99')
- }
- ctx.globalAlpha=i===5||i===6?.37:.62;
- switch(i){
- case 0:
-  // A four-colour printing head with individual ink jets.
-  for(let j=0;j<4;j++){
-   const x=W*(.16+j*.225),y=H*(.27+.088*Math.sin(j*1.8+2*a)),w=r*.087,c=['#00fcff','#ff46b6','#ffe554','#170d44'][j];
-   rect(x-w,0,2*w,y,plum);rect(x-w*.8,0,1.6*w,y-8,c);
-   poly([x-w,y,x+w,y,x+w*.42,y+w,x-w*.42,y+w],plum,paper,2);
-   rect(x-2,y+w,4,H,c+'9c');
-   for(let k=0;k<4;k++)circle(x,y+w+r*((k+a*2)%4)*.15,4+k,c)
-  }break;
- case 1:
-  for(let j=0;j<19;j++){
-   const x=W*(j*.37%1),y=H*(.12+.79*((j*.573)%1)),s=r*(.065+.05*(j%3));
-   ctx.save();ctx.translate(x,y);ctx.rotate(j*.67+.13*a);
-   rect(-s/2,-s/2,s,s,deep);rect(-s*.39,-s*.39,s*.78,s*.78,mid);
-   ctx.fillStyle=light;ctx.font='900 '+s*.7+'px sans-serif';ctx.textAlign='center';ctx.fillText('ABCXYZ'[j%6],0,s*.25);ctx.restore()
-  }break;
- case 2:
-  for(let j=0;j<3;j++){
-   const x=W*(j*.42+.09),y=H*(j===1?.79:.23),s=r*(j===1?.35:.22);
-   circle(x,y,s,deep,light,5);circle(x,y,.67*s,mid,plum,8);
-   for(let k=0;k<20;k++){
-    const v=k*Math.PI/10+a*(j===1?1:-1);
-    poly([x+s*.78*Math.cos(v),y+s*.78*Math.sin(v),x+s*.98*Math.cos(v),y+s*.98*Math.sin(v)],null,light,4)
-   }
-  }break;
- case 3:
-  for(let j=0;j<14;j++){
-   const x=W*(j/12-.1),y=H*(.45+.24*Math.sin(j*.64+a*.5));
-   poly([x,0,x+r*.22,y,x-r*.05,H],null,j%3?deep:light,j%3?15:6)
-  }break;
- case 4:{
-  // A huge perforated negative repeats the four sampled heights in reverse.
-  const y=H*.16,h=H*.55;
-  ctx.translate(0,H*.11);ctx.transform(1,-.22*H/W,0,1,0,0);
-  rect(0,y,W,h,plum);
-  for(let j=0;j<24;j++)for(const z of [.04,.90])rect(W*j/24,y+h*z,W*.024,h*.06,light);
-  for(let j=0;j<4;j++){
-   const b=negative[t<29.875?j:3-j],x=W*(j+.5)/4;
-   rect(x-W*.117,y+h*.15,W*.234,h*.7,mid);
-   if(!(player.prints&b))continue;
-   const v=y+h*(player.high&b?.34:.66),s=Math.min(r*.096,W*.075);
-   for(const d of [-1,1])for(let k=0;k<3;k++)poly([x,v,x+d*s*(.6+k*.22),v-s*(.6-k*.29),x+d*s*1.26,v+s*.58],null,plum,s*.13);
-   rect(x-s*.72,v-s*.56,1.44*s,s*1.12,plum);
-   for(const d of [-1,1])rect(x+s*(d*.33-.12),v-s*.23,s*.24,s*.41,lemon)
-  }
-  break}
- case 5:
-  for(let j=0;j<10;j++){
-   const x=W*(.18+j*.068);
-   poly([W*.48,H*.5,x,0,x+r*.12,0],j%2?light:plum);
-   poly([W*.48,H*.5,W-x,H,W-x-r*.12,H],j%2?mint:plum)
-  }break;
- case 6:
-  for(let j=0;j<18;j++){
-   const x=W*((1+(j*.65-a*.1)%1)%1),y=H*(j*.733%1);
-   poly([x,y,x+r*.32,y-r*.12,x+r*.21,y,x+r*.24,y+r*.09],j%2?light:deep);
-   poly([x,y,x+r*.21,y],null,paper,2)
-  }break;
- case 7:
-  for(let j=0;j<3;j++){
-   ctx.save();ctx.translate(W*.5,H*(.1+.4*j));ctx.rotate(j===1?-.45:.26);
-   rect(-W,0,W*2,r*.16,light);
-   for(let k=-16;k<=16;k++)for(let l=1;l<=3;l++)if((k+j*l)%3)circle(k*r*.08,r*.04*l,r*.015,deep);
-   ctx.restore()
-  }break;
- case 8:
-  for(let j=0;j<8;j++){
-   const x=W*(j+.5)/8,y=H*(.18+.33*(j*.63%1)+.05*Math.sin(j+a)),s=r*(j===4?.21:.065);
-   poly([x,y-s*2.1,x-s*.94,y-s*.31,x+s*.94,y-s*.31],deep);
-   circle(x,y,s,deep);circle(x-s*.34,y-s*.25,s*.26,light)
-  }
-  for(let j=0;j<30;j++)rect(W*j/30,H,W/31,-H*(.05+.29*(j*.67%1)),plum);
-  break;
- case 9:
-  for(let j=0;j<9;j++){
-   const x=W*j/9,w=W/10,y=H*(.21+.21*Math.sin(j*2+a));
-   rect(x+w*.33,0,w*.34,y,plum);rect(x,y,w,r*.11,deep);
-   for(let k=0;k<5;k++)rect(x+w*.14,y+k*r*.02,w*.72,3,light)
-  }break;
- case 10:
-  for(let j=0;j<12;j++){
-   const x=W*j/12,y=j%2?H*.18:H*.31,z=j%2?H*.31:H*.18;
-   poly([x,y,x+W/12,z,x+W/12,H-z,x,H-y],j%2?light:deep,paper,1)
-  }break;
- case 11:
-  for(let j=0;j<26;j++){
-   const x=W*(j*.371%1),y=(H+r)*((j*.631+a*.46)%1);
-   poly([x,y-r,x-r*.09,y],null,j%3?light:plum,j%3?4:16)
-  }break;
- case 12:{
-  const u=smooth21(79,85,t),x=W*.69,y=H*(.76-u*.48);
-  circle(x,y,r*.195,light);
-  for(let j=0;j<19;j++){
-   const x=W*j/18,h=H*(.21+.43*(j*.61%1))*u,w=W*.055;
-   poly([x,H,x,H-h,x+w*.7,H-h-w*.4,x+w,H-h,x+w,H],j%2?deep:plum,light,2);
-   for(let k=1;k<6;k++)rect(x+w*.2,H-h*k/6,w*.48,3,light)
-  }
-  poly([0,H*.74,W*.48,H*.88,W,H*.71,W,H,W*.48,H*.94,0,H],paper);
-  break}
- }
- ctx.restore()
+ horizon(t,i=>palette[i]);
 }
 const rimShapes=[
  [18,0,0,18],[0,42,0,42,0],[37,11,1,0,1,11,37],[0,0,44,44,0,0],
@@ -461,3 +371,10 @@ function scheduleStep(i,when){
   tone(f,when,.136,'sine',.19);tone(f*3.01,when,.049,'sine',.041)
  }
 }
+
+// Eighth-second flight guides in score time.
+level.paths=[
+ [29.875,371,30,368,30.125,374,30.25,381,30.375,182,30.5,177,30.625,172,30.75,167,30.875,162,31,420,31.125,426,31.25,432,31.375,439,31.5,445,31.625,452,31.75,129,31.875,124,32,119,32.125,114,32.25,109,32.375,490,32.5,497,32.625,503,32.75,510,32.875,516],
+ [33,249,33.125,249,33.25,249,33.375,249,33.5,249,33.625,334,33.75,375,33.875,372,34,473,34.125,530,34.25,543,34.375,512,34.5,469,34.625,469,34.75,469,34.875,469,35,469,35.125,517,35.25,580,35.375,599,35.5,575,35.625,528,35.75,528,35.875,613,36,654,36.125,651,36.25,605,36.375,515,36.5,431,36.625,516,36.75,557,36.875,554,37,655,37.125,712,37.25,725,37.375,694,37.5,620],
+ [76,395,76.125,353,76.25,395,76.375,353,76.5,310,76.625,310,76.75,353,76.875,395,77,437,77.125,480,77.25,437,77.375,395,77.5,353,77.625,395,77.75,437,77.875,480,78,522,78.125,480,78.25,437,78.375,480,78.5,522,78.625,564,78.75,522,78.875,564]
+];
