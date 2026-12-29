@@ -2,12 +2,12 @@
 const duration=100,victory='過關！你跳進核心了。零號睜開了眼睛……';
 const intro='雙飛碟起跳高度不同，看下一站是哪一艙。球先翻走頂，等一下再翻走底。鏡像機器人要趁金色路面收起前，短跳或長按！';
 const scenes=[[0,'拆雲碼頭'],[8,'磁浮吊車'],[14,'蝶翼桁架'],[20,'收帆港'],[26,'對摺雙城'],[32,'先收地板'],[38,'雲頂岔站'],[45,'稜彩切面'],[51,'迴旋吊索'],[57,'氣泡倉'],[63,'鏡中琴鍵'],[69,'倒懸船塢'],[75,'環城歸位'],[81,'星圖裂口'],[85,'最後一片天']];
-const tempo=[[0,.5]];
+const tempo=[[0,1.04],[10,1.11],[20,1.02],[30,1.09],[40,1.16],[50,1.12],[60,1.05],[70,1.19],[80,1.04],[90,1.18]];
 level.practice={height:815,center:325};
 level.landingFX=true;
 level.fixedTeeth=true;
 level.coast=glideRoute;
-const spawn={mode:'cube',y:129,speedF:.5,lane:0,prints:0,high:0};
+const spawn={mode:'cube',y:129,speedF:1.04,lane:0,prints:0,high:0};
 const height=(o,t)=>o.y+(o.z-o.y)*(t-o.a)/(o.e-o.a);
 const span=(o,t)=>o.lane&&o.lane!==player.lane||o.bit&&!(player.prints&o.bit)||t>o.off||t<o.at?-Infinity:o.e;
 const bounds=o=>[o.y,o.z];
@@ -108,25 +108,25 @@ level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='
 const lower=[...keys.filter(k=>k[0]<30),[32.375,.075],[33.5,.075],...keys.filter(k=>k[0]>=35)];
 level.restartRates=Array(duration/5).fill(1);
 const gems=level.gems=savePoints([
- [1200,1160,159,0,"ball",0.5,{rot:-14.84832992,lastGround:-9,prints:0,high:0,lane:0}],
- [2400,2210,129,0,"spider",0.5,{rot:-17.70359308,lastGround:9.99583333,prints:0,high:0,lane:0}],
- [3600,3260,114,0,"ufo",0.5,{rot:-20.51280361,lastGround:14.99583333,prints:0,high:0,lane:0}],
- [4800,4310,129,0,"cube",0.5,{rot:-20.5043289,lastGround:19,prints:0,high:0,lane:0}],
- [6000,5360,129,0,"ufo",0.5,{rot:-34.62304263,lastGround:24.99583333,prints:0,high:0,lane:0}],
- [7200,6410,159,0,"ball",0.5,{rot:-34.66909526,lastGround:29.99583333,prints:0,high:0,lane:0}],
- [8400,7460,129,0,"robot",0.5,{rot:-51.26013314,lastGround:34.99583333,prints:0,high:0,lane:0}],
- [9600,8510,129,0,"ship",0.5,{rot:-59.68526323,lastGround:39.99583333,prints:0,high:0,lane:0}],
- [10800,9560,135,0,"wave",0.5,{rot:-59.68526323,lastGround:43.25,size:30,prints:0,high:0,lane:0}],
- [12000,10610,129,0,"swing",0.5,{rot:-59.68526323,lastGround:48.25,prints:0,high:0,lane:0}],
- [13200,11660,144,0,"ball",0.5,{rot:-59.73131586,lastGround:54.99583333,prints:0,high:0,lane:0}],
- [14400,12710,129,0,"robot",0.5,{rot:-62.56723133,lastGround:59.99583333,prints:0,high:0,lane:0}],
- [15600,13760,129,0,"robot",0.5,{rot:-78.53527723,lastGround:64.99583333,prints:0,high:0,lane:0,mirror:true}],
- [16800,14810,481,0,"ship",0.5,{rot:-94.24278242,lastGround:69.99583333,gdir:-1,prints:0,high:0,lane:0}],
- [18000,15860,470,0,"wave",0.5,{rot:-94.24278242,lastGround:73.25,gdir:-1,size:30,prints:0,high:0,lane:0}],
- [19200,16910,124,0,"spider",0.5,{rot:-94.28883505,lastGround:78.25,size:24,mini:true,prints:0,high:0,lane:0}],
- [20400,17960,129,0,"ufo",0.5,{rot:-97.09804558,lastGround:84.99583333,prints:0,high:0,lane:0}],
- [21600,19010,129,0,"robot",0.5,{rot:-97.12475052,lastGround:89.99583333,prints:0,high:0,lane:0,mirror:true}],
- [22800,20060,129,0,"cube",0.5,{rot:-113.09279642,lastGround:94.99583333,prints:0,high:0,lane:0}]
+ [1200,2294,159,0,"ball",1.04,{rot:-14.89806676,lastGround:-9,prints:0,high:0,lane:0}],
+ [2400,4478,129,0,"spider",1.11,{rot:-20.83701413,lastGround:9.99583333,prints:0,high:0,lane:0}],
+ [3600,6809,114,0,"ufo",1.11,{rot:-27.0734615,lastGround:14.99583333,prints:0,high:0,lane:0}],
+ [4800,9140,129,0,"cube",1.02,{rot:-27.03955181,lastGround:19,prints:0,high:0,lane:0}],
+ [6000,11282,129,0,"ufo",1.02,{rot:-40.90622794,lastGround:24.99583333,prints:0,high:0,lane:0}],
+ [7200,13424,159,0,"ball",1.09,{rot:-41.00017531,lastGround:29.99583333,prints:0,high:0,lane:0}],
+ [8400,15713,129,0,"robot",1.09,{rot:-77.03520647,lastGround:34.99583333,prints:0,high:0,lane:0}],
+ [9600,18002,129,0,"ship",1.16,{rot:-92.67198609,lastGround:39.99583333,prints:0,high:0,lane:0}],
+ [10800,20438,135,0,"wave",1.16,{rot:-92.67198609,lastGround:43.25,size:30,prints:0,high:0,lane:0}],
+ [12000,22874,129,0,"swing",1.12,{rot:-92.67198609,lastGround:48.25,prints:0,high:0,lane:0}],
+ [13200,25226,144,0,"ball",1.12,{rot:-92.77514399,lastGround:54.99583333,prints:0,high:0,lane:0}],
+ [14400,27578,129,0,"robot",1.05,{rot:-99.05791159,lastGround:59.99583333,prints:0,high:0,lane:0}],
+ [15600,29783,129,0,"robot",1.05,{rot:-114.66359274,lastGround:64.99583333,prints:0,high:0,lane:0,mirror:true}],
+ [16800,31988,481,0,"ship",1.19,{rot:-130.37109794,lastGround:69.99583333,gdir:-1,prints:0,high:0,lane:0}],
+ [18000,34487,470,0,"wave",1.19,{rot:-130.37109794,lastGround:73.25,gdir:-1,size:30,prints:0,high:0,lane:0}],
+ [19200,36986,124,0,"spider",1.04,{rot:-130.4807032,lastGround:78.25,size:24,mini:true,prints:0,high:0,lane:0}],
+ [20400,39170,129,0,"ufo",1.04,{rot:-136.32386109,lastGround:84.99583333,prints:0,high:0,lane:0}],
+ [21600,41354,129,0,"robot",1.18,{rot:-136.35460787,lastGround:89.99583333,prints:0,high:0,lane:0,mirror:true}],
+ [22800,43832,129,0,"cube",1.18,{rot:-152.36270459,lastGround:94.99583333,prints:0,high:0,lane:0}]
 ],[190,244,214,199,214,214,204,214,214,220,214,229,214,214,396,385,209,214,214,214]);
 for(const [t,y] of [[1.625,287],[3,347],[4.375,397],[6.625,354],[8,256],[9.375,354],[11.625,431],[13,129],[14.375,431],[16.625,260],[18,313],[19.375,375],[21.625,287],[23,287],[24.375,287],[26.625,275],[28,275],[29.375,275],[36.625,316],[38.125,259],[39.375,259],[41.625,198],[43.625,198],[46.625,184],[48.625,184],[51.625,259],[53,296],[54.375,259],[56.625,339],[58,232],[59.375,339],[61.625,316],[63.125,259],[64.375,259],[66.625,316],[68.125,259],[69.375,259],[71.625,412],[73.625,412],[76.625,421],[78.625,421],[81.625,410],[83,117],[84.375,410],[86.625,275],[88,275],[89.375,275],[91.625,316],[93.125,259],[94.375,259],[96.625,287],[98,347],[99.375,402]])level.coins.push({t,x:X(t),y});
 level.paths=[
@@ -253,9 +253,10 @@ function panel(o,t,world){
   ctx.moveTo(j,13);ctx.lineTo(j+9,13);ctx.lineTo(j+5,22);ctx.lineTo(j-4,22);ctx.closePath()
  }
  ctx.fillStyle=accent;ctx.fill();
- if(!arriving&&t>o.off-.375){
-  const z=w*smooth21(o.off-.375,o.off,t);
-  poly([0,6,z,6],null,'#ff9e28',7)
+ if(!arriving&&t>o.off-2){
+  const z=w*smooth21(o.off-2,o.off,t);
+  poly([0,7,z,7],null,'#ff9e28',7);
+  poly([w-28,4,w-16,15,w-4,4],null,'#ff9e28',5)
  }
  ctx.restore()
 }

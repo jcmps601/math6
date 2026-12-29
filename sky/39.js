@@ -2,12 +2,12 @@
 const duration=95,victory='穿過白晝！你落在太陽照不到的背面了！';
 const intro='按住讓金波升、粉波降。風口長按上升，晚按走低線。看盾牌罩住哪一道波，換邊時記得放手！';
 const scenes=[[0,'迎日帆'],[8,'磁力梳'],[14,'日珥島'],[20,'重力索'],[26,'冷卻鰓'],[32,'風向岔口'],[38,'雙層日蝕'],[44,'火雨'],[50,'日核井'],[56,'逆流脊'],[62,'倒掛船塢'],[68,'快門'],[73,'白晝海'],[81,'背光岸']];
-const tempo=[[0,.5]];
+const tempo=[[0,1],[10,1.1],[20,1.15],[30,0.98],[40,1.12],[50,1.06],[60,1.13],[70,0.99],[80,1.14],[90,1.16]];
 level.practice={height:815,center:325};
 level.landingFX=true;
 level.fixedTeeth=true;
 level.coast=glideRoute;
-const spawn={mode:'ship',y:129,speedF:.5,lane:0,prints:0,high:0};
+const spawn={mode:'ship',y:129,speedF:1,lane:0,prints:0,high:0};
 const height=(o,t)=>o.y+(o.z-o.y)*(t-o.a)/(o.e-o.a);
 const span=(o,t)=>o.lane&&o.lane!==player.lane||o.bit&&!(player.prints&o.bit)||t>o.off||t<o.at?-Infinity:o.e;
 const bounds=o=>[o.y,o.z];
@@ -85,24 +85,24 @@ level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='
 const lower=[...keys.filter(k=>k[0]<30),[32.75,.375],[34,.5],...keys.filter(k=>k[0]>=35)];
 level.restartRates=Array(duration/5).fill(1);
 const gems=level.gems=savePoints([
- [1200,1160,473,0,"ship",0.5,{rot:0,lastGround:4.99583333,gdir:-1,prints:0,high:0,lane:0}],
- [2400,2210,495,0,"cube",0.5,{rot:0,lastGround:9.99583333,gdir:-1,prints:0,high:0,lane:0}],
- [3600,3260,109,0,"swing",0.5,{rot:14.80227717,lastGround:-9,prints:0,high:0,lane:0}],
- [4800,4310,140,0,"ufo",0.5,{rot:14.80227717,lastGround:19.99583333,prints:0,high:0,lane:0,mirror:true}],
- [6000,5360,129,0,"spider",0.5,{rot:14.75622454,lastGround:24.99583333,prints:0,high:0,lane:0}],
- [7200,6410,125,0,"wave",0.5,{rot:11.94701401,lastGround:29.99583333,size:30,prints:0,high:0,lane:0}],
- [8400,7460,129,0,"ship",0.5,{rot:11.94701401,lastGround:31.5,prints:0,high:0,lane:0}],
- [9600,8510,495,0,"cube",0.5,{rot:3.14159265,lastGround:39.99583333,gdir:-1,prints:0,high:0,lane:0}],
- [10800,9560,109,0,"swing",0.5,{rot:17.94386982,lastGround:-9,prints:0,high:0,lane:0}],
- [12000,10610,140,0,"ufo",0.5,{rot:17.94386982,lastGround:49.99583333,prints:0,high:0,lane:0,mirror:true}],
- [13200,11660,125,0,"wave",0.5,{rot:17.94386982,lastGround:54.99583333,size:30,prints:0,high:0,lane:0}],
- [14400,12710,473,0,"ship",0.5,{rot:17.94386982,lastGround:58.25,gdir:-1,prints:0,high:0,lane:0}],
- [15600,13760,125,0,"wave",0.5,{rot:17.94386982,lastGround:64.99583333,size:30,prints:0,high:0,lane:0}],
- [16800,14810,125,0,"wave",0.5,{rot:17.94386982,lastGround:68.25,size:30,prints:0,high:0,lane:0}],
- [18000,15860,109,0,"swing",0.5,{rot:17.94386982,lastGround:73.25,prints:0,high:0,lane:0}],
- [19200,16910,495,0,"cube",0.5,{rot:17.88290138,lastGround:79.99583333,gdir:-1,prints:0,high:0,lane:0}],
- [20400,17960,140,0,"ufo",0.5,{rot:32.08103676,lastGround:-9,prints:0,high:0,lane:0,mirror:true}],
- [21600,19010,125,0,"wave",0.5,{rot:32.08103676,lastGround:89.99583333,size:30,prints:0,high:0,lane:0}]
+ [1200,2210,473,0,"ship",1,{rot:0,lastGround:4.99583333,gdir:-1,prints:0,high:0,lane:0}],
+ [2400,4310,495,0,"cube",1.1,{rot:0,lastGround:9.99583333,gdir:-1,prints:0,high:0,lane:0}],
+ [3600,6620,109,0,"swing",1.1,{rot:14.80227717,lastGround:-9,prints:0,high:0,lane:0}],
+ [4800,8930,140,0,"ufo",1.15,{rot:14.80227717,lastGround:19.99583333,prints:0,high:0,lane:0,mirror:true}],
+ [6000,11345,129,0,"spider",1.15,{rot:14.69635612,lastGround:24.99583333,prints:0,high:0,lane:0}],
+ [7200,13760,125,0,"wave",0.98,{rot:8.23517191,lastGround:29.99583333,size:30,prints:0,high:0,lane:0}],
+ [8400,15818,129,0,"ship",0.98,{rot:8.23517191,lastGround:31.5,prints:0,high:0,lane:0}],
+ [9600,17876,495,0,"cube",1.12,{rot:8.20022946,lastGround:39.99583333,gdir:-1,prints:0,high:0,lane:0}],
+ [10800,20228,109,0,"swing",1.12,{rot:22.6562588,lastGround:-9,prints:0,high:0,lane:0}],
+ [12000,22580,140,0,"ufo",1.06,{rot:22.6562588,lastGround:49.99583333,prints:0,high:0,lane:0,mirror:true}],
+ [13200,24806,125,0,"wave",1.06,{rot:22.6562588,lastGround:54.99583333,size:30,prints:0,high:0,lane:0}],
+ [14400,27032,473,0,"ship",1.13,{rot:22.6562588,lastGround:58.25,gdir:-1,prints:0,high:0,lane:0}],
+ [15600,29405,125,0,"wave",1.13,{rot:22.6562588,lastGround:64.99583333,size:30,prints:0,high:0,lane:0}],
+ [16800,31778,125,0,"wave",0.99,{rot:22.6562588,lastGround:68.25,size:30,prints:0,high:0,lane:0}],
+ [18000,33857,109,0,"swing",0.99,{rot:22.6562588,lastGround:73.25,prints:0,high:0,lane:0}],
+ [19200,35936,495,0,"cube",1.14,{rot:22.59529036,lastGround:79.99583333,gdir:-1,prints:0,high:0,lane:0}],
+ [20400,38330,140,0,"ufo",1.14,{rot:36.79342574,lastGround:-9,prints:0,high:0,lane:0,mirror:true}],
+ [21600,40724,125,0,"wave",1.16,{rot:36.79342574,lastGround:89.99583333,size:30,prints:0,high:0,lane:0}]
 ],[190,388,410,194,225,214,204,214,410,194,225,210,388,210,210,194,410,225,210]);
 for(const [t,y] of [[1.625,198],[3.625,198],[6.625,411],[8.625,411],[11.625,337],[13,272],[14.375,212],[16.625,239],[18,294],[19.375,239],[21.625,286],[23,343],[24.375,408],[26.625,455],[28,129],[29.375,455],[36.625,198],[38.625,198],[41.625,337],[43,272],[44.375,212],[46.625,239],[48,294],[49.375,239],[51.625,286],[53,343],[54.375,408],[56.625,184],[58.625,184],[61.625,404],[63.625,404],[66.625,174],[68.625,174],[71.625,174],[73.625,174],[76.625,239],[78,294],[79.375,239],[81.625,337],[83,272],[84.375,212],[86.625,286],[88,343],[89.375,408],[91.625,183],[93.625,183]])level.coins.push({t,x:X(t),y});
 level.paths=[

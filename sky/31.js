@@ -1,7 +1,7 @@
 'use strict';
-const duration=80,victory='展翼成功！',spawn={y:139,speedF:.5};
+const duration=80,victory='展翼成功！',spawn={y:139,speedF:0.8};
 const intro='沿著淺藍線飛，被黃墊彈起後，碰到粉紅球再點一次。雙船遇到上風，記得放手讓粉船降下來！';
-const tempo=[[0,.5]];
+const tempo=[[0,0.8],[10,0.89],[20,0.94],[30,0.84],[40,0.97],[50,0.86],[60,0.91],[70,0.99]];
 level.practice={height:680,center:292};
 level.restartRates=Array(16).fill(1);
 level.linked=true;
@@ -28,7 +28,7 @@ leap(1.5,120);leap(3.375,158);
 gate(5,'robot',235);
 tap([6.375,.075]);teeth(6.79,192,36,.1);hit(6.65,6.95,394,466,{down:true});
 gate(7.5,'cube',224);
-level.pads.push({x:X(7.875)+17,y:192,dir:1,power:780,type:'yellow',cool:0});
+springPad(7.875,{y:192,type:'yellow'});
 orb(8.375,407,'pink');tap(8.375);hit(8.81,9,88,351);
 bed(9,14.999,255);roof(10,19.999,501);
 gate(10,'spider',289);
@@ -95,26 +95,26 @@ sail(71.5,.875,149,299);sail(73.5,.75,140,278);
 track.haz.at(-2).open=1;track.haz.at(-1).open=-1;
 gate(75,'cube',140);
 leap(76.5,90);bed(77,78.68,139);
-level.pads.push({x:X(77.875)+17,y:139,dir:1,power:780,type:'yellow',cool:0});
+springPad(77.875,{y:139,type:'yellow'});
 orb(78.375,350,'pink');tap(78.375);hit(78.82,79,60,298);
 bed(79,81,260);
 const lower=keys.map(k=>k[0]===46.375?lowerWave:k);
 const gems=level.gems=savePoints([
- [1200,1160,211,0,"robot",0.5,{rot:-9.42477796,lastGround:4.99583333}],
- [2400,2210,274,0,"spider",0.5,{rot:-23.60798664,lastGround:9.99583333,usedOrbs:[0]}],
- [3600,3260,482,0,"cube",0.5,{rot:-29.24129278,lastGround:14.99583333,gdir:-1,usedOrbs:[0]}],
- [4800,4310,482.02638889,2.53333333,"ship",0.5,{rot:-20.42035221,lastGround:19.99583333,grounded:false,usedOrbs:[0]}],
- [6000,5360,102,0,"ship",0.5,{rot:-20.42035221,lastGround:24.99583333,size:24,mini:true,dual:true,twin:{y:277.92475815,vy:0,grounded:true,rot:0.02006449},usedOrbs:[0]}],
- [7200,6410,102,0,"cube",0.5,{rot:-20.42035222,lastGround:29.99583333,size:24,mini:true,usedOrbs:[0]}],
- [8400,7460,109,0,"ball",0.5,{rot:-34.51692074,lastGround:34.99583333,usedOrbs:[0]}],
- [9600,8510,105,0,"wave",0.5,{rot:-48.28665758,lastGround:39.99583333,size:30,usedOrbs:[0]}],
- [10800,9560,105,0,"wave",0.5,{rot:-48.28665758,lastGround:43.25,size:30,usedOrbs:[0]}],
- [12000,10610,109,0,"ufo",0.5,{rot:-48.28665758,lastGround:49.99583333,usedOrbs:[0]}],
- [13200,11660,109,0,"cube",0.5,{rot:-48.3240602,lastGround:54.99583333,usedOrbs:[0]}],
- [14400,12710,220,0,"spider",0.5,{rot:-58.16551672,lastGround:59.99583333,usedOrbs:[0]}],
- [15600,13760,476,0,"cube",0.5,{rot:-63.79882187,lastGround:64.99583333,gdir:-1,usedOrbs:[0]}],
- [16800,14810,476.02638889,2.53333333,"ship",0.5,{rot:-54.97787144,lastGround:69.99583333,grounded:false,usedOrbs:[0]}],
- [18000,15860,109,0,"cube",0.5,{rot:-54.97787144,lastGround:74.99583333,usedOrbs:[0]}]
+ [1200,1790,211,0,"robot",0.8,{rot:-9.42477796,lastGround:4.99583333}],
+ [2400,3470,274,0,"spider",0.89,{rot:-23.63561874,lastGround:9.99583333,usedOrbs:[0]}],
+ [3600,5339,482,0,"cube",0.89,{rot:-33.5023943,lastGround:14.99583333,gdir:-1,usedOrbs:[0]}],
+ [4800,7208,482.02638889,2.53333333,"ship",0.94,{rot:-23.56194487,lastGround:19.99583333,grounded:false,usedOrbs:[0]}],
+ [6000,9182,102,0,"ship",0.94,{rot:-23.56194487,lastGround:24.99583333,size:24,mini:true,dual:true,twin:{y:277.92475815,vy:0,grounded:true,rot:0.02006449},usedOrbs:[0]}],
+ [7200,11156,102,0,"cube",0.84,{rot:-23.56194487,lastGround:29.99583333,size:24,mini:true,usedOrbs:[0]}],
+ [8400,12920,109,0,"ball",0.84,{rot:-37.68982919,lastGround:34.99583333,usedOrbs:[0]}],
+ [9600,14684,105,0,"wave",0.97,{rot:-60.82298708,lastGround:39.99583333,size:30,usedOrbs:[0]}],
+ [10800,16721,105,0,"wave",0.97,{rot:-60.82298708,lastGround:43.25,size:30,usedOrbs:[0]}],
+ [12000,18758,109,0,"ufo",0.86,{rot:-60.82298708,lastGround:49.99583333,usedOrbs:[0]}],
+ [13200,20564,109,0,"cube",0.86,{rot:-60.86314347,lastGround:54.99583333,usedOrbs:[0]}],
+ [14400,22370,220,0,"spider",0.91,{rot:-70.76504523,lastGround:59.99583333,usedOrbs:[0]}],
+ [15600,24281,476,0,"cube",0.91,{rot:-80.97776564,lastGround:64.99583333,gdir:-1,usedOrbs:[0]}],
+ [16800,26192,476.02638889,2.53333333,"ship",0.99,{rot:-72.25663103,lastGround:69.99583333,grounded:false,usedOrbs:[0]}],
+ [18000,28271,109,0,"cube",0.99,{rot:-72.25663103,lastGround:74.99583333,usedOrbs:[0]}]
 ],[190,296,359,397,397,187,187,194,190,190,194,194,305,391,391,194]);
 for(const [t,y] of [[1.875,297],[3.75,335],[6.75,346],[8.75,590],[11.75,482],[13.25,274],[14.625,482],[16.875,324],[18.75,324],[21.875,166],[23.875,166],[26.875,159],[28.875,159],[31.75,228],[33.25,228],[34.5,228],[36.75,304],[38.625,177],[41.75,154],[43.625,154],[48.75,154],[51.75,255],[53,255],[54.375,255],[56.875,267],[58.75,322],[61.75,476],[63.125,220],[64.5,476],[66.75,318],[68.625,318],[71.875,166],[73.875,166],[76.875,267],[78.75,537]])level.coins.push({t,x:X(t),y});
 level.paths=[

@@ -2,11 +2,11 @@
 const duration=95,victory='你踩著自己的腳印，跳出了印刷廠！';
 const intro='鏡像蜘蛛最後留在上面就印出高路，翻到下面就走低路。反重力波沿空白處滑行！';
 const scenes=[[0,'試印室'],[7,'活字溪谷'],[14,'滾筒架'],[21,'翻版槽'],[27,'負片廊'],[33,'雙色分版'],[40,'裁紙風洞'],[47,'穿孔紙帶'],[53,'墨滴星港'],[60,'顛倒字模'],[66,'摺頁機'],[72,'噴墨瀑布'],[79,'最後一頁']];
-const tempo=[[0,.5]];
+const tempo=[[0,0.98],[10,1.08],[20,1.03],[30,1.12],[40,0.97],[50,1.09],[60,1.14],[70,1.01],[80,1.06],[90,1.11]];
 level.practice={height:815,center:325};
 level.landingFX=true;
 level.coast=glideRoute;
-const spawn={mode:'spider',y:129,speedF:.5,lane:0,prints:0,high:0};
+const spawn={mode:'spider',y:129,speedF:0.98,lane:0,prints:0,high:0};
 const height=(o,t)=>o.y+(o.z-o.y)*(t-o.a)/(o.e-o.a);
 const span=(o,t)=>o.lane&&o.lane!==player.lane||o.bit&&(!(player.prints&o.bit)||o.raise&&!(player.high&o.bit))||t>o.off||t<o.at?-Infinity:o.e;
 const bounds=o=>[o.y,o.z];
@@ -75,24 +75,24 @@ level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='
 const lower=roadScore(30);
 level.restartRates=Array(duration/5).fill(1);
 const gems=level.gems=savePoints([
- [1200,1160,129,0,"cube",0.5,{rot:-2.83967889,lastGround:4.99583333,prints:1,high:1,lane:0}],
- [2400,2210,129,0,"spider",0.5,{rot:-17.39033567,lastGround:9.99583333,size:24,mini:true,prints:33,high:33,lane:0}],
- [3600,3260,164,0,"ball",0.5,{rot:-20.24559883,lastGround:14.99583333,prints:35,high:35,lane:0}],
- [4800,4310,129,0,"cube",0.5,{rot:-23.10129678,lastGround:19.99583333,prints:35,high:35,lane:0}],
- [6000,5360,129,0,"spider",0.5,{rot:-37.81068792,lastGround:24.99583333,prints:99,high:99,lane:0}],
- [7200,6410,129,0,"spider",0.5,{rot:-40.66595108,lastGround:29.99583333,prints:103,high:103,lane:0,mirror:true}],
- [8400,7460,164,0,"ball",0.5,{rot:-40.88675713,lastGround:34.99583333,prints:615,high:615,lane:0}],
- [9600,8510,129,0,"cube",0.5,{rot:-43.72221452,lastGround:39.99583333,prints:615,high:615,lane:0}],
- [10800,9560,129,0,"robot",0.5,{rot:-58.17898122,lastGround:44.99583333,prints:743,high:743,lane:0,mirror:true}],
- [12000,10610,471,0,"ship",0.5,{rot:-73.82243017,lastGround:49.99583333,gdir:-1,prints:743,high:743,lane:0}],
- [13200,11660,129,0,"spider",0.5,{rot:-73.8684828,lastGround:53.25,size:24,mini:true,prints:743,high:743,lane:0}],
- [14400,12710,129,0,"robot",0.5,{rot:-76.70439827,lastGround:59.99583333,prints:751,high:751,lane:0,mirror:true}],
- [15600,13760,164,0,"ball",0.5,{rot:-92.71803872,lastGround:64.99583333,prints:751,high:751,lane:0}],
- [16800,14810,455,0,"wave",0.5,{rot:-95.52724925,lastGround:69.99583333,gdir:-1,size:30,prints:751,high:751,lane:0}],
- [18000,15860,455,0,"wave",0.5,{rot:-95.52724925,lastGround:73.25,gdir:-1,size:30,prints:1775,high:751,lane:0}],
- [19200,16910,129,0,"spider",0.5,{rot:-95.57330188,lastGround:78.25,prints:3823,high:751,lane:0}],
- [20400,17960,129,0,"cube",0.5,{rot:-98.43546422,lastGround:84.99583333,prints:3839,high:767,lane:0}],
- [21600,19010,129,0,"robot",0.5,{rot:-113.15685266,lastGround:89.99583333,prints:4095,high:1023,lane:0,mirror:true}]
+ [1200,2168,129,0,"cube",0.98,{rot:-5.57728979,lastGround:4.99583333,prints:1,high:1,lane:0}],
+ [2400,4226,129,0,"spider",1.08,{rot:-20.57613885,lastGround:9.99583333,size:24,mini:true,prints:33,high:33,lane:0}],
+ [3600,6494,164,0,"ball",1.08,{rot:-26.74350727,lastGround:14.99583333,prints:35,high:35,lane:0}],
+ [4800,8762,129,0,"cube",1.03,{rot:-32.82747309,lastGround:19.99583333,prints:35,high:35,lane:0}],
+ [6000,10925,129,0,"spider",1.03,{rot:-47.28428167,lastGround:24.99583333,prints:99,high:99,lane:0}],
+ [7200,13088,129,0,"spider",1.12,{rot:-53.16612377,lastGround:29.99583333,prints:103,high:103,lane:0,mirror:true}],
+ [8400,15440,164,0,"ball",1.12,{rot:-61.36421464,lastGround:34.99583333,prints:615,high:615,lane:0}],
+ [9600,17792,129,0,"cube",0.97,{rot:-67.64652417,lastGround:39.99583333,prints:615,high:615,lane:0}],
+ [10800,19829,129,0,"robot",0.97,{rot:-81.74092612,lastGround:44.99583333,prints:743,high:743,lane:0,mirror:true}],
+ [12000,21866,471,0,"ship",1.09,{rot:-97.38437507,lastGround:49.99583333,gdir:-1,prints:743,high:743,lane:0}],
+ [13200,24155,129,0,"spider",1.09,{rot:-97.48476981,lastGround:53.25,size:24,mini:true,prints:743,high:743,lane:0}],
+ [14400,26444,129,0,"robot",1.14,{rot:-103.61468873,lastGround:59.99583333,prints:751,high:751,lane:0,mirror:true}],
+ [15600,28838,164,0,"ball",1.14,{rot:-119.48052365,lastGround:64.99583333,prints:751,high:751,lane:0}],
+ [16800,31232,455,0,"wave",1.01,{rot:-125.88552365,lastGround:69.99583333,gdir:-1,size:30,prints:751,high:751,lane:0}],
+ [18000,33353,455,0,"wave",1.01,{rot:-125.88552365,lastGround:73.25,gdir:-1,size:30,prints:1775,high:751,lane:0}],
+ [19200,35474,129,0,"spider",1.06,{rot:-125.97854996,lastGround:78.25,prints:3823,high:751,lane:0}],
+ [20400,37700,129,0,"cube",1.06,{rot:-131.935251,lastGround:84.99583333,prints:3839,high:767,lane:0}],
+ [21600,39926,129,0,"robot",1.11,{rot:-146.14357552,lastGround:89.99583333,prints:4095,high:1023,lane:0,mirror:true}]
 ],[190,214,214,249,214,214,214,249,214,214,386,214,214,249,370,370,214,214,214]);
 for(const [t,y] of [[1.625,426],[3,129],[4.375,426],[6.625,287],[8,340],[9.375,340],[11.625,433],[13,122],[14.375,433],[16.625,359],[18,241],[19.375,359],[21.625,287],[23,340],[24.375,340],[26.625,426],[28,129],[29.375,426],[36.625,359],[38,241],[39.375,359],[41.625,287],[43,340],[44.375,340],[46.625,316],[48.125,259],[49.375,259],[51.625,402],[53.625,402],[56.625,433],[58,122],[59.375,433],[61.625,316],[63.125,259],[64.375,259],[66.625,359],[68,241],[69.375,359],[71.625,406],[73.625,406],[76.625,406],[78.625,406],[81.625,426],[83,129],[84.375,426],[86.625,287],[88,340],[89.375,340],[91.625,316],[93.125,259],[94.375,259]])level.coins.push({t,x:X(t),y});
 level.paths=[

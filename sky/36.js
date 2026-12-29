@@ -2,9 +2,9 @@
 const duration=90,victory='雙星合體！你把兩座衛星接起來了！';
 const intro='看星星的顏色，讓同色的球碰它開鎖。迷你球往上翻，粉球才會動。機器人落地也會換軌！';
 const scenes=[[0,'兩極初鳴'],[10,'斷弦梯'],[15,'雙子琴鍵'],[25,'引力瀑布'],[30,'兩道星河'],[35,'錯拍鐘樓'],[45,'極光港'],[50,'袖珍星鏈'],[60,'逆讀樂譜'],[65,'萬花星陣'],[70,'對飛島'],[80,'合奏橋'],[85,'雙星合體']];
-const tempo=[[0,.5]];
+const tempo=[[0,0.99],[10,1.08],[20,0.9],[30,1.01],[40,0.96],[50,1.09],[60,1.03],[70,0.95],[80,1.09]];
 level.practice={height:820,center:335};
-const spawn={mode:'cube',y:89,speedF:.5,lane:0,lit:-1};
+const spawn={mode:'cube',y:89,speedF:0.99,lane:0,lit:-1};
 const height=(o,t)=>o.y+(o.z-o.y)*(t-o.a)/(o.e-o.a);
 const span=o=>o.lane&&o.lane!==player.lane?-Infinity:o.e;
 const bounds=o=>o.lock!=null&&player.lit>=o.lock?[Infinity,Infinity]:[o.y,o.z];
@@ -104,7 +104,7 @@ for(const [i,q] of [26.375,27.75,29].entries()){
 change(30,'cube',109);
 bed(30,31.824,90);island(31.825,34.999,186,186,1);island(31.825,34.999,76,76,2);
 tap(31.375,33.375);
-level.pads.push({x:X(32.875)+17,y:186,lane:1,dir:1,power:780,type:'yellow',cool:0});
+springPad(32.875,{y:186,lane:1,type:'yellow'});
 orb(33.375,399,'pink');level.orbs.at(-1).lane=1;
 obstacle(33.875,.16,186,175,'kite',false,1);
 obstacle(32.62,.18,76,48,'shell',false,2);obstacle(34.1,.18,76,48,'shell',false,2);
@@ -137,23 +137,23 @@ const lower=[...keys.filter(k=>k[0]<30),[32.125,.075],[33.625,.075],...keys.filt
 level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='teleport'));
 level.restartRates=Array(18).fill(1);
 const gems=level.gems=savePoints([
- [1200,1160,89,0,"ball",0.5,{rot:-8.33552632,lastGround:4.99583333,dual:true,twin:{y:601,vy:0,grounded:true,rot:8.28947368,target:601,face:1,air:false},lit:1,lane:0}],
- [2400,2210,109,0,"spider",0.5,{rot:-11.19078947,lastGround:9.99583333,lit:4,lane:0}],
- [3600,3260,109,0,"robot",0.5,{rot:-14.01257364,lastGround:14.99583333,lit:4,lane:0}],
- [4800,4310,109,0,"robot",0.5,{rot:-25.13274213,lastGround:19.99583333,dual:true,twin:{y:591.02638889,vy:0,grounded:true,rot:25.13274222},lit:4,lane:0}],
- [6000,5360,109,0,"ball",0.5,{rot:-40.7973508,lastGround:24.99583333,lit:4,lane:0}],
- [7200,6410,109,0,"cube",0.5,{rot:-43.64100378,lastGround:29.99583333,lit:4,lane:0}],
- [8400,7460,109,0,"robot",0.5,{rot:-58.11945231,lastGround:34.99583333,lit:4,lane:0,usedOrbs:[0]}],
- [9600,8510,109,0,"robot",0.5,{rot:-67.54424205,lastGround:39.99583333,dual:true,twin:{y:601,vy:0,grounded:true,rot:67.54424205,target:601,face:1,air:false},lit:4,lane:0,usedOrbs:[0]}],
- [10800,9560,109,0,"ship",0.5,{rot:-76.96902001,lastGround:44.99583333,lit:4,lane:0,usedOrbs:[0]}],
- [12000,10610,89,0,"ball",0.5,{rot:-77.01507264,lastGround:49.99583333,lit:4,lane:0,usedOrbs:[0]}],
- [13200,11660,288,0,"ball",0.5,{rot:-82.54138843,lastGround:54.99583333,gdir:-1,size:24,mini:true,dual:true,twin:{y:601,vy:0,grounded:true,rot:82.58744107,target:601,face:-1,air:false},lit:7,lane:0,usedOrbs:[0]}],
- [14400,12710,139,0,"ufo",0.5,{rot:-82.4953358,lastGround:59.99583333,lit:10,lane:0,usedOrbs:[0]}],
- [15600,13760,109,0,"robot",0.5,{rot:-82.56471551,lastGround:64.99583333,lit:13,lane:0,usedOrbs:[0]}],
- [16800,14810,89,0,"ball",0.5,{rot:-94.29383224,lastGround:69.99583333,lit:13,lane:0,usedOrbs:[0]}],
- [18000,15860,281,0,"ball",0.5,{rot:-97.05699013,lastGround:74.99583333,gdir:-1,dual:true,twin:{y:419,vy:0,grounded:true,rot:97.10304277,target:419,face:-1,air:false},lit:16,lane:0,usedOrbs:[0]}],
- [19200,16910,89,0,"ball",0.5,{rot:-97.05699013,lastGround:79.99583333,dual:true,twin:{y:601,vy:0,grounded:true,rot:97.0109375,target:601,face:1,air:false},lit:19,lane:0,usedOrbs:[0]}],
- [20400,17960,169,0,"cube",0.5,{rot:-97.12928964,lastGround:84.99583333,lit:22,lane:0,usedOrbs:[0]}]
+ [1200,2189,89,0,"ball",0.99,{rot:-16.50434211,lastGround:4.99583333,dual:true,twin:{y:601,vy:0,grounded:true,rot:8.28947368,target:601,face:1,air:false},lit:1,lane:0}],
+ [2400,4268,109,0,"spider",1.08,{rot:-22.15776316,lastGround:9.99583333,lit:4,lane:0}],
+ [3600,6536,109,0,"robot",1.08,{rot:-28.23011986,lastGround:14.99583333,lit:4,lane:0}],
+ [4800,8804,109,0,"robot",0.9,{rot:-39.26990907,lastGround:19.99583333,dual:true,twin:{y:591.02638889,vy:0,grounded:true,rot:25.13274222},lit:4,lane:0}],
+ [6000,10694,109,0,"ball",0.9,{rot:-54.97135985,lastGround:24.99583333,lit:4,lane:0}],
+ [7200,12584,109,0,"cube",1.01,{rot:-59.99698495,lastGround:29.99583333,lit:4,lane:0}],
+ [8400,14705,109,0,"robot",1.01,{rot:-73.82741558,lastGround:34.99583333,lit:4,lane:0,usedOrbs:[0]}],
+ [9600,16826,109,0,"robot",0.96,{rot:-83.25220532,lastGround:39.99583333,dual:true,twin:{y:601,vy:0,grounded:true,rot:67.54424205,target:601,face:1,air:false},lit:4,lane:0,usedOrbs:[0]}],
+ [10800,18842,109,0,"ship",0.96,{rot:-92.67698328,lastGround:44.99583333,lit:4,lane:0,usedOrbs:[0]}],
+ [12000,20858,89,0,"ball",1.09,{rot:-92.76540433,lastGround:49.99583333,lit:4,lane:0,usedOrbs:[0]}],
+ [13200,23147,288,0,"ball",1.09,{rot:-104.81277275,lastGround:54.99583333,gdir:-1,size:24,mini:true,dual:true,twin:{y:601,vy:0,grounded:true,rot:82.58744107,target:601,face:-1,air:false},lit:7,lane:0,usedOrbs:[0]}],
+ [14400,25436,139,0,"ufo",1.03,{rot:-104.71237802,lastGround:59.99583333,lit:10,lane:0,usedOrbs:[0]}],
+ [15600,27599,109,0,"robot",1.03,{rot:-104.76105081,lastGround:64.99583333,lit:13,lane:0,usedOrbs:[0]}],
+ [16800,29762,89,0,"ball",0.95,{rot:-116.3337966,lastGround:69.99583333,lit:13,lane:0,usedOrbs:[0]}],
+ [18000,31757,281,0,"ball",0.95,{rot:-121.5837966,lastGround:74.99583333,gdir:-1,dual:true,twin:{y:419,vy:0,grounded:true,rot:97.10304277,target:419,face:-1,air:false},lit:16,lane:0,usedOrbs:[0]}],
+ [19200,33752,89,0,"ball",1.09,{rot:-121.5837966,lastGround:79.99583333,dual:true,twin:{y:601,vy:0,grounded:true,rot:97.0109375,target:601,face:1,air:false},lit:19,lane:0,usedOrbs:[0]}],
+ [20400,36041,169,0,"cube",1.09,{rot:-121.61701121,lastGround:84.99583333,lit:22,lane:0,usedOrbs:[0]}]
 ],[190,174,194,194,194,194,194,194,194,194,174,373,224,194,174,366,174,254]);
 for(const [t,y] of [[1.875,281],[3.875,89],[6.75,281],[8.125,89],[9.375,281],[11.75,453],[13.125,109],[14.375,453],[16.875,239],[18.625,296],[21.625,296],[23.25,239],[24.5,239],[26.75,304],[28.125,226],[29.375,304],[36.75,239],[38.625,239],[41.625,239],[43.625,239],[46.625,180],[48.625,180],[51.75,277],[53,93],[54.375,277],[56.625,93],[58,277],[59.25,93],[61.75,285],[63.125,285],[64.375,285],[66.75,296],[68.625,239],[71.625,281],[72.875,89],[74.25,281],[76.625,89],[78,281],[79.25,89],[81.625,281],[83,89],[84.25,281],[86.875,327],[88.75,377]])level.coins.push({t,x:X(t),y});
 // Show both choices until the fork, then only the selected route.

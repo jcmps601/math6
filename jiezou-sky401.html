@@ -82,7 +82,7 @@ p{margin:8px auto 14px;line-height:1.55;text-shadow:0 2px 3px #080c28}
  .actions button{padding:7px 14px;font-size:17px}
  .stats{margin:6px auto}.stat{padding:4px 0}
 }
-@media(max-width:560px){#hud-info{justify-content:center}#speed{display:none}}
+@media(max-width:560px){#hud-info{justify-content:center}#speed{font-size:11px;white-space:nowrap}}
 main:not(.ready){background:radial-gradient(ellipse at 50% 30%,rgba(20,30,80,.35),rgba(3,5,20,.72))}
 .stat .v{white-space:nowrap}
 .paused .ic{width:.85em;height:.85em;vertical-align:0}
@@ -157,6 +157,18 @@ const label401=stage==='boss'?'魔王':stage;
 const title=label401+' · '+book.get(stage);
 
 const chapter=4,track={beds:[],haz:[]},level={def:{speed:420,bpm:120,score321:true},pads:[],portals:[],coins:[],orbs:[],gems:[]};
+function paceAt(t){
+ for(let i=tempo.length-1;i>=0;i--)if(t>=tempo[i][0])return tempo[i][1];
+ return tempo[0][1]
+}
+// The pad starts at the same musical instant. Include the avatar's
+// overlap in the duration of its landing window (78 units at 210/s).
+function springPad(t,props){
+ level.pads.push({x:X(t)+17,width:78*paceAt(t)*2-34,dir:1,power:780,cool:0,...props})
+}
+function avatarPixels(){
+ return Math.max(player.size*SCALE,Math.min(W,H)>=768?30:22)
+}
 function X(t){
  let x=110;
  for(let i=0;i<tempo.length;i++){
@@ -317,8 +329,9 @@ function frameView(snap){
  if(!snap&&baseView)[camX,camY,SCALE]=baseView;
  if(level.practice){
   // Fixed framing keeps both rails visible, including the far side of a gate.
-  SCALE=Math.min(H/level.practice.height,W/750);
-  camX=player.x-viewW()*(W<500?.14:.25);
+  const peak=level.peakSpeed??=420*Math.max(...tempo.map(p=>p[1]));
+  SCALE=Math.min(H/level.practice.height,W/(peak*2.2));
+  camX=player.x-viewW()*(W<H?.10:.16);
   camY=level.practice.center-viewH()*.43;
   return
  }
@@ -414,7 +427,7 @@ function stepPhysics(dt) {
         if(orb.used||orb.lane&&orb.lane!==player.lane)continue;
         if (orb.type === 'dash' ? !holding : !freshPress) continue;   // 衝刺寶珠按住觸發，其他寶珠點按觸發
         if (wasGrounded && orb.type !== 'blue' && orb.type !== 'green' && orb.type !== 'dash') continue;
-        var odx = orb.x - player.x, ody = orb.y - player.y;
+        var odx = (orb.x - player.x)/(2*player.speedF), ody = orb.y - player.y;
         if (odx * odx + ody * ody < (level.practice?200:158)**2) {
           orb.used = true; jumps++; pressTime = -9; sfx.orb(orb.type);
           if (orb.type === 'yellow') player.vy = 985 * player.gdir;
@@ -456,7 +469,8 @@ function stepPhysics(dt) {
     } else if (player.mode === 'ship') {
       player.vy = level.coast?level.coast(player,holding,h):glide31(player,holding,h);
     } else if (player.mode === 'wave') {
-      var waveV = speed * 0.62 * player.gdir;
+      // Wave climb is scored in vertical units per second, independent of scrolling.
+      var waveV = 130.2 * player.gdir;
       if(level.def.score321)player.vy=holding?waveV:-waveV;else player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
     } else if (player.mode === 'ufo') {
       player.vy += -(level.practice?1370:2350) * player.gdir * h;
@@ -497,7 +511,7 @@ function stepPhysics(dt) {
       var pad = level.pads[k];
       if(pad.lane&&pad.lane!==player.lane||totalTime<pad.cool)continue;
       var padTop = pad.y + pad.dir * 18;
-      var inX = player.x + half > pad.x + 2 && player.x - half < pad.x + T - 2;
+      var inX = player.x + half > pad.x + 2 && player.x - half < pad.x + pad.width - 2;
       var inY = pad.dir === 1
         ? (player.y - half < padTop && player.y - half > pad.y - 26)
         : (player.y + half > padTop && player.y + half < pad.y + 26);
@@ -514,8 +528,8 @@ function stepPhysics(dt) {
     // 金幣收集
     for (var ci = coinFirst[tick>>8]||0; ci < level.coins.length; ci++) {
       var coin = level.coins[ci];
-      if(coin.x>player.x+70)break; if(coin.lane&&coin.lane!==player.lane)continue; if (coin.taken || (!endless && coin.banked) || Math.abs(coin.x - player.x) > 70) continue;
-      var cdx = coin.x - player.x, cdy = coin.y - player.y;
+      if(coin.x>player.x+140*player.speedF)break; if(coin.lane&&coin.lane!==player.lane)continue; if (coin.taken || (!endless && coin.banked) || Math.abs(coin.x - player.x) > 140*player.speedF) continue;
+      var cdx = (coin.x - player.x)/(2*player.speedF), cdy = coin.y - player.y;
       if (cdx * cdx + cdy * cdy < 42 * 42) {
         coin.taken = true; runCoins++;
         if (!coin.banked) { coin.banked = true; totalCoins++; }
@@ -879,6 +893,7 @@ function step(){
  }
  stepPhysics(dt);
  totalTime=musicTime=++tick/240;elapsed=totalTime;
+ player.speedF=paceAt(totalTime);
  if(tick%4===0)animateFX(1/60);
  frameView(false);
 }
@@ -942,7 +957,7 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   // Keep the equipped silhouette legible even in miniature. Physics stays in world units.
-  ps=Math.min(level.practice?Infinity:ps*1.4,Math.max(ps,24/(38*SCALE)));
+  ps=avatarPixels()/(38*SCALE);
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
   if(player.mini||38*ps*SCALE<22){
     ctx.save();ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.strokeStyle="#091238";ctx.lineWidth=6/(SCALE*ps);ctx.stroke();ctx.strokeStyle="#fff986";ctx.lineWidth=3.5/(SCALE*ps);ctx.stroke();ctx.restore()
@@ -1686,7 +1701,7 @@ function draw(){
   ctx.save();ctx.setTransform(world);ctx.setLineDash([9,13]);
   for(const path of level.paths){
    if(path.lane&&player.lane&&player.lane!==path.lane)continue;
-   if(t>path.at(-2)||path[0]>t+viewW()/(level.practice?210:250))continue;
+   if(t>path.at(-2)||X(path[0])>camX+viewW())continue;
    ctx.beginPath();
    for(let j=0;j<path.length;j+=2)ctx.lineTo(X(path[j]),path[j+1]);
    ctx.strokeStyle='#b6faff96';ctx.lineWidth=3;ctx.stroke()
@@ -1697,19 +1712,19 @@ function draw(){
   // 彈跳板
   level.pads.forEach(function (pad) {
     if(pad.lane&&player.lane&&pad.lane!==player.lane)return;
-    if (pad.x + T < camX - 20 || pad.x > camX + vw + 20) return;
-    var cxp = SX(pad.x + T / 2), by = SY(pad.y);
+    if (pad.x + pad.width < camX - 20 || pad.x > camX + vw + 20) return;
+    var cxp = SX(pad.x + pad.width / 2), by = SY(pad.y);
     var pulse = 1 + 0.12 * Math.sin(elapsed * 7 + pad.x);
     var padCol = pad.type === 'pink' ? '#f472b6' : pad.type === 'blue' ? '#38bdf8' :
                  pad.type === 'red' ? '#fbbf24' : '#facc15';
     var padDark = pad.type === 'pink' ? '#9d174d' : pad.type === 'blue' ? '#075985' :
                   pad.type === 'red' ? '#754100' : '#854d0e';
-    ctx.save(); ctx.translate(cxp, by); ctx.scale(SCALE * pulse, SCALE);
+    ctx.save(); ctx.translate(cxp, by); ctx.scale(SCALE * pulse * pad.width/T, SCALE);
     ctx.fillStyle = padCol; ctx.shadowColor = padCol; ctx.shadowBlur = 16;
     ctx.beginPath(); ctx.ellipse(0, -pad.dir * 5, pad.type === 'red' ? 23 : 20, 8, 0, 0, 7); ctx.fill();
     ctx.shadowBlur = 0; ctx.fillStyle = padDark;
     ctx.beginPath(); ctx.ellipse(0, -pad.dir * 7, 12, 4.5, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '900 13px sans-serif';
+    ctx.scale(T/pad.width,1);ctx.fillStyle='#fff';ctx.font='900 '+Math.max(13,10/SCALE)+'px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (MIR) ctx.scale(-1, 1);
     ctx.fillText(pad.type === 'blue' ? '↕' : pad.type === 'red' ? '▲▲' : '▲', 0, -pad.dir * 16);

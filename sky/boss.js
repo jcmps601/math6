@@ -2,7 +2,7 @@
 const duration=150,victory='零號停止回收！天空又展開了！';
 const intro='躲開紅掌，碰金靶打破四道護鎖。雙擺只看下一把鎖，實心換面，空心不動！';
 const scenes=[[0,'天穹回收'],[25,'巨臂封鎖'],[45,'雙星囚籠'],[75,'重力處刑'],[110,'最後的天空']];
-const tempo=[[0,.5]],spawn={y:129,speedF:.5,damage:0,lane:0,locks:0};
+const tempo=[[0,0.88],[10,0.95],[20,1.03],[30,1.12],[40,0.99],[50,0.9],[60,0.94],[70,0.97],[80,1.07],[90,1.02],[100,1.11],[110,0.96],[120,1.08],[130,1.01],[140,1.07]],spawn={y:129,speedF:0.88,damage:0,lane:0,locks:0};
 level.practice={height:815,center:325};
 const blue='#67ffff',pink='#ffa3ee',brass='#ffdc86',steel='#122044';
 sky.src='img/game/jz401-sky.webp';
@@ -97,35 +97,35 @@ teeth(146.705,110,81,.13);
 const lower=keys.filter(([q])=>q!==111.25);
 level.restartRates=Array(duration/5).fill(1);
 const gems=level.gems=savePoints([
- [1200,1160,124,0,"cube",0.5,{rot:-9.42477854,lastGround:4.99583333,damage:0,locks:0,lane:0}],
- [2400,2210,121,0,"ufo",0.5,{rot:-24.22705588,lastGround:-9,damage:0,locks:0,lane:0}],
- [3600,3260,139,0,"robot",0.5,{rot:-24.16608737,lastGround:14.99583333,damage:0,locks:0,lane:0}],
- [4800,4310,114,0,"cube",0.5,{rot:-39.26536934,lastGround:19.99583333,damage:0,locks:0,lane:0}],
- [6000,5360,136,0,"ball",0.5,{rot:-53.44889788,lastGround:24.99583333,damage:1,locks:0,struck:24.5,lane:0}],
- [7200,6410,124,0,"swing",0.5,{rot:-56.25810841,lastGround:29.99583333,damage:1,locks:0,struck:24.5,lane:0}],
- [8400,7460,124,0,"ship",0.5,{rot:-56.25810841,lastGround:34.99583333,damage:1,locks:0,struck:24.5,lane:0}],
- [9600,8510,134,0,"ball",0.5,{rot:-56.30416104,lastGround:38.25,damage:1,locks:0,struck:24.5,lane:0}],
- [10800,9560,109,0,"swing",0.5,{rot:-59.11337157,lastGround:44.99583333,damage:2,locks:0,struck:44.625,lane:0}],
- [12000,10610,109,0,"swing",0.5,{rot:-59.11337157,lastGround:49.99583333,damage:2,locks:3,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
- [13200,11660,109,0,"swing",0.5,{rot:-59.11337157,lastGround:54.99583333,damage:2,locks:31,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
- [14400,12710,109,0,"swing",0.5,{rot:-59.11337157,lastGround:59.99583333,damage:2,locks:255,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
- [15600,13760,109,0,"swing",0.5,{rot:-59.11337157,lastGround:64.99583333,damage:2,locks:2047,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
- [16800,14810,109,0,"swing",0.5,{rot:-59.11337157,lastGround:69.99583333,damage:2,locks:12287,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
- [18000,15860,120,0,"wave",0.5,{rot:-59.11337157,lastGround:74.99583333,damage:3,locks:110591,struck:74.625,size:30,lane:0}],
- [19200,16910,470,0,"cube",0.5,{rot:-59.16625304,lastGround:78.25,damage:3,locks:110591,struck:74.625,gdir:-1,lane:0}],
- [20400,17960,478,0,"ship",0.5,{rot:-45.10522105,lastGround:84.99583333,damage:3,locks:110591,struck:74.625,gdir:-1,lane:0}],
- [21600,19010,499,0,"ufo",0.5,{rot:-45.10522105,lastGround:88.25,damage:3,locks:110591,struck:74.625,gdir:-1,lane:0}],
- [22800,20060,140,0,"spider",0.5,{rot:-45.15127368,lastGround:94.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
- [24000,21110,139,0,"robot",0.5,{rot:-45.22993831,lastGround:99.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
- [25200,22160,158,0,"swing",0.5,{rot:-61.25618147,lastGround:104.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
- [26400,23210,129,0,"ship",0.5,{rot:-61.25618147,lastGround:109.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
- [27600,24260,139,0,"ufo",0.5,{rot:-61.25618147,lastGround:114.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
- [28800,25310,482,0,"wave",0.5,{rot:-61.25618147,lastGround:119,damage:3,locks:110591,struck:74.625,gdir:-1,size:30,lane:0}],
- [30000,26360,157,0,"ball",0.5,{rot:-61.3022341,lastGround:123.25,damage:3,locks:110591,struck:74.625,lane:0}],
- [31200,27410,129,0,"spider",0.5,{rot:-64.15749726,lastGround:129.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
- [32400,28460,136,0,"swing",0.5,{rot:-69.72986568,lastGround:134.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
- [33600,29510,139,0,"robot",0.5,{rot:-69.67350651,lastGround:139.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
- [34800,30560,129,0,"cube",0.5,{rot:-84.81846282,lastGround:144.99583333,damage:3,locks:110591,struck:74.625,lane:0}]
+ [1200,1958,124,0,"cube",0.88,{rot:-9.42477854,lastGround:4.99583333,damage:0,locks:0,lane:0}],
+ [2400,3806,121,0,"ufo",0.95,{rot:-24.22705588,lastGround:-9,damage:0,locks:0,lane:0}],
+ [3600,5801,139,0,"robot",0.95,{rot:-24.16608737,lastGround:14.99583333,damage:0,locks:0,lane:0}],
+ [4800,7796,114,0,"cube",1.03,{rot:-39.26536934,lastGround:19.99583333,damage:0,locks:0,lane:0}],
+ [6000,9959,136,0,"ball",1.03,{rot:-53.49771367,lastGround:24.99583333,damage:1,locks:0,struck:24.5,lane:0}],
+ [7200,12122,124,0,"swing",1.12,{rot:-59.28468736,lastGround:29.99583333,damage:1,locks:0,struck:24.5,lane:0}],
+ [8400,14474,124,0,"ship",1.12,{rot:-59.28468736,lastGround:34.99583333,damage:1,locks:0,struck:24.5,lane:0}],
+ [9600,16826,134,0,"ball",0.99,{rot:-59.38784525,lastGround:38.25,damage:1,locks:0,struck:24.5,lane:0}],
+ [10800,18905,109,0,"swing",0.99,{rot:-64.95008209,lastGround:44.99583333,damage:2,locks:0,struck:44.625,lane:0}],
+ [12000,20984,109,0,"swing",0.9,{rot:-64.95008209,lastGround:49.99583333,damage:2,locks:3,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
+ [13200,22874,109,0,"swing",0.9,{rot:-64.95008209,lastGround:54.99583333,damage:2,locks:31,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
+ [14400,24764,109,0,"swing",0.94,{rot:-64.95008209,lastGround:59.99583333,damage:2,locks:255,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
+ [15600,26738,109,0,"swing",0.94,{rot:-64.95008209,lastGround:64.99583333,damage:2,locks:2047,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
+ [16800,28712,109,0,"swing",0.97,{rot:-64.95008209,lastGround:69.99583333,damage:2,locks:12287,struck:44.625,dual:true,twin:{y:591,vy:0,grounded:true,rot:59.11337157},lane:0}],
+ [18000,30749,120,0,"wave",0.97,{rot:-64.95008209,lastGround:74.99583333,damage:3,locks:110591,struck:74.625,size:30,lane:0}],
+ [19200,32786,470,0,"cube",1.07,{rot:-64.89990076,lastGround:78.25,damage:3,locks:110591,struck:74.625,gdir:-1,lane:0}],
+ [20400,35033,478,0,"ship",1.07,{rot:-49.81761003,lastGround:84.99583333,damage:3,locks:110591,struck:74.625,gdir:-1,lane:0}],
+ [21600,37280,499,0,"ufo",1.02,{rot:-49.81761003,lastGround:88.25,damage:3,locks:110591,struck:74.625,gdir:-1,lane:0}],
+ [22800,39422,140,0,"spider",1.02,{rot:-49.9115574,lastGround:94.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
+ [24000,41564,139,0,"robot",1.11,{rot:-50.02933606,lastGround:99.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
+ [25200,43895,158,0,"swing",1.11,{rot:-65.96857045,lastGround:104.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
+ [26400,46226,129,0,"ship",0.96,{rot:-65.96857045,lastGround:109.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
+ [27600,48242,139,0,"ufo",0.96,{rot:-65.96857045,lastGround:114.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
+ [28800,50258,482,0,"wave",1.08,{rot:-65.96857045,lastGround:119,damage:3,locks:110591,struck:74.625,gdir:-1,size:30,lane:0}],
+ [30000,52526,157,0,"ball",1.08,{rot:-66.06804413,lastGround:123.25,damage:3,locks:110591,struck:74.625,lane:0}],
+ [31200,54794,129,0,"spider",1.01,{rot:-72.23541255,lastGround:129.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
+ [32400,56915,136,0,"swing",1.01,{rot:-83.49159676,lastGround:134.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
+ [33600,59036,139,0,"robot",1.07,{rot:-83.46965255,lastGround:139.99583333,damage:3,locks:110591,struck:74.625,lane:0}],
+ [34800,61283,129,0,"cube",1.07,{rot:-98.95562976,lastGround:144.99583333,damage:3,locks:110591,struck:74.625,lane:0}]
 ],[190,209,206,224,199,221,209,209,219,194,194,194,194,194,194,205,385,393,414,225,224,243,214,224,397,242,214,221,224,214]);
 for(const [t,y] of [[2.375,287],[3.875,287],[6.625,282],[7.875,338],[9.375,398],[11.75,267],[13.125,331],[14.375,400],[16.625,326],[18,269],[19.375,269],[21.625,272],[22.875,318],[24.375,349],[26.75,331],[28.125,242],[29.375,331],[31.625,254],[32.875,302],[34.25,254],[36.625,193],[38.625,193],[41.625,329],[43,232],[44.375,329],[46.75,239],[48.875,138],[51.625,239],[53,138],[54.375,239],[56.625,239],[58,138],[59.375,239],[61.625,239],[63,138],[64.375,239],[66.625,239],[69.375,138],[73,239],[74.375,138],[76.625,169],[78.625,169],[81.625,312],[82.875,245],[84.375,191],[86.625,409],[88.625,409],[91.75,353],[93.125,288],[94.375,233],[96.625,430],[98.125,140],[99.375,430],[101.625,269],[103,326],[104.375,269],[106.625,288],[108,344],[109.375,288],[111.625,164],[113.75,198],[116.75,285],[118.125,359],[119.375,429],[121.625,433],[123.625,433],[126.625,352],[127.875,250],[129.25,352],[131.75,456],[133,129],[134.375,456],[136.625,266],[139.125,321],[141.625,326],[143,269],[144.375,269],[146.625,287]])level.coins.push({t,x:X(t),y});
 level.paths=[
