@@ -144,7 +144,9 @@ const speedY={8.5:290,17:330,28:300,39:280,51:335,60:285,68:195,77:225};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t],{value});
 level.portals.sort((a,b)=>a.t-b.t);
 const lower=keys.map(k=>k[0]===39.75?[40.875,.075]:k);
-const gems=level.gems=[0,8.875,17.25,22,28.25,34,39.25,45.375,51.25,59.75,68,74].map((t,i)=>({t,x:X(t)-.0001,cy:[0,355,425,360,365,300,349,312,222,190,342,300][i]}));
+// Only the first beat after a restart can run slower.
+level.restartRates=[1,1,1,1,1,1,1,1,0.875,0.875,1,1];
+const gems=level.gems=[0,8.8125,17.1875,21.85,27.9,34.325,39.1875,45.375,52.625,59.6875,68.0625,73.9375].map((t,i)=>({t,x:X(t)-.0001,cy:[0,355,425,360,365,300,349,312,222,190,342,300][i]}));
 const gemY=gems.map(g=>g.cy);
 function camera(snap){
  const roll=player.gdir<0?Math.PI:0;
@@ -400,11 +402,9 @@ function panel(o,t,world){
 // The shared painter draws the warning outline and teeth first. Fit each
 // machine to the same moving rectangle, leaving ordinary spikes untouched.
 function obstacleArt(){}
-function routeArt(t,world){
- ctx.save();ctx.setTransform(world);
- for(const o of track.haz){
-  if(!o.art)continue;
-  const l=X(o.a),r=X(o.e);if(r<camX||l>camX+viewW())continue;
+level.hazardInk=(o,t)=>{
+  if(!o.art)return;
+  const l=X(o.a),r=X(o.e);if(r<camX||l>camX+viewW())return;
   const [lo,hi]=bounds(o,t),w=r-l,h=hi-lo,a=w/2,b=h/2,k=o.art;
   ctx.save();ctx.translate(l+a,lo+b);
   const hot='#ff4161',white='#fff3c8',dark='#420e35',orange='#ff8768';
@@ -450,7 +450,10 @@ function routeArt(t,world){
   ctx.restore();
   ctx.strokeStyle='#ff5473';ctx.lineWidth=5;ctx.strokeRect(l,lo,w,h);
   ctx.strokeStyle='#ffedc6';ctx.lineWidth=2;ctx.strokeRect(l,lo,w,h)
- }
+ };
+function routeArt(t,world){
+ ctx.save();ctx.setTransform(world);
+
  for(const p of level.portals){
   if(p.type!=='flip'||p.x<camX-240||p.x>camX+viewW())continue;
   const q=p.t+.54,x=X(q),o=track.beds.find(o=>o.kind==='vault'&&o.a<=q&&q<=o.e);

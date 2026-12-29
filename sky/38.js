@@ -43,7 +43,7 @@ function stencil(t,bit,invert=false,w=.22){
 bed(-1,6.999,110);roof(0,6.999,450);
 tap(0.75,1.375,1.625,1.875,2.25,3,3.875,4.5,[5.5625,0.125],5.875,6.5);
 const proof=[scan(1,280),scan(2,280),scan(2.625,280)];
-block(1.5,480,330,.061);block(1.75,110,250,.066);block(1,110,216,.32);block(2.0625,450,330,.12);block(2.625,110,230,.36);
+block(1.5,480,330,.061);block(1.75,110,250,.066);block(1,110,216,.29);block(2.0625,450,330,.12);block(2.625,110,230,.36);
 stencil(3.375,proof[0]);stencil(4.125,proof[1]);stencil(5,proof[2],false,.54);
 block(5.71875,110,234,.09);block(6.18,450,318,.29);block(6.75,110,235,.2);
 
@@ -174,7 +174,9 @@ for(const [t,y] of [
  [84.75,573],[85.25,769],[85.75,673]
 ])level.coins.push({t,x:X(t),y});
 const lower=[...keys.filter(k=>k[0]<33),...low.map(t=>[t,.075]),...keys.filter(k=>k[0]>=40)];
-const gems=level.gems=scenes.map(([t])=>({t,x:X(t)-.0001,cy:635}));
+// Only the first beat after a restart can run slower.
+level.restartRates=[0.7,1,0.875,0.875,1,1,0.7,0.8,1,1,1,1,0.875];
+const gems=level.gems=[0,6.9375,13.025,22.475,27.825,32.9375,41.0625,46.6875,52.125,59.1875,67.6,71,78.925].map((t)=>({t,x:X(t)-.0001,cy:635}));
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=132,{value,sharedSound:true});
 level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='teleport'));
@@ -190,7 +192,7 @@ function slot(t,L,U,w,b,dy,style){
  if(style!==-1)block(t,style===2?U+112-d:1050,U-d,w,b,dy)
 }
 for(const [t,L,U,b=0,d=0] of [
- [40.14,376,427],[40.75,420,532],[41,424,532],[41.25,349,465],[41.75,261,374],[42.125,231,343,cut,175],[42.5,190,303,cut,-162],[43.25,186,293,cutB,185],
+ [40.14,376,427],[40.75,420,532],[41,424,532],[41.25,349,465],[41.75,257,378],[42.125,226,348,cut,175],[42.5,186,307,cut,-162],[43.25,181,298,cutB,185],
  [43.75,624,740,cutB,197],[44.125,634,742],[44.625,553,669],[44.875,471,588],[45.25,349,466],[45.5,349,457],[45.875,309,421],[46.25,262,374],[46.625,302,411]
 ])slot(t,L,U,.105,b,d,0);
 for(const [t,L,U,b=0,d=0] of [
@@ -376,8 +378,8 @@ function imprint(o,t,w,h){
 }
 level.underlay=(t,world)=>{
  ctx.save();ctx.setTransform(world);
- for(const y of [0,1050]){
-  const d=y?1:-1;
+ for(const y of [-12,1050]){
+  const d=y>0?1:-1;
   ctx.fillStyle='#740937ba';ctx.fillRect(camX,y,viewW(),viewH()*d);
   poly([camX,y,camX+viewW(),y],null,'#ff4263',6);
   for(let x=camX;x<camX+viewW();x+=40)poly([x,y,x+14,y+d*16],null,'#ffbd6d',4)
@@ -412,15 +414,13 @@ function panel(o,t,world){
  }
  ctx.restore()
 }
-function routeArt(t,world){
- ctx.save();ctx.setTransform(world);
- for(const o of track.haz){
+level.hazardInk=(o,t)=>{
   const x=X(o.a),w=X(o.e)-x,h=o.z-o.y,m=w/2;
-  if(x+w<camX||x>camX+viewW()||o.lane&&o.lane!==player.lane)continue;
+  if(x+w<camX||x>camX+viewW()||o.lane&&o.lane!==player.lane)return;
   const d=player.high&o.bit?o.shift:0;
   ctx.save();ctx.translate(x,(o.down?o.z:o.y)+d);if(o.down)ctx.scale(1,-1);
   if(o.bit&&!(player.prints&o.bit)){
-   ctx.setLineDash([8,7]);poly(o.path,null,'#ffdf91',3);ctx.restore();continue
+   ctx.setLineDash([8,7]);poly(o.path,null,'#ffdf91',3);ctx.restore();return
   }
   const line=(p,c='#ffb94b',b=5)=>poly(p,null,c,b),dark='#61042f';
   ctx.save();poly(o.path,'#f31147');ctx.clip();
@@ -446,9 +446,8 @@ function routeArt(t,world){
   ctx.restore();poly(o.path,null,'#fff2de',3);
   imprint(o,t,w,Math.min(91,h*.75));
   ctx.restore()
- }
- ctx.restore()
-}
+ };
+function routeArt(){}
 // Original 120 BPM score. A muted mallet run answers the scanner's click.
 function scheduleStep(i,when){
  const j=i%16,b=Math.floor(i/16),root=[45,48,41,43,38,46,43,40][b%8];

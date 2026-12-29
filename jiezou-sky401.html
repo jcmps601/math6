@@ -226,7 +226,7 @@ function frameView(snap){
  const i=Math.min(preview.length-2,Math.floor(t*60)),u=Math.min(1,t*60-i);
  const limit=W*((1-u)*preview[i]+u*preview[i+1]);
  const anchor=level.anchor?.(t)??Math.min(W<500?.10:.26,Math.max(.1,(player.x-camX)*old/W));
- const target=Math.min(limit*(1-anchor),Math.max(old,stage===36?.48:.604));
+ const target=Math.min(state==='countdown'?W*(1-anchor)/(X(previewEnd)-player.x):Infinity,limit*(1-anchor),Math.max(old,stage===36?.48:.604));
  const rate=Math.exp(.65*dt);
  SCALE=snap?target:Math.max(prev/rate,Math.min(prev*rate,target));
  camX=player.x-W*anchor/SCALE;
@@ -320,7 +320,7 @@ function stepPhysics(dt) {
           else if (orb.type === 'blue') { player.gdir *= -1; player.vy = -320 * player.gdir; }
           else if (orb.type === 'green') { player.gdir *= -1; player.vy = -780 * player.gdir; }
           rings.push({ x: orb.x, y: orb.y, r: 14, life: 0.4, max: 0.4,
-            color: orb.type === 'yellow' ? '#facc15' : orb.type === 'pink' ? '#f472b6' : orb.type === 'green' ? '#4ade80' : orb.type === 'dash' ? '#ef4444' : '#38bdf8' });
+            color: orb.type === 'yellow' ? '#facc15' : orb.type === 'pink' ? '#f472b6' : orb.type === 'green' ? '#4ade80' : orb.type === 'dash' ? '#fbbf24' : '#38bdf8' });
           burst(orb.x, orb.y, '#ffffff', 14, 280);
           break;
         }
@@ -403,7 +403,7 @@ function stepPhysics(dt) {
         player.grounded = false; pad.cool = totalTime + 0.4;
         jumps++;
         var padColor = pad.type === 'pink' ? '#f472b6' : pad.type === 'blue' ? '#38bdf8' :
-                       pad.type === 'red' ? '#ef4444' : '#fde047';
+                       pad.type === 'red' ? '#fbbf24' : '#fde047';
         burst(pad.x + T / 2, pad.y + pad.dir * 8, padColor, 12, 240);
       }
     }
@@ -499,7 +499,7 @@ function resetRun(fromCheckpoint) {
   var cp = fromCheckpoint && checkpoint;
   respawnX324 = cp ? cp.x : -1;
   player = newPlayer();
-  if(cp){Object.assign(player,cp,{twin:{...cp.twin}});musicTime=cp.musicTime;
+  if(cp){Object.assign(player,cp,{twin:{...cp.twin}});musicTime=cp.musicTime;level.recover?.(player);
     level.gems.forEach(function (g) { if (g.x > cp.x + 1) g.taken = false; });
     (level.orbs || []).forEach(function (o) { if (o.x > cp.x + 1) o.used = false; });
   } else {
@@ -522,12 +522,31 @@ function die() {
   burst(player.x, player.y, '#ffffff', 16, 320);
   clearHolding();
 }
+// Restart uses the same clock for input, physics and Web Audio. The pause
+// is outside song time, then the opening beat has a little extra room.
+let previewEnd=0,readyTicks=0,leadRate=1,leadEnd=0;
+// Integrate a smooth return to full tempo over 3/8 song second.
+function wallTime(t){
+ if(leadRate===1)return t;
+ const d=t-leadEnd,u=Math.min(1,Math.max(0,d/.375));
+ return t+(1/leadRate-1)*(Math.min(0,d)+.375*u*(1-u*u*(1-u/2)))
+}
+function tickLength(){return state==='playing'&&totalTime<leadEnd+.375?wallTime(totalTime+dt)-wallTime(totalTime):dt}
+function prepareRestart(){
+ if(!level.restartRates){state='playing';musicStart(level.def,totalTime);return}
+ const i=gems.findIndex(g=>g.t===totalTime);
+ leadRate=level.restartRates[i]??1;
+ const first=keys.find(k=>k[0]>=totalTime)?.[0]??totalTime;
+ leadEnd=first+.1;
+ previewEnd=Math.max(first,lower.find(k=>k[0]>=totalTime)?.[0]??first)+.82;
+ state='countdown';readyTicks=240;frameView(true);
+ clearHolding();pressTime=-9;
+}
 function respawn() {
   attempts++;level.tries324=attempts;
   var useCp = !endless && checkpoint;
   resetRun(useCp);
-  state = 'playing';
-  musicStart(level.def, musicTime);
+  prepareRestart();
 }
 function burst(x, y, color, n, power) {
   for (var i = 0; i < n; i++) {
@@ -543,57 +562,119 @@ var AC = null, master = null, compressor = null, noiseBuf = null;
 var soundOn = true;
 var music = { playing: false, step: 0, nextTime: 0, timer: null, bpm: 126, chords: null };
 function initAudio() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  if(AC && AC.state!=='closed'){
+    if(AC.state!=='running')try{AC.resume().catch(()=>{})}catch{}
+    return
+  }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
+    AC.onstatechange=()=>{if(AC?.state!=='running')invalidateAudio()};
     master = AC.createGain(); master.gain.value = soundOn ? 0.55 : 0;
     compressor = AC.createDynamicsCompressor();
     master.connect(compressor); compressor.connect(AC.destination);
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
     var d = noiseBuf.getChannelData(0);
     for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  } catch (e) { AC = null; }
+  } catch (e) { AC = master = null; }
 }
 function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-function tone(freq, t, dur, type, vol, slideTo) {
-  if (!AC) return;
+function audioReady(){
+  return soundOn && AC?.state==='running' && Number.isFinite(AC.currentTime) && AC.currentTime>=0;
+}
+// A lost device or failed node must not abort the physics step calling an effect.
+function audioOnly(fn){
+  return function(...args){
+    try{if(audioReady())return fn(...args)}catch{/* Drop only the failed voice. */}
+  }
+}
+const tone=audioOnly(function(freq, t, dur, type, vol, slideTo) {
+  if(!Number.isFinite(t)||t<0||!Number.isFinite(t+dur+.02))return;
   var o = AC.createOscillator(), g = AC.createGain();
+  t=Math.max(t,AC.currentTime);
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
-}
-function noise(t, dur, vol, filterType, freq) {
-  if (!AC) return;
+});
+const noise=audioOnly(function(t, dur, vol, filterType, freq) {
+  if(!Number.isFinite(t)||t<0||!Number.isFinite(t+dur+.02))return;
   var s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
   var f = AC.createBiquadFilter(); f.type = filterType; f.frequency.value = freq;
   var g = AC.createGain();
+  t=Math.max(t,AC.currentTime);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+});
+function invalidateAudio(){
+  // Detach queued voices once, including those frozen on a suspended clock.
+  music.realign=true;
+  try{master?.disconnect()}catch{}
+  master=null;
+}
+function resetBus(){
+  if(master)return;
+  const bus=AC.createGain();
+  bus.gain.value=.55;
+  bus.connect(compressor);
+  master=bus;
+  level.filter?.()
 }
 function musicStart(def, fromTime) {
-  if (!AC) return;
-  if(music.playing)musicStop();
-  level.filter?.();
-  music.bpm = def.bpm; music.chords = def.chords;
-  var stepDur = 60 / def.bpm / 4;
-  music.step = Math.max(0, Math.ceil((fromTime || 0) / stepDur));
-  music.nextTime = AC.currentTime + (music.step*stepDur-fromTime)+.018;
-  music.playing = true;
-  if (!music.timer) music.timer = setInterval(musicTick, 27);
+  if(!AC)return;
+  if(music.playing)invalidateAudio();
+  music.playing=true;
+  music.bpm=def.bpm;music.chords=def.chords;
+  music.realign=true;
+  syncAudio(fromTime);
+  if(!music.timer)music.timer=setInterval(musicTick,27)
 }
-function musicTick() {
-  if (!music.playing || !AC) return;
-  var stepDur = 60 / music.bpm / 4;
-  while (music.nextTime < AC.currentTime + 0.14) {
-    if (soundOn) scheduleStep(music.step, music.nextTime);
-    music.step++; music.nextTime += stepDur;
-  }
+function syncAudio(t){
+  if(!music.playing)return;
+  try{
+    if(!audioReady()){
+      if(master)invalidateAudio();
+      return
+    }
+    const phase=wallTime(t)+carry;
+    if(!music.realign&&Math.abs(phase+music.origin-AC.currentTime)<=.095)return;
+    if(master)invalidateAudio();
+    resetBus();
+    const beat=15/music.bpm;
+    // The origin may be negative. Only a future beat is sent to Web Audio.
+    music.origin=AC.currentTime+.005-phase;
+    music.step=Math.max(0,Math.ceil(t/beat));
+    let next=music.origin+wallTime(music.step*beat);
+    // A restart can fall inside a frame with part of that frame still to run.
+    if(next<AC.currentTime)next=music.origin+wallTime(++music.step*beat);
+    if(!Number.isFinite(next)||next<AC.currentTime)return;
+    music.nextTime=next;
+    music.realign=false;
+    musicTick()
+  }catch{invalidateAudio()}
 }
-function musicStop() {
- music.playing=false;
- if(master){master.disconnect();master=AC.createGain();master.gain.value=soundOn?.55:0;master.connect(compressor)}
+function musicTick(){
+  if(!music.playing||music.realign)return;
+  try{
+    if(!audioReady()){invalidateAudio();return}
+    const now=AC.currentTime,beat=15/music.bpm;
+    if(!Number.isFinite(music.nextTime)||music.nextTime<now-.15){
+      invalidateAudio();return
+    }
+    // Advance before dispatch. Never replay missed beats or drain a backlog.
+    for(let i=0;i<3&&music.nextTime<now+.14;i++){
+      const when=music.nextTime,step=music.step++;
+      music.nextTime=music.origin+wallTime(music.step*beat);
+      if(Number.isFinite(when)&&when>=AC.currentTime){
+        try{scheduleStep(step,when)}catch{/* Skip this beat; the next is already armed. */}
+      }
+    }
+  }catch{invalidateAudio()}
+}
+function musicStop(){
+  music.playing=false;
+  invalidateAudio();
+  try{if(audioReady())resetBus()}catch{invalidateAudio()}
 }
 var sfx = {
   land: function () { if(AC&&soundOn)tone(335,AC.currentTime,.085,"sine",.085,155) },
@@ -620,7 +701,7 @@ function resetInput(){
  tick=Math.round(totalTime*240);end=0;index=sequence.findIndex(k=>k[0]>=totalTime-.001);if(index<0)index=sequence.length;
 }
 function start(){
- attempts=jumps=level.tries324=deadTimer=0;level.coins.forEach(c=>c.banked=false);resetRun(false);resetInput();state='playing';musicStart(level.def,0);
+ attempts=jumps=level.tries324=deadTimer=0;level.coins.forEach(c=>c.banked=false);resetRun(false);resetInput();prepareRestart();
 }
 function win(){level.finishFX?.();state='complete';musicStop();sfx.win();clearHolding()}
 // Third chapter frame effects, sampled at 60 Hz independently of display refresh.
@@ -658,7 +739,7 @@ function animateFX(dt){
       particles.push({ x: player.x - 17, y: player.y - 12 + Math.random() * 22,
         vx: -90 - Math.random() * 70, vy: (Math.random() - 0.5) * 50,
         life: 0.34, max: 0.34, size: 3.5 + Math.random() * 3.5,
-        color: player.dashing ? '#ef4444' : accent, grav: 0, shape: 'circle' });
+        color: player.dashing ? '#fbbf24' : accent, grav: 0, shape: 'circle' });
     }
   }
   // 粒子更新
@@ -671,6 +752,14 @@ function animateFX(dt){
   }
 }
 function step(){
+ if(state==='countdown'){
+  if(--readyTicks===0){
+   clearHolding();pressTime=-9;state='playing';
+   musicStart(level.def,totalTime);
+   if(AC&&soundOn)tone(740,AC.currentTime+.005,.09,'sine',.065,990)
+  }
+  return
+ }
  if(state==='dead'){
   animateFX(dt);
   if((deadTimer-=dt)<=0){respawn();resetInput()}
@@ -870,7 +959,7 @@ function drawPlayer(SX, SY) {
     roundRect(-14.5, -12.5, 29, 24, 7); ctx.stroke();
     ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3.2;
     ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, -23); ctx.stroke();
-    ctx.fillStyle = holding && player.robotHold > 0 ? '#ef4444' : '#4ade80';
+    ctx.fillStyle = holding && player.robotHold > 0 ? '#fbbf24' : '#4ade80';
     ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 11;
     ctx.beginPath(); ctx.arc(0, -26, 4.2, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = '#0ea5e9';
@@ -966,6 +1055,200 @@ let f=kind==='vault'?-1:1,w=r-l;g.save();g.translate(l,A);g.transform(1,(B-A)/w,
 let gr=g.createLinearGradient(0,0,0,60*u);gr.addColorStop(0,kind==='root25'?'#524383':'#137087');gr.addColorStop(1,'#0a1031');g.fillStyle=gr;g.fillRect(0,0,w,52*u);g.fillStyle='#93e6ff47';g.fillRect(0,9*u,w,3*u);g.fillStyle='#94ffef';g.fillRect(0,0,w,5*u);
 for(let i=20*u;i<w-16*u;i+=42*u){g.fillStyle='#07143a88';g.beginPath();g.moveTo(i-14*u,16*u);g.lineTo(i,50*u);g.lineTo(i+14*u,16*u);g.fill();g.fillStyle='#fdcc889c';g.fillRect(i-2*u,22*u,4*u,11*u)}
 g.restore()}
+// All points are in CSS pixels. Keep the tips on the collision contour.
+function serrate(pts,side){
+ const g=ctx;
+ g.beginPath();
+ let skip=0;
+ for(let i=1;i<pts.length;i++){
+  const [x,y]=pts[i-1],[a,b]=pts[i],len=Math.hypot(a-x,b-y);
+  if(!len)continue;
+  const u=(a-x)/len,v=(b-y)/len;
+  for(;skip<len;skip+=14){
+   const l=x+u*skip,m=y+v*skip,h=8*side;
+   g.moveTo(l,m);g.lineTo(l+u*5-v*h,m+v*5+u*h);
+   g.lineTo(l-u*5-v*h,m-v*5+u*h);g.closePath()
+  }
+  skip-=len
+ }
+ g.strokeStyle='#280f24';g.lineWidth=2;g.stroke();g.fillStyle='#fffdf3';g.fill()
+}
+function warningEdge(pts,dir){
+ const path=pts.flat();
+ poly(path,null,'#150f2b',5);poly(path,null,'#ff193f',2);
+ const inset=pts.map(([x,y])=>[x,y+dir*5]);
+ poly(inset.flat(),null,'#fa153c',7);serrate(pts,dir)
+}
+function hazardShape(o,t){
+ const left=X(o.a),right=X(o.e),p=[];
+ if(o.round){
+  const [lo,hi]=o.aX?[drift(o,t)-o.b,drift(o,t)+o.b]:bounds({...o,round:false},t);
+  for(let i=0;i<48;i++){
+   const a=i*Math.PI/24;
+   p.push([SX((left+right+(right-left)*Math.cos(a))/2),SY((hi+lo-(hi-lo)*Math.sin(a))/2)])
+  }
+ }else{
+  const n=(o.edge||o.rim)?.length-1||1;
+  for(let i=0;i<=n;i++){
+   const q=o.a+(o.e-o.a)*i/n;
+   const [lo,hi]=bounds(o,o.edge||o.rim||o.grade?q:t);
+   if(!Number.isFinite(lo))return;
+   const x=SX(X(q));
+   p.splice(i,0,[x,SY(hi)],[x,SY(lo)])
+  }
+ }
+ p.push(p[0]);return p
+}
+// Walk the perimeter by arc length, with one valley between each pair
+// of tips. Only the saw profile is filled, never its bounding rectangle.
+function sawProfile(pts){
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+ const dx=Math.min(9,(right-left)*.39),dy=Math.min(9,(bottom-top)*.39);
+ const lengths=[0];
+ for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+Math.hypot(pts[i][0]-xs[i-1],pts[i][1]-ys[i-1]));
+ const length=lengths.at(-1),count=Math.max(3,Math.round(length/16));
+ let j=1;
+ function sample(q){
+  while(j<pts.length-1&&lengths[j]<q)j++;
+  const a=(q-lengths[j-1])/(lengths[j]-lengths[j-1]||1);
+  return [xs[j-1]+a*(xs[j]-xs[j-1]),ys[j-1]+a*(ys[j]-ys[j-1])]
+ }
+ const path=[];
+ for(let i=0;i<count;i++){
+  const tip=sample(i*length/count),[x,y]=sample((i+.5)*length/count),next=sample((i+1)*length/count);
+  const u=next[0]-tip[0],v=next[1]-tip[1],m=Math.hypot(u,v)||1;
+  path.push(tip,[Math.max(left+dx,Math.min(right-dx,x-v*dx/m)),Math.max(top+dy,Math.min(bottom-dy,y+u*dy/m))])
+ }
+ return path
+}
+// A thin strip cannot fit two opposing rows of teeth at the same height.
+// Stagger the white triangles, allowing their roots to overlap the red core.
+function narrowHazard(l,r,top,bottom,pulse){
+ const vertical=r-l<=bottom-top;
+ const width=vertical?r-l:bottom-top,length=vertical?bottom-top:r-l;
+ const tip=Math.min(width/2+5,Math.max(9,width/2));
+ const core=Math.max(3.5,tip-5.5),root=tip-5.6;
+ const n=Math.max(1,Math.floor(length/17)),pitch=length/n;
+ const half=Math.min(5.5,pitch*.29),g=ctx;
+ g.translate((l+r)/2,(top+bottom)/2);
+ if(!vertical)g.rotate(Math.PI/2);
+ const end=length/2;
+ g.lineJoin='round';
+ g.fillStyle='#ff174640';g.fillRect(-core-3-pulse,-end,2*(core+3+pulse),length);
+ g.lineWidth=1.2;g.strokeStyle='#170c24';
+ g.strokeRect(-core,-end,2*core,length);
+ g.fillStyle='#ff1235';g.fillRect(-core,-end,2*core,length);
+ g.beginPath();
+ for(const d of [-1,1]){
+  for(let j=0;j<n;j++){
+   const y=(j+.5+d*.2)*pitch-end;
+   g.moveTo(root*d,y-half);g.lineTo(tip*d,y);g.lineTo(root*d,y+half);g.closePath()
+  }
+  const y=d*(end+2);
+  g.moveTo(-3.5,y-d*5.5);g.lineTo(0,y);g.lineTo(3.5,y-d*5.5);g.closePath()
+ }
+ g.stroke();g.fillStyle='#fffef6';g.fill()
+}
+function drawHazard(o,t,world){
+ const l=SX(X(o.a)),r=SX(X(o.e));
+ if(r<0||l>W||o.lane&&player.lane&&player.lane!==o.lane)return;
+ const pts=hazardShape(o,t);
+ if(!pts){
+  if(o.bit){
+   ctx.save();ctx.setLineDash([5,4]);
+   for(const d of [0,o.shift])poly([l,SY(o.y+d),l,SY(o.z+d),r,SY(o.z+d),r,SY(o.y+d),l,SY(o.y+d)],null,'#fff1b8',2);
+   ctx.restore()
+  }
+  return
+ }
+ const g=ctx;
+ if(level.obstacleBack){
+  const [lo,hi]=bounds(o,t),d=o.down?-1:1,y=SY(o.down?lo:hi),b=SY(o.down?hi:lo);
+  level.obstacleBack(o,t,g,SCALE,l,r,r-l,b-y,d,y,b,(x,y,a,b,c,w)=>poly([x,y,a,b],null,c,w))
+ }
+ g.save();
+ if(o.open||o.travel||o.swing||stage===32){
+  const future=hazardShape(o,o.at??o.a);
+  if(future&&future.some(([x,y],i)=>Math.abs(y-pts[i][1])>=player.size*SCALE/2)){
+   g.setLineDash([5,4]);poly(future.flat(),null,'#ffb5a3',2);g.setLineDash([])
+  }
+ }
+ const pulse=calm.matches?0:Math.sin(4*Math.PI*t);
+ let top=Infinity,bottom=-Infinity;
+ for(const p of pts){top=Math.min(top,p[1]);bottom=Math.max(bottom,p[1])}
+ // Measure a sloping blade across its normal, not its screen bounding box.
+ if(o.grade){
+  const length=(r-l)*Math.hypot(1,o.grade);
+  const width=(o.z-o.y)*SCALE/Math.hypot(1,o.grade);
+  if(width<25){
+   g.translate((l+r)/2,(top+bottom)/2);g.rotate(-Math.atan(o.grade));
+   narrowHazard(-length/2,length/2,-width/2,width/2,pulse);g.restore();return
+  }
+ }
+ if(!o.round&&Math.min(r-l,bottom-top)<25){
+  narrowHazard(l,r,top,bottom,pulse);g.restore();return
+ }
+ const profile=sawProfile(pts),path=profile.flat();
+ poly(path,'#ff143a','#ff174638',10+pulse*4);
+ g.strokeStyle='#110b23';g.lineWidth=2.6;g.stroke();
+ g.save();g.clip();
+ if(!o.art||r-l>68){
+  const y=Math.max(0,Math.min(...pts.map(p=>p[1]))),end=Math.min(H,Math.max(...pts.map(p=>p[1])));
+  for(let v=y;v<end+24;v+=24)poly([l,v,r,v-20],null,'#991035',7)
+ }
+ g.globalAlpha=.24;
+ if(level.hazardInk){g.setTransform(world);level.hazardInk(o,t)}
+ else{
+  const [lo,hi]=bounds(o,t),d=o.down?-1:1,y=SY(o.down?lo:hi),b=SY(o.down?hi:lo);
+  obstacleArt(o,t,g,SCALE,l,r,r-l,b-y,d,y,b,(...args)=>poly(args.slice(0,4),null,args[4],args[5]))
+ }
+ g.restore();
+ if(stage===35||stage===31){
+  // Keep the face bright even under overlapping dark texture layers.
+  poly(path,'#ff113c66')
+ }
+ g.beginPath();
+ for(let i=0;i<profile.length;i+=2){
+  const [x,y]=profile[i];
+  g.moveTo(x,y);
+  for(const j of [-1,1]){
+   const [a,b]=profile[(i+j+profile.length)%profile.length];
+   g.lineTo(x+(a-x)*.92,y+(b-y)*.92)
+  }
+  g.closePath()
+ }
+ g.fillStyle='#fffef2';g.fill();
+ poly([...path,...profile[0]],null,'#180c23',1.1);g.restore()
+}
+function markLimits(t){
+ // A floor catches a landing, but entering below its leading corner kills.
+ for(const o of track.beds){
+  const x=SX(X(o.a));
+  if(x<0||x>W||o.a<=0||o.rim||span(o,t)<o.a)continue;
+  const vault=o.kind==='vault',dir=vault?-1:1;
+  const h=height(o,o.a,t),y=SY(h-(vault?-8:7));
+  if(track.beds.some(p=>p!==o&&p.kind===o.kind&&p.a<o.a&&span(p,t)>=o.a-.001&&dir*(height(p,o.a,t)-h)>=-7))continue;
+  if(vault?h>1030:h<0)continue;
+  const end=y+dir*25;
+  poly([x+4,y,x+4,end],null,'#160b24',11);
+  poly([x+4,y,x+4,end],null,'#fa173e',8);
+  serrate([[x,y],[x,end]],-dir)
+ }
+ if(player.mode==='spider'||player.mode==='ball'){
+  const face=player.gdir>0?'vault':'root25';
+  for(const o of track.beds){
+   if(o.kind!==face||o.e<t||o.a>t+2||span(o,t)<o.a)continue;
+   const pts=[],end=Math.min(o.e,span(o,t));
+   for(let i=0;i<=24;i++){
+    const q=o.a+(end-o.a)*i/24;
+    pts.push(SX(X(q)),SY(height(o,q,t)))
+   }
+   poly(pts,null,'#38eddc',6);poly(pts,null,'#ffffeb',3)
+  }
+ }
+ level.stormEdges?.(t)
+}
 function danger(o,t){
  if(o.round||o.lane&&player.lane!==o.lane)return;
  const l=SX(X(o.a)),r=SX(X(o.e)),w=r-l;if(r<0||l>viewW()*SCALE)return;
@@ -1025,8 +1308,17 @@ function draw(){
  // Draw the rails and hazards at screen resolution, keeping wing geometry in world space.
  ctx.lineJoin='round';
  level.underlay?.(t,world);
+ if(level.restartRates&&!exited){
+  for(const [h,d] of [[-12,1],[1050,-1]]){
+   const y=SY(h);
+   if(y>=-9&&y<=H+9)warningEdge([[0,y],[W,y]],d)
+  }
+ }
  for(const o of track.beds)panel(o,t,world);
- if(!exited)for(const o of track.haz){
+ if(level.restartRates&&!exited){
+  markLimits(t);
+  for(const o of track.haz)drawHazard(o,t,world)
+ }else if(!exited)for(const o of track.haz){
   if(o.grade){ctx.save();ctx.transform(1,-o.grade,0,1,0,o.grade*SX(X(o.a)))}
   if(!o.art||(stage!==33&&stage!==35&&stage!==36&&!level.customHazards))danger(o,t);
   if(o.grade)ctx.restore()
@@ -1038,9 +1330,9 @@ function draw(){
     var cxp = SX(pad.x + T / 2), by = SY(pad.y);
     var pulse = 1 + 0.12 * Math.sin(elapsed * 7 + pad.x);
     var padCol = pad.type === 'pink' ? '#f472b6' : pad.type === 'blue' ? '#38bdf8' :
-                 pad.type === 'red' ? '#ef4444' : '#facc15';
+                 pad.type === 'red' ? '#fbbf24' : '#facc15';
     var padDark = pad.type === 'pink' ? '#9d174d' : pad.type === 'blue' ? '#075985' :
-                  pad.type === 'red' ? '#7f1d1d' : '#854d0e';
+                  pad.type === 'red' ? '#754100' : '#854d0e';
     ctx.save(); ctx.translate(cxp, by); ctx.scale(SCALE * pulse, SCALE);
     ctx.fillStyle = padCol; ctx.shadowColor = padCol; ctx.shadowBlur = 16;
     ctx.beginPath(); ctx.ellipse(0, -pad.dir * 5, pad.type === 'red' ? 23 : 20, 8, 0, 0, 7); ctx.fill();
@@ -1150,7 +1442,7 @@ function draw(){
     ctx.restore();
   });
   // 跳躍寶珠
-  var orbStyle = { yellow:['#facc15','▲'], pink:['#f472b6','△'], blue:['#38bdf8','↕'], green:['#4ade80','↕'], dash:['#ef4444','»'] };
+  var orbStyle = { yellow:['#facc15','▲'], pink:['#f472b6','△'], blue:['#38bdf8','↕'], green:['#4ade80','↕'], dash:['#fbbf24','»'] };
   if(!exited)level.orbs.forEach(function (orb) {
     if (orb.lane&&player.lane&&orb.lane!==player.lane)return;
     if (orb.x < camX - 70 || orb.x > camX + vw + 70) return;
@@ -1182,10 +1474,10 @@ function draw(){
       var tp0 = trail[tri - 1], tp1 = trail[tri];
       var tAlpha = tri / trail.length;
       const fxPaint=fxId298===7?'hsl('+((elapsed*130+tri*12)%360)+',90%,68%)':paints298[fxId298];
-      ctx.strokeStyle = player.dashing ? '#ef4444' : fxPaint||cubeColor;
+      ctx.strokeStyle = player.dashing ? '#fbbf24' : fxPaint||cubeColor;
       ctx.globalAlpha = tAlpha * (player.mode === 'wave' || player.dashing ? 0.8 : 0.42);
       ctx.lineWidth = Math.max(1.5, (player.mode === 'wave' ? 13 : 9) * SCALE * tAlpha);
-      ctx.shadowColor = player.dashing ? '#ef4444' : fxPaint||cubeColor; ctx.shadowBlur = 12 * tAlpha;
+      ctx.shadowColor = player.dashing ? '#fbbf24' : fxPaint||cubeColor; ctx.shadowBlur = 12 * tAlpha;
       ctx.beginPath(); ctx.moveTo(SX(tp0.x), SY(tp0.y)); ctx.lineTo(SX(tp1.x), SY(tp1.y)); ctx.stroke();
       if(fxId298&&!player.dashing&&tri%2===0){
         ctx.fillStyle=fxId298%2?'#fff':fxPaint;
@@ -1209,6 +1501,13 @@ function draw(){
   drawParticles(SX, SY);
   if(state!=='dead')level.cue?.(t);
   if (state !== 'dead') drawPlayer(SX, SY);
+  if(state==='countdown'){
+    const k=readyTicks/240,x=SX(player.x),y=SY(player.y);
+    const r=Math.max(15,player.size*SCALE*.8)+(calm.matches?6:32*k);
+    ctx.save();ctx.shadowColor='#66fff5';ctx.shadowBlur=9;
+    ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,Math.PI*(2*k-.5));
+    ctx.strokeStyle='#eaffff';ctx.lineWidth=3;ctx.stroke();ctx.restore()
+  }
  }
   ctx.restore();
   // 暗角＋重拍閃光
@@ -1235,7 +1534,7 @@ function overlay(title,copy,action){
  $('p').textContent=copy;$('#go').textContent=action
 }
 function pause(){
- if(!['playing','dead'].includes(state))return;
+ if(!['playing','dead','countdown'].includes(state))return;
  previous=state;state='paused';musicStop();clearHolding();pressTime=-9;
  overlay('暫停',title+'　·　進度 '+Math.floor(totalTime/duration*100)+'%','繼續玩')
 }
@@ -1249,7 +1548,8 @@ function soundLabel(){
 soundLabel();
 function toggleSound(){
  soundOn=!soundOn;
- if(master)master.gain.value=soundOn?.55:0;
+ if(!soundOn)invalidateAudio();
+ else{initAudio();syncAudio(totalTime)}
  $('#sound').setAttribute('aria-pressed',String(soundOn));
  soundLabel()
 }
@@ -1262,7 +1562,7 @@ function play(restart){
  musicStop();
  if(state==='paused'&&!restart){state=previous;if(state==='playing')musicStart(level.def,totalTime)}
  else {auto=false;start()}
- if(restart)draw();
+ draw();
  $('main').hidden=true;$('header').hidden=false;$('header').inert=false;canvas.focus();
 };
 $('#back').onclick=()=>{musicStop();parent.leaveDream326(window)};
@@ -1279,8 +1579,8 @@ function frame(ts){
  requestAnimationFrame(frame);
  if(state==='paused'||state==='ready'||state==='complete')return;
  carry+=last?Math.min(.1,(ts-last)/1000):0;last=ts;
- while(carry>=dt&&state!=='complete'){step();carry-=dt}
- if(music.playing&&AC&&Math.abs(music.step/8-totalTime-(music.nextTime-AC.currentTime))>.095)musicStart(level.def,totalTime);
+ while(carry>=tickLength()&&state!=='complete'){carry-=tickLength();step()}
+ syncAudio(totalTime);
  draw();
  if(state==='complete')overlay(victory,'試玩不列入紀錄','再玩一次')
 }
@@ -1289,6 +1589,8 @@ window.addEventListener('pointerup', pressEnd);
 window.addEventListener('pointercancel', pressEnd);
 
 function boot(){
+ // Include level-specific effects such as the underwater filter.
+ for(const name of Object.keys(sfx))sfx[name]=audioOnly(sfx[name]);
  level.finishX=X(duration)-.01;
  sequence=keys;
  coinFirst=Array.from({length:Math.ceil(duration*240/256)},(_,i)=>Math.max(0,level.coins.findIndex(c=>c.t>=i*256/240-.3)));
@@ -1312,7 +1614,7 @@ for(const p of level.portals){
  document.title=title+' · 天穹計畫';
  $('small').textContent='第四章　天穹計畫　／　'+stage;
  $('h1').textContent=book.get(stage);
- $('p').replaceChildren(intro,document.createElement('br'),duration+' 秒　·　試玩不列入紀錄');
+ $('p').replaceChildren(intro,document.createElement('br'),duration+' 秒　·　試玩不列入紀錄'+(level.restartRates?'　光圈縮完再出發，避開紅色白尖齒，踩亮邊。':''));
  const visit=lv=>location.replace('?lv='+lv);
  for(const [lv,name] of book){
   const card=document.createElement('button');

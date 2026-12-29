@@ -170,7 +170,9 @@ for(const [t,y] of [
  [77.75,210],[78.25,112],[79.25,333],[79.75,213],[80.25,339],[80.75,176],[81.25,277],[81.75,323],
  [82.25,378],[82.75,320],[83.25,335],[83.75,349]
 ])level.coins.push({t,x:X(t),y});
-const gems=level.gems=scenes.map(([t])=>({t,x:X(t)-.0001,cy:352}));
+// Only the first beat after a restart can run slower.
+level.restartRates=[1,0.8,0.7,0.875,0.8,0.875,1,0.8,0.875,0.7,0.875,1,0.75];
+const gems=level.gems=[0,6.25,14.0625,21.0625,26.9375,34.0625,39.875,46.9375,54.0625,60.875,67.9375,75.0625,79.5].map((t)=>({t,x:X(t)-.0001,cy:352}));
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=168,{value,sharedSound:true});
 level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='teleport'));
@@ -361,25 +363,10 @@ level.underlay=(t,world)=>{
  }
  ctx.restore()
 };
-function routeArt(t,world){
- ctx.save();ctx.setTransform(world);
- for(const l of links){
-  const x=X(l.t),end=X(l.at),y=l.y,v=(l.lo+l.hi)/2;
-  if(x>camX+viewW()+20||end<camX-90)continue;
-  const on=player.lit===l.id,tint=l.upper?rose:mint;
-  ctx.save();ctx.setLineDash(on?[]:[9,10]);poly([x,y,end,v],null,on?'#ffffc4':tint,on?6:3);ctx.restore();
-  circle(x,y,32,'#231040',tint,5);
-  const star=[];
-  for(let i=0;i<10;i++){
-   let a=i*Math.PI/5,r=i%2?11:24;
-   star.push(x+Math.sin(a)*r,y+Math.cos(a)*r)
-  }
-  poly(star,on?'#fffdb2':tint,'white',2)
- }
- for(const o of track.haz){
-  if(o.lock!=null&&player.lit>=o.lock||o.lane&&player.lane&&o.lane!==player.lane)continue;
+level.hazardInk=(o,t)=>{
+  if(o.lock!=null&&player.lit>=o.lock||o.lane&&player.lane&&o.lane!==player.lane)return;
   const x=X(o.a),w=X(o.e)-x,h=o.z-o.y,m=w/2;
-  if(x>camX+viewW()||x+w<camX)continue;
+  if(x>camX+viewW()||x+w<camX)return;
   ctx.save();ctx.translate(x,o.y);
   if(o.down){ctx.translate(0,h);ctx.scale(1,-1)}
   const red='#ff284f',sun='#ffae32',pale='#fff3bd',ink='#3c0929';
@@ -419,6 +406,21 @@ function routeArt(t,world){
     for(let j=0;j<4;j++){ctx.fillStyle=j%2?red:sun;ctx.fillRect(w*j/4,0,w/4,h-j*4)}
   }
   ctx.restore()
+ };
+function routeArt(t,world){
+ ctx.save();ctx.setTransform(world);
+ for(const l of links){
+  const x=X(l.t),end=X(l.at),y=l.y,v=(l.lo+l.hi)/2;
+  if(x>camX+viewW()+20||end<camX-90)continue;
+  const on=player.lit===l.id,tint=l.upper?rose:mint;
+  ctx.save();ctx.setLineDash(on?[]:[9,10]);poly([x,y,end,v],null,on?'#ffffc4':tint,on?6:3);ctx.restore();
+  circle(x,y,32,'#231040',tint,5);
+  const star=[];
+  for(let i=0;i<10;i++){
+   let a=i*Math.PI/5,r=i%2?11:24;
+   star.push(x+Math.sin(a)*r,y+Math.cos(a)*r)
+  }
+  poly(star,on?'#fffdb2':tint,'white',2)
  }
  ctx.restore()
 }

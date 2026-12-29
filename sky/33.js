@@ -162,7 +162,9 @@ trap(75.3,.27,366,644,'burn');trap(75.96,.25,0,247,'coil');
 trap(76.41,.23,370,575,'saw');trap(76.84,.27,0,231,'burn');
 trap(77.61,.3,298,443,'press');trap(78.52,.35,0,248,'burn');
 const lower=[...keys.filter(k=>k[0]<8),...[9.75,10.625,11.875,13,13.875].map(t=>[t,.075]),...keys.filter(k=>k[0]>=15)];
-const gems=level.gems=scenes.map(([t],i)=>({t,x:X(t)-.0001,cy:[0,520,475,400,383,365,355,485,435,430,384,360,407][i]}));
+// Only the first beat after a restart can run slower.
+level.restartRates=[1,1,1,1,1,1,1,0.8,0.8,0.875,1,1,1];
+const gems=level.gems=[0,7.625,17,20.825,25.9375,30.875,36.9375,42.9375,49.9375,55.875,61.9375,68.875,73.625].map((t,i)=>({t,x:X(t)-.0001,cy:[0,520,475,400,383,365,355,485,435,430,384,360,407][i]}));
 const gemY=gems.map(g=>g.cy);
 // Size symbols are drawn above adjacent form gates. Keep their effects there too.
 for(const p of level.portals)if(p.type==='mini'||p.type==='big'){p.cy+=116;p.center=true}
@@ -384,39 +386,10 @@ function panel(o,t,world){
  ctx.restore()
 }
 function obstacleArt(){}
-function routeArt(t,world){
- ctx.save();ctx.setTransform(world);
- for(const p of prisms){
-  if(p.x<camX-80||p.x>camX+viewW()+80||p.lane&&player.lane&&p.lane!==player.lane)continue;
-  const on=player.lit&p.bit,sz=p.lane?52:36;
-  const out=track.beds.find(o=>o.circuit===p.bit);
-  const age=t-p.t,flare=on&&!calm.matches?Math.max(0,1-age/.46):0;
-  if(out){
-   const a=[p.x,p.y,X(out.a),out.y];
-   if(!on)ctx.setLineDash([6,10]);
-   poly(a,null,'#8ffdff',on?16:4);if(on)poly(a,null,'white',7);ctx.setLineDash([])
-  }
-  ctx.save();ctx.translate(p.x,p.y);
-  circle(0,0,sz*2.1,'#467fff48');circle(0,0,sz*1.6,'#2feaff54');
-  for(let j=-2;j<=2;j++)poly([-sz-104,j*10,-sz,j*3],null,['#ff6ae1',brass,ivory,glow,'#8983ff'][j+2],6);
-  if(flare){
-   ctx.globalAlpha=flare;
-   circle(0,0,sz+144*(1-flare),null,'#fff',6);
-   for(let i=0;i<9;i++){ctx.rotate(Math.PI*2/9);poly([0,0,185*flare,0],null,i%2?glow:ivory,7)}
-   ctx.globalAlpha=1
-  }
-  circle(0,0,sz+9,'#073d48b0',on?glow:ivory,4);
-  ctx.rotate(on?.27:0);
-  for(let j=0;j<3;j++){
-   ctx.rotate(Math.PI*2/3);
-   poly([0,0,0,sz,-.866*sz,-sz/2],[glow,'#a376ff','#fff985'][j],'white',3)
-  }
-  circle(0,0,6,'white');ctx.restore()
- }
- for(const o of track.haz){
-  if(!o.art||o.lane&&o.lane!==player.lane)continue;
+level.hazardInk=(o,t)=>{
+  if(!o.art||o.lane&&o.lane!==player.lane)return;
   const x=X(o.a),w=X(o.e)-x;
-  if(x+w<camX||x>camX+viewW())continue;
+  if(x+w<camX||x>camX+viewW())return;
   const [lo,hi]=o.round?bounds({...o,round:false},t):bounds(o,t),h=hi-lo,a=w*.5,b=h*.5,d=Math.min(a,b)*.8;
   const red='#ff3856',wine='#80133a',milk='#fff2ca';
   ctx.save();ctx.translate(x+a,lo+b);
@@ -469,6 +442,35 @@ function routeArt(t,world){
    line([-a,0,a,0],red,17);line([-a,0,a,0],milk,4)
   }
   ctx.restore()
+ };
+function routeArt(t,world){
+ ctx.save();ctx.setTransform(world);
+ for(const p of prisms){
+  if(p.x<camX-80||p.x>camX+viewW()+80||p.lane&&player.lane&&p.lane!==player.lane)continue;
+  const on=player.lit&p.bit,sz=p.lane?52:36;
+  const out=track.beds.find(o=>o.circuit===p.bit);
+  const age=t-p.t,flare=on&&!calm.matches?Math.max(0,1-age/.46):0;
+  if(out){
+   const a=[p.x,p.y,X(out.a),out.y];
+   if(!on)ctx.setLineDash([6,10]);
+   poly(a,null,'#8ffdff',on?16:4);if(on)poly(a,null,'white',7);ctx.setLineDash([])
+  }
+  ctx.save();ctx.translate(p.x,p.y);
+  circle(0,0,sz*2.1,'#467fff48');circle(0,0,sz*1.6,'#2feaff54');
+  for(let j=-2;j<=2;j++)poly([-sz-104,j*10,-sz,j*3],null,['#ff6ae1',brass,ivory,glow,'#8983ff'][j+2],6);
+  if(flare){
+   ctx.globalAlpha=flare;
+   circle(0,0,sz+144*(1-flare),null,'#fff',6);
+   for(let i=0;i<9;i++){ctx.rotate(Math.PI*2/9);poly([0,0,185*flare,0],null,i%2?glow:ivory,7)}
+   ctx.globalAlpha=1
+  }
+  circle(0,0,sz+9,'#073d48b0',on?glow:ivory,4);
+  ctx.rotate(on?.27:0);
+  for(let j=0;j<3;j++){
+   ctx.rotate(Math.PI*2/3);
+   poly([0,0,0,sz,-.866*sz,-sz/2],[glow,'#a376ff','#fff985'][j],'white',3)
+  }
+  circle(0,0,6,'white');ctx.restore()
  }
  ctx.restore()
 }

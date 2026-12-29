@@ -91,7 +91,9 @@ orb(76.125,322,'pink');bed(76.66,77.25,190);
 rail(77.75,304,114,1120);orb(78.125,541);bed(78.85,79.375,436);
 rail(79.875,489,53,1230);orb(80.25,766,'pink');orb(80.625,853,'pink');bed(81.11,82.8,707);
 const lower=[...keys.filter(k=>k[0]<32),...low.map(t=>[t,.075]),...keys.filter(k=>k[0]>=39)];
-const gems=level.gems=scenes.map(([t])=>({t,x:X(t)-.0001,cy:635}));
+// Only the first beat after a restart can run slower.
+level.restartRates=[0.75,0.8,1,1,0.875,1,0.7,0.7,0.7,0.875,1,0.7,1];
+const gems=level.gems=[0,5.6125,14.375,21.875,25.4375,31.9375,39.0625,44.75,51.8125,56.6125,62.9375,68.75,74.9375].map((t)=>({t,x:X(t)-.0001,cy:635}));
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=132,{value,sharedSound:true});
 level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='teleport'));
@@ -452,7 +454,13 @@ for(const [t,w,y,z,art,lane] of [
  [78.375,0.2,560,312,"flare",0],
  [80.5,0.2,781,533,"flare",0],
  [80.875,0.2,847,599,"flare",0]
-])hit(t-w/2,t+w/2,Math.min(y,z),Math.max(y,z),{art,lane,down:z>y});
+]){
+ // Give the opening tap room on both sides of these narrow passages.
+ const pad=t>=40.75&&t<=41.625?7:t>=45.25&&t<=45.5625?6:
+  t>=52.5&&t<=53.25?4:t>=69.75&&t<=74.875?5:0;
+ const tip=y+Math.sign(z-y)*pad;
+ hit(t-w/2,t+w/2,Math.min(tip,z),Math.max(tip,z),{art,lane,down:z>y})
+}
 for(const [t,y] of [
  [0.25,89],[0.75,140],[1.25,132],[2.75,485],[3.25,372],[4.25,195],[5.75,483],
  [6.25,406],[6.75,293],[7.25,330],[7.75,497],[8.25,526],[8.75,591],[9.75,596],
@@ -498,7 +506,7 @@ function bounds(o,t){
 }
 // Sunset launch site, then the thin blue limb of the atmosphere.
 const climates=[
- ['#341044','#ef4924','#ffbf50'],['#112880','#008ed0','#91ffff'],['#421355','#ad265b','#ffa76b'],
+ ['#341044','#d17b33','#ffbf50'],['#112880','#008ed0','#91ffff'],['#421355','#ad265b','#ffa76b'],
  ['#061e43','#00616d','#65f6c8'],['#241152','#6932ba','#ffa1f3'],['#7a1637','#df5219','#ffce58'],
  ['#100f39','#442486','#ed689a'],['#1e1663','#135ac2','#71deff'],['#370c39','#a31253','#ff7d44'],
  ['#031f38','#116773','#c3ee71'],['#1b1741','#544598','#ffa0cf'],['#001640','#0963be','#41edff'],
@@ -628,8 +636,8 @@ function panel(o,t,world){
 level.underlay=(t,world)=>{
  ctx.save();ctx.setTransform(world);
  const w=viewW();
- for(const y of [0,1050]){
-  const d=y?1:-1;
+ for(const y of [-12,1050]){
+  const d=y>0?1:-1;
   ctx.fillStyle='#6b112fbb';ctx.fillRect(camX,y,w,viewH()*d);
   poly([camX,y,camX+w,y],null,'#ff4666',6);
   for(let j=0;j<w;j+=42)poly([camX+j,y+6*d,camX+j+15,y+21*d],null,'#ff9568',5)
@@ -666,11 +674,9 @@ level.underlay=(t,world)=>{
  }
  ctx.restore()
 };
-function routeArt(t,world){
- ctx.save();ctx.setTransform(world);
- for(const o of track.haz){
+level.hazardInk=(o,t)=>{
   const x=X(o.a),w=X(o.e)-x,h=o.z-o.y,m=w/2;
-  if(x>camX+viewW()||x+w<camX||o.lane&&player.lane&&o.lane!==player.lane)continue;
+  if(x>camX+viewW()||x+w<camX||o.lane&&player.lane&&o.lane!==player.lane)return;
   ctx.save();ctx.translate(x,o.down?o.z:o.y);if(o.down)ctx.scale(1,-1);
   const hot='#ff254b',edge='#ffedde',ink='#500c31',amber='#ff923c';
   const hull=(a,c=hot)=>poly(a,c,edge,3);
@@ -718,9 +724,8 @@ function routeArt(t,world){
   }
   ctx.restore();poly(o.outline,null,edge,3);
   ctx.restore()
- }
- ctx.restore()
-};
+ };
+function routeArt(){}
 level.cue=t=>{
  if(!meteor(t))return;
  const x=SX(player.x),y=SY(player.y);

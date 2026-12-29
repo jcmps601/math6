@@ -101,7 +101,9 @@ function reef(a,e,y,z=y){bed(a,e,y,z,'root25',1);track.beds.at(-1).lane=2}
 reef(27.1,27.51,143);reef(27.84,28.32,211);reef(28.32,28.64,211,90);
 reef(28.94,29.469,165);reef(29.843,30.235,219);reef(30.62,31.356,104);reef(31.63,32.211,168);reef(32.58,32.85,133);
 const lower=[...keys.filter(k=>k[0]<26),...[27.375,28.5,29.375,30.125,31.25,32.125].map(t=>[t,.075]),...keys.filter(k=>k[0]>=33)];
-const gems=level.gems=scenes.map(([t])=>({t,x:X(t)-.0001,cy:626}));
+// Only the first beat after a restart can run slower.
+level.restartRates=[0.875,1,1,1,0.7,1,0.875,1,1,1,1,1,1];
+const gems=level.gems=[0,8.825,12.75,18.9375,25.9375,33.825,40.0625,45.9375,50.875,56.6875,61.625,69.0625,74.9375].map((t)=>({t,x:X(t)-.0001,cy:626}));
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=114,{value,sharedSound:level.portals.some(p=>p.t===t)});
 level.portals.sort((a,b)=>a.t-b.t);
@@ -499,6 +501,13 @@ function shell(art){
   }
   return c
 }
+level.hazardInk=(o,t)=>{
+  if(!o.round||o.x+o.aX<camX||o.x-o.aX>camX+viewW())return;
+  ctx.save();ctx.translate(o.x,drift(o,t));ctx.scale(o.aX,o.b);
+  if(!calm.matches&&(o.art==='urchin'||o.art==='pearl'))ctx.rotate(t*1.9);
+  ctx.drawImage(shells[o.art]??=shell(o.art),-1,-1,2,2);
+  ctx.restore()
+ };
 function routeArt(t,world){
  ctx.save();ctx.setTransform(world);
  const wake=player.splash;
@@ -508,13 +517,6 @@ function routeArt(t,world){
    const angle=i*2.4,r=15+u*(85+i*11);
    bubble(wake.x+r*Math.cos(angle),wake.y+r*Math.sin(angle)+u*45,(1-u)*(6+i%4*3))
   }
- }
- for(const o of track.haz){
-  if(!o.round||o.x+o.aX<camX||o.x-o.aX>camX+viewW())continue;
-  ctx.save();ctx.translate(o.x,drift(o,t));ctx.scale(o.aX,o.b);
-  if(!calm.matches&&(o.art==='urchin'||o.art==='pearl'))ctx.rotate(t*1.9);
-  ctx.drawImage(shells[o.art]??=shell(o.art),-1,-1,2,2);
-  ctx.restore()
  }
  ctx.restore()
 }

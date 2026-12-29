@@ -68,7 +68,9 @@ enter(81,'cube',459);bed(81,81.5,440);bed(81.9,82.375,312);bed(82.8,83.25,220);b
 tap(81.375,82.25,83.125,83.875);
 level.flagY=83;
 const lower=[...keys.filter(k=>k[0]<38),...bottom.map(t=>[t,.075]),...keys.filter(k=>k[0]>=44)];
-const gems=level.gems=scenes.map(([t])=>({t,x:X(t)-.0001,cy:651}));
+// Only the first beat after a restart can run slower.
+level.restartRates=[1,1,1,0.875,0.8,0.8,0.875,0.875,0.875,0.75,1,1,0.875,0.75];
+const gems=level.gems=[0,6.375,13.825,20.45,25.825,33.075,37.9375,43.875,48.7375,55.875,60.025,66.7375,72.75,80.875].map((t)=>({t,x:X(t)-.0001,cy:651}));
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=130,{value,sharedSound:true});
 level.portals.sort((a,b)=>a.t-b.t||Number(a.type==='teleport')-Number(b.type==='teleport'));
@@ -505,11 +507,11 @@ const grades=[
 ];
 // Re-light the sky itself. The solar limb at 77 keeps its original exposure.
 const flare=[
- ['#db1350','#ff9d00'],['#572aff','#00caff'],['#ff4700','#ffc000'],
+ ['#884ab3','#ff9d00'],['#572aff','#00caff'],['#ff942e','#ffc000'],
  ['#5120fa','#d046ff'],['#005af6','#00f6bf'],['#9923ff','#ff41ba'],
- ['#3842f5','#b22fff'],['#fa173b','#ff8300'],['#4a22fa','#00bfff'],
- ['#0049dc','#00ebcb'],['#db1268','#ff7923'],['#4630ff','#b62eff'],
- ['#ff3521','#ffb400'],['#1250cb','#00cdfb']
+ ['#3842f5','#b22fff'],['#da882d','#ff8300'],['#4a22fa','#00bfff'],
+ ['#0049dc','#00ebcb'],['#a755bf','#ff7923'],['#4630ff','#b62eff'],
+ ['#e99228','#ffb400'],['#1250cb','#00cdfb']
 ];
 function force(s){
  return s.a<15?1:s.a<32?(s.side>0?1:2):s.a<50?2:s.a===82.5?1:3
@@ -651,11 +653,9 @@ function panel(o,t,world){
  for(let j=15;j<w-16;j+=32)poly([j,12,j+14,12,j+6,28,j-6,28],j%3?'#217fa6':'#ffca41');
  ctx.restore()
 }
-function routeArt(t,world){
- ctx.save();ctx.setTransform(world);
- for(const o of track.haz){
+level.hazardInk=(o,t)=>{
   const x=X(o.a),w=X(o.e)-x,h=o.z-o.y;
-  if(x+w<camX||x>camX+viewW()||o.lane&&player.lane&&o.lane!==player.lane)continue;
+  if(x+w<camX||x>camX+viewW()||o.lane&&player.lane&&o.lane!==player.lane)return;
   ctx.save();ctx.translate(x,o.down?o.z:o.y);if(o.down)ctx.scale(1,-1);
   poly(o.path,'#eb1247','#270921',8);ctx.save();ctx.clip();
   poly([0,0,w*.29,0,w*.29,h,0,h],'#99113c');
@@ -665,16 +665,29 @@ function routeArt(t,world){
    if(o.art%3===0)poly([0,y,w*.5,y+17,w,y],null,'#ffc189',5)
   }
   ctx.restore();poly(o.path,null,'#fff7d9',2.8);ctx.restore()
- }
- ctx.restore()
-}
+ };
+function routeArt(){}
 
 // The hot side has gold chevrons. A closing ring counts down
 // the last 1.25 seconds. Only the shaded side protects the player.
+level.stormEdges=t=>{
+ for(const s of storms){
+  if(t<s.a-1.25||t>s.e||s.lane&&player.lane&&s.lane!==player.lane)continue;
+  const a=Math.max(t,s.a),e=Math.min(t+2,s.e);
+  for(const side of [-1,1]){
+   const pts=[];
+   for(let i=0;i<=32;i++){
+    const q=a+(e-a)*i/32;
+    pts.push([SX(X(q)),SY(centre(s,q)+side*s.r)])
+   }
+   warningEdge(pts,-side)
+  }
+ }
+};
 level.underlay=(t,world)=>{
  ctx.save();ctx.setTransform(world);
- for(const y of [0,1050]){
-  const d=y?1:-1;
+ for(const y of [-12,1050]){
+  const d=y>0?1:-1;
   ctx.fillStyle='#65062fd6';ctx.fillRect(camX,y,viewW(),viewH()*d);
   poly([camX,y,camX+viewW(),y],null,'#ff4366',7);
   for(let x=camX;x<camX+viewW();x+=46)poly([x,y,x+19,y+d*17],null,'#ffb495',4)

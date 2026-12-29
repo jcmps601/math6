@@ -115,7 +115,10 @@ hit(17.91,18.14,610,970,{art:'cell'});
 hit(46.72,46.91,632,956,{art:'film'});
 hit(28.49,28.59,256,363,{art:'shutter'});
 hit(42.45,42.55,528,711,{art:'drum'});hit(43.7,43.8,581,994,{art:'drum'});
-const gems=level.gems=scenes.map(([t])=>({t,x:X(t)-.0001,cy:620}));
+// Only the first beat after a restart can run slower.
+level.recover=p=>{if(p.musicTime===29.125)Object.assign(p,{grounded:true,vy:0,y:314+p.size/2})};
+level.restartRates=[1,0.75,0.875,1,0.875,1,0.7,0.875,0.875,1,0.75,1,1,1];
+const gems=level.gems=[0,6.875,12.75,18.5625,24.375,29.125,37.525,42.325,45.875,52.9375,60.2,64.9,70.9375,76.9375].map((t)=>({t,x:X(t)-.0001,cy:620}));
 const gemY=gems.map(g=>g.cy),speedY={};
 for(const [t,value] of tempo.slice(1))gate(t,'speed',speedY[t]=t===16?590:171,{value,sharedSound:level.portals.some(p=>p.t===t)});
 level.portals.sort((a,b)=>a.t-b.t);
@@ -232,7 +235,7 @@ for(const c of level.coins)if(c.lane){
 level.coinMax=level.coins.length-paired.size;
 
 // Astronomical plates are rendered once at a fixed aspect ratio.
-const spectrum=['#ff9316','#427bff','#04e0bd','#9961ff','#ff3978','#2264ff','#0fdcd4','#ff401f','#572bff','#ffae30','#00aaff','#fc468c','#45efbc','#ff7725'];
+const spectrum=['#ff9316','#427bff','#04e0bd','#9961ff','#ae71ff','#2264ff','#0fdcd4','#f8a239','#572bff','#ffae30','#00aaff','#b175ff','#45efbc','#ff7725'];
 function plate(id){
  const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});
  c.width=1280;c.height=720;
@@ -477,13 +480,10 @@ function panel(o,t,world){
  ctx.restore()
 }
 function obstacleArt(){}
-function routeArt(t,world){
- if(t>=level.exitTime)return;
- ctx.save();ctx.setTransform(world);
- for(const o of track.haz){
-  if(!o.art)continue;
+level.hazardInk=(o,t)=>{
+  if(!o.art)return;
   const x=X(o.a),w=X(o.e)-x,h=o.z-o.y;
-  if(x>camX+viewW()||x+w<camX)continue;
+  if(x>camX+viewW()||x+w<camX)return;
   ctx.save();ctx.translate(x,o.y);
   // Machine the contact edges right out to the bounds. Dark bevels sit inside.
   const hot='#ff335d',paper='#ffe1bc',dark='#260d32',brass='#ff952b';
@@ -542,7 +542,10 @@ function routeArt(t,world){
    rail(12,5,m,h*.44,paper,4);shape([m,h*.44,w*.6,h,9,h-8],'#a3eaff',paper,2)
   }
   ctx.restore()
- }
+ };
+function routeArt(t,world){
+ if(t>=level.exitTime)return;
+ ctx.save();ctx.setTransform(world);
  ctx.restore()
 }
 // Original sixteenth-note score. The bass walks in fifths under a two-voice celesta.
