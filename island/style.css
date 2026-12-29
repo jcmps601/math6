@@ -1,0 +1,54 @@
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+:root{--ink:#233956;--b:max(12px,env(safe-area-inset-bottom));--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--lift:0 4px 0 #26426435,0 6px 15px #18304620}
+body{margin:0;background:linear-gradient(#62c7ff,#d9f8ff 51%,#62d4df);color:var(--ink);font:bold 17px system-ui,sans-serif;overflow:hidden;position:fixed;inset:0}
+#view{display:block;position:absolute;inset:0;background:linear-gradient(#5ac1ff,#d1f6ff 28%,#e6fcff)}
+header,.brand,button,#modes,#tray,#actions{display:flex;align-items:center;gap:8px}
+header{position:absolute;top:var(--t);left:var(--l);right:var(--r);pointer-events:none}
+button,.brand,#tray,#modes,section{background:#fffdf6;border:0;box-shadow:var(--lift);border-radius:18px;color:inherit}
+button{cursor:pointer;font:inherit;white-space:nowrap;min-width:46px;min-height:46px;justify-content:center;padding:0 11px;pointer-events:auto}
+button:active{transform:translateY(2px)}
+button svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.brand{padding:5px 15px 5px 6px;margin-right:auto;font-size:20px;line-height:1.1;gap:4px;letter-spacing:1px}
+.brand svg{width:43px;height:43px}
+small{display:block;font-size:13px;color:#11877c;letter-spacing:3px}
+#look svg{color:var(--ink);fill:var(--suit)}
+#stick,#jump,#tray,#modes,#notice{position:absolute}
+#stick,#jump{bottom:calc(var(--b) + 114px);border-radius:50%;border:3px solid #fffdf6dd;box-shadow:var(--lift)}
+#stick{width:124px;height:124px;left:calc(var(--l) + 15px);background:#26446045;display:grid;place-items:center}
+#stick i{width:53%;height:53%;border-radius:50%;background:linear-gradient(#fff,#d9f1fa);box-shadow:0 5px 0 #668ca9,0 8px 10px #14294950}
+#jump{right:calc(var(--r) + 15px);background:#ffd44f;width:88px;height:88px;flex-direction:column;gap:0;font-size:21px;box-shadow:0 5px #d98b31,0 7px 15px #18304640}
+#tray,#modes,#notice{left:50%;transform:translateX(-50%)}
+#tray{bottom:var(--b);max-width:calc(100% - 2 * max(var(--l),var(--r)));overflow-x:auto;scrollbar-width:none;padding:6px;gap:4px}
+#tray,#tray *{touch-action:pan-x}
+#tray::-webkit-scrollbar{display:none}
+#tray button{border-radius:13px;background:#e9eef0;flex-direction:column;gap:0;padding:3px 0;width:56px;flex-shrink:0;font-size:14px;box-shadow:none}
+#tray canvas{width:36px;height:36px}
+#tray [aria-pressed=true]{background:#fff0ac;box-shadow:inset 0 0 0 3px #f7ac26}
+#modes{bottom:calc(var(--b) + 88px);padding:4px;gap:2px;border-radius:30px}
+#modes button{box-shadow:none;width:84px;border-radius:26px;font-size:19px}
+#put[aria-pressed=true],.primary{background:#107f71;color:white}
+#cut[aria-pressed=true],.danger{background:#d64a3c;color:white}
+#notice{top:calc(var(--t) + 63px);padding:7px 15px;background:#163452df;color:white;border-radius:18px;text-align:center;font-size:16px;width:max-content;max-width:92%;pointer-events:none}
+#notice:empty{display:none}
+#overlay{position:absolute;inset:0;background:#17395c40;display:grid;place-items:center;padding:var(--t) var(--r) var(--b) var(--l)}
+#overlay[hidden]{display:none}
+section{padding:20px;width:min(100%,380px);text-align:center;border-radius:26px;line-height:1.6;text-wrap:pretty}
+h2{margin:0 0 8px;font-size:22px}
+#actions,#message{justify-content:center;flex-wrap:wrap;gap:10px}
+#message{display:flex}
+#message button{border:3px solid white;border-radius:50%}
+#actions{margin-top:16px;font-size:16px}
+#actions button:not(.primary,.danger){background:#e8eff3}
+@media(max-width:760px),(max-height:480px){
+ #tray button{width:48px;font-size:13px}#tray canvas{width:30px}
+ #stick{width:98px;height:98px;left:var(--l)}#jump{width:72px;height:72px;right:var(--r)}
+ #modes{bottom:calc(var(--b) + 76px)}#modes button{width:70px}
+ #undo span{display:none}.brand{font-size:18px}.brand svg{width:36px;height:36px}
+ #stick,#jump{bottom:calc(var(--b) + 137px)}
+}
+@media(max-height:480px){
+ #stick,#jump{bottom:calc(var(--b) + 78px)}
+ #modes{bottom:auto;top:var(--t)}
+ #notice{top:calc(var(--t) + 60px);max-width:74%;font-size:14px}
+ section{padding:14px}
+}
