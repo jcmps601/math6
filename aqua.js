@@ -449,7 +449,13 @@ function valid(R,k){return k!=='wb'&&R&&!R.part&&!R.rushed&&Array.isArray(R.res)
 function record(a,seat,device,R,k,t,g=guardOf(a)){if(!valid(R,k))return false;const d=day(t);a.vd[d]=1;a.vr[d] ||= {};a.vr[d][device]=num(a.vr[d][device])+1;reconcileDay(a,seat,d,t,g);
  if(R.res.length===AQ_CFG.perfectQuestions&&R.res.every(x=>x==='ok'))hidden(a,seat,'perfect-king',t);return true}
 function morning(a,seat,amd,t,allowGuard=true){const d=day(t),key='am:'+d,g=allowGuard?guardOf(a):null;a.fo.e[key]=AQ_CFG.foodAM+(g?.type==='morning'?guardAmount(g):0);
- let n=0,x=new Date(d+'T12:00:00');for(let i=0;i<14&&n<AQ_CFG.sunriseDays;i++){const dow=x.getDay();if(dow!==0&&dow!==6){if(!amd[day(+x)])break;n++}x.setDate(x.getDate()-1)}
+ const scheduled=typeof amScheduled==='function'?amScheduled:null;
+ let n=0;for(let i=0;i<28&&n<AQ_CFG.sunriseDays;i++){
+   const x=new Date(Date.parse(d)-i*dayMS),k=x.toISOString().slice(0,10);
+   if(!scheduled&&x.getUTCDay()%6===0)continue; // 獨立載入時維持原本週一至五
+   if(amd[k])n++;
+   else if(!scheduled||scheduled(k))break
+ }
  if(n>=AQ_CFG.sunriseDays)hidden(a,seat,'sunrise-flyer',t);
 }
 const muddy=(a,t=Date.now())=>t-num(a.cl)>=AQ_CFG.cleanDays*dayMS;
