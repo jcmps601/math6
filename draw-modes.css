@@ -1,0 +1,83 @@
+#variants[hidden],#bookBar[hidden],#bookPage[hidden],#bookBar [hidden]{display:none}
+#variants .modes button{padding:.45rem .7rem}
+#variantTip{margin-top:.45rem}
+#game[data-trick="mono"] :is(#cols,#tEra),
+#game[data-trick="five"] :is(#tEra,#tUndo,#tClr,#bSwap),
+#game[data-trick="thick"] :is(#szs,#tEra),
+#game.book :is(#side,#bSwap,#bMsg){display:none}
+#game[data-trick]:not([data-trick=""]) #bMsg{width:max-content;bottom:50%;transform:translate(-50%,50%)}
+#tTurn strong{display:block;color:#b44412}
+#game[data-trick="mono"] #cols+.tsep,#game[data-trick="thick"] .tsep{display:none}
+#game[data-trick]:not([data-trick=""]) #tTurn b{max-width:9rem;white-space:normal;overflow-wrap:anywhere}
+#punch{flex-basis:100%;text-align:center;font-size:clamp(1.25rem,3.4vw,2rem);background:#fff3bf;border:3px solid #efa424;border-radius:16px;color:#ac3908;padding:.35rem;overflow-wrap:anywhere}
+#punch small{font-size:1rem;color:#785532}
+#bookBar:has(#punch:not([hidden])) button{padding:.4rem .48rem}
+#bookBar:has(#punch:not([hidden])) #bookStatus{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+  #punch.bounce{animation:guessPop .42s ease-out}
+  @keyframes guessPop{0%{transform:scale(.6);opacity:.25}60%{transform:scale(1.035) rotate(-1deg)}85%{transform:scale(.97)}}
+}
+.winner{width:100%;flex:none}
+.trail{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem;font-size:clamp(1rem,2vw,1.35rem)}
+.trail canvas{width:clamp(108px,16vw,190px);border:2px solid #edd5a5;border-radius:12px}
+@media(max-width:600px){
+  .trail{flex-direction:column;gap:.15rem}
+  .trail span{transform:rotate(90deg)}
+  .trail canvas{width:155px}
+}
+#game.typing:not(.book) :is(#scores,#feed,#sBot,#gHint){display:none}
+#game.typing:not(.book){grid-template-areas:"top" "board" "side";grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#game.typing #board{aspect-ratio:auto;max-height:none}
+#game.typing.book #bookStatus{display:none}
+#game.typing.book #bookBar{overflow:auto}
+#game.typing.book #bookBar button{padding:.35rem .5rem}
+#game.book.on{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"top" "board" "tools" "bar"}
+#game.book #board{aspect-ratio:auto;max-height:none}
+.book #tWord{overflow-wrap:anywhere}
+.book #tWord small{font-size:1.1em;color:#583614}
+#bookBar{grid-area:bar;display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap;font-weight:900;color:#704e2e}
+#bookBar button,#choices button,#caption{border:2px solid #dab884;background:#fffaf0;border-radius:14px;color:#694624;font-family:inherit;font-size:1rem;line-height:1.25;font-weight:900;padding:.55rem .8rem;box-shadow:0 3px 0 #c7a16e}
+#bookBar #bookGo,#choices button.picked{background:#f59f00;color:#482900;border-color:#d98300}
+#caption{min-width:0;flex:1;max-width:32rem;user-select:text;-webkit-user-select:text;font-size:max(16px,1.2rem)}
+#bookStatus:empty{display:none}
+#bookBar #offMsg{position:static;transform:none;flex-basis:100%;font-size:.9rem;max-height:3.8rem;overflow:auto;box-shadow:none;border-width:1px;padding:.2rem}
+#bookPage{position:absolute;inset:3% 5%;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;background:#fffdf6;box-shadow:0 5px 16px #3c280a33,0 7px 0 #eed5a3;border:3px solid #edc485;border-radius:18px;padding:.6rem;color:#a24015;text-align:center;font-size:clamp(1.3rem,min(6vw,6vh),3rem);font-weight:900;overflow-wrap:anywhere}
+#bookPage small{display:block;color:#87633c;font-size:.72em;margin:.4em 0}
+#bookPage .bookIcon{width:clamp(3rem,12vmin,6rem);margin-bottom:.4em}
+#bookPage .winner{font-size:.94em;text-wrap:balance}
+#bookPage .winner span{color:#d98100}
+#bookPage .winner b{display:inline-block;max-width:100%}
+#bookPage .winner+.winner{margin-top:.5em;border-top:2px dashed #edc485}
+#game[data-trick]:not([data-trick=""]) #bMsg small{text-wrap:balance;font-size:max(.75em,15px)}
+#choices{display:grid;width:min(100%,46rem);gap:.65rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+#choices button{font-size:clamp(1rem,3vw,1.4rem);padding:.45rem;overflow-wrap:anywhere}
+#choices button:disabled:not(.picked){opacity:.65;box-shadow:none}
+#choices small{margin:0 0 .15em;font-size:.85rem}
+@media(max-width:600px){
+  #bookBar #caption{flex-basis:100%}
+  #bookBar{gap:.32rem}
+  #bookBar button{padding:.45rem .55rem}
+  #bookPage{inset:1%}
+  #game[data-trick]:not([data-trick=""]) #tWord{font-size:1.1rem;overflow-wrap:anywhere}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #punch small{display:block}
+  #punch{font-size:1.25rem}
+  #game.book.reading #bookBar{overflow:auto;align-content:safe center}
+  #game[data-trick]:not([data-trick=""]) #scores{max-height:34%}
+  #game[data-trick]:not([data-trick=""]) #gHint:empty{display:none}
+  #game[data-trick]:not([data-trick=""]) #bRep{font-size:.92rem}
+  #game.book.on{grid-template-columns:minmax(0,1fr) 14rem;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"board top" "board tools" "board bar"}
+  #game.book.reading{grid-template-columns:minmax(0,1fr) 12rem;grid-template-areas:"board top" "board bar" "board bar"}
+  .book #top,.book #bookBar{flex-wrap:wrap;align-content:center;justify-content:center}
+  .book #tWord{flex-basis:100%;order:2}
+  #bookBar #caption{flex-basis:100%}
+  .book #tools{align-content:center}
+  #choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #choices button{padding:.3rem;font-size:1rem}
+}
+@media(max-height:290px){
+  #game.book.reading.on{grid-template-columns:minmax(0,1fr) min(50%,20rem);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"board top" "board bar"}
+  .book #top{display:none}
+  .book #bookBar{align-content:center;overflow:auto}
+}
