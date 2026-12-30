@@ -6920,20 +6920,7 @@ var levelIdx = 0, level = LEVEL_DATA[0];
 var respawnX324 = -1;
 var lives296=3, bestRun296=0, far296=0;
 var until317=0, held322=0, last317='';
-// 必須在 reportGameEnd 之前保存，結算後平台會釋放這局的識別碼。
-function holdClock323(){
- if(endless||held322||!until317||runReported||!window.JieZouPauseClock)return true;
- const pass=window.JieZouPauseClock(true,until317);
- if(pass<0){held322=-pass;return true}
- until317=1;tick317();return false
-}
-function resumeClock323(){
- if(endless||!held322)return true;
- until317=window.JieZouPauseClock(false,until317)||1;
- held322=0;
- tick317();
- return !runReported&&!offer333
-}
+// 第三、四章的計時與續券由選關頁 bind353 共用。
 var offer333=null;
 function ask333(){
  if(offer333)return;
@@ -6960,10 +6947,10 @@ document.getElementById('renewPay333').onclick=async function(){
  }
  ticketPending=true;this.disabled=end.disabled=true;note.textContent='正在確認遊戲券…';
  try{
-  const v=await window.JieZouRenew333(levelIdx+1,offer.until);
+  const v=await renew333(offer);
   if(offer!==offer333||state!=='paused'||runReported)return;
   if(!v?.ok||!v.heldMs){note.textContent=v?.message||'請稍後再試。';return}
-  held322=v.heldMs;offer.ready=true;last317='';tick317();refreshTicketPill();
+  refreshTicketPill();
   document.getElementById('renewTitle333').textContent='已加 5 分鐘！';
   document.getElementById('renewAt333').textContent=label321(levelIdx)+' · '+Math.floor(runPct)+'%　剩 '+v.tickets+' 張券';
   note.textContent='準備好再按繼續，現在不計時。';
@@ -7085,16 +7072,9 @@ function requestStart(kind, idx) {
                   practice: false };
   function go(v) {
     if (state === 'playing' || state === 'paused' || state === 'dead') reportGameEnd(false, 0);
-    held322=kind==='level'?v?.heldMs||0:0;until317=v?.levelUntil||0;
     walletStart354 = totalCoins;
-    window.JieZouBegin296?.();
-    if(kind==='level' && window.JieZouPicked324){
-      const old=window.JieZouPicked324(), stage=LEVEL_DATA[idx];
-      if(old!==undefined){
-        stage.tries324=old?.tries||0;
-        stage.coins.forEach((c,i)=>{c.banked=old?.bits?.length===stage.coins.length&&old.bits[i]==='1'});
-      }
-    }
+    if(kind==='level')begin353(LEVEL_DATA[idx],v||{});
+    else{held322=until317=0;window.JieZouBegin296?.()}
     fxId298=window.RunShop298?.inventory()?.fx.id||0;
     if (kind === 'endless') startEndless(); else startLevel(idx);
   }
@@ -7459,7 +7439,7 @@ function win() {
   cleared[levelIdx] = true;
   level.tries324 = 0;
   var coinPct = level.coins.length ? runCoins / level.coins.length : 0;
-  const challenge353=attempts<=(N3===31?6:4)||coinPct>=.9;var starsGot=1+Number(coinPct>=.6)+Number(challenge353);
+  const {challenge:challenge353,stars:starsGot}=parent.score353(N3===31,attempts,coinPct);
   runPct = 100;
   if (starsGot > earnedStars[levelIdx]) earnedStars[levelIdx] = starsGot;
   if (runCoins > bestCoins[levelIdx]) bestCoins[levelIdx] = runCoins;
@@ -7491,7 +7471,7 @@ function win() {
   document.getElementById('st-jumps').textContent = jumps;
   document.getElementById('st-time').textContent = Math.round(totalTime) + ' 秒';
   document.getElementById('btn-next').style.display = levelIdx < 21 ? '' : 'none';
-document.getElementById('btn-next').textContent=next3?'下一關 · '+book3[next3-21][0]:'回到選關';
+document.getElementById('btn-next').textContent=next3?'下一關 · '+book3[next3-21][0]:'下一關 · 展翼天穹';
   setTimeout(function () { if (state === 'complete') showOverlay('complete'); }, 650);
   buildCards();
 }
@@ -8919,7 +8899,7 @@ document.getElementById('btn-resume').addEventListener('click', function () { sf
 document.getElementById('btn-restart').addEventListener('click', function () { sfx.click(); requestStart(endless ? 'endless' : 'level', levelIdx); });
 document.getElementById('btn-quit').addEventListener('click', function () { sfx.click(); toMenu(); });
 document.getElementById('btn-again').addEventListener('click', function () { sfx.click(); requestStart(endless ? 'endless' : 'level', levelIdx); });
-document.getElementById('btn-next').addEventListener('click', function () { sfx.click(); exit353(next3?next3+1:0); });
+document.getElementById('btn-next').addEventListener('click', function () { sfx.click(); exit353(next3?next3+1:33); });
 document.getElementById('btn-complete-menu').addEventListener('click', function () { sfx.click(); toMenu(); });
 document.getElementById('btn-pause-sound').addEventListener('click', toggleSound);
 document.getElementById('btn-continue').addEventListener('click', function () {
@@ -9084,15 +9064,6 @@ if(N3===31){
 const quiet353=matchMedia('(prefers-reduced-motion: reduce)');
 const entry353=parent.access353?.(window,N3);
 if(!entry353)throw Error('請從選關地圖進入');
-const current353=()=>parent.access353(window,N3);
-window.JieZouTicketStatus=()=>parent.JieZouTicketStatus();
-window.JieZouTicketCheck=async ctx=>{const res=current353()?await parent.JieZouTicketCheck({...ctx,level:N3+2,levelName:name3}):false;return current353()?res:false};
-window.JieZouRenew333=(_,until)=>parent.JieZouRenew333(N3+2,until);
-window.JieZouPauseClock=(...args)=>parent.JieZouPauseClock(...args);
-window.JieZouBegin296=()=>parent.JieZouBegin296();
-window.JieZouPicked324=()=>parent.JieZouPicked324();
-window.JieZouOnGameEnd=v=>parent.finish353(window,N3,v);
-window.RunShop298=parent.RunShop298;
 function load353(){
  const data=parent.JieZouLoadProgress();
  totalCoins=data.totalCoins;
@@ -9100,12 +9071,18 @@ function load353(){
  syncSoundButtons();
 }
 function exit353(next=0){musicStop();clearHolding();parent.leave353(window,next)}
+if(!parent.bind353){
+ parent.showTicketMessage('請回平台重新整理，再開啟第三章。');
+ exit353()
+}else{
+parent.bind353(window,N3,name3);
 load353();
 document.getElementById('playD').onclick=()=>{initAudio();requestStart('level',12)};
 document.getElementById('return353').onclick=()=>{if(!ticketPending)exit353()};
 const pass353=parent.JieZouTicketStatus();
 document.getElementById('info353').textContent=(pass353.heldMs?'剩餘 '+Math.ceil(pass353.heldMs/1000)+' 秒':'1 張遊戲券玩 5 分鐘')+'　·　'+(N3===31?'第三星需重生 5 次內或收集 90% 金幣':'第三星需重生 3 次內或收集 90% 金幣');
 refreshTicketPill();
+}
 </script>
 </body>
 </html>

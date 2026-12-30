@@ -2,8 +2,11 @@
 <html lang="zh-Hant">
 <head><script>
 (function(){
- function allowed(){try{return window.parent!==window && parent.location.pathname.endsWith('/jiezou-trial324.html') && parent.dreamAccess326(window)===true}catch{return false}}
+ function allowed(){try{return window.parent!==window && (parent.location.pathname.endsWith('/jiezou-trial324.html') ? parent.dreamAccess326(window)===true :
+   parent.location.pathname.endsWith('/jiezou.html') && parent.access353(window,window.slot391-1))}catch{return false}}
  function check(){if(allowed())return true;document.documentElement.style.setProperty('display','none','important');location.replace('about:blank');return false}
+ const lv=new URLSearchParams(location.search).get('lv');
+ window.slot391=lv==='boss'?43:/^(3[1-9]|40)$/.test(lv)?Number(lv)+2:-1;
  if(!check())return;
  addEventListener('pageshow',check);addEventListener('focus',check);setInterval(check,2000);
 })();</script>
@@ -128,6 +131,7 @@ main:not(.ready) #cards,main:not(.win) #next{display:none}
 @media(max-height:420px) and (min-width:680px){#cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-height:420px){.ready h1{font-size:32px;margin:3px}.ready p{margin:3px}#cards{margin:4px auto}#cards .card{padding:6px 2px}}
 
+[hidden]#cards,[hidden]#next,[hidden]#timer317{display:none}
 </style></head><body>
 <canvas id="game" tabindex="0"></canvas>
 <header id="hud" hidden>
@@ -148,12 +152,16 @@ main:not(.ready) #cards,main:not(.win) #next{display:none}
 'use strict';
 
 const book=new Map([[31,'展翼天穹'],[32,'離心環城'],[33,"光束製造所"],[34,"零重力水球"],[35,"深空望遠鏡"],[36,"雙星共振"],[37,"重力投射器"],[38,"空間印刷廠"],[39,"日冕風暴"],[40,"天空收納日"],['boss','天穹執行者・零號']]);
+const official=parent.location.pathname.endsWith('/jiezou.html');
+if(official)book.set('boss','零號核心');
 const requested=new URLSearchParams(location.search).get('lv');
 const id=requested==='boss'?requested:Number(requested);
 const stage=book.has(id)?id:31;
 // Stage scripts supply the score, camera, geometry and artwork in this iframe.
 // Only IDs from the chapter catalogue can be loaded.
 const label401=stage==='boss'?'魔王':stage;
+const allowed391=()=>official?parent.access353(window,slot391-1):parent.dreamAccess326(window);
+if(official&&!parent.bind353(window,slot391-1,book.get(stage)))throw Error('請從選關地圖進入');
 const title=label401+' · '+book.get(stage);
 
 const chapter=4,track={beds:[],haz:[]},level={def:{speed:420,bpm:120,score321:true},pads:[],portals:[],coins:[],orbs:[],gems:[]};
@@ -446,7 +454,7 @@ function stepPhysics(dt) {
       var cdx = coin.x - player.x, cdy = coin.y - player.y;
       if (cdx * cdx + cdy * cdy < 42 * 42) {
         coin.taken = true; runCoins++;
-        if (!coin.banked) { coin.banked = true; totalCoins++; }
+        if (!coin.banked) { coin.banked = true; if(!coin.paid391)totalCoins++; }
         sfx.coin();
         burst(coin.x, coin.y, '#fde047', 8, 190);
       }
@@ -547,7 +555,8 @@ function resetRun(fromCheckpoint) {
   level.pads.forEach(function (p) { p.cool = 0; });
   shake=beatPulse=0;lastBeat=-1;particles=[];trail=[];rings=[];totalTime=musicTime;clearHolding();level.gems[0].taken=true;elapsed=totalTime;frameView(true);}
 function die() {
-  if(state!=='playing')return;
+  if(state!=='playing'||official&&!holdClock323())return;
+  if(official)best391=Math.max(best391,Math.floor(totalTime/duration*100));
   state = 'dead'; deadTimer = endless ? 0.75 : 0.5; shake = calm.matches ? 0 : 14;
   musicStop(); sfx.die();
   burst(player.x, player.y, cubeColor, 34, 460);
@@ -566,7 +575,7 @@ function wallTime(t){
 }
 function tickLength(){return state==='playing'&&totalTime<leadEnd+.375?wallTime(totalTime+dt)-wallTime(totalTime):dt}
 function prepareRestart(){
- if(!level.restartRates){state='playing';musicStart(level.def,totalTime);return}
+ if(!level.restartRates){state='playing';if(official&&!resumeClock323())return;musicStart(level.def,totalTime);return}
  const i=gems.findIndex(g=>g.t===totalTime);
  leadRate=level.restartRates[i]??1;
  const first=keys.find(k=>k[0]>=totalTime)?.[0]??totalTime;
@@ -594,7 +603,7 @@ function burst(x, y, color, n, power) {
 
 /* ---------------- 音樂與音效（WebAudio 合成，原創） ---------------- */
 var AC = null, master = null, compressor = null, noiseBuf = null;
-var soundOn = true;
+var soundOn = !official||parent.soundOn!==false;
 var music = { playing: false, step: 0, nextTime: 0, timer: null, bpm: 126, chords: null };
 function initAudio() {
   if(AC && AC.state!=='closed'){
@@ -738,7 +747,7 @@ function resetInput(){
 function start(){
  attempts=jumps=level.tries324=deadTimer=0;level.coins.forEach(c=>c.banked=false);resetRun(false);resetInput();prepareRestart();
 }
-function win(){level.finishFX?.();state='complete';musicStop();sfx.win();clearHolding()}
+function win(){if(official&&!holdClock323())return;level.finishFX?.();state='complete';musicStop();sfx.win();clearHolding()}
 // Third chapter frame effects, sampled at 60 Hz independently of display refresh.
 const accent='#ffdb65',accent2='#86f7ff';
 function animateFX(dt){
@@ -789,7 +798,7 @@ function animateFX(dt){
 function step(){
  if(state==='countdown'){
   if(--readyTicks===0){
-   clearHolding();pressTime=-9;state='playing';
+   clearHolding();pressTime=-9;state='playing';if(official&&!resumeClock323())return;
    musicStart(level.def,totalTime);
    if(AC&&soundOn)tone(740,AC.currentTime+.005,.09,'sine',.065,990)
   }
@@ -1788,8 +1797,70 @@ function overlay(title,copy,action){
  if(state==='paused')$('h1').prepend($('#pause svg').cloneNode(true));
  $('p').textContent=copy;$('#go').textContent=action
 }
+// The sky engine counts respawns from zero. Platform attempts start at one.
+var until317=0,held322=0,runReported=true,offer333=null;
+let pending391=false,best391=0,wallet391=0;
+function report391(won){
+ if(runReported)return;
+ runReported=true;
+ const i=slot391,coinTotal=level.coinMax??level.coins.length;
+ const stars=won?parent.score353(i===43,attempts+1,runCoins/coinTotal).stars:0;
+ const progress=won?100:Math.max(best391,Math.floor(runPct));
+ const snapshot={stars:{[i]:stars},bestPct:{[i]:progress},unlockPct:{[i]:progress},
+   bestCoins:{[i]:won?runCoins:0},totalCoins:wallet391+totalCoins};
+ JieZouOnGameEnd({game:'jie-zou-tiao-yue',mode:'level',levelIndex:i,levelName:book.get(stage),
+   cleared:won,progress,stars,lives:offer333?0:3,distance:Math.floor(player.x/T),coins:runCoins,coinTotal,earned354:totalCoins,
+   picked324:won?'':level.coins.map(c=>c.banked||c.paid391?'1':'0').join(''),
+   attempts:attempts+1,jumps,timeSec:Math.round(totalTime),practice:false,snapshot});
+ return stars
+}
+function tick317(){
+ if(runReported||!official)return;
+ const left=Math.max(0,Math.ceil((held322||until317-Date.now())/1000));
+ const timer=$('#timer317');
+ const hidden=!until317&&!held322;
+ if(timer.hidden!==hidden)timer.hidden=hidden;
+ if(timer.dataset.seconds!==String(left)){
+  timer.dataset.seconds=left;
+  timer.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ }
+ if(left||!until317||offer333)return;
+ offer333={until:until317,ready:false};
+ previous=state;state='paused';musicStop();clearHolding();pressTime=-9;
+ const info=JieZouTicketStatus();
+ overlay('時間到了！',info.tickets<info.cost?'遊戲券不足。練習 10 題答對 8 題就能拿 1 張！':title+'　剩 '+info.tickets+' 張券，金幣和進度都會保留。','用 '+info.cost+' 張券續玩 5 分鐘');
+ $('main').className='renew';
+ $('#go').disabled=info.tickets<info.cost;
+ $('#back').textContent='結束這局'
+}
+async function renew391(){
+ pending391=true;$('#go').disabled=$('#back').disabled=true;
+ try{
+   const v=await renew333(offer333);
+   if(!v?.ok||!v.heldMs){$('p').textContent=v?.message||'請稍後再試。';return}
+   $('h1').textContent='已加 5 分鐘！';$('p').textContent='準備好再按繼續，現在不計時。';
+   $('#go').textContent='從原地繼續'
+ }catch{$('p').textContent='請確認網路後再試。'}
+ finally{pending391=false;$('#go').disabled=$('#back').disabled=false}
+}
+async function begin391(){
+ pending391=true;
+ try{
+  const v=await JieZouTicketCheck({game:'jie-zou-tiao-yue',mode:'level',playClock323:true,practice:false});
+  if(!v?.ok){$('p').textContent=v?.message||'請回平台重新進入';return false}
+  report391(false);
+  begin353(level,v);
+  // A new attempt can collect the same route for stars, but only new coins pay.
+  for(const c of level.coins)c.paid391=!!c.banked;
+  wallet391=parent.JieZouLoadProgress().totalCoins;
+  totalCoins=best391=0;runReported=false;
+  return true
+ }catch{$('p').textContent='請確認遊戲券和連線';return false}
+ finally{pending391=false}
+}
 function pause(){
  if(!['playing','dead','countdown'].includes(state))return;
+ if(official&&!holdClock323())return;
  previous=state;state='paused';musicStop();clearHolding();pressTime=-9;
  overlay('暫停',title+'　·　進度 '+Math.floor(totalTime/duration*100)+'%','繼續玩')
 }
@@ -1811,16 +1882,40 @@ function toggleSound(){
 $('#pauseSound').onclick=toggleSound;
 $('#restart').onclick=()=>play(true);
 $('#go').onclick=()=>play(false);
-function play(restart){
- if(!parent.dreamAccess326(window))return;
- initAudio();clearHolding();last=0;carry=0;
+async function play(restart){
+ if(pending391||!allowed391())return;
+ initAudio();
+ if(official){
+  if(offer333&&!offer333.ready)return renew391();
+  if(state==='paused'&&!restart){
+   offer333=null;if($('#back').textContent==='結束這局')$('#back').textContent='返回';
+   if(previous==='playing'&&!resumeClock323())return;
+  }else if(!await begin391())return;
+ }
+ clearHolding();last=0;carry=0;
  musicStop();
  if(state==='paused'&&!restart){state=previous;if(state==='playing')musicStart(level.def,totalTime)}
- else {auto=false;start()}
+ else {auto=false;start();if(offer333)return}
  draw();
  $('main').hidden=true;$('header').hidden=false;$('header').inert=false;canvas.focus();
 };
-$('#back').onclick=()=>{musicStop();parent.leaveDream326(window)};
+function exit353(next=0){
+ if(pending391)return;
+ musicStop();
+ if(!official)return parent.leaveDream326(window);
+ if(!runReported){holdClock323();report391(false)}
+ parent.leave353(window,next)
+}
+window.pauseGame=pause;
+window.toMenu=()=>exit353();
+$('#back').onclick=()=>{
+ if(!offer333)return exit353();
+ if(pending391)return;
+ state='complete';report391(false);offer333=null;
+ $('#go').disabled=false;$('#back').textContent='返回';
+ if($('#next'))$('#next').hidden=true;
+ overlay('這局結束了！','最遠 '+best391+'%　已入帳 '+totalCoins+' 枚金幣','再玩一次')
+};
 $('#sound').onclick=()=>{toggleSound();canvas.focus()};
 addEventListener('keydown',e=>{
  if(e.code==='Escape'){pause();return}
@@ -1833,11 +1928,19 @@ addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>
 function frame(ts){
  requestAnimationFrame(frame);
  if(state==='paused'||state==='ready'||state==='complete')return;
+ if(official){tick317();if(offer333)return}
  carry+=last?Math.min(.1,(ts-last)/1000):0;last=ts;
- while(carry>=tickLength()&&state!=='complete'){carry-=tickLength();step()}
+ while(carry>=tickLength()&&state!=='complete'&&!offer333){carry-=tickLength();step()}
+ if(official)best391=Math.max(best391,Math.min(100,Math.floor(totalTime/duration*100)));
  syncAudio(totalTime);
  draw();
- if(state==='complete')overlay(victory,'試玩不列入紀錄','再玩一次')
+ if(state==='complete'){
+  if(!official)return overlay(victory,'試玩不列入紀錄','再玩一次');
+  const stars=report391(true);
+  if($('#next'))$('#next').hidden=false;
+  overlay(victory,'拿到 '+stars+' 顆星　已入帳 '+totalCoins+' 枚金幣','再玩一次');
+  if(stars===3&&!attempts)$('h1').insertAdjacentHTML('afterbegin',parent.crown334()+' ')
+ }
 }
 canvas.addEventListener('pointerdown', pressStart);
 window.addEventListener('pointerup', pressEnd);
@@ -1874,8 +1977,16 @@ for(const p of level.portals){
  $('small').textContent='第四章　天穹計畫　／　'+label401;
  $('h1').textContent=book.get(stage);
  $('p').replaceChildren(intro,document.createElement('br'),(stage==='boss'?'約 150':duration)+' 秒　·　試玩不列入紀錄'+(level.restartRates?'　光圈縮完出發，踩亮邊、躲紅齒。'+(stage==='boss'?'':'連點時，白條碰藍線就按。'):''));
- const visit=lv=>location.replace('?lv='+lv);
- for(const [lv,name] of book){
+ if(official){
+  const info=JieZouTicketStatus();
+  $('#cards').hidden=true;
+  $('#hud-info').insertAdjacentHTML('beforeend','<span class="chip" id="timer317" hidden></span>');
+  $('#sound').setAttribute('aria-pressed',String(soundOn));
+  const pass=info.message||(info.heldMs?'剩餘 '+Math.ceil(info.heldMs/1000)+' 秒':info.cost+' 張券玩 5 分鐘');
+  $('p').replaceChildren(intro,document.createElement('br'),pass+'　·　收集 60% 金幣拿一星',document.createElement('br'),'挑戰星：重生 '+(stage==='boss'?5:3)+' 次內或收集 90% 金幣');
+ }
+ const visit=lv=>official?exit353(slot391+1):location.replace('?lv='+lv);
+ if(!official)for(const [lv,name] of book){
   const card=document.createElement('button');
   card.className='card';
   const badge=document.createElement('span'),label=document.createElement('span');
@@ -1894,12 +2005,12 @@ for(const p of level.portals){
  }
 
 prepareLegs();resetRun(false);resize();sky.onload=()=>{views=[];draw()};addEventListener('resize',resize);requestAnimationFrame(frame);
-window.sky401Test={lv:stage,getState,keys,gems,lower,autoplay(on){auto=!!on;sequence=on==='lower'?lower:keys;clearHolding();resetInput()}};
+if(!official)window.sky401Test={lv:stage,getState,keys,gems,lower,autoplay(on){auto=!!on;sequence=on==='lower'?lower:keys;clearHolding();resetInput()}};
 
  $('main').hidden=false
 }
 $('main').hidden=true;
-if(parent.dreamAccess326?.(window)){
+if(allowed391()){
  const script=document.createElement('script');
  script.src='sky/'+stage+'.js';
  script.onload=boot;

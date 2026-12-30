@@ -4,7 +4,7 @@ window.Run296=(()=>{
  const cfg={subject:'quick',unit:null,grade:6,cost:1,outfit:[0,300,600,1000,1500,2000,3000,4000,6000],fx:[0,20,40,60,90,120,160,220,300],draw:500,refund:150,rare:.05};
  const num=(x,max=1e9)=>Number.isFinite(+x)?Math.max(0,Math.min(max,Math.floor(+x))):0;
  const fields={stars:3,bestPct:100,unlockPct:100,cleared:1,bestCoins:9999};
- const stageCount=33,starCap=stageCount*fields.stars;
+ const stageCount=44,starCap=stageCount*fields.stars;
  const catalog={
   outfit:['叢林探險家','珊瑚海岸','薄荷森林','極地冰川','日落峽谷','月光忍者','熔岩騎士','星雲法師','黃金傳奇'],
   trail:['無拖尾','海浪','焰火','薄荷','蜜糖','櫻花','冰晶','紫電','極光','流螢','泡泡','彩虹流星','黃金星河'],
@@ -88,7 +88,10 @@ function balance(r,pk){
 r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
   const crownBits=v=>Number.isInteger(v)&&v>0&&v<1073741824?v:0;
   r.crowns379=crownBits(a.crowns379)|crownBits(b.crowns379);
-r.coins={};
+  const skyBits=v=>Number.isInteger(v)&&v>0&&v<2048?v:0;
+  const skyCrowns=skyBits(a.skyCrowns391)|skyBits(b.skyCrowns391);
+  if(skyCrowns)r.skyCrowns391=skyCrowns;
+  r.coins={};
   for(const v of [a,b])for(const [id,n] of Object.entries(v.coins||{}))if(/^d[a-z0-9]+$/.test(id))r.coins[id]=Math.max(num(r.coins[id]),num(n));
   const skin=(+a.ts||0)>(+b.ts||0)?a:b;
   r.skinIdx=num(skin.skinIdx,100);r.ts=num(skin.ts,1e14);
@@ -101,6 +104,13 @@ r.coins={};
   if(j.gear||k.gear)jz.gear=gearMerge(j.gear,k.gear);
   jz.fx=latest(j.fx,k.fx,jz.o);
 
+  return typeof KV==='function'&&KV()<391?stored391(r):r
+ }
+ // Avoid making an otherwise v390-compatible local save require an update
+ // just because merge padded the five arrays. Never trim actual progress.
+ function stored391(r){
+  if(r.skyCrowns391||Object.keys(fields).some(k=>r[k].slice(33).some(Boolean)))return r;
+  for(const k of Object.keys(fields))r[k].length=33;
   return r
  }
  const total=r=>Object.values(r.coins).reduce((a,b)=>a+b,0);
@@ -220,7 +230,8 @@ r.coins={};
   let trial=test?merge({pk:{e:{demo:pk?300000:50000}},coins:{demo:50000}}):null;
   const blocked=()=>!valid()||current?.key!==key||unitCommitting||verForce||qVerHold||num(sum.kv)>KV();
   const read=()=>merge(test?trial:sum.run296);
-  const write=r=>{if(test)trial=r;else{sum.run296=r;saveSum(true)}};
+  const storeRun=r=>{sum.run296=sum.kv>=391?r:stored391(r)};
+  const write=r=>{if(test)trial=r;else{storeRun(r);saveSum(true)}};
   // 同一座號與裝置只由一個跑酷頁管理未結算的快照。
   const slot351='learn601_run351_'+owner.seat+'_'+DEV;
   let unlock351,closed351=false,restored351=0;
@@ -295,7 +306,7 @@ r.coins={};
     v[kind]={id,ts:Math.max(Date.now(),v[kind].ts+1)};
     message='已換上「'+catalog[kind][id]+'」'
    }
-   if(!test&&action!=='equip')sum.run296=merge(r);else write(merge(r));return {ok:true,id,message}
+   if(!test&&action!=='equip')storeRun(merge(r));else write(merge(r));return {ok:true,id,message}
   }
   if(!pk&&(studio||!test&&vt.f==='jiezou.html'&&w.location.pathname.endsWith('/jiezou.html'))){
    const allowed=()=>!blocked()&&!active&&!next&&(studio?test&&canStudio324()&&vt.f===studioFile:!test&&vt.f==='jiezou.html');
@@ -319,7 +330,7 @@ r.coins={};
       g.paid[i]=forgePrice[i]
      }else if(!g.paid[i]||!(action==='equip'||action==='off'&&g.worn[slot]?.id===i))return false;
      g.worn[slot]={id:action==='off'?-1:i,ts:Math.max(ts,(g.worn[slot]?.ts||0)+1)};
-     if(test)trial=r;else sum.run296=r;
+     if(test)trial=r;else storeRun(r);
      return {ok:true}
     }
     if(test)return change()?bag():null;
@@ -346,7 +357,7 @@ r.coins={};
       kitWear(g,s,action==='off'?0:id,stamp);
       if(s===4&&action!=='off')for(let j=0;j<3;j++)kitWear(g,j,0,stamp)
      }
-     if(test)trial=r;else sum.run296=r;
+     if(test)trial=r;else storeRun(r);
      return {ok:true}
     }
     pendingKit=true;
@@ -381,7 +392,7 @@ r.coins={};
    if(!pk&&ctx.mode==='level'&&ctx.level>22){
     const r=read(),i=ctx.level-1;
     const teacherAll=test&&canStudio324()&&w.unlockAll===true;
-    if(!Number.isInteger(i)||i>32||!(teacherAll||r.cleared[i]||r.stars[i]||r.bestPct[i]||r.unlockPct[i]||r.cleared[i-1]||r.unlockPct[i-1]>=50))
+    if(!Number.isInteger(i)||i>=r.stars.length||!(teacherAll||r.cleared[i]||r.stars[i]||r.bestPct[i]||r.unlockPct[i]||r.cleared[i-1]||r.unlockPct[i-1]>=50))
      return {ok:false,message:'先把前一關跑到 50%！'}
    }
    const timed=!pk&&ctx.mode==='level'&&Number.isInteger(ctx.level)&&ctx.level>=1&&ctx.level<=stageCount;
@@ -416,7 +427,7 @@ r.coins={};
     // 新頁面只回報本局淨拾取。舊頁面的總額差最多只認本局拾取數。
     const earned=Number.isSafeInteger(v.earned354)?num(v.earned354):Math.min(log.coins,Math.max(0,num(snap.totalCoins)-bank));
     r.coins[DEV]=num(num(r.coins[DEV])+earned);bank=num(snap.totalCoins);
-    r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),crowns379:snap.crowns379,perfect334:snap.perfect334,bestEndless:v.mode==='endless'?Math.max(log.distance,num(snap.bestEndless)):snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
+    r.jz.played=1;r=merge(r,{...Object.fromEntries(Object.keys(fields).map(k=>[k,snap[k]])),skyCrowns391:snap.skyCrowns391,crowns379:snap.crowns379,perfect334:snap.perfect334,bestEndless:v.mode==='endless'?Math.max(log.distance,num(snap.bestEndless)):snap.bestEndless,skinIdx:snap.skinIdx,ts:Date.now()});
     Object.assign(log,{mode:v.mode,level:num(v.level,stageCount),progress:num(v.progress,100),stars:num(v.stars,3),attempts:num(v.attempts),lives:num(v.lives,3),practice:!!v.practice,cleared:!!v.cleared,score:v.mode==='endless'?log.distance:num(v.progress,100)})
    }
    write(r);if(!test){
@@ -496,7 +507,7 @@ r.coins={};
   const r=merge(sum.run296);
   for(const [id,n,img,desc,record,label] of [
    ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
-   ['jiezou','601 節奏跳躍','jump-entry','三章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / '+starCap+'</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
+   ['jiezou','601 節奏跳躍','jump-entry','四章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / '+starCap+'</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
    const c=el('div','cd');c.id=id+'296';
    c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
    const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);
@@ -542,6 +553,6 @@ r.coins={};
   const all=typeof readBoard==='function'?await readBoard():(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{};
   return Object.fromEntries(SEATS.flat().map(s=>[s,stat(all[s])]))
  }
- return {sync383:true,sync369:true,sync354:true,chase367,attach,merge,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
+ return {sync391:true,sync383:true,sync369:true,sync354:true,chase367,attach,merge,stored391,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
 })();
 

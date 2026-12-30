@@ -268,10 +268,10 @@
 #complete #complete-stars .cstar.earned{color:#ffdf83;background:#ffc34419;border-color:#deb167}
 #complete-stars .ic{height:1.2em;width:1.2em;vertical-align:middle;margin-right:4px}
 
-@media(max-width:600px){#chapters button:last-child{grid-column:1/-1}body #chapters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}body #chapters button{font-size:clamp(13px,3.9vw,16px)}body #chapters small{font-size:clamp(11px,3.2vw,14px)}}
+@media(max-width:600px){body #chapters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}body #chapters button{font-size:clamp(13px,3.9vw,16px)}body #chapters small{font-size:clamp(11px,3.2vw,14px)}}
 </style>
 <style>
-#chapters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+#chapters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
 #chapters button,#armor321{border-radius:14px;padding:12px 4px;color:#dde6ff;background:#141938;border:2px solid #424875;font-weight:800;font-size:16px}
 #chapters button[aria-pressed=true]{color:white;border-color:#5eead4;background:linear-gradient(110deg,#0c5865,#233372)}
 #chapters small{display:block;color:#ffe18b;font-size:14px;margin-top:4px}
@@ -491,7 +491,7 @@ if(window.parent!==window){
       死亡重生不重複檢查。闖關內自動重生不另扣券）：
         window.JieZouTicketCheck = function (context) {
           // context = { game:'jie-zou-tiao-yue', mode:'level'|'endless',
-          //             level:1~22（無盡為 0）, levelName, practice:false }
+          //             level:1~44（無盡為 0）, levelName, practice:false }
           // 在這裡檢查並扣除 1 張遊戲券，然後回傳：
           //   true                      -> 可以玩
           //   false                     -> 不可玩（顯示「遊戲券不足」）
@@ -509,7 +509,7 @@ if(window.parent!==window){
         window.JieZouOnGameEnd = function (result) {
           // result = {
           //   game:'jie-zou-tiao-yue', mode:'level'|'endless',
-          //   level:1~22（無盡為 0）, levelIndex:0~21（無盡為 -1）, levelName,
+          //   level:1~44（無盡為 0）, levelIndex:0~43（無盡為 -1）, levelName,
           //   cleared:true/false,   // 是否通關（無盡恆 false）
           //   progress:0~100,       // 關卡進度%（無盡為 0，看 distance）
           //   distance:公尺,        // 無盡距離（關卡模式為跑到哪）
@@ -517,9 +517,9 @@ if(window.parent!==window){
           //   coins:本局金幣, coinTotal:該關金幣總數（無盡 coinTotal=coins）,
           //   attempts:嘗試次數, jumps:跳躍次數, timeSec:秒數,
           //   practice:false,
-          //   snapshot:{ stars:[33], bestPct:[33], unlockPct:[33],
-          //              cleared:[33], bestCoins:[33], bestEndless,
-          //              totalCoins, skinIdx }  // 存進平台，下次用 (4) 還原
+          //   snapshot:{ stars:[44], bestPct:[44], unlockPct:[44],
+          //              cleared:[44], bestCoins:[44], bestEndless,
+          //              perfect334, crowns379, skyCrowns391, totalCoins, skinIdx }  // 存進平台，下次用 (4) 還原
           // }
         };
 
@@ -4593,15 +4593,16 @@ var FEATURES = [['orb','招牌：寶珠＋四色彈跳墊'], ['mirror','招牌�
                 ['dash','招牌：衝刺寶珠＋速度門'], ['dual','招牌：雙人同步'],
                 ['wave','招牌：波浪＋翻轉墊'], ['teleport','招牌：傳送迷宮'],
                 ['swing','招牌：鞦韆直升機'], ['crown','Boss：全機制總複習']];
-var bestPct = new Array(33).fill(0), cleared = new Array(33).fill(false);
-var perfect334 = 0, crowns379 = 0;
+const stageCount391=44;
+var bestPct = new Array(stageCount391).fill(0), cleared = new Array(stageCount391).fill(false);
+var skyCrowns391 = 0, perfect334 = 0, crowns379 = 0;
 // Ten ordinary levels per chapter. Keep the three existing boss bits separate.
 function regularBit379(i){return i>=0&&i<33&&i%11!==10?1<<(i-Math.floor(i/11)):0}
-function crowned379(i){return !!((perfect334&bossBit334(i))||(crowns379&regularBit379(i)))}
+function crowned379(i){return i>=33?!!(skyCrowns391 & (1<<(i-33))):!!((perfect334&bossBit334(i))||(crowns379&regularBit379(i)))}
 function bossBit334(i){return i===10?1:i===21?2:i===32?4:0}
 function crown334(){return '<svg viewBox="0 0 32 28" width="1em" height=".9em" role="img" aria-label="完美皇冠" style="vertical-align:middle"><title>完美皇冠</title><path d="M2 7l8 5 6-10 6 10 8-5-4 18H6Z" fill="#ffb727" stroke="#783310" stroke-width="2" stroke-linejoin="round"/><path d="M4 9l6 4 6-9 6 9 6-4-2 8H6Z" fill="#ffed85"/><path d="M6 21h20" stroke="#fff5ae" stroke-width="2.5"/><path d="M16 9l4 5-4 5-4-5Z" fill="#f33b68" stroke="#a12e42"/><g fill="#fff6aa" stroke="#ed9320"><circle cx="3" cy="7" r="2"/><circle cx="29" cy="7" r="2"/><circle cx="16" cy="3" r="2"/></g></svg>'}
-var unlockPct = new Array(33).fill(0), earnedStars = new Array(33).fill(0);
-var bestCoins = new Array(33).fill(0);
+var unlockPct = new Array(stageCount391).fill(0), earnedStars = new Array(stageCount391).fill(0);
+var bestCoins = new Array(stageCount391).fill(0);
 const canUnlock298=(()=>{
   const status=window.JieZouTicketStatus;
   return ()=>status?.()?.isTest===true
@@ -5062,7 +5063,7 @@ var ticketPending = false;     // 遊戲券檢查進行中（防連點重複扣�
 
 /* ---------------- 平台串接（介面說明見檔頭） ---------------- */
 function progressSnapshot() {
-  return { crowns379: crowns379, perfect334: perfect334, stars: earnedStars.slice(), bestPct: bestPct.slice(), unlockPct: unlockPct.slice(),
+  return { skyCrowns391, crowns379: crowns379, perfect334: perfect334, stars: earnedStars.slice(), bestPct: bestPct.slice(), unlockPct: unlockPct.slice(),
            cleared: cleared.slice(), bestCoins: bestCoins.slice(),
            bestEndless: bestEndless, totalCoins: totalCoins, skinIdx: skinIdx };
 }
@@ -5106,7 +5107,7 @@ function showTicketMessage(msg) {
   document.getElementById('ticket-msg').classList.add('on');
 }
 function requestStart(kind, idx, retryLook349=null) {
-  if(kind==='level'&&idx>=22&&idx<=32){if(state==='complete')toMenu();return open353(idx)}
+  if(kind==='level'&&idx>=22&&idx<stageCount391){if(state==='complete')toMenu();return open353(idx)}
   if(offer333)return;
   if(kind==='level'&&(!Number.isInteger(idx)||!LEVEL_DATA[idx]||!isUnlocked(idx)))return showToast('前一關跑到 50% 就能解鎖！');
   if (ticketPending) return;
@@ -5152,19 +5153,20 @@ function applyProgress(data) {
   if (!data || typeof data !== 'object') return;
   function numArr(src, dst, max) {
     if (!Array.isArray(src)) return;
-    for (var i = 0; i < 33; i++) {
+    for (var i = 0; i < stageCount391; i++) {
       var v = Number(src[i]);
       if (isFinite(v)) dst[i] = Math.max(0, Math.min(max, Math.floor(v)));
     }
   }
   numArr(data.stars, earnedStars, 3);
+  skyCrowns391 = Number.isInteger(data.skyCrowns391)&&data.skyCrowns391>=0&&data.skyCrowns391<2048?data.skyCrowns391:0;
   crowns379 = Number.isInteger(data.crowns379)&&data.crowns379>=0&&data.crowns379<1073741824?data.crowns379:0;
   perfect334 = Number.isInteger(data.perfect334) && data.perfect334>=0 && data.perfect334<=7 ? data.perfect334 : 0;
   numArr(data.bestPct, bestPct, 100);
   numArr(data.unlockPct, unlockPct, 100);
   numArr(data.bestCoins, bestCoins, 9999);
   if (Array.isArray(data.cleared))
-    for (var i = 0; i < 33; i++) cleared[i] = !!data.cleared[i];
+    for (var i = 0; i < stageCount391; i++) cleared[i] = !!data.cleared[i];
   if (isFinite(Number(data.bestEndless))) bestEndless = Math.max(0, Math.floor(Number(data.bestEndless)));
   if (isFinite(Number(data.totalCoins))) {
     const synced354 = Math.max(0, Math.floor(Number(data.totalCoins)));
@@ -5619,8 +5621,8 @@ function win() {
   document.getElementById('btn-again').textContent = '↻ 再玩一次';
   document.getElementById('st-jumps').textContent = jumps;
   document.getElementById('st-time').textContent = Math.round(totalTime) + ' 秒';
-  document.getElementById('btn-next').style.display = levelIdx < 32 ? '' : 'none';
-  document.getElementById('btn-next').textContent = levelIdx < 32 ? '下一關 ' + label321(levelIdx+1) + ' ' + (levelIdx===21?dreamCards353()[0].def.name:LEVELS[levelIdx + 1].name) + ' →' : '';
+  document.getElementById('btn-next').style.display = levelIdx < earnedStars.length-1 ? '' : 'none';
+  document.getElementById('btn-next').textContent = levelIdx < earnedStars.length-1 ? '下一關 ' + label321(levelIdx+1) + ' ' + stageName391(levelIdx+1) + ' →' : '';
   setTimeout(function () { if (state === 'complete') showOverlay('complete'); }, 650);
   buildCards();
 }
@@ -6953,18 +6955,19 @@ function syncResources() {
   document.getElementById('res-endless').innerHTML = icon('infinity') + ' 無盡最佳 ' + bestEndless + ' m';
   refreshTicketPill();
   var next = -1;
-  for (var i = 0; i < 33; i++) if (!cleared[i] && isUnlocked(i)) { next = i; break; }
+  for (var i = 0; i < stageCount391; i++) if (!cleared[i] && isUnlocked(i)) { next = i; break; }
   document.getElementById('btn-continue').innerHTML = next >= 0
-    ? icon('play') + ' 繼續挑戰 ' + label321(next) + ' ' + (next>=22?dreamCards353()[next-22].def.name:LEVELS[next].name)
-    : icon('trophy') + ' 全部通關！再戰月蛾';
-  document.getElementById('btn-continue').dataset.level = next >= 0 ? next : 32;
+    ? icon('play') + ' 繼續挑戰 ' + label321(next) + ' ' + stageName391(next)
+    : icon('trophy') + ' 全部通關！再戰零號核心';
+  document.getElementById('btn-continue').dataset.level = next >= 0 ? next : stageCount391-1;
   syncTeacher298();
   var ub = document.getElementById('btn-unlock-all');if(!ub)return;
   ub.innerHTML = icon(unlockAll ? 'unlock' : 'lock') + ' 老師模式：全部解鎖（' + (unlockAll ? '開' : '關') + '）';
   ub.setAttribute('aria-pressed', unlockAll ? 'true' : 'false');
 }
 var mapPage=0,wear317=false;
-function label321(i){return i===32?'第三章魔王':i>=22?'Lv.'+(i-1): i===10?'第一章魔王':i===21?'第二章魔王':'Lv.'+(i<10?i+1:i)}
+function stageName391(i){return i>=22?dreamCards353()[i-22].def.name:LEVELS[i].name}
+function label321(i){return i===43?'第四章魔王':i>=33?'Lv.'+(i-2):i===32?'第三章魔王':i>=22?'Lv.'+(i-1): i===10?'第一章魔王':i===21?'第二章魔王':'Lv.'+(i<10?i+1:i)}
 var crown325=false;
 var moon383=false,moonArt383;
 function moonFace383(c,x,y,size,dir){
@@ -7050,17 +7053,18 @@ function access353(w,n){
  return !!(chapter353?.isConnected&&chapter353.contentWindow===w&&n===+chapter353.dataset.n&&isUnlocked(n+1)&&window.JieZouLoadProgress?.());
 }
 function open353(i){
- if(chapter353||!isUnlocked(i)||state!=='menu'||!window.JieZouTicketCheck)return;
- if(window.JieZouLoadProgress?.()?.stars?.length!==33){showTicketMessage('請回平台重新整理，再開啟第三章。');return}
- mapPage=2;window.covered327=true;stop331();
+ if(!Number.isInteger(i)||i<22||i>=earnedStars.length||chapter353||!isUnlocked(i)||state!=='menu'||!window.JieZouTicketCheck)return;
+ if(window.JieZouLoadProgress?.()?.stars?.length!==earnedStars.length){showTicketMessage('請回平台重新整理，再開啟關卡。');return}
+ const sky=i>=33;mapPage=sky?3:2;window.covered327=true;stop331();
  const f=chapter353=document.createElement('iframe');
- f.dataset.n=i-1;f.title='夢境群島';f.allow='autoplay; fullscreen';
+ if(sky)f.dataset.sky='1';
+ f.dataset.n=i-1;f.title=sky?'天穹計畫':'夢境群島';f.allow='autoplay; fullscreen';
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#121537';
  f.addEventListener('load',()=>{
  if(chapter353!==f)return;
- if(typeof f.contentWindow?.exit353!=='function'){leave353(f.contentWindow);showTicketMessage('第三章尚未載入，請檢查連線並重新整理。')}
+ if(typeof f.contentWindow?.exit353!=='function'){leave353(f.contentWindow);showTicketMessage(f.title+'尚未載入，請檢查連線並重新整理。')}
  });
- f.src='jiezou-isles353.html?lv='+(i-1);document.body.append(f);f.focus()
+ f.src=sky?'jiezou-sky401.html?lv='+(i===43?'boss':i-2):'jiezou-isles353.html?lv='+(i-1);document.body.append(f);f.focus()
 }
 function leave353(w,next){
  if(!chapter353||w!==chapter353.contentWindow)return;
@@ -7070,23 +7074,78 @@ function leave353(w,next){
 }
 function dreamLook349(w){
  if(!chapter353||chapter353.contentWindow!==w)return;
- // 子頁自行畫前兩件。月繭由共用 face 繪製，連同分身一起隱藏帽子。
- const look=capture349(),base={...look,wear317:false,crown325:false};
+ // 第三章自行畫前兩件。第四章由共用 face 繪製全部套裝。
+ const look=capture349(),base=chapter353.dataset.sky?look:{...look,wear317:false,crown325:false};
  return {cubeColor:look.cubeColor,armor:look.wear317?1:look.crown325?2:look.moon383?3:0,
  gear:look.moon383&&look.gear349?{...look.gear349,hat:()=>{},covered:()=>false}:look.gear349,face:(g,x,y,size,d)=>drawCubeFace(x,y,size,d,undefined,base,g)}
+}
+// Both embedded chapters use the same platform session and slot mapping.
+function bind353(w,n,name){
+ const current=()=>access353(w,n);
+ if(!current())return false;
+ w.JieZouTicketStatus=()=>window.JieZouTicketStatus();
+ w.JieZouTicketCheck=async ctx=>{
+   const res=current()?await window.JieZouTicketCheck({...ctx,level:n+2,levelName:name}):false;
+   return current()?res:false
+ };
+ w.JieZouRenew333=(_,until)=>window.JieZouRenew333(n+2,until);
+ w.renew333=async offer=>{
+   const v=await w.JieZouRenew333(n+2,offer.until);
+   if(offer===w.offer333&&!w.runReported&&v?.ok&&v.heldMs){
+     w.held322=v.heldMs;offer.ready=true;w.tick317()
+   }
+   return v
+ };
+ w.JieZouPauseClock=(...args)=>window.JieZouPauseClock(...args);
+ w.JieZouBegin296=()=>window.JieZouBegin296();
+ w.JieZouPicked324=()=>window.JieZouPicked324();
+ w.begin353=(stage,pass)=>{
+   w.held322=pass.heldMs||0;w.until317=pass.levelUntil||0;
+   w.JieZouBegin296();
+   restore353(stage,w.JieZouPicked324())
+ };
+ w.JieZouOnGameEnd=v=>finish353(w,n,v);
+ w.RunShop298=window.RunShop298;
+ // The platform holds the remaining time during pauses and respawns.
+ w.holdClock323=()=>{
+   if(w.endless||w.held322||!w.until317||w.runReported)return true;
+   const pass=w.JieZouPauseClock(true,w.until317);
+   if(pass<0){w.held322=-pass;return true}
+   w.until317=1;w.tick317();return false
+ };
+ w.resumeClock323=()=>{
+   if(w.endless||!w.held322)return true;
+   w.until317=w.JieZouPauseClock(false,w.until317)||1;
+   w.held322=0;w.tick317();
+   return !w.runReported&&!w.offer333
+ };
+ return true
+}
+function restore353(stage,old){
+ if(old===undefined)return;
+ stage.tries324=old?.tries||0;
+ stage.coins.forEach((c,i)=>{c.banked=old?.bits?.length===stage.coins.length&&old.bits[i]==='1'})
+}
+function score353(boss,attempts,coinPct){
+ const challenge=attempts<=(boss?6:4)||coinPct>=.9;
+ return {challenge,stars:1+Number(coinPct>=.6)+Number(challenge)}
 }
 function finish353(w,n,v){
  if(!access353(w,n))return;
  const i=n+1,s=v.snapshot;
  const full=progressSnapshot();
  for(const key of ['stars','bestPct','bestCoins','unlockPct','cleared'])
-   full[key][i]=key==='cleared'?!!(full[key][i]||v.cleared):Math.max(full[key][i]||0,s[key][12]||0);
- if(v.cleared&&v.stars===3&&v.attempts===1){full.perfect334|=bossBit334(i);full.crowns379|=regularBit379(i)}
+   full[key][i]=key==='cleared'?!!(full[key][i]||v.cleared):Math.max(full[key][i]||0,s[key][v.levelIndex]||0);
+ if(v.cleared&&v.stars===3&&v.attempts===1){
+   if(i>=33)full.skyCrowns391|=1<<(i-33);
+   else{full.perfect334|=bossBit334(i);full.crowns379|=regularBit379(i)}
+ }
  full.totalCoins=s.totalCoins;
  window.JieZouOnGameEnd({...v,level:i+1,levelIndex:i,snapshot:full});
  applyProgress(window.JieZouLoadProgress?.())
 }
-function dreamCards353(){return ["浮空夢島","星鈴鐘樓","逆流瀑布","月蝕盆地","懸根森林","熔晶鑄造廠","雙潮水壩","碎晶稜線","極光轉轍站","午夜列車","織夢者・月蛾"].map((name,i)=>({def:{name},coins:{length:[95,131,117,112,136,139,122,97,117,85,164][i]}}))}
+function dreamCards353(){return ["浮空夢島","星鈴鐘樓","逆流瀑布","月蝕盆地","懸根森林","熔晶鑄造廠","雙潮水壩","碎晶稜線","極光轉轍站","午夜列車","織夢者・月蛾",
+ "展翼天穹","離心環城","光束製造所","零重力水球","深空望遠鏡","雙星共振","重力投射器","空間印刷廠","日冕風暴","天空收納日","零號核心"].map((name,i)=>({def:{name},coins:{length:[95,131,117,112,136,139,122,97,117,85,164,157,265,306,289,240,108,131,143,154,162,186][i]}}))}
 function buildCards() {
   const nav=document.getElementById('chapters');nav.replaceChildren();
   const chapters=earnedStars.length/11;
@@ -7094,7 +7153,7 @@ function buildCards() {
   document.getElementById('skin-cap').textContent=earnedStars.length*3;
   for(let c=0;c<chapters;c++){
     const tab=document.createElement('button'),start=c*11;
-    tab.innerHTML=(c===2?'第三章 · 21～30':c?'第二章 · 11～20':'第一章 · 1～10')+'<small>闖關 '+earnedStars.slice(start,start+10).reduce((n,x)=>n+x,0)+'/30 ・ 魔王 '+earnedStars[start+10]+'/3</small>';
+    tab.innerHTML=(c===3?'第四章 · 31～40':c===2?'第三章 · 21～30':c?'第二章 · 11～20':'第一章 · 1～10')+'<small>闖關 '+earnedStars.slice(start,start+10).reduce((n,x)=>n+x,0)+'/30 ・ 魔王 '+earnedStars[start+10]+'/3</small>';
     tab.setAttribute('aria-pressed',String(mapPage===c));tab.onclick=()=>{mapPage=c;buildCards()};nav.append(tab)
   }
   var box = document.getElementById('cards');

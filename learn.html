@@ -1822,7 +1822,7 @@ const modules376=(()=>{
 window.removeEventListener('error',window.__moduleErrorHandler);
 const moduleFailures=new Set(window.__localModuleFailures||[]);
 const moduleCheck=(name,fn)=>{try{if(!fn())moduleFailures.add(name)}catch(e){moduleFailures.add(name)}};
-moduleCheck('run296.js',()=>window.Run296?.sync383===true);
+moduleCheck('run296.js',()=>window.Run296?.sync391===true);
 moduleCheck('tank-look.js',()=>window.TankLooks?.items&&Array.isArray(window.TankLooks.slots));
 moduleCheck('pet.js',()=>typeof window.PET?.mergePet==='function'&&typeof window.PET?.P==='function');
 moduleCheck('farm.js',()=>window.FARM?.sync388===true&&typeof window.FARM?.mergeFarm==='function'&&typeof window.FARM?.F==='function'&&typeof window.FARM?.refreshHelp382==='function');
@@ -2852,8 +2852,9 @@ function localSum337(seat){
 // 以完整內容比對並重用最近一次已驗證的編碼，不依賴時間戳或題目數。
 const packed338=new WeakMap();
 function runSafe354(s){
-  return window.Run296?.sync383===true && !(+s?.kv>KV()) && !(+s?.run296?.perfect334>7) &&
-    ['stars','cleared','unlockPct','bestPct','bestCoins'].every(k=>!Object.keys(s?.run296?.[k]||{}).some(i=>+i>=33));
+  return window.Run296?.sync391===true && !(+s?.kv>KV()) && !(+s?.run296?.perfect334>7) &&
+    (s?.run296?.skyCrowns391==null||Number.isInteger(s.run296.skyCrowns391)&&s.run296.skyCrowns391>=0&&s.run296.skyCrowns391<2048) &&
+    ['stars','cleared','unlockPct','bestPct','bestCoins'].every(k=>!Object.keys(s?.run296?.[k]||{}).some(i=>+i>=44));
 }
 function cloudSum338(src){
   if(!runSafe354(src))return undefined;
@@ -3091,7 +3092,10 @@ function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return
   if(r.pay330)sum.pay330=receipts330(sum.pay330,r.pay330);
   if(r.trialRelic)sum.trialRelic=relicMerge(sum.trialRelic,r.trialRelic);
   if(r.cards){sum.cards=cardsMerge359(sum.cards,r.cards);if(!pure)cardsRefresh359()}
-  if(r.run296)sum.run296=Run296.merge(sum.run296,r.run296);
+  if(r.run296){
+    const run=Run296.merge(sum.run296,r.run296);
+    sum.run296=sum.kv>=391?run:Run296.stored391(run)
+  }
   for(const k in r.tv||{})sum.tv[k]=mx(sum.tv[k],r.tv[k]);sum.total=mx(sum.total,r.total);sum.first=mx(sum.first,r.first);
   /* 2026-11 做題數改成「每台各記各的再加起來」：同一個人用兩台平板（或 iPad 的主畫面＋Safari）輪流做題，兩邊的題數都算（以前取大的，會少算一邊） */
   if(r.cb&&typeof r.cb==='object'){const c=sum.cb||{};sum.cb={n:mx(c.n,r.cb.n),f:mx(c.f,r.cb.f)}}
@@ -4279,6 +4283,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v391',d:'12/30',it:[['','節奏跳躍第四章「天穹計畫」開放了！快來挑戰第 31～40 關和魔王「零號核心」，四章一共能收集 132 顆星！','img/ui/jump-entry.webp']]},
 {v:'v390',d:'12/30',it:[['','寵物怎麼突破到第四階？寵物頁新增說明，告訴你結晶怎麼拿、還差多少。','img/ui/ic-breakthrough.webp'],['','農場偷菜、軍棋、今日願望、神話殿堂和一起打王，都補上怎麼玩的說明了。','img/ui/rw-star.webp'],['','每週三和國定假日不安排早自修，連續天數也不會中斷。']]},
 {v:'v389',d:'12/30',it:[['','題目修正過後，錯題本裡的舊題目也會自動換成新版。原本的錯題和進度都不變。']]},
 {v:'v388',d:'12/30',it:[['','偷到的菜會直接放進倉庫！幫同學澆水、拔草、除蟲，畫面也會馬上改變。']]},
@@ -5652,7 +5657,7 @@ const lkU3=s=>{try{return UN.filter(u=>u.g&&!u.hid&&u.s===s&&((sum.best||{})[u.k
   lkGames=()=>{if(!sum)return 0;const g=new Set(Object.keys(sum.gb2||{}));Object.keys(sum.gb3||{}).forEach(k=>g.add(k.slice(0,k.lastIndexOf('_'))));((sum.look&&sum.look.vg)||[]).forEach(x=>g.add('vs-'+x));window.Run296?.played(sum.run296||{}).forEach((v,i)=>{if(v)g.add(i?'run-jiezou':'run-paoku')});return g.size};
 const dreamStars353=()=>Array.from({length:10},(_,i)=>Math.min(3,Math.max(0,Math.floor(+sum?.run296?.stars?.[22+i]||0)))).reduce((a,b)=>a+b,0);
 const secondStars321=()=>Array.from({length:10},(_,i)=>sum?.run296?.stars?.[11+i]).reduce((n,v)=>n+(+v||0),0);
-const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from({length:33},(_,i)=>sum?.run296?.cleared?.[i]).filter(Boolean).length,runStars=()=>Array.from({length:33},(_,i)=>Math.min(3,Math.max(0,Math.floor(Number(sum?.run296?.stars?.[i])||0)))).reduce((n,v)=>n+v,0);
+const runFar=()=>sum?.run296?.distance||0,runClear=()=>Array.from({length:44},(_,i)=>sum?.run296?.cleared?.[i]).filter(Boolean).length,runStars=()=>Array.from({length:44},(_,i)=>Math.min(3,Math.max(0,Math.floor(Number(sum?.run296?.stars?.[i])||0)))).reduce((n,v)=>n+v,0);
 const LK_CAT=[['ny27','新年限定','rw-star'],['xmas','聖誕限定','xmas-gift-icon'],['study','學習','pr-pen'],['pet','寵物','nav-pet'],['farm','農場','nav-farm'],['aqua','水族','nav-aqua'],['game','遊戲','nav-game'],['all','總成就','rw-star'],['egg','隱藏成就','egg-lock']];
 const lkP=(a,n,u)=>()=>`${Math.min(a(),n).toLocaleString()} / ${n.toLocaleString()} ${u}`;
 const SHARP_TOTAL=500,SHARP_WINDOW=50,SHARP_NEED=45;
@@ -5728,7 +5733,7 @@ const LK_TT=[
   ['t-jz-final','時空征服者',3,'game','通過第二章魔王戰',()=>!!sum?.run296?.cleared?.[21],()=>'', 'jz-30'],
   ['t-jz-dream','夢境領航員',3,'game','第 21～30 關拿滿 30 顆星',()=>dreamStars353()>=30,lkP(dreamStars353,30,'顆'),'jz-30'],
   ['t-jz-moth','破繭勇者',3,'game','通過第三章月蛾魔王戰',()=>!!sum?.run296?.cleared?.[32],()=>'', 'jz-30'],
-  ['t-jz-30','節奏大師',2,'game','節奏跳躍三章和魔王合計獲得 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
+  ['t-jz-30','節奏大師',2,'game','節奏跳躍四章和魔王合計獲得 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
   ['t-egg-run601','金幣跑者',2,'egg','跑酷一局撿到 601 枚金幣',()=>sum?.run296?.pk?.mc>=601,()=>'','egg-run601','跑道上的金幣，一局撿到一個很熟悉的數字'],
   ['t-explore','遊戲探險家',0,'game','玩過 8 種不同的遊戲',()=>lkGames()>=8,lkP(lkGames,8,'種'),'explorer'],
   ['t-battle','對戰小勇士',1,'game','對戰贏 10 場',()=>lkWin()>=10,lkP(lkWin,10,'場'),'battle'],
@@ -8120,7 +8125,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v390';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v391';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

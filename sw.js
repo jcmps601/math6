@@ -2,7 +2,7 @@
    第一次有網路時打開平台，就把平台、遊戲和雲端程式存在平板上；之後沒網路也能打開練習。
    網頁本身「先抓網路上最新的，抓不到才用存起來的」，所以老師更新後學生一連網就會拿到新版。
    改版時 CACHE 的版本號要跟 learn.html 的 APP_VER 一起改（learn.html 靠這個號碼知道有新版、自動重新載入）。 */
-const CACHE = 'learn601-v390';
+const CACHE = 'learn601-v391';
 /* 圖片、錄音另外放一個「不跟著版本清掉」的櫃子：學生按「帶回家前準備」下載的東西，平台改版後還在 */
 const ASSETS = 'learn601-assets';
 // learn.html 的 modules376 在 pako 或 run296 載入失敗時會中止啟動。
@@ -77,7 +77,8 @@ self.addEventListener('fetch', e => {
         /* no-cache：一定跟網站確認是不是最新的（GitHub 會叫瀏覽器把網頁留 10 分鐘，不加的話剛更新完還會拿到舊的） */
         const res = await withTimeout(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 5000);
         // 關卡參數保留在網址，僅共用相同的離線頁面。
-        const key=url.pathname===new URL('./jiezou-isles353.html',self.location.href).pathname ? url.origin+url.pathname : req;
+        // Chapter 4 scripts and art are cached on demand or by offline.json.
+        const key=['./jiezou-isles353.html','./jiezou-sky401.html'].some(p=>url.pathname===new URL(p,self.location.href).pathname) ? url.origin+url.pathname : req;
         if (res && res.status === 200) c.put(key, res.clone()).catch(() => {});
         if (res && res.redirected && req.mode === 'navigate') return Response.redirect(res.url, 302);   // Safari 不接受「轉址過的網頁」直接回給頁面
         return res;
