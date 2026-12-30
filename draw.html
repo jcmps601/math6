@@ -127,7 +127,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="logo"><img src="img/ui/vs-dr.webp" onerror="this.onerror=null;this.src='img/ui/vs-vs.webp'" alt="">你畫我猜</div>
   <div class="note">3～8 個人一起玩，每個人輪流<b>畫一次</b>（80 秒），其他人<b>打字猜</b>。<br>
     越快猜對分數越高；有人猜對，畫的人也加分。<br>
-    每個人用 1 張遊戲券，<b>前幾名退回</b>（3～4 人：第 1 名；5～6 人：前 2 名；7～8 人：前 3 名）。</div>
+    畫圖接龍：玩完一局每人用 1 張遊戲券。<br>經典和搞怪挑戰：每人 1 張，<b>前幾名免費</b>（3～4 人：第 1 名；5～6 人：前 2 名；7～8 人：前 3 名）。</div>
   <div id="me"></div>
   <div class="menu">
     <button class="btn" id="bNew"><img class="ti" src="img/ui/ic-room-create.webp" alt="" draggable="false">建立房間</button>
@@ -318,10 +318,10 @@ let P=null;try{P=window.parent!==window&&window.parent.__learn601}catch(e){}
 const inPlat=()=>!!(P&&P.useTicket&&P.seat&&P.seat());
 const isTestMe=()=>inPlat()&&((P.isTest&&P.isTest())||P.seat()===99);
 function myName(){const s=inPlat()&&P.seat();if(s)return P.seatName?P.seatName(s):s+' 號';return Q.get('name')||LS.get('xq_name','')}
-const hasTicket=()=>!inPlat()||isTestMe()||(P.tickets()||0)>0;
+const hasTicket=()=>!G.payingBook&&(!inPlat()||isTestMe()||(P.tickets()||0)>0);
 const payTicket=order=>!inPlat()||P.useTicket('dr',order);
 const mySeat=()=>inPlat()?P.seat():0;
-const NO_TK='要有 1 張遊戲券才能玩（前幾名會退回）。回平台練習 10 題答對 8 題就能拿到！';
+const NO_TK='要有 1 張遊戲券才能玩。回平台練習 10 題答對 8 題就能拿到！';
 const escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function paintMe(){const n=myName();$('#me').innerHTML=(n?`我是 <b>${escN(n)}</b>`+(inPlat()?'':' <button id="bName">改名字</button>'):'<button id="bName">先輸入你的名字</button>')
     +(inPlat()?`<div style="margin-top:.3rem"><img class="ti" src="img/ui/rw-ticket.webp" alt="">遊戲券 × ${P.tickets()||0}</div>`:'');
@@ -569,7 +569,16 @@ function onState(){const st=G.st;if(!st)return;watchRound(G.mode==='net'&&st.pha
   if(st.phase!=='play'){G.offSince={};$('#offMsg').innerHTML=''}
   if(isBook()&&st.phase==='play'){bookState(st);return}
   resetBook();
-  if(isBook()&&st.phase==='end')G.ovHide=gameKey();
+  if(st.phase==='end'&&st.variant==='book'&&!isBook())G.ovHide=gameKey();
+  if(isBook()&&st.phase==='end'){
+    G.ovHide=gameKey();
+    if(G.arm===gameKey()&&myIdx()>=0&&(!inPlat()||+st.seats.split(',')[myIdx()]===+mySeat())){
+      if(st.winner==='none'){
+        if(inPlat()&&!G.payingBook)P.xqPending?.(null);
+        lmsg('人數不足，這局中止，不扣券。')
+      }else record()
+    }
+  }
   if(st.phase==='play'){const k=gameKey()+'_'+st.tn+st.tp;if(G.turnK!==k){const was=G.turnK;G.turnK=k;
       if(st.tp==='draw'){resetTools();mine=[];cur=null;mineFor='';$('#gIn').value='';nearMsg='';if(was)sfx.turn()}redraw()}
     if(!$('#game').classList.contains('on')){show('game');if(myIdx()>=0)rulesOnce()}armPlay();paintGame();$('#over').classList.remove('on');return}
@@ -590,17 +599,38 @@ function paintNext(){const el=$('#ovNext'),b=$('#bRe'),st=G.st;if(!el||!b)return
   if(G.mode!=='net'||!st||st.phase!=='end'||!G.players[G.slot]){el.textContent='';b.hidden=true;return}
   const pl=G.players,on=SLOTS.filter(k=>pl[k]&&!pl[k].off),rd=on.filter(isRdy),wait=on.filter(k=>!isRdy(k)),mr=isRdy(G.slot),can=hasTicket();
   el.innerHTML=`下一局：已準備 ${rd.length}／${on.length} 人`+(wait.length?`（還沒準備：${wait.map(k=>plNameHTML(pl[k])+(pl[k].tk===false?'<span class="no">・沒有遊戲券</span>':'')).join('、')}）`:'')
-    +'<br>下一局每個人要有 1 張遊戲券，前幾名退回（3～4 人第 1 名、5～6 人前 2 名、7～8 人前 3 名）'+(on.length<MIN_N?`<br>現在不到 ${MIN_N} 個人，可以等同學加入，或回大廳`:'')+(!can&&!mr?'<br><span class="no">🎟️ 你沒有遊戲券，不能準備下一局</span>':'');
+    +'<br>下一局每個人要有 1 張遊戲券。接龍每人用 1 張，其他玩法前幾名免券。'+(on.length<MIN_N?`<br>現在不到 ${MIN_N} 個人，可以等同學加入，或回大廳`:'')+(!can&&!mr?'<br><span class="no">🎟️ 你沒有遊戲券，不能準備下一局</span>':'');
   b.hidden=false;b.disabled=mr||!can||!!G.reBusy;b.querySelector('span').textContent=mr?'已準備，等房主開始':'再玩一局'}
 $('#bRe').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot]||isRdy(G.slot)||G.reBusy)return;if(!hasTicket())return paintNext();
   G.reBusy=1;paintNext();
-  try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:nextG(),tk:true});G.reBusy=0;G.ovHide=gameKey();$('#over').classList.remove('on');onState()}
+  try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:nextG(),readyBook:null,tk:true});G.reBusy=0;G.ovHide=gameKey();$('#over').classList.remove('on');onState()}
   catch(e){G.reBusy=0;paintNext();$('#ovNext').insertAdjacentHTML('beforeend','<br><span class="no">連線失敗，請再按一次</span>')}};
 
 $('#bBack').onclick=()=>{G.ovHide=gameKey();$('#over').classList.remove('on');onState()};
 
 /* 戰績、遊戲券：這局有我、結束了，就記一次 */
-function record(force){if(isBook())return;const st=G.st,me=myIdx();if(!inPlat()||me<0||!st)return;const k=gameKey();if(G.rec===k)return;
+function bookReceipt(){
+  const me=myIdx(),o=G.st.seats.split(',').map(Number).find((s,i)=>i!==me&&s)||0;
+  return {k:gameKey(),pin:G.pin,me,o,g:'dr',book:true,t:Date.now()}
+}
+function payBook(left){
+  if(!inPlat()||isTestMe()||G.rec===gameKey())return;
+  const p={...bookReceipt(),left};
+  G.rec=p.k;G.payingBook=p;
+  return confirmBook(p)
+}
+async function confirmBook(p){
+  if(G.payingBook!==p)return;
+  const ok=await P.settleBook(p).catch(()=>false);
+  if(G.payingBook!==p)return;
+  if(!ok){
+    setTimeout(()=>confirmBook(p),5000);
+    return
+  }
+  G.payingBook=null;lmsg('');sendTk();paintRec();paintMe();
+  if(G.mode==='net'&&G.st?.phase==='end'&&gameKey()===p.k)paintLobby()
+}
+function record(force){if(isBook())return payBook(force===0||isOut(myIdx()));const st=G.st,me=myIdx();if(!inPlat()||me<0||!st)return;const k=gameKey();if(G.rec===k)return;
   const free=String(st.winner||'').split(',').filter(x=>x!=='').map(Number);
   let w=force!=null?force:st.phase==='end'?(free.includes(me)?1:0):null;if(w==null)return;G.rec=k;
   const c=calc(),n=order().length,seats=String(st.seats||'').split(',').map(Number);
@@ -614,7 +644,8 @@ function armLobby(){if(G.mode!=='net'||G.arm==='lobby'||!G.slot)return;G.arm='lo
   if(G.players[G.slot]&&G.players[G.slot].off)Net.set(p+'/off',null).catch(()=>{})}
 function armPlay(){if(G.mode!=='net'||!G.slot)return;const k=gameKey();if(myIdx()<0){armLobby();return}
   if(G.arm===k)return;G.arm=k;const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);Net.set(p+'/off',null).catch(()=>{});Net.onDisc(p+'/off');sendTk();
-  if(!isBook()&&inPlat()&&P.xqPending){const seats=String(G.st.seats||'').split(',').map(Number);P.xqPending({k,pin:G.pin,me:myIdx(),o:seats.find((s,i)=>i!==myIdx()&&s)||0,g:'dr',t:Date.now()})}}
+  if(isBook()&&inPlat()&&!isTestMe())P.xqPending?.(bookReceipt());
+  else if(!isBook()&&inPlat()&&P.xqPending){const seats=String(G.st.seats||'').split(',').map(Number);P.xqPending({k,pin:G.pin,me:myIdx(),o:seats.find((s,i)=>i!==myIdx()&&s)||0,g:'dr',t:Date.now()})}}
 async function rejoinSelf(){if(rejoinSelf.busy||!G.pin)return;rejoinSelf.busy=1;
   try{const cur=await Net.get(`rooms/${G.pin}/players/${G.slot}`);if(!cur){await Net.set(`rooms/${G.pin}/players/${G.slot}`,{...modeFlags(),id:myId,name:myName(),seat:mySeat(),tk:hasTicket()});G.arm=''}}catch(e){}rejoinSelf.busy=0}
 function sendTk(){if(G.mode!=='net'||!G.pin||!G.slot)return;const t=hasTicket();if(G.tkSent===G.pin+G.slot+t)return;G.tkSent=G.pin+G.slot+t;
@@ -640,12 +671,13 @@ function rulesOnce(){if(LS.get('dr_rule','')!==new Date().toDateString())rulesSh
 
 /* ═════════════ 房間（等人） ═════════════ */
 const nextG=()=>((G.st&&G.st.g)||0)+1;
-const isRdy=k=>{const p=G.players[k];return !!p&&!p.off&&p.tk!==false&&p.rdy===nextG()};
+const isRdy=k=>{const p=G.players[k];return !!p&&!p.off&&p.tk!==false&&p.rdy===nextG()&&!!p.readyBook===(G.st?.variant==='book')};
 /* 房間的狀態：一行短句＋狀態圖（等人、準備好了、重新連線、同學離開）；可不可以開始照 startBlock() 的實際結果 */
 const MPI=(n,c)=>`<img class="mpi${c?' '+c:''}" src="img/ui/mp-${n}.webp" alt="" draggable="false">`;
 function lobbyLine(st,host,mr,why,n,hsName){let ic='waiting',t;
   if(st.phase==='play')t='這一局已經開始了，等他們玩完，下一局再一起玩';
-  else if(!hasTicket()){ic='';t='🎟️ 遊戲券不足，先完成練習才能準備。'}
+  else if(G.payingBook){ic='';t='正在確認遊戲券…'}
+  else if(!hasTicket()){ic='';t='遊戲券不足，先完成練習才能準備。'}
   else if(!why){ic='ready';t=host?'大家都準備好了，按「開始！」':`大家都準備好了，等房主（${hsName}）開始。`}
   else if(/至少/.test(why))t=`目前 ${n} 人，${why}，可以邀請同學。`;
   else if(!mr)t=host?'按「我準備好了」，大家都準備好就可以開始':'按「我準備好了」，等房主按開始';
@@ -655,9 +687,10 @@ function lobbyLine(st,host,mr,why,n,hsName){let ic='waiting',t;
 function startBlock(){const pl=G.players;if(G.st&&G.st.phase==='play')return '這一局還在玩';
   const on=SLOTS.filter(k=>pl[k]&&!pl[k].off&&pl[k].tk!==false),rd=on.filter(isRdy);
   if(G.st?.variant){
+    if(G.payingBook)return '正在確認上一局的遊戲券';
     if(!canModes()||Object.values(pl).some(p=>!p.modes))return '新玩法要大家都能玩，請先選經典';
     if(on.length<3&&!(on.length===2&&on.every(k=>pl[k].tester)))return '至少要 3 個人才能開始';
-    if(G.st.variant==='book'&&!BOOK_TICKETS&&on.some(k=>!pl[k].tester))return '畫圖接龍還在試玩，請先選別的玩法';
+    if(G.st.variant==='book'&&inPlat()&&!P.settleBook)return '請重新整理平台，再玩畫圖接龍';
   }
   if(on.length<MIN_N&&!(isTestMe()&&on.length>=2))return `至少要 ${MIN_N} 個人（有遊戲券、在線上）才能開始`;
   if(rd.length<on.length){const w=on.filter(k=>!isRdy(k)).map(k=>plName(pl[k]));return `等 ${w.join('、')} 按「我準備好了」…`}return ''}
@@ -674,10 +707,10 @@ function paintLobby(){const pl=G.players,st=G.st||{},host=isHost(),bank=BANK_N[s
   const rb=$('#bReady');rb.textContent=mr?'取消準備':'我準備好了';rb.disabled=!mr&&(!hasTicket()||st.phase==='play');
   $('#lwait').innerHTML=lobbyLine(st,host,mr,why,SLOTS.filter(k=>pl[k]).length,plName(pl[hs]));
   $('#bInv2').hidden=!(inPlat()&&P.invite)||n>=8;
-  if(!hasTicket())$('#lmsg').textContent='🎟️ 你的遊戲券用完了，不能按準備。回平台練習 10 題答對 8 題就能拿到！'}
-$('#bReady').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot])return;const on=!isRdy(G.slot);if(on&&!hasTicket())return lmsg('🎟️ '+NO_TK);
-  const go=async()=>{try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:on?nextG():0,tk:hasTicket()})}catch(e){lmsg('連線失敗，請再按一次')}};
-  if(on&&LS.get(G.st?.variant==='book'?'dr_book_rule':'dr_rule','')!==new Date().toDateString())return rulesShow(go);go()};
+  if(!G.payingBook&&!hasTicket())$('#lmsg').textContent='你的遊戲券用完了，不能按準備。回平台練習 10 題答對 8 題就能拿到！'}
+$('#bReady').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot])return;const on=!isRdy(G.slot),book=G.st.variant==='book';if(on&&!hasTicket())return lmsg(NO_TK);
+  const go=async()=>{if(on&&(!hasTicket()||book!==(G.st.variant==='book')))return paintLobby();try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:on?nextG():0,readyBook:on&&book?true:null,tk:hasTicket()})}catch(e){lmsg('連線失敗，請再按一次')}};
+  if(on&&LS.get(book?'dr_book_rule':'dr_rule','')!==new Date().toDateString())return rulesShow(go);go()};
 document.querySelectorAll('#banks button').forEach(b=>b.onclick=()=>{if(!isHost()||!BANK_N[b.dataset.b])return;LS.set('dr_bank',b.dataset.b);Net.update(`rooms/${G.pin}/state`,{bank:b.dataset.b,t:Date.now()}).catch(()=>{})});
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 /* 選詞：混合＝課內、生活輪流；最近玩過的詞（這台平板記的）先不要出 */
@@ -735,8 +768,10 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return msg('房號是 4 個數�
       if(!room||!room.meta){try{sessionStorage.removeItem('dr_room')}catch(e){}return msg('找不到這個房間，看看房號對不對')}
       if(room.meta.game!=='dr')return msg('這個房號是別的遊戲，請到那個遊戲加入');
       if(room.meta.ver>VER+1)return msg('這個房間是新版開的：請重新整理網頁拿到新版，再加入');
-      if((meta.ver>VER||state?.variant||state?.phase==='play'&&state.roundMode)&&!canModes())return msg('這個房間在試玩新玩法，請加入經典房間');
-      const pl=room.players||{};let slot=SLOTS.find(k=>pl[k]&&pl[k].id===myId);
+      if((meta.ver>VER||state?.variant||state?.phase==='play'&&state.roundMode)&&!canModes())return msg('請更新平台再加入新玩法');
+      if(state?.variant==='book'&&inPlat()&&!P.settleBook)return msg('請重新整理平台，再玩畫圖接龍');
+      const pl=room.players||{};let slot=SLOTS.find(k=>pl[k]&&pl[k].id===myId&&(!inPlat()||+pl[k].seat===+mySeat()));
+      if(slot&&canModes()&&!pl[slot].modes)await Net.update('rooms/'+pin+'/players/'+slot,modeFlags());
       if(!slot&&state?.phase==='play'&&state.roundMode)return msg('這一局已經開始了，等大家回房間再加入');
       if(!slot){slot=SLOTS.find(k=>!pl[k]);if(!slot)return msg('這個房間已經有 8 個人了');
         await Net.set(`rooms/${pin}/players/${slot}`,{...modeFlags(),id:myId,name,seat:mySeat(),tk:hasTicket()});

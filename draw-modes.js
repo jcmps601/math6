@@ -1,6 +1,6 @@
 // 房間選的是 variant，已開局的 roundMode 保留到下一局，避免換玩法重算戰績。
-const DR_MODES_OPEN=false;
-const BOOK_TICKETS=null; // 未決定前只供測試帳號免券試玩。開放前須接上老師指定的扣券流程。
+const DR_MODES_OPEN=true;
+const bookCost='玩完一局每人用 1 張遊戲券';
 const modeTester=()=>!!(inPlat()&&P.isTest?.());
 const canModes=()=>DR_MODES_OPEN||modeTester();
 const modeFlags=()=>canModes()?{modes:true,tester:modeTester()}:{};
@@ -8,7 +8,7 @@ const isBook=()=>G.st?.roundMode==='book';
 const variantTips={
   '':'輪流畫，大家搶著猜，猜得快分數高！',
   fun:'每題抽一個怪規則，看誰還猜得出來！',
-  book:'一起畫、傳給同學猜，最後翻開每本看變成什麼！'
+  book:'一起畫、傳給同學猜，最後翻開每本看變成什麼！'+bookCost+'。'
 };
 function paintVariants(st,host){
   $('#variants').hidden=!canModes();
@@ -33,7 +33,7 @@ function bookRules(){
   bookRules.key=G.st?.variant==='book'?'dr_book_rule':'dr_rule';
   if(!bookRules.old)bookRules.old=box.innerHTML;
   box.innerHTML=G.st?.variant==='book'?
-    '<li>大家同時玩！看字畫圖，看圖猜一猜。時間到會自動傳下去。</li><li>只能畫圖，不能寫字。猜的時候最多寫 12 個字，請說好聽的話。</li><li>看到亂畫或寫字可以檢舉，每局最多 2 次。其他人有一半以上（至少 2 人）檢舉，就遮住那頁，老師看得到紀錄。</li><li>一起翻完所有小冊子，選出最好笑的一本！</li>':bookRules.old;
+    '<li><b>'+bookCost+'。</b>中途離開算輸，人數不足中止時，留下的同學不用券。</li><li>大家同時玩！看字畫圖，看圖猜一猜。時間到會自動傳下去。</li><li>只能畫圖，不能寫字。猜的時候最多寫 12 個字，請說好聽的話。</li><li>看到亂畫或寫字可以檢舉，每局最多 2 次。其他人有一半以上（至少 2 人）檢舉，就遮住那頁，老師看得到紀錄。</li><li>一起翻完所有小冊子，選出最好笑的一本！</li>':bookRules.old;
 }
 
 const tricks={
@@ -279,10 +279,13 @@ function changeBook(edit){
   const s=G.st;
   return Net.tx('rooms/'+G.pin+'/state',r=>{
     if(!r||r.phase!=='play'||r.deck!==s.deck||r.tn!==s.tn||r.tp!==s.tp||r.page!==s.page)return;
-    if(!edit(r))return;
+    if(bookShort(r)){
+      r.phase='end';r.winner='none';
+    }else if(!edit(r))return;
     r.t=Net.now();return r;
   });
 }
+const bookShort=r=>r.order.split(',').filter((_,i)=>r.out?.['i'+i]==null).length<2;
 function allIn(r){
   return r.order.split(',').every((_,i)=>r.out?.['i'+i]!=null||(r.tp==='vote'?r.votes:r.done)?.['i'+i]!=null);
 }
@@ -308,6 +311,7 @@ function advanceBook(manual=false){
 }
 async function bookTick(st){
   if(!B)return;
+  if(bookShort(st)){if(bookHost())await advanceBook().catch(bookError);return}
   if(B.retry&&Net.now()>=B.retry){B.retry=0;loadBook(B,st)}
   if(playingPage(st)&&Net.now()>=st.until&&cur)endStroke();
   paintBook();

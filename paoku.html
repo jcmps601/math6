@@ -4548,6 +4548,23 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       lastWasZone = false;
       return rand(20, 26);
     }
+    // PK 固定 60 Hz，跑滿 360 秒約 15266 公尺。按排的位置決定密度，不讀裝置時間。
+    // 每組雷射門只移動一條車道（換道需 0.15 秒），組尾保留完整反應時間。
+    if(race && d>=15266 && d>=race.chaseEnd && !lastWasZone){
+      const level=clamp((d-15266)/3600,0,1);
+      if(race.gates || random()<level*.65){
+        if(!race.gates){
+          race.gates=2+Math.floor(level*4);
+          race.gateLane=1;
+        }else race.gateLane=race.gateLane===1?pick([0,2]):1;
+        const freeLane=race.gateLane;
+        spawnObstacle('laser',1,z,{poolKey:'mech:laser:bars'+freeLane,
+          build:()=>buildLaser('bars',freeLane),x:0,mech:'laser',variant:'bars',freeLane,
+          warnText:MECH_WARN.laser});
+        coinLine(freeLane,z+3,5);
+        return gapFor(--race.gates ? .55-.17*level : .8);
+      }
+    }
     var roll = random();
     var jumpTypes = ['wall', 'fire', 'spikes'];
     if (d < 120) {
@@ -6243,6 +6260,7 @@ window.addEventListener('resize',()=>{
       if(target-race.tick>1200&&!race.out)pk.lose(net.start+race.tick*1000/60+20000,Math.floor(distance),true);
       for(let n=0;n<90&&race.tick<target;n++){
         race.tick++;step(1/60);
+        if(race.tick===360*60)toast('機關變多了！',2400);
       }
     }
     player.visible=!race.out&&!(invincible>0&&Math.floor(runTime*12)%2===0);
