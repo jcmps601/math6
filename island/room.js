@@ -197,14 +197,14 @@ function islandRoom(){
         const v=round
         try{await school.login(true);if(v===round)connect(path);return}catch{if(v!==round)return}
       }
-      if(school&&(!solo||[4001,4003,4004,4006,4007,4008,4012,4013,4018,4019].includes(k))){
+      if(school&&(!solo||[4001,4003,4004,4006,4007,4008,4011,4012,4013,4018,4019].includes(k))){
         const note=pending.length?'有修改還沒確認存好，請回島檢查。':''
         leave(true);return school.fail(k,note)
       }
       if(!solo)return lobby(errors[k]||busy)
       status()
       if([4001,4004,4007].includes(k)){leave();return lobby(errors[k])}
-      say(errors[k]||'連線中斷，正在找回小島。如果一直連不上，可能今天太多人玩了。',6000)
+      say(errors[k]||'連線中斷，計時已暫停。正在找回小島，今天的用量可能已滿。',6000)
       retry=setTimeout(()=>connect(code),k===4029?60000:Math.min(30000,1000*2**attempt++))
     }
     s.onclose=e=>disconnect(e.code)
@@ -369,7 +369,7 @@ function islandRoom(){
     if(!solo)return
     school?.tick();displayDt=dt
     if(ready&&now-lastPing>9000){lastPing=now;send(['ping',now])}
-    if(ready&&now-sent>=145){
+    if(ready&&now-sent>=190){
       const c=climb,pose=[p.x,p.y,p.z,visual.x,visual.y,visual.z,avatar.root.rotation.y,phase,walk,+!ground,land,run,
         c?.u||0,c?.height||0,c?.remaining||0,c?.travel||0,c?.foot||0]
       const str=JSON.stringify(pose)

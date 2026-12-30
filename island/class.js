@@ -7,7 +7,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
   const label=s=>s==null?'試玩島':s===0?'老師':s>=98?'測試 '+(100-s):s+' 號'
   const name=r=>r.owner?adj[r.a]+nouns[r.n]+'島':r.code
   const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
-  const errors={4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島，請確認房號。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'你已經有兩座島了。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
+  const errors={4011:'小島暫時忙碌或今天用量已滿。計時已暫停，已存好的作品會保留，請稍後再試。',4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島，請確認房號。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'你已經有兩座島了。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
   let auth,view=0,poll,cache,pass,until=0,expired=false,charging=false,lastSave=0,notice=false
   const teacher=()=>auth?.role==='teacher'
   const back=()=>{
@@ -35,6 +35,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
   }
   async function post(path,data,ticket){
     const r=await fetch(ISLAND_SERVER+'/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(ticket?{Authorization:'Bearer '+ticket}:{})},body:JSON.stringify(data),signal:AbortSignal.timeout(10000),credentials:'omit',redirect:'error'})
+    if(r.status>=500||r.status===429)throw 4011
     const result=await r.json()
     if(!r.ok)throw result.error
     return result
@@ -286,6 +287,14 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
     const v=view
     const valid=()=>view===v&&live()&&!document.hidden
     let result
+    if(modern&&!trial()){
+      try{await api('wardrobe',{own:[],harvest:0})}catch{
+        charging=false
+        if(valid()){exit(true);fail(4011)}
+        return
+      }
+      if(!valid()){charging=false;return}
+    }
     try{result=teacher()?{free:true}:await bridge.islandStart(window,valid)}catch{}
     charging=false
     if(!valid())return
@@ -311,7 +320,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
     if(!pass){start();return}
     if(!until)return
     if(modern&&lease&&performance.now()>lease+2000){
-      save(false);lease=0;beat();return
+      pause();exit(true);fail(4011);return
     }
     if(modern&&performance.now()>=nextBeat)beat()
     if(until<=performance.now())return finish()

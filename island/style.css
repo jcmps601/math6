@@ -263,3 +263,25 @@ body.visiting :is(#dock,#undo,#modes,#rotationCard){display:none!important}
 
 #islandGift canvas{display:block;width:min(45vw,190px,35dvh);height:auto;margin:auto;background:radial-gradient(white,#fee6a7);border-radius:50%}
 #islandGift{max-height:94dvh;overflow:auto;pointer-events:auto;touch-action:pan-y}
+
+/* Closet: two visible rows, vertical browsing */
+#fitting small{letter-spacing:normal}
+#fitting aside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:94px;max-height:193px;overflow:auto hidden;overflow-y:auto;overflow-x:hidden;padding:0;align-items:stretch;scroll-snap-type:y proximity}
+#fitting aside,#fitting aside *{touch-action:pan-y}
+#fitting aside button{min-height:0;gap:0;padding:2px;line-height:1.25}
+#fitting aside canvas{height:51px;width:54px}
+#fitting aside span{white-space:nowrap}
+#fitting>small:last-of-type{font-size:15px;background:#dfefe4;border-radius:9px;padding:3px}
+@media(max-width:649px){
+ #fitting section{height:clamp(100px,19dvh,145px)}
+ #fitting[open]{gap:5px;padding:11px}
+ #fitting div button,#fitting nav button{min-height:39px}
+}
+@media(min-width:950px){
+ #fitting aside{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:106px;max-height:217px}
+ #fitting aside canvas{height:61px;width:65px}
+}
+@media(max-height:460px) and (min-width:650px){
+ #fitting aside{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:83px;max-height:83px}
+ #fitting aside canvas{height:42px;width:45px}
+}

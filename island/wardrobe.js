@@ -268,7 +268,7 @@ function createWardrobe(){
     if(state.prices[id])return state.prices[id]+' 金幣'
     const goal=(s,n,total)=>s+' '+Math.min(n||0,total)+'／'+total
     const team={7:[2,10],17:[2,20],29:[4,25],34:[3,30]}[id]
-    if(team)return goal(team[0]+' 人同島各留方塊，最佳進度',state.coop[id],team[1])
+    if(team)return goal(team[0]+' 人一起蓋，各留 ',state.coop[id],team[1])
     return ({5:goal('累積新格',state.total,100),20:goal('收集造型',state.own.length,10),
       25:goal('穿上不同的兩件以上搭配',state.mixes,5),36:goal('農場收成',state.harvest,30)})[id]||
       '建造驚喜 · 已蓋 '+state.total+' 個新格'
@@ -308,9 +308,9 @@ function createWardrobe(){
     stage.append(gl.domElement)
     add('small',stage,'試穿中　左右拖動轉一圈')
     const title=add('strong',panel)
-    button(panel,'更多款',()=>{
-      const end=choices.scrollLeft+choices.clientWidth>=choices.scrollWidth-2
-      choices.scrollTo({left:end?0:choices.scrollLeft+choices.clientWidth,behavior:'smooth'})
+    button(panel,'下排 ↓',()=>{
+      const end=choices.scrollTop+choices.clientHeight>=choices.scrollHeight-2
+      choices.scrollTo({top:end?0:choices.scrollTop+choices.clientHeight,behavior:'smooth'})
     })
     button(panel,'回正面',()=>{angle=0;draw()})
     const choices=add('aside')
@@ -365,7 +365,7 @@ function createWardrobe(){
       gl.setSize(w*1.5,h*1.5,false);gl.render(scene3,cam)
     }
     function update(){
-      const offset=choices.scrollLeft
+      const offset=choices.scrollTop
       title.textContent=outfitNames[draft[slot]]+(draft[slot]?'':'這一件')
       dress(preview,draft)
       Array.from(tabs.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===slot))
@@ -379,10 +379,10 @@ function createWardrobe(){
         }else if(id)b.append(thumbnails.get(id))
         add('span',b,outfitNames[id]);if(id)add('small',b,state.own.includes(id)?'已擁有':state.prices[id]?progress(id):'怎麼拿');b.setAttribute('aria-pressed',draft[slot]===id)
       }
-      choices.scrollLeft=offset
+      choices.scrollTop=offset
       dress(preview,draft);draw();controls()
     }
-    ;['頭飾','臉部','背部','服裝','手拿'].forEach((label,j)=>button(tabs,label,()=>{slot=j;angle=j===2?2.65:.32;choices.scrollLeft=0;update();choices.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}))
+    ;['頭飾','臉部','背部','服裝','手拿'].forEach((label,j)=>button(tabs,label,()=>{slot=j;angle=j===2?2.65:.32;choices.scrollTop=0;update();choices.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}))
     refresh=()=>{clock();update()}
     stage.onpointerdown=e=>{x=e.clientX;stage.setPointerCapture(e.pointerId)}
     stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){angle+=(e.clientX-x)*.021;x=e.clientX;draw()}}
