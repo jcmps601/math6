@@ -177,6 +177,7 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
   const valid=()=>owner&&owner===user&&sum&&vt?.id===id&&frame.isConnected&&frame.contentWindow===w&&w.document===doc;
   const doc=w.document;
   if(!valid())return;
+  if(pk&&vt.f==='paoku.html'&&typeof pkAllowed==='function'&&pkAllowed())w.RunPK=PK601.bind(valid,vt.pkJoin);
   const pace=pk&&w.location.pathname.endsWith('/'+paceFile);
   if(pace||pk&&vt.f==='paoku.html'){
    const allowed=()=>valid()&&(pace?canStudio324()&&vt.f===paceFile:vt.f==='paoku.html');
@@ -552,3 +553,151 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
  return {sync391:true,sync383:true,sync369:true,sync354:true,chase367,attach,merge,stored391,stat,mine,cards,rankings,played,lottery,balance,standings,submit,release}
 })();
 
+
+// 房間狀態只在加入、準備、載入、出局、結束時交易。位置另寫 pos，避免取消交易。
+window.PK601=(()=>{
+ const ids=s=>s.order.split(','), alive=s=>ids(s).filter(i=>!s.dead?.[i]);
+ const waiting=s=>s.phase==='wait'||s.phase==='end';
+ function out(s,i,at,m,quit,now){
+   if(s.phase!=='play'||!alive(s).includes(i))return;
+   (s.dead??={})[i]={at,m,quit};
+   if(alive(s).length<=1){
+     s.cutoff=Math.max(...Object.values(s.dead).map(d=>d.at));
+     s.close??=now+800;
+   }
+   return s
+ }
+ // 20 秒是重連期限，不算跑步成績。只採同局最後一次定位。
+ function expire(s,now,pos){
+   if(s.phase!=='play')return;
+   let changed=false;
+   for(const i of alive(s)){
+     const p=pos[i]?.g===s.g?pos[i]:null;
+     const last=s.players?.[i]?.off||Math.max(s.start,p?.t||0);
+     if(now-last>=20000){
+       out(s,i,last,p?.m||0,true,now);changed=true
+     }
+   }
+   return changed?s:undefined
+ }
+ // 有倖存者時，必須由本人補算至最後撞擊幀，再用本機距離送出交易。
+ function finish(s,now,pos,me,final){
+   if(s.phase!=='play'||!s.close||now<s.close)return;
+   const live=alive(s),winner=live[0];
+   if(live.length>1||winner&&(winner!==me||s.players[winner]?.off||!final||
+     final.tick<Math.round((s.cutoff-s.start)*.06)))return;
+   const rank={},meters={},frames={};
+   for(const [i,d] of Object.entries(s.dead)){
+     meters[i]=d.m;
+     if(!d.quit){
+       const frame=Math.round((d.at-s.start)*.06);
+       frames[frame]=Math.max(frames[frame]||0,d.m)
+     }
+   }
+   for(const [i,d] of Object.entries(s.dead))if(!d.quit)meters[i]=frames[Math.round((d.at-s.start)*.06)];
+   if(winner)meters[winner]=Math.max(final.m,...Object.values(meters));
+   for(const i of ids(s))rank[i]=i===winner?1:1+ids(s).filter(j=>j===winner||meters[j]>meters[i]).length;
+   s.phase='end';s.rank=rank;s.meters=meters;
+   s.winner=ids(s).filter(i=>rank[i]===1).join(',');
+   // 即使其他人已開始下一局，斷線者仍能找回自己的結果。
+   (s.results??={})['g'+s.g]=rank;
+   for(const i in s.players){
+     if(s.players[i].left||s.players[i].off)delete s.players[i];
+     else s.players[i].ready=false
+   }
+   return s
+ }
+ const pending=()=> 'learn601_pk_pending_'+user.seat;
+ const list=()=>LS.get(pending(),{});
+ const paying=new Map();
+ function remember(p){if(user&&!isTest(user.seat))LS.set(pending(),{...list(),[p.k]:p})}
+ async function settle(p,rank){
+   if(!user||isTest(user.seat)||!rank)return true;
+   if(xqLocal().some(x=>x.k===p.k)){
+     const q=list();delete q[p.k];LS.set(pending(),q);return true
+   }
+   if(paying.has(p.k))return paying.get(p.k);
+   const owner=user;
+   const work=(async()=>{
+     remember({...p,rank});
+     if(rank!==1&&!await window.__learn601.useTicket('xq',p.k))return false;
+     if(user!==owner)return false;
+     xqResult({g:'pk',k:p.k,o:p.o,w:rank===1?1:0,r:'跑酷第 '+rank+' 名',n:p.n});
+     const q=list();delete q[p.k];LS.set(pending(),q);return true
+   })().catch(()=>false);
+   paying.set(p.k,work);
+   try{return await work}finally{paying.delete(p.k)}
+ }
+ let resolving=false;
+ async function recover(){
+   const playing=()=>chessBusy()&&!chessWin()?.pkWaiting?.();
+   if(resolving||!online||!user||isTest(user.seat)||playing())return;
+   resolving=true;
+   const owner=user;
+   try{
+     for(const p of Object.values(list())){
+       if(user!==owner||playing())return;
+       if(p.rank){await settle(p,p.rank);continue}
+       const ref=db.ref('rooms/'+p.pin+'/state');
+       const s=(await timeout(ref.get(),8000)).val();
+       if(user!==owner||playing())return;
+       const same=s?.created===p.created,rank=same&&s.results?.['g'+p.g]?.[p.me];
+       if(rank){await settle(p,rank);continue}
+       if(same&&s.g===p.g&&s.phase==='play'){
+         const now=srvNow();
+         const pos=(await db.ref('rooms/'+p.pin+'/pos').get()).val()||{};
+         if(user!==owner||playing())return;
+         const hold=()=>{};
+         ref.on('value',hold);
+         try{
+           await ref.get();
+           await ref.transaction(v=>{
+             if(v?.created!==p.created||v.g!==p.g||v.phase!=='play')return;
+             const changed=expire(v,now,pos);
+             return finish(v,now,pos)||changed
+           },undefined,false)
+         }finally{ref.off('value',hold)}
+         setTimeout(recover,2500);continue
+       }
+       // 房間已清除或房號重用，沒有已確認名次就不扣券。
+       const q=list();delete q[p.k];LS.set(pending(),q)
+     }
+   }catch{}finally{resolving=false}
+ }
+ function stale(r,now){
+   if(r?.meta?.game!=='pk')return false;
+   const players=Object.values(r.state?.players||r.players||{});
+   const t=Math.max(r.meta.created||0,r.state?.t||0,r.state?.start||0,
+     ...players.map(p=>p.joined||0),...Object.values(r.pos||{}).map(p=>p.t||0));
+   return t>0&&now-t>(players.some(p=>!p.left)?3*60:10)*60000
+ }
+ async function clean(ref,created,last=false){
+   const hold=()=>{};
+   ref.on('value',hold);
+   try{
+     await ref.get();
+     await ref.transaction(r=>{
+       if(r?.meta?.game!=='pk'||r.meta.created!==created)return;
+       if(last?!Object.values(r.state?.players||{}).some(p=>!p.left):stale(r,srvNow()))return null
+     },undefined,false)
+   }finally{ref.off('value',hold)}
+ }
+ let swept=false;
+ async function sweep(){
+   if(swept||!pkAllowed())return;
+   swept=true;
+   const rooms=db.ref('rooms'),all=(await rooms.get()).val()||{};
+   for(const [pin,r] of Object.entries(all))if(stale(r,srvNow()))
+     await clean(rooms.child(pin),r.meta.created).catch(()=>{})
+ }
+ function bind(valid,join){
+   const allowed=()=>valid()&&pkAllowed();
+   return {allowed,join,now:srvNow,api:window.__learn601,ids,alive,waiting,out,finish,expire,clean,sweep,
+     canInvite:s=>allowed()&&(PK_OPEN||isTest(s)),
+     room:pin=>allowed()&&/^\d{4}$/.test(pin)?db.ref('rooms/'+pin):null,
+     connected:()=>allowed()&&studyConnected(),stamp:()=>firebase.database.ServerValue.TIMESTAMP,
+     remember:p=>{if(allowed())remember(p)},settle:(p,r)=>allowed()?settle(p,r):Promise.resolve(false),
+     pending:()=>allowed()&&!isTest(user.seat)&&Object.keys(list()).length>0,recover}
+ }
+ return {bind,recover}
+})();

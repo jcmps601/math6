@@ -3562,6 +3562,7 @@ function disconnectGame351(fr){
 }
 function holdGame351(fr){
   const tool=vt,owner=user,doc=fr?.contentDocument;
+  if(tool.id==='paoku'&&fr?.contentWindow?.pkInRoom?.())return;
   if(tool.id!=='paoku'||fr?.contentWindow?.ShenMiaoGame?.getState?.().state!=='playing')return disconnectGame351(fr);
   clearTimeout(pkHold351);
   pkHold351=setTimeout(()=>{
@@ -5526,6 +5527,7 @@ function gameList395(left){
      !ok?'釣魚遊戲正在調整中，敬請期待！':tide?'瞄準魚群拋竿，左右控竿破招！收集 24 種魚，挑戰三大神話魚。':'溪流、埤塘、漁港共 21 種魚！帶回水族箱或賣給魚市場。',null,!ok)
  });
  function vs(list,k,f,rule,open=true){
+   if(k==='pk'&&!pkAllowed())return;
    const g=GAMES[k];
    if(open||test)add(list,{...XQ_TOOL,f,...(['bk','dr','pb'].includes(k)?{n:g.n}:{})},g.img,g.n,open?rule:'測試中')
  }
@@ -5635,7 +5637,7 @@ function scores395(P){
    option(choices,title,box=>window.Run296?Run296.rankings(box,key):box.append(failedModuleCard('跑酷與節奏跳躍')))
  }
  choices.append(el('strong','','對戰勝率・滿 '+WR_MIN+' 局才上榜'));
- for(const [k,g] of Object.entries(GAMES)){
+ for(const [k,g] of gameKeys().map(k=>[k,GAMES[k]])){
    if(k==='ps'||k==='pb'||k==='bk'&&!BK_OPEN||k==='dr'&&!DR_OPEN)continue;
    for(const key of k==='bk'?['bkrank','bksprint']:[k]){
      option(choices,key==='bkrank'?'方塊段位':key==='bksprint'?'方塊 40 排':g.n,box=>{
@@ -5652,7 +5654,7 @@ function scores395(P){
 }
 async function paintXq(){const r=document.getElementById('xqrec'),h=document.getElementById('xqhist');if(!r)return;const owner=user,S=await xqStats(null,null,false);if(!r.isConnected||owner!==user)return;
   const one=(t,n)=>{const H=S.h.filter(x=>xqG(x)===t);if(!H.length)return '';const w=H.filter(x=>x.w===1).length,l=H.filter(x=>x.w===0).length,d=H.filter(x=>x.w===2).length;return `${n} <b>${w}</b> 勝 <b>${l}</b> 敗${d?` ${d} 和`:''}`};
-  r.innerHTML=S.n?'<span class="xl">我的戰績</span>'+Object.keys(GAMES).map(k=>one(k,GAMES[k].n)).filter(Boolean).map(t=>`<span class="xg">${t}</span>`).join(''):'我的戰績・還沒有對戰紀錄';   // 每個遊戲一顆小標籤，不會把「7 敗」拆到下一行
+  r.innerHTML=S.n?'<span class="xl">我的戰績</span>'+gameKeys().map(k=>one(k,GAMES[k].n)).filter(Boolean).map(t=>`<span class="xg">${t}</span>`).join(''):'我的戰績・還沒有對戰紀錄';   // 每個遊戲一顆小標籤，不會把「7 敗」拆到下一行
   if(!h)return;if(!S.n){h.style.display='none';return}h.style.display='';
   const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
   h.innerHTML='<div class="xht">'+ico('vs-xq','ii')+'最近的對戰</div>'+S.h.slice(0,8).map(x=>`<div class="xhr"><span class="${x.w===1?'w':x.w===2?'d':'l'}">${x.w===1?'勝':x.w===2?'和':'敗'}</span><em>${GAMES[xqG(x)].n}</em><b>對 ${x.o?seatName(x.o):'同學'}</b><small>${x.r||''}${x.n?`・${x.n} 步`:''}</small><i>${d(x.t)}</i></div>`).join('')}
@@ -5672,7 +5674,7 @@ async function wrAll(box){const owner=user;if(!(await fbOnline())||owner!==user)
     }
     groups.set(st,byGame)
   }
-  Object.keys(GAMES).forEach(g=>{const arr=[];
+  gameKeys().forEach(g=>{const arr=[];
     groups.forEach((byGame,st)=>{const seat=+st,H=byGame.get(g);if(!H)return;
       const w=H.filter(x=>x.w===1).length,d=H.filter(x=>x.w===2).length,n=H.length;arr.push({seat,n,w,d,l:n-w-d,r:(w+d/2)/n})});
     const on=arr.filter(x=>x.n>=WR_MIN).sort((a,b)=>b.r-a.r||b.w-a.w||b.n-a.n||a.seat-b.seat);
@@ -5685,8 +5687,8 @@ async function loadWR(L,key){let all;try{await lkLoad();if(!L.isConnected)return
   }
   all=await wrAll(L);if(!L.isConnected)return}catch(e){L.innerHTML='<div class="ld">讀取失敗，等一下再試</div>';return}
   if(!all){L.innerHTML='<div class="ld">連上網路才看得到排行榜</div>';return}
-  const COLS={xq:'#c0392b',aq:'#8e5a2b',pd:'#2563eb',pm:'#e8590c',bk:'#d6336c',dr:'#7048e8',sr:'#1c7ed6'};
-  L.innerHTML=Object.entries(GAMES).filter(([g])=>g===key).map(([g,G0])=>{const B=all[g],me=user&&B.all.find(x=>x.seat===user.seat),mine=me&&B.on.find(x=>x.seat===me.seat);
+  const COLS={pk:'#e77a2e',xq:'#c0392b',aq:'#8e5a2b',pd:'#2563eb',pm:'#e8590c',bk:'#d6336c',dr:'#7048e8',sr:'#1c7ed6'};
+  L.innerHTML=gameKeys().map(k=>[k,GAMES[k]]).filter(([g])=>g===key).map(([g,G0])=>{const B=all[g],me=user&&B.all.find(x=>x.seat===user.seat),mine=me&&B.on.find(x=>x.seat===me.seat);
     let rows='';B.on.forEach((r,i)=>{const m=user&&r.seat===user.seat;if(i>=8&&!m)return;
       rows+=`<div class="br${m?' me':''}"><b>${xgRank(r.rank)}</b><span class="lkrow">${lkRow(r.seat,r.seat+' 號',m?'<small>我</small>':'')}</span><i>${Math.round(r.r*100)}%<small>${r.w}勝${r.l}敗${r.d?r.d+'和':''}</small></i></div>`});
     const tip=me&&!mine?`<div class="wrme">我下了 ${me.n} 局，再 ${WR_MIN-me.n} 局就上榜</div>`:'';
@@ -5763,21 +5765,24 @@ async function loadBoard(L,g,d){
    邀請:A 在象棋選同學 → 先開好房間 → learn/inv/對方座號/A 的座號 = {p:房號, t:時間};B 的平台跳出邀請,按「接受」就自動加入那個房間 */
 const INV_MS=2*60*1000, ON_MS=75*1000;
 /* 對戰遊戲的種類 */
-const GAMES={xq:{n:'軍棋',i:'♟️',v:'下',img:'vs-xq'},aq:{n:'暗棋',i:'🀄',v:'下',img:'vs-aq'},pd:{n:'大砲對轟',i:'🎯',v:'玩',img:'vs-pd'},pm:{n:'大砲混戰',i:'💥',v:'玩',img:'vs-pd',many:1},ps:{n:'寵物彈射',i:'🐾',v:'玩',img:'vs-pd',room:1},bk:{n:'方塊對戰',i:'🧱',v:'玩',img:'vs-vs',many:1,top1:1},dr:{n:'你畫我猜',i:'✏️',v:'玩',img:'vs-dr',many:1,topk:1},pb:{n:'一起打王',i:'⚔️',v:'玩',img:'vs-boss',many:1,coop:1},sr:{n:'雲階競速',i:'☁️',v:'玩',img:'sky-entry',many:1,top1:1}},GK=g=>GAMES[g]?g:'xq';
+const PK_OPEN=false;
+const pkAllowed=()=>!!user&&(PK_OPEN||isTest(user.seat));
+const gameKeys=()=>Object.keys(GAMES).filter(k=>k!=='pk'||pkAllowed());
+const GAMES={pk:{n:'跑酷同學 PK',i:'',v:'玩',img:'run-entry',many:1,top1:1},xq:{n:'軍棋',i:'♟️',v:'下',img:'vs-xq'},aq:{n:'暗棋',i:'🀄',v:'下',img:'vs-aq'},pd:{n:'大砲對轟',i:'🎯',v:'玩',img:'vs-pd'},pm:{n:'大砲混戰',i:'💥',v:'玩',img:'vs-pd',many:1},ps:{n:'寵物彈射',i:'🐾',v:'玩',img:'vs-pd',room:1},bk:{n:'方塊對戰',i:'🧱',v:'玩',img:'vs-vs',many:1,top1:1},dr:{n:'你畫我猜',i:'✏️',v:'玩',img:'vs-dr',many:1,topk:1},pb:{n:'一起打王',i:'⚔️',v:'玩',img:'vs-boss',many:1,coop:1},sr:{n:'雲階競速',i:'☁️',v:'玩',img:'sky-entry',many:1,top1:1}},GK=g=>GAMES[g]?g:'xq';
 const seatName=s=>isTest(s)?testName(s).replace('🧪 ',''):s+' 號';
 const allSeats=()=>[...SEATS.flat(),...(user&&isTest(user.seat)?TEST_SEATS:[])];   // 測試帳號只會看到、邀請到測試帳號和全班
 function xqLocal(){return user?LS.get('learn601_xqh_'+user.seat,[]):[]}
 function xqResult(r){if(!user||!r||!r.k)return false;const key=String(r.k).replace(/[.#$\[\]\/]/g,'_').slice(0,46),H=xqLocal();if(H.some(x=>x.k===key))return false;
   const v={o:+r.o||0,w:r.w===2?2:r.w?1:0,r:String(r.r||'').slice(0,20),n:+r.n||0,t:Date.now(),g:GK(r.g)};   // w:1 贏、0 輸、2 和局;g:xq 象棋、aq 暗棋、pd 大砲對轟
-  H.push({...v,k:key});LS.set('learn601_xqh_'+user.seat,H.slice(-200));enqueue(`${ROOT}/xq/${user.seat}/${key}`,v.g==='bk'||v.g==='dr'||v.g==='pb'||v.g==='sr'?{...v,g:'pm'}:v);return true}
+  H.push({...v,k:key});LS.set('learn601_xqh_'+user.seat,H.slice(-200));enqueue(`${ROOT}/xq/${user.seat}/${key}`,v.g==='bk'||v.g==='dr'||v.g==='pb'||v.g==='pk'||v.g==='sr'?{...v,g:'pm'}:v);return true}
 /* 自己的戰績:雲端的(換平板也看得到)和這台平板的合在一起 */
 async function xqHist(seat,board=false){const s=seat||(user&&user.seat);const m={};
   if(user&&s===user.seat)xqLocal().forEach(x=>m[x.k]=x);
   try{if(db&&online){const source=db,individual=async()=>(await timeout(source.ref(ROOT+'/xq/'+s).get(),8000)).val()||{};
     const v=board?await boardData375(ROOT+'/xq').then(all=>all[s]||{},individual):await individual();for(const k in v)if(v[k])m[k]={...v[k],k}}}catch(e){}
-  return Object.values(m).sort((a,b)=>b.t-a.t)}
+  return Object.values(m).filter(x=>pkAllowed()||xqG(x)!=='pk').sort((a,b)=>b.t-a.t)}
 /* 雲端的對戰紀錄只收 xq、aq、pd、pm（資料庫規則），方塊對戰存成 pm、用紀錄代號開頭的 bk 認出來 */
-const xqG=x=>{const k=String(x.k||'');return k.startsWith('bk')?'bk':k.startsWith('dr')?'dr':k.startsWith('pb')?'pb':k.startsWith('sr')?'sr':k.startsWith('pm')||/^(?:[234]人)?競技場/.test(x.r)?'pm':GK(x.g)};   // 雲階競速也存成 pm、用 sr 開頭認
+const xqG=x=>{const k=String(x.k||'');return k.startsWith('bk')?'bk':k.startsWith('dr')?'dr':k.startsWith('pb')?'pb':k.startsWith('pk')?'pk':k.startsWith('sr')?'sr':k.startsWith('pm')||/^(?:[234]人)?競技場/.test(x.r)?'pm':GK(x.g)};   // 雲階競速也存成 pm、用 sr 開頭認
    // 你畫我猜也存成 pm、用 dr 開頭認
 async function xqStats(type,seat,board=false){const H=(await xqHist(seat,board)).filter(x=>!type||xqG(x)===type);return {n:H.length,w:H.filter(x=>x.w===1).length,l:H.filter(x=>x.w===0).length,d:H.filter(x=>x.w===2).length,h:H}}
 async function onlineSeats(){const out={};try{if(db&&online){const v=(await timeout(db.ref(`${ROOT}/on`).get(),8000)).val()||{};const now=Date.now();
@@ -5806,17 +5811,19 @@ function invErr(e){return e&&e.cool?`邀請太多次了，${invMin(e.cool)} 分�
 function invNote(L){const ms=[...L.querySelectorAll('[data-cd]')].map(b=>+b.dataset.cd);if(!ms.length)return;const d=L.ownerDocument.createElement('div');d.style.cssText='grid-column:1/-1;align-self:center;font-weight:800;font-size:1rem;color:#b7791f;text-align:center';d.textContent=`有 ⏳ 的同學，最多再等 ${invMin(Math.max(...ms))} 分鐘才能邀請`;L.appendChild(d)}
 function invDecText(v){const n=seatName(v.s);return v.why==='noticket'?`${n} 的遊戲券用完了，請他先去練習`:v.why==='busy'?`${n} 正在跟別人玩，等一下再邀請`:v.why==='study'?`${n} 正在練習題目，等練完再邀請`:v.why==='cool'?`${n} 現在不方便，過一陣子再邀請`:v.why==='dnd'?`${n} 現在不接受邀請`:`${n} 說下次再玩`}
 /* 方塊對戰的邀請也用 pm 送（資料庫只收 xq、aq、pd、pm），收到的人看房間的 meta/game 認出來 */
-async function sendInv(to,pin,g){const w=invCool(to);if(w>0)throw Object.assign(new Error('cool'),{cool:w});
-  if(!(await ensureBind()))throw new Error('bind');await timeout(db.ref(`${ROOT}/inv/${to}/${user.seat}`).set({p:String(pin),t:srvNow(),g:GK(g)==='bk'||GK(g)==='dr'||GK(g)==='pb'||GK(g)==='sr'?'pm':GK(g)}),8000);LS.set(invsKey(),[...invSent(),{s:+to,t:Date.now(),p:String(pin)}])}
+async function sendInv(to,pin,g){if(g==='pk'&&(!pkAllowed()||!PK_OPEN&&!isTest(to)))throw Error('closed');const w=invCool(to);if(w>0)throw Object.assign(new Error('cool'),{cool:w});
+  if(!(await ensureBind()))throw new Error('bind');await timeout(db.ref(`${ROOT}/inv/${to}/${user.seat}`).set({p:String(pin),t:srvNow(),g:GK(g)==='bk'||GK(g)==='dr'||GK(g)==='pb'||GK(g)==='pk'||GK(g)==='sr'?'pm':GK(g)}),8000);LS.set(invsKey(),[...invSent(),{s:+to,t:Date.now(),p:String(pin)}])}
 function unInv(to){try{if(db&&user)db.ref(`${ROOT}/inv/${to}/${user.seat}`).remove()}catch(e){}}
 /* 中途跑掉(按上一頁、關掉、斷線)的那一局:下棋時先記「有一局還沒下完」,下次回到平台時補記輸、補扣 1 張券 */
 const xqpKey=()=>'learn601_xqp_'+(user&&user.seat);
 function xqPending(p){if(!user)return;if(p)LS.set(xqpKey(),p);else LS.del(xqpKey())}
-function chessWin(){if(!vt||(vt.id!==XQ_TOOL.id&&vt.id!==SKY_TOOL.id))return null;   // 無盡雲階的連線競速也算
+function chessWin(){if(!vt||(vt.id!==XQ_TOOL.id&&vt.id!==SKY_TOOL.id&&vt.id!=='paoku'))return null;   // 無盡雲階的連線競速也算
 try{const w=document.getElementById('vframe').contentWindow;return w&&w.__xqBusy?w:null}catch(e){return null}}
 const chessBusy=()=>{const w=chessWin();try{return !!(w&&w.__xqBusy())}catch(e){return false}};
 let xqpBusy=false,srJoinGrace=null;
-async function resolveXqPending(){const p=user&&LS.get(xqpKey(),null);if(!p||!p.k||xqpBusy)return;
+async function resolveXqPending(){
+  if(pkAllowed()&&!isTest(user.seat))window.PK601?.recover();
+  const p=user&&LS.get(xqpKey(),null);if(!p||!p.k||xqpBusy)return;
   if(chessBusy())return;   // 這一局還在下
   if(p.g==='sr'&&vt?.id===SKY_TOOL.id&&srJoinGrace?.pin===String(p.pin)&&Date.now()<srJoinGrace.until)return; // 正在重載同一房間，先不當成主動離開
   xqpBusy=true;try{
@@ -5862,7 +5869,7 @@ async function listenInv(){const generation=++trialInvGeneration;if(invRef&&invC
           iv.trial306=true;
           if(iv.g==='pm'&&(await db.ref('rooms/'+iv.p+'/state/mode').get()).val()==='boss')iv.g='pb';
         }else if(iv.g==='pm'){
-          if(['bk','dr','sr'].includes(meta?.game))iv.g=meta.game;
+          if(['bk','dr','sr','pk'].includes(meta?.game))iv.g=meta.game;
           if(meta?.game==='co')iv.co=1;
           if(meta?.game==='pm'&&(await db.ref('rooms/'+iv.p+'/state/mode').get()).val()==='boss')iv.g='pb';
         }
@@ -5870,7 +5877,7 @@ async function listenInv(){const generation=++trialInvGeneration;if(invRef&&invC
       }).catch(()=>{if(invNow===iv){hideInv();toast('無法確認房間，請用房號加入')}});
       return
     }
-    if(iv.g==='pm'){invNow=iv;db.ref(`rooms/${iv.p}/meta/game`).get().then(s=>{if(s.val()==='co')iv.co=1;if(s.val()==='bk')iv.g='bk';if(s.val()==='dr')iv.g='dr';if(s.val()==='sr')iv.g='sr';if(s.val()==='pm')return db.ref(`rooms/${iv.p}/state/mode`).get().then(m=>{if(m.val()==='boss')iv.g='pb'})}).catch(()=>{}).then(()=>{if(invNow===iv)showInv(iv)}).catch(()=>{if(invNow===iv)showInv(iv)});return}   // 雙人合作過關也用 pm 的邀請
+    if(iv.g==='pm'){invNow=iv;db.ref(`rooms/${iv.p}/meta/game`).get().then(s=>{if(s.val()==='co')iv.co=1;if(s.val()==='bk')iv.g='bk';if(s.val()==='dr')iv.g='dr';if(s.val()==='sr')iv.g='sr';if(s.val()==='pk')iv.g='pk';if(s.val()==='pm')return db.ref(`rooms/${iv.p}/state/mode`).get().then(m=>{if(m.val()==='boss')iv.g='pb'})}).catch(()=>{}).then(()=>{if(invNow===iv)showInv(iv)}).catch(()=>{if(invNow===iv)showInv(iv)});return}   // 雙人合作過關也用 pm 的邀請
     showInv(iv)};
   if(!testEntrance||!isTest(s)){invRef.on('value',invCb);return}
   const ref=invRef,cb=invCb,owner=user;
@@ -5894,8 +5901,8 @@ function invBox(){let b=document.getElementById('xqinv');if(b)return b;b=el('div
   b.innerHTML='<div class="xiv"><div class="xit"></div><div class="xis"></div><div class="xir"><button class="xok" id="invYes">✅ 接受</button><button class="xno" id="invNo">下次再說</button></div><button class="xdnd" id="invDnd">🔕 這節課先不要邀請我</button></div>';document.body.appendChild(b);
   tap(b.querySelector('#invYes'),()=>acceptInv());tap(b.querySelector('#invNo'),()=>{if(invNow)invNoMore(invNow.f);declineInv('no')});
   tap(b.querySelector('#invDnd'),()=>{invSetDnd(true);declineInv('dnd');toast('🔕 接下來 40 分鐘不會收到邀請，可以到「遊戲」頁打開');if(view==='game')render()});return b}
-function showInv(x){invNow=x;const b=invBox();b.querySelector('.xit').textContent=x.co?`🤝 ${seatName(x.f)} 邀請你一起玩雙人合作過關！`:`${GAMES[x.g].i} ${seatName(x.f)} 邀請你${GAMES[x.g].v}${GAMES[x.g].n}！`;
-  b.querySelector('.xis').textContent=x.co?'接受就會直接進到房間（開始時兩個人各用 1 張遊戲券）':(GAMES[x.g].many?'接受就會直接進到房間，大家都按「準備好了」，房主按開始就開打':GAMES[x.g].room?'接受就會直接進到房間，兩個人都按「準備好了」就開打':'接受就會直接進到棋盤')+(GAMES[x.g].coop?'（每個人用 1 張遊戲券，打贏有金幣）':GAMES[x.g].topk?'（每個人用 1 張遊戲券，前幾名退回）':GAMES[x.g].top1?'（只有第一名不用遊戲券，其他人用 1 張）':'（輸的人用掉 1 張遊戲券，贏了不用）');if(x.trial306){
+function showInv(x){if(x.g==='pk'&&!pkAllowed()){hideInv();return}invNow=x;const b=invBox();b.querySelector('.xit').textContent=x.co?`🤝 ${seatName(x.f)} 邀請你一起玩雙人合作過關！`:`${GAMES[x.g].i} ${seatName(x.f)} 邀請你${GAMES[x.g].v}${GAMES[x.g].n}！`;
+  b.querySelector('.xis').textContent=x.co?'接受就會直接進到房間（開始時兩個人各用 1 張遊戲券）':(GAMES[x.g].many?'接受就會直接進到房間，大家都按「準備好了」，房主按開始就開打':GAMES[x.g].room?'接受就會直接進到房間，兩個人都按「準備好了」就開打':'接受就會直接進到棋盤')+(GAMES[x.g].coop?'（每個人用 1 張遊戲券，打贏有金幣）':GAMES[x.g].topk?'（每個人用 1 張遊戲券，前幾名退回）':GAMES[x.g].top1?'（只有第一名不用遊戲券，其他人用 1 張）':'（輸的人用掉 1 張遊戲券，贏了不用）');if(x.g==='pk'&&isTest(user.seat))b.querySelector('.xis').textContent='試玩不扣券、不記戰績';if(x.trial306){
     b.querySelector('.xit').textContent='測試 '+x.f+' 邀請你試玩'+GAMES[x.g].n;
     b.querySelector('.xis').textContent='只限測試帳號，不扣券、不記戰績';
     b.querySelector('#invYes').textContent='接受';b.querySelector('#invDnd').textContent='這節課先不要邀請我'
@@ -5922,6 +5929,12 @@ function acceptInv(){const x=invNow;if(!x)return;
     if(TANK_OPEN||!testEntrance||!user||!isTest(user.seat)||x.f!==197-Number(user.seat))return;
     const t={...XQ_TOOL,trial306:true,n:'試玩・'+GAMES[x.g].n,f:(x.g==='pd'?'chess-trial306.html?g=pd&':x.g==='pb'?'party-trial306.html?boss=1&':'party-trial306.html?')+'join='+x.p};
     if(vt){vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);return
+  }
+  if(x.g==='pk'){
+    if(!pkAllowed()||!/^\d{4}$/.test(x.p))return;
+    const t={id:'paoku',f:'paoku.html',n:'601 跑酷',pkJoin:String(x.p)};
+    if(vt){vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);
+    return
   }
   if(x.g==='sr'){const t={...SKY_TOOL,f:'sky.html?join='+x.p};if(vt){vt=SKY_TOOL;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);return}   // 雲階競速：開無盡雲階
   const t=TANK_OPEN&&!x.co&&['pd','pm','pb'].includes(x.g)?tankTool(x.g,x.p):{...XQ_TOOL,recent395:x.g==='pb'?'party.html?boss=1':['xq','aq','pd'].includes(x.g)?'chess.html?g='+x.g:null,f:(x.co?'coop.html':x.g==='pm'?'party.html':x.g==='ps'?'sling.html':x.g==='bk'?'blocks.html':x.g==='dr'?'draw.html':x.g==='pb'?'party.html':'chess.html')+'?join='+x.p};
@@ -6929,6 +6942,7 @@ let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElement
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
 function openTool(t,from){
+  if(t.pkJoin&&!pkAllowed())return;
   if(TANK_OPEN&&t.id==='xq'){
     const g={'chess.html?g=pd':'pd','party.html':'pm','party.html?boss=1':'pb'}[t.f];
     if(g)t=tankTool(g)
@@ -6977,7 +6991,9 @@ addEventListener('popstate',()=>{if(vt){
     if(vt.id==='island'&&document.getElementById('vframe')?.contentDocument?.dispatchEvent(new Event('island-check',{cancelable:true}))===false){history.pushState({v:1},'');return}
     if(paying330&&studyConnected()){history.pushState({v:1},'');toast('正在確認交易，請稍候再離開');return}
     /* 下棋下到一半按上一頁/回平台:先問,確定就算輸 */
-    if(chessBusy()){history.pushState({v:1},'');if(!confirm('現在離開，這局算你輸（輸的人用掉 1 張遊戲券）。確定要離開嗎？'))return;
+    if(chessBusy()){history.pushState({v:1},'');if(vt.id==='paoku'){
+        if(chessWin()?.pkRunning?.()&&!confirm('現在離開會出局。確定要離開嗎？'))return
+      }else if(!confirm('現在離開，這局算你輸（輸的人用掉 1 張遊戲券）。確定要離開嗎？'))return;
       const w=chessWin();Promise.race([Promise.resolve().then(()=>w.__xqQuit()),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>history.back());return}
     if(fishTool()){const t=vt;Promise.resolve(closeTool()).then(ok=>{if(!ok&&vt===t&&!history.state?.v)history.pushState({v:1},'')});return}
     return closeTool()}if(document.getElementById('prac').classList.contains('on'))leavePractice()});
@@ -7773,11 +7789,11 @@ let ANA=null;
 let XQALL=null;
 tap($('#xqload'),async()=>{const M=$('#xqmsg');M.textContent=' 讀取中…';await fbReady;
   try{XQALL=(await timeout(db.ref(`${ROOT}/xq`).get(),10000)).val()||{};M.textContent='';paintXqAll()}catch(e){M.textContent=' 讀不到，請檢查網路'}});
-function paintXqAll(sel){const A=XQALL||{},rows=[...SEATS.flat(),...TEST_SEATS].map(s=>{const g=Object.entries(A[s]||{}).filter(([,x])=>x).map(([k,x])=>({...x,k})).sort((a,b)=>b.t-a.t);const w=g.filter(x=>x.w===1).length,dr=g.filter(x=>x.w===2).length;return {s,g,w,d:dr,l:g.length-w-dr}}).filter(r=>r.g.length||!isTest(r.s));
+function paintXqAll(sel){const A=XQALL||{},rows=[...SEATS.flat(),...TEST_SEATS].map(s=>{const g=Object.entries(A[s]||{}).filter(([,x])=>x).map(([k,x])=>({...x,k})).filter(x=>pkAllowed()||xqG(x)!=='pk').sort((a,b)=>b.t-a.t);const w=g.filter(x=>x.w===1).length,dr=g.filter(x=>x.w===2).length;return {s,g,w,d:dr,l:g.length-w-dr}}).filter(r=>r.g.length||!isTest(r.s));
   const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
   let h=`<table class="at"><tr><th>座號</th><th>局數</th><th>勝</th><th>敗</th><th>和</th><th>勝率</th><th class="l">最近的對手</th></tr>`;
   rows.forEach(r=>{h+=`<tr class="st${sel===r.s?' sel':''}" data-s="${r.s}"><td><b>${isTest(r.s)?testName(r.s):r.s}</b></td><td>${r.g.length||'—'}</td><td>${r.g.length?r.w:''}</td><td>${r.g.length?r.l:''}</td><td>${r.g.length?r.d:''}</td><td>${r.g.length?pc(r.w,r.g.length)+'%':''}</td>
-    <td class="l">${r.g.slice(0,3).map(x=>`${{xq:'軍',aq:'暗',pd:'砲',pm:'混',bk:'方',dr:'畫',pb:'王',sr:'雲'}[xqG(x)]}${x.w===1?'勝':x.w===2?'和':'敗'} ${x.o?seatName(x.o):'?'}`).join('、')}</td></tr>`;
+    <td class="l">${r.g.slice(0,3).map(x=>`${{xq:'軍',aq:'暗',pd:'砲',pm:'混',bk:'方',dr:'畫',pb:'王',pk:'跑',sr:'雲'}[xqG(x)]}${x.w===1?'勝':x.w===2?'和':'敗'} ${x.o?seatName(x.o):'?'}`).join('、')}</td></tr>`;
     if(sel===r.s&&r.g.length)h+=`<tr><td colspan="7"><div id="adet">${r.g.map(x=>`${d(x.t)}　${GAMES[xqG(x)].n}　對 ${x.o?seatName(x.o):'?'}　<b>${x.w===1?'勝':x.w===2?'和':'敗'}</b>　${x.r||''}${x.n?(xqG(x)==='dr'?`（${x.n} 分）`:`（${x.n} 步）`):''}`).join('<br>')}</div></td></tr>`});
   const tot=rows.reduce((a,r)=>a+r.g.length,0);
   $('#xqout').innerHTML=`<div style="margin:.4rem 0;color:#888;font-weight:800">全班共記錄 ${tot} 筆（每一局兩個人各記一筆）</div>`+h+'</table>';

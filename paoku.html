@@ -1870,7 +1870,44 @@ body:has(#mechCue.on) #powerPop.show{display:none}
    $('atelierBtn').onclick=()=>{if(!allowed()){toast('請重新進入平台更新跑酷');return}if(mode298)return;data=read();mode298='studio';$('atelier').hidden=false;$('navPK').children[4].click();$('donePK').focus()};
    $('donePK').onclick=()=>{mode298='';$('atelier').hidden=true;thumbs=[];dropPreview351();model298.position.y=0;model298.rotation.set(0,0,0);demo.nodes.forEach(o=>o.visible=false);demo.shoes.forEach(o=>o.visible=true);[...demo.legs,...demo.arms].forEach(o=>o.rotation.set(0,0,0));lens298.position.set(0,1.65,4.6);lens298.lookAt(0,1.36,0);apply();$('atelierBtn').focus()};
    apply();
-   return {apply,draw,step:(t,s,flat,jump)=>motion(live,t,s,flat,jump,false)}
+   // 只合併穿上的部件，身體和四肢各一次繪製。三位同學共用一個半透明材質。
+   function opponent(look,materials){
+     const w=empty().map((_,i)=>clamp(Math.trunc(+look?.kit?.[i]||0),0,[10,10,7,3,5][i]));
+     if(!materials.has('peer'))materials.set('peer',new THREE.MeshLambertMaterial({
+       vertexColors:true,transparent:true,opacity:.44,depthWrite:false
+     }));
+     function bake(group){
+       group.updateWorldMatrix(true,true);
+       const local=group.matrixWorld.clone().invert(),pieces=[];
+       group.traverseVisible(m=>{
+         if(!m.isMesh||!m.geometry.attributes.position)return;
+         const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
+         g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(local,m.matrixWorld));
+         for(const k of Object.keys(g.attributes))if(!['position','normal','color'].includes(k))g.deleteAttribute(k);
+         if(!g.attributes.color){
+           const rgb=new Float32Array(g.attributes.position.count*3);
+           for(let i=0;i<rgb.length;i+=3)m.material.color.toArray(rgb,i);
+           g.setAttribute('color',new THREE.BufferAttribute(rgb,3));
+         }
+         pieces.push(g)
+       });
+       const geometry=THREE.BufferGeometryUtils.mergeGeometries(pieces);
+       if(!geometry)throw Error('model');
+       return new THREE.Mesh(geometry,materials.get('peer'))
+     }
+     try{
+       fit(demo,w,+look?.base||0);
+       const copy=model298.clone(),limbs=[legL,legR,armL,armR].map(o=>copy.children[index(o)]);
+       const parts=limbs.map(o=>{copy.remove(o);const m=bake(o);m.position.copy(o.position);return m});
+       const root=bake(copy);root.add(...parts);
+       return {root,limbs:parts,move:w[3]}
+     }finally{
+       demo.nodes.forEach(o=>o.visible=false);demo.shoes.forEach(o=>o.visible=true);
+       demo.hats.concat(demo.backs,demo.hair).forEach(o=>o.visible=true);
+       apply()
+     }
+   }
+   return {opponent,look:()=>({base:inventory(),kit:read().w}),apply,draw,step:(t,s,flat,jump)=>motion(live,t,s,flat,jump,false)}
   })();
   function render298(){
    if(mode298==='outfit'){
@@ -3221,7 +3258,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       });
       var band = stripeBand(8.2, 0.14, 0.45); band.position.set(0, 0.09, fz + (fz > 0 ? 0.45 : -0.45)); g.add(band);
     });
-    g.add(mechSign(boost ? '加速帶・衝啊！' : '逆風・速度變慢！', boost ? '#d96a00' : '#2b5ea8', 3.3, len / 2 - 0.6, 4.0));
+    g.add(mechSign(race?'風帶・速度不變':boost ? '加速帶・衝啊！' : '逆風・速度變慢！', boost ? '#d96a00' : '#2b5ea8', 3.3, len / 2 - 0.6, 4.0));
     return batch343(g);
   }
   function buildFakeSign() {
@@ -3781,7 +3818,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   });
   g.position.set(LANES[lane], 1.45, z);
     scene.add(g);
-    powerups.push({ kind: kind, lane: lane, mesh: g, z: z, prevZ: z, taken: false, bob: rand(0, 6) });
+    powerups.push({ chest:race&&kind==='chest'?stream(race.seed,-race.row-2):null, kind: kind, lane: lane, mesh: g, z: z, prevZ: z, taken: false, bob: rand(0, 6) });
   }
   function burst(x, y, z, color, n) {
     if(quality296)n=Math.ceil(n/(1+quality296));
@@ -3857,12 +3894,42 @@ body:has(#mechCue.on) #powerPop.show{display:none}
      之後改成對數＋小線性的緩增曲線，永遠繼續變快、沒有封頂，
      但增幅越來越小，不會瞬間失控。參考值：2500m≈36.6、5000m≈43.5、
      10000m≈51.7、20000m≈62.9 m/s，之後仍持續上升。 */
-  function baseSpeed() {
+  // PK 的排程使用絕對里程。只有排程器消耗這一排的亂數，建模、粒子與撿取都不消耗。
+  let race=null, rowRandom=null;
+  function stream(seed,index){
+    let s=seed^Math.imul(index+1,0x9e3779b1);
+    return ()=>{
+      let v=s=(s+0x6d2b79f5)|0;
+      v=Math.imul(v^(v>>>15),v|1);
+      v^=v+Math.imul(v^(v>>>7),v|61);
+      return ((v^(v>>>14))>>>0)/4294967296;
+    };
+  }
+  function mapRow(at){
+    const r=race, actual=distance;
+    // 用與單人相同的前視距離換算解鎖門檻，保留開頭四排。
+    const d=Math.max(0,at-clamp(speedAt(at)*2.45,118,330));
+    rowRandom=stream(r.seed,++r.row);
+    distance=d;
+    try{
+      r.ahead=r.ahead.filter(o=>o.at+o.len/2>=d-2);
+      const before=obstacles.length;
+      const gap=spawnRow(actual-at)*spawnSpacingFactor();
+      for(const o of obstacles.slice(before)){
+        const {type,mech,variant,len,z}=o;
+        r.ahead.push({type,mech,variant,len,at:actual-z});
+      }
+      r.next=at+gap;
+    }finally{distance=actual;rowRandom=null}
+  }
+  function baseSpeed(){return speedAt(distance)}
+  function speedAt(distance) {
     if (distance <= 1710) return 15 + distance / 95;
     var extra = distance - 1710;
     return 33 + 7 * Math.log1p(extra / 1400) + extra / 1600;
   }
   function curSpeed() {
+    if(race)return baseSpeed();
     var s = baseSpeed();
     if (boostT > 0) s *= 1.45;
     if (slowT > 0) s *= 0.58;
@@ -3873,6 +3940,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   /* 生成/間距估算用的有效速度：含衝刺、慢動作、風帶；
      復活寬限是暫時的，不納入（寬限結束後速度回來，間距只會更寬裕）。 */
   function effSpeed() {
+    if(race)return baseSpeed();
     var s = baseSpeed();
     if (boostT > 0) s *= 1.45;
     if (slowT > 0) s *= 0.58;
@@ -3922,8 +3990,10 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   function aheadDanger() {
     var danger = { slide: false, lane: false, zone: false, headWind: false, fall: false };
     var horizon = spawnHorizon();
-    for (var i = 0; i < obstacles.length; i++) {
-      var o = obstacles[i];
+    const list=rowRandom?race.ahead:obstacles;
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i];
+      if(rowRandom)o={...o,z:distance-o.at};
       if (o.done || o.z > 2 || o.z + o.len / 2 < -horizon) continue;
       if (o.type === 'beam' || (o.type === 'laser' && o.variant === 'high')) danger.slide = true;
       if (o.mech && MECH_LANE[o.mech]) danger.lane = true;
@@ -3941,19 +4011,19 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     if (kind === lastMechKind) return false;
     if (distance - (lastMechAt[kind] === undefined ? -99999 : lastMechAt[kind]) < MECH_COOLDOWN[kind]) return false;
     if (lastWasZone && MECH_ZONE[kind]) return false;
-    if (curse === 'reverse' && MECH_LANE[kind]) return false;
-    if (curse === 'prank' && MECH_ZONE[kind]) return false;
+    if (!race && curse === 'reverse' && MECH_LANE[kind]) return false;
+    if (!race && curse === 'prank' && MECH_ZONE[kind]) return false;
     if (opts.chase) {
       /* 追擊中：不強制蹲下（蹲下會被追近）、不逆風、不掉落區、不封道連換 */
       if (kind !== 'laser' && kind !== 'movewall' && kind !== 'fake' && kind !== 'wind') return false;
       if (kind === 'wind' && mechCount.wind >= 2 && distance < nextBoulderAt + 900) return false;
     }
     if (kind === 'boulder') {
-      if (boulder.phase !== 'idle') return false;
+      if (race ? distance<race.chaseEnd : boulder.phase !== 'idle') return false;
       if (distance < nextBoulderAt) return false;
       if (lastWasZone) return false;
-      if (windKind === 'head') return false;
-      if (curse === 'reverse' || curse === 'prank') return false;
+      if (!race && windKind === 'head') return false;
+      if (!race && (curse === 'reverse' || curse === 'prank')) return false;
       var dgr = aheadDanger();
       if (dgr.slide || dgr.headWind || dgr.fall || dgr.zone) return false;
     }
@@ -4164,13 +4234,14 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     featherCount = 0; powerupsCollected = 0; hazardSpawnWait=guardWait=hazardWait=0;clearHazard();
     mechTime = 0; seenMech = {}; mechCount = {}; lastMechAt = {};
     lastMechKind = null; lastWasZone = false;
-    nextBoulderAt = MECH_UNLOCK.boulder + rand(0, 500);
+    const init=race?stream(race.seed,0):null;
+    nextBoulderAt = MECH_UNLOCK.boulder + (init?init()*500:rand(0, 500));
     boulder.count = 0;
     revivesUsed = 0; questionsCorrect = 0; questionsAnswered = 0;
     runDuration = 0; endReported = false;saved351=-5;failed351=false;
     setGhostVisual(false);
     fxClear();
-    spawnIn = 42; powerIn = rand(15, 55); /* 生成在前方 118m，實際吃到約 135–175m */ lastSpeedTier = 0; resumeGrace = 0;
+    spawnIn = 42; powerIn = init?15+init()*40:rand(15, 55); /* 生成在前方 118m，實際吃到約 135–175m */ lastSpeedTier = 0; resumeGrace = 0;
     overAnim = 0;
     bodyG.rotation.set(0, 0, 0);
     player.position.set(0, 0, 0);
@@ -4191,6 +4262,8 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     boulder: '滾石要來了！吃金幣、別蹲下'
   };
   function spawnMechanism(kind, z, opts) {
+    const random=rowRandom||Math.random, rand=(a,b)=>a+random()*(b-a),
+      randi=(a,b)=>Math.floor(rand(a,b+1)), pick=arr=>arr[Math.floor(random()*arr.length)];
     opts = opts || {};
     var tier = mechTier();
     var first = !mechCount[kind];
@@ -4198,7 +4271,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     lastMechAt[kind] = distance;
     lastMechKind = kind;
     lastWasZone = !!MECH_ZONE[kind];
-    var warn = MECH_WARN[kind];
+    var warn = race&&kind==='wind'?'風帶：大家一樣快':MECH_WARN[kind];
     if (kind === 'fake') {
       var laneA = randi(0, 2), laneB = (laneA + pick([1, 2])) % 3;
       var signEntry = spawnObstacle('sign', laneA, z + 12,
@@ -4211,7 +4284,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       return gapFor(14 / effSpeed() + 0.85);
     }
     if (kind === 'laser') {
-      if (!opts.chase && distance >= 5000 && !first && Math.random() < 0.36 + tier * 0.06) {
+      if (!opts.chase && distance >= 5000 && !first && random() < 0.36 + tier * 0.06) {
         /* 組合：雙雷射門（跳接蹲／蹲接跳），間隔以有效速度換算 0.72 秒，
            跳躍靴滯空較久也能落地蹲下或高跳越過第二道。 */
         var v1 = pick(['low', 'high']), v2 = v1 === 'low' ? 'high' : 'low';
@@ -4226,7 +4299,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       /* 教學順序：第一次低門跳、第二次高門蹲，之後才封兩道 */
       var variant = opts.chase || first ? 'low'
         : mechCount.laser === 2 ? 'high'
-        : (distance >= 1800 && Math.random() < 0.3) ? 'bars' : pick(['low', 'high']);
+        : (distance >= 1800 && random() < 0.3) ? 'bars' : pick(['low', 'high']);
       var freeLane = randi(0, 2);
       spawnObstacle('laser', 1, z, { poolKey: 'mech:laser:' + variant + (variant === 'bars' ? freeLane : ''),
         build: function () { return buildLaser(variant, freeLane); }, x: 0,
@@ -4239,8 +4312,8 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     if (kind === 'split') {
       /* 先兩邊都有橋看清路線；3,500m 後才單邊；5,000m 後一邊橋上有矮牆、
          那邊金幣多（獎勵線不導入無預告死路，另一邊照樣好走） */
-      var wallCombo = !first && distance >= 5000 && Math.random() < 0.4;
-      var safeLanes = (first || distance < 3500 || wallCombo || Math.random() >= 0.45)
+      var wallCombo = !first && distance >= 5000 && random() < 0.4;
+      var safeLanes = (first || distance < 3500 || wallCombo || random() >= 0.45)
         ? [0, 2] : [pick([0, 2])];
       var slen = zoneLen(2.3, 38);
       spawnObstacle('split', 1, z - slen / 2, { poolKey: 'mech:split:' + safeLanes.join('') + ':' + slen,
@@ -4271,9 +4344,9 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       /* 第一次加速帶教學、第二次逆風；追擊中與滾石將至時只給加速帶 */
       var wk = (first || opts.chase || nextBoulderAt - distance < 900) ? 'boost'
         : mechCount.wind === 2 ? 'head'
-        : (Math.random() < 0.5 ? 'head' : 'boost');
+        : (random() < 0.5 ? 'head' : 'boost');
       var wlen = zoneLen(1.7, 30);
-      spawnObstacle('wind', 1, z - wlen / 2, { poolKey: 'mech:wind:' + wk + ':' + wlen,
+      spawnObstacle('wind', 1, z - wlen / 2, { poolKey: (race?'pk:wind:':'mech:wind:') + wk + ':' + wlen,
         build: function () { return buildWind(wk, wlen); }, x: 0, len: wlen,
         mech: 'wind', variant: wk, warnText: warn });
       coinLine(randi(0, 2), z - 4, 5);
@@ -4291,7 +4364,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     if (kind === 'narrow') {
       var bridgeLane = (first || tier < 2) ? 1 : randi(0, 2);
       /* 晃動窄橋 8,000m 後才出現，且只在中間道晃，任一相位都有跑道可站 */
-      var shifting = distance >= 8000 && bridgeLane === 1 && Math.random() < 0.55;
+      var shifting = distance >= 8000 && bridgeLane === 1 && random() < 0.55;
       var nlen = zoneLen(2.6, 42);
       spawnObstacle('narrow', bridgeLane, z - nlen / 2,
         { poolKey: 'mech:narrow:' + bridgeLane + (shifting ? 's' : '') + ':' + nlen,
@@ -4306,6 +4379,10 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       return gapFor(nlen / effSpeed() + 0.9);
     }
     if (kind === 'boulder') {
+      if(race){
+        race.chaseEnd=distance+baseSpeed()*(2.2+Math.min(16,11+Math.min(mechCount.boulder-1,3)*1.2+tier*.7));
+        nextBoulderAt=race.chaseEnd+Math.max(1500,rand(1500,2300)-tier*130);
+      }
       startBoulderWarn();
       coinLine(1, z, 6);
       return gapFor(0.8);
@@ -4335,7 +4412,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   function beginChase() {
     /* 啟動前再檢查前方：強制蹲下／逆風／掉落區還沒過就延後，不懲罰正確操作 */
     var dgr = aheadDanger();
-    if ((dgr.slide || dgr.headWind || dgr.fall) && boulder.delay < 3) {
+    if (!race && (dgr.slide || dgr.headWind || dgr.fall) && boulder.delay < 3) {
       boulder.delay++;
       boulder.t = 0.8;
       return;
@@ -4351,6 +4428,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     sfx.rumble();
   }
   function scheduleNextBoulder() {
+    if(race)return;
     nextBoulderAt = distance + Math.max(MECH_COOLDOWN.boulder, rand(1500, 2300) - mechTier() * 130);
   }
   function endBoulder(silent) {
@@ -4421,14 +4499,16 @@ body:has(#mechCue.on) #powerPop.show{display:none}
 
   /* ---------- spawning patterns ---------- */
   function spawnRow(zPos) {
+    const random=rowRandom||Math.random, rand=(a,b)=>a+random()*(b-a),
+      randi=(a,b)=>Math.floor(rand(a,b+1)), pick=arr=>arr[Math.floor(random()*arr.length)];
     var z = zPos === undefined ? -spawnHorizon() : zPos;
     var d = distance;
     // powerup rows：約每 120–200m 一個，效果還沒結束就會遇到下一個，
     // 所以身上常同時疊著好幾種（磁鐵＋雙倍金幣＋護盾…），互不排斥。
     if (distance > powerIn) {
       // 紅圈單獨占一排，另外兩線無障礙。保留原本的正向道具供應。
-      if(hazardSpawnWait<=0 && canTake('jam') && boulder.phase==='idle' &&
-         !powerups.some(p=>POWER_DEFS[p.kind].bad) && Math.random()<.12){
+      if((race ? distance>=Math.max(2000,race.badAt,race.chaseEnd) : hazardSpawnWait<=0 && canTake('jam') && boulder.phase==='idle' &&
+         !powerups.some(p=>POWER_DEFS[p.kind].bad)) && random()<.12){
         /* 負面道具避開不公平組合：前方有換道機關不給左右顛倒，
            前方有區域機關不給搗蛋幽靈，追擊期間不出現（上方 phase 判斷） */
         var dgrBad=aheadDanger();
@@ -4439,6 +4519,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
         });
         if(badKinds.length){
           spawnPowerup(pick(badKinds),randi(0,2),z);
+          if(race)race.badAt=distance+8*baseSpeed();
           hazardSpawnWait=8;powerIn=distance+32;
           lastWasZone=false;
           return 36;
@@ -4450,24 +4531,24 @@ body:has(#mechCue.on) #powerPop.show{display:none}
                    'bomb', 'ghost', 'score', 'feather', 'chest',
                    'magnet', 'double', 'boots', 'chest', 'star', 'ghost'];
       kinds = kinds.filter(function (k) {
-        return canTake(k);
+        return race?k!=='slow':canTake(k);
       });
       var pk1 = pick(kinds), pl1 = randi(0, 2);
       spawnPowerup(pk1, pl1, z);
       // 約 1/3 機率再多一個不同道具、不同跑道：
       // 一半同排出現讓玩家選一個，一半錯開 16m，換道就能兩個都吃、直接疊加。
-      if (Math.random() < 0.34) {
+      if (random() < 0.34) {
         var kinds2 = kinds.filter(function (k) { return k !== pk1; });
         if (kinds2.length) {
           var pl2 = (pl1 + pick([1, 2])) % 3;
-          spawnPowerup(pick(kinds2), pl2, Math.random() < 0.55 ? z - 16 : z);
+          spawnPowerup(pick(kinds2), pl2, random() < 0.55 ? z - 16 : z);
         }
       }
       coinLine(randi(0, 2), z - 7, 5);
       lastWasZone = false;
       return rand(20, 26);
     }
-    var roll = Math.random();
+    var roll = random();
     var jumpTypes = ['wall', 'fire', 'spikes'];
     if (d < 120) {
       // gentle intro: single obstacle or coins
@@ -4485,11 +4566,11 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     /* 滾石追擊中：與一般生成共用 mechEligible（解鎖/冷卻/避重/區域間隔），
        候選為空就留喘息金幣排；不出現強制蹲下、逆風、掉落區機關。
        每排都有金幣線，學生靠吃金幣/跳躍/閃機關拉開距離，不靠隨機保命道具。 */
-    if (boulder.phase === 'warn' || boulder.phase === 'chase') {
+    if (race ? distance<race.chaseEnd : boulder.phase === 'warn' || boulder.phase === 'chase') {
       var chasePool = ['laser', 'movewall', 'fake', 'wind'].filter(function (k) {
         return mechEligible(k, { chase: true });
       });
-      if (chasePool.length && Math.random() < 0.48) {
+      if (chasePool.length && random() < 0.48) {
         return spawnMechanism(pick(chasePool), z, { chase: true });
       }
       var cl = randi(0, 2);
@@ -4503,8 +4584,8 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     if (d >= MECH_UNLOCK.fake) {
       var pMech = clamp(0.2 + d / 14000, 0.2, 0.44);
       if (lastWasZone) pMech *= 0.35;
-      if (Math.random() < pMech) {
-        if (mechEligible('boulder') && Math.random() < 0.65) {
+      if (random() < pMech) {
+        if (mechEligible('boulder') && random() < 0.65) {
           return spawnMechanism('boulder', z);
         }
         var weights = { fake: 1.0, laser: 1.25, split: 0.85, movewall: 1.0,
@@ -4515,7 +4596,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
           pool.push(k); totalW += weights[k];
         });
         if (pool.length) {
-          var pickW = Math.random() * totalW, chosen = pool[0];
+          var pickW = random() * totalW, chosen = pool[0];
           for (var wi = 0; wi < pool.length; wi++) {
             pickW -= weights[pool[wi]];
             if (pickW <= 0) { chosen = pool[wi]; break; }
@@ -4529,13 +4610,13 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     if (roll < 0.13) {
       // coin feature: lines / zigzag
       var l1 = randi(0, 2);
-      if (Math.random() < 0.5) { coinLine(l1, z, 7); coinLine((l1 + 1) % 3, z - 4, 5); }
+      if (random() < 0.5) { coinLine(l1, z, 7); coinLine((l1 + 1) % 3, z - 4, 5); }
       else { for (var i = 0; i < 8; i++) spawnCoin(LANES[(l1 + i) % 3], 0.95, z - i * 2.4); }
       return rand(19, 24);
     }
     if (roll < 0.24 && d > 260) {
       // all-lane: jump or slide
-      if (Math.random() < 0.55) {
+      if (random() < 0.55) {
         var jt = pick(jumpTypes);
         for (var a = 0; a < 3; a++) spawnObstacle(jt, a, z);
         coinArc(randi(0, 2), z);
@@ -4557,15 +4638,15 @@ body:has(#mechCue.on) #powerPop.show{display:none}
         if (l === free) continue;
         spawnObstacle(pick(['wall', 'beam', 'block', 'fire', 'spikes', 'block']), l, z);
       }
-      if (Math.random() < 0.75) coinLine(free, z + 3, 5);
+      if (random() < 0.75) coinLine(free, z + 3, 5);
       return rand(20, 26);
     }
     // single obstacle, sometimes paired with coins in another lane
     var t = pick(['wall', 'beam', 'block', 'fire', 'spikes', 'wall', 'beam']);
     var ln = randi(0, 2);
     spawnObstacle(t, ln, z);
-    if (jumpTypes.indexOf(t) >= 0 && Math.random() < 0.7) coinArc(ln, z);
-    else if (Math.random() < 0.7) coinLine((ln + pick([1, 2])) % 3, z + 2, 5);
+    if (jumpTypes.indexOf(t) >= 0 && random() < 0.7) coinArc(ln, z);
+    else if (random() < 0.7) coinLine((ln + pick([1, 2])) % 3, z + 2, 5);
     return rand(18, 24);
   }
 
@@ -4799,7 +4880,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
 
   /* ================= crash / game over ================= */
   function crash(ob) {
-    if (invincible > 0 || state !== 'playing') return;
+    if (race?.out || invincible > 0 || state !== 'playing') return;
     if (ghostT > 0 && !isFallType(ob.type)) return; // 幽靈斗篷：穿透實體機關（含雷射/移動牆/風車/滾石）；斷橋/分流/窄橋沒有實體可穿，照樣掉下去
     if (starT > 0) {
       ob.done = true; ob.mesh.visible = false;
@@ -4845,6 +4926,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     sfx.crash();
     shake = 0.7;
     burst(playerX, 1, -0.5, 0xd9b96a, 16);
+    if(race){pkOut();return}
     pendingCrash = ob;
     if (revivesLeft > 0) {
       showQuiz();
@@ -4853,6 +4935,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     }
   }
   function gameOver() {
+    if(race)return;
     clearTimeout(overTimer296);
     save351(true);state = 'over';
     endBoulder(true);
@@ -4958,14 +5041,14 @@ body:has(#mechCue.on) #powerPop.show{display:none}
 
   /* ================= input ================= */
   function switchLane(delta){
-    if(state!=='playing')return;
+    if(state!=='playing'||race?.out)return;
     const next=lane+(curse==='reverse'?-delta:delta);
     if(next>=0&&next<3){lane=next;sfx.lane()}
   }
   function doLeft(){switchLane(-1)}
   function doRight(){switchLane(1)}
   function doJump() {
-    if (state !== 'playing') return;
+    if (state !== 'playing'||race?.out) return;
     if (grounded) {
       vy = bootsT > 0 ? 12.4 : 9.4; grounded = false; sliding = 0;
       boulderGain(0.3); /* 跳躍拉開與滾石的距離 */
@@ -4977,7 +5060,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     }
   }
   function doSlide() {
-    if (state !== 'playing') return;
+    if (state !== 'playing'||race?.out) return;
     if (!grounded) { vy = Math.min(vy, -17); slideQueued = true; }
     else { sliding = 0.78; sfx.slide(); }
   }
@@ -5143,7 +5226,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
 
   window.addEventListener('keydown', function (e) {
     if(editingKeys){if(e.key==='Escape')closeKeys(false);return}
-    if(mode298||lost343)return;
+    if(mode298||lost343||race?.out)return;
     if ($('guideOverlay').classList.contains('show')) {
       if (e.key === 'Escape') $('guideOverlay').classList.remove('show');
       return;
@@ -5207,6 +5290,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       .catch(function () { return { ok: false, message: '遊戲券檢查失敗，請稍後再試' }; });
   }
   function startGame() {
+    if(race||state==='room')return;
     ensureAudio();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (ticketChecking) return;
@@ -5233,6 +5317,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     resetRun();
     // pre-place the first stretch so the action starts right away
     coinLine(1, -26, 5);
+    if(race){[48,71,94,117].forEach(mapRow);race.next=141;state='countdown';return}
     spawnRow(-48); spawnRow(-71); spawnRow(-94); spawnRow(-117);
     spawnIn = 23;
     state = 'playing';
@@ -5249,6 +5334,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     }catch{}
   }
   function save351(force=false){
+    if(race)return;
     if(!window.RunSave351||endReported||distance<1||(!force&&runDuration-saved351<5))return;
     saved351=runDuration;
     try{
@@ -5280,6 +5366,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
 
 
   function togglePause(reason) {
+    if(race)return;
     if(lost343&&state==='paused')return;
     if (state === 'playing') {
       const why=typeof reason==='string'?reason:'manual';
@@ -5468,7 +5555,7 @@ window.addEventListener('resize',()=>{
       text = '風車：走另一邊';
       safe = [o2.variant < 0 ? 2 : 0];
     } else if (o2.type === 'wind') {
-      text = o2.variant === 'boost' ? '加速帶：衝啊' : '逆風：變慢';
+      text = race?'風帶：保持速度':o2.variant === 'boost' ? '加速帶：衝啊' : '逆風：變慢';
     }
     var key = o2.mech + '|' + text + '|' + (safe ? safe.join('') : '') + '|' + (danger ? danger.join('') : '');
     if (key === cueKey) return;
@@ -5547,7 +5634,7 @@ window.addEventListener('resize',()=>{
       return false;
     }
     // 踩穩時同步鎖定模型和判定，入口寬限與保護期間也能鎖橋。
-    if (o.type === 'narrow' && o.shifting && grounded && playerY < 0.15 && Math.abs(playerX-o.bridgeX) < 1.14) o.bridgeLocked = true;
+    if (o.type === 'narrow' && o.shifting && (race || grounded && playerY < 0.15 && Math.abs(playerX-o.bridgeX) < 1.14)) o.bridgeLocked = true;
     /* 斷橋分流 / 高空窄橋：入口寬限以秒換算（0.38 秒路程），
        跨兩道換道來得及；跳在空中、星星、衝刺、無敵期間都不掉下去 */
     if (front < clamp(effSpeed() * 0.38, 6, 62)) return false;
@@ -5632,12 +5719,12 @@ window.addEventListener('resize',()=>{
  }else idle331=0;
  qualityFrame296(performance.now());
     var dt = Math.min(clock.getDelta(), 0.05);
-    try { step(dt); } catch (err) {
+    try { if(race)pkFrame(dt);else step(dt); } catch (err) {
       if(state==='playing')togglePause('error');
       errBox.style.display = 'block';
       errBox.textContent = '發生錯誤：' + err.message;
     }
-    chase.frame(state,distance,dt);
+    if(!race)chase.frame(state,distance,dt);
     try{if(mode298==='studio'){workshop.draw();return}renderer.render(scene,camera);
       if(renderer.getContext().isContextLost()){lostFrame343();return}
       render298()
@@ -5685,7 +5772,7 @@ window.addEventListener('resize',()=>{
       windMul += clamp(windTarget - windMul, -dt * 1.6, dt * 1.6);
       updateBoulder(dt);
       spawnIn -= moveSpeed * dt;
-      if (spawnIn <= 0) {
+      if (!race && spawnIn <= 0) {
         spawnIn = spawnRow() * spawnSpacingFactor();
       }
       updateHUD(); updateChips();save351();
@@ -5732,6 +5819,8 @@ window.addEventListener('resize',()=>{
       });
     }
 
+    if(playing&&race)while(race.next<=distance+spawnHorizon())mapRow(race.next);
+    if(race?.out)updateMechanisms();
     /* ---- player physics ---- */
     var targetX = LANES[lane];
     var prevX = playerX;
@@ -5749,7 +5838,7 @@ window.addEventListener('resize',()=>{
     if (sliding > 0) sliding -= dt;
 
     /* ---- collisions ---- */
-    if (playing) {
+    if (playing && !race?.out) {
       windTarget = 1; windKind = null; // 風帶每幀重新偵測（checkZone 設定，平滑生效）
       updateMechanisms();
       for (var i = 0; i < obstacles.length; i++) {
@@ -5810,7 +5899,7 @@ window.addEventListener('resize',()=>{
         }
       }
       // coins
-      coins.forEach(function (c) {
+      if(!race?.out)coins.forEach(function (c) {
         if (c.taken) return;
         if (curse==='jam'){c.fly=false;return}
         if (magnetT > 0 && !c.fake && !c.fly && c.z > -16 && c.z < 3) c.fly = true; /* 磁鐵不吸假金幣 */
@@ -5838,13 +5927,13 @@ window.addEventListener('resize',()=>{
       });
       coins = coins.filter(function (c) { return !c.taken; });
       // powerups
-      powerups.forEach(function (p) {
+      if(!race?.out)powerups.forEach(function (p) {
         if (p.taken) return;
-        if (!canTake(p.kind)) {p.taken=true;release327(p.mesh);return}
+        if (!canTake(p.kind)) {if(race)return;p.taken=true;release327(p.mesh);return}
         if ((Math.abs(p.z) < 1.0 || (p.prevZ < 0 && p.z >= 0)) && Math.abs(playerX - LANES[p.lane]) < 1.05) {
           p.taken = true;
           release327(p.mesh);
-          applyPowerup(p.kind);
+          applyPowerup(p.kind,null,false,p.chest);
         }
       });
       powerups = powerups.filter(function (p) { return !p.taken; });
@@ -6049,7 +6138,7 @@ window.addEventListener('resize',()=>{
     box.classList.add('pulse');
     updateHUD();
   }
-  function applyPowerup(kind, popOverride, fromChest) {
+  function applyPowerup(kind, popOverride, fromChest, chest) {
     if(!canTake(kind))return;
     if(POWER_DEFS[kind]?.bad){
       curse=kind;curseT=POWER_DEFS[kind].bad;hazardWait=curseT+6;
@@ -6078,7 +6167,7 @@ window.addEventListener('resize',()=>{
       if (shieldOn) { coinCount += 10; popEffect = '護盾還在身上，改送金幣 +10'; }
       shieldOn = true;
     }
-    else if (kind === 'boost') { boostT = 4; }
+    else if (kind === 'boost') { boostT = 4;if(race)popEffect='撞開障礙 4 秒，速度不變'; }
     else if (kind === 'double') { doubleT = extend(doubleT, 12); }
     else if (kind === 'slow') { slowT = extend(slowT, 7); }
     else if (kind === 'star') { starT = 5; }
@@ -6106,7 +6195,7 @@ window.addEventListener('resize',()=>{
       sfx.crash();
       popEffect = cleared > 0 ? '炸掉前方 ' + cleared + ' 個障礙！' : '前方清空，衝啊！';
     } else if (kind === 'chest') {
-      var roll = Math.random();
+      var roll = chest?chest():Math.random();
       if (roll < 0.3) {
         coinCount += 20;
         popEffect = '金幣 +20！';
@@ -6119,7 +6208,8 @@ window.addEventListener('resize',()=>{
         popTitle = '神秘寶箱：復活羽毛！';
         popEffect = '免答題復活一次（現在有 ×' + featherCount + '）';
       } else {
-        var gift = pick(['magnet', 'double', 'slow', 'star', 'boots', 'ghost', 'score', 'boost', 'shield'].filter(canTake));
+        var gift = chest?['magnet','double','star','boots','ghost','score','boost','shield'][Math.floor(chest()*8)]:pick(['magnet', 'double', 'slow', 'star', 'boots', 'ghost', 'score', 'boost', 'shield'].filter(canTake));
+        if(chest&&!canTake(gift))gift='double';
         fxChest();
         applyPowerup(gift, { title: '神秘寶箱開出：' + POWER_DEFS[gift].label + '！' }, true);
         return; // applyPowerup 已顯示提示與特效
@@ -6138,6 +6228,85 @@ window.addEventListener('resize',()=>{
     updateChips();
   }
 
+  // 房間只透過目前平台 iframe 的授權物件啟用，網址沒有開關。
+  let pk;
+  function pkOut(){
+    if(!race.out)pk.lose(race.start+Math.round(race.tick*1000/60),Math.floor(distance));
+  }
+  function pkFrame(dt){
+    const net=pk.frame();
+    if(net&&net.ms>=0){
+      race.start=net.start;
+      if(state==='countdown'){state='playing';musicSetMode('run',true)}
+      // 背景恢復也逐步補算碰撞，不能靠掉幀或切頁跳過障礙。
+      const target=net.close?Math.round(net.ms*60/1000):Math.floor(net.ms*60/1000);
+      if(target-race.tick>1200&&!race.out)pk.lose(net.start+race.tick*1000/60+20000,Math.floor(distance),true);
+      for(let n=0;n<90&&race.tick<target;n++){
+        race.tick++;step(1/60);
+      }
+    }
+    player.visible=!race.out&&!(invincible>0&&Math.floor(runTime*12)%2===0);
+    if(race.out)shadow343.visible=false;
+    let k=0;
+    for(const [id,{root,limbs,move}] of race.peers){
+      root.visible=!net?.dead[id];
+      if(!root.visible)continue;
+      const p=net?.pos[id],ok=p?.g===race.g;
+      const x=ok?p.x:0,offset=Math.abs(x-playerX)<.8?[-.94,.94,0][k++]:0,y=ok?p.y:0,slide=ok&&p.slide;
+      const z=ok?clamp(distance-p.m-baseSpeed()*clamp((net.start+net.ms-p.t)/1000,0,.5),-10,1):0;
+      const a=1-Math.exp(-dt*14);
+      root.position.x+=(clamp(x+offset,-2.4,2.4)-root.position.x)*a;
+      root.position.z+=(z-(offset?1:2.6)-root.position.z)*a;
+      root.position.y+=((slide?-.48:y+.08*Math.abs(Math.sin(runTime*12)))-root.position.y)*a;
+      root.rotation.x+=((slide?1.12:y>.1?-.14:.1)-root.rotation.x)*a;
+      const swing=y>.1?-.7:Math.sin(runTime*12+k);
+      limbs.forEach((o,i)=>{
+        const arm=i>=2,sign=i%2?-1:1;
+        o.rotation.x=slide?(arm?.8:-1):arm&&move===1?1.12+swing*.2:arm&&move===3?.22:
+          sign*(arm?-1:1)*(move===2?Math.tanh(3*swing)*1.18:swing);
+        if(arm)o.rotation.z=sign*(move===3&&!slide?1.24:.18);
+      });
+    }
+  }
+  function pkReset(){
+    if(!race)return;
+    for(const {root} of race.peers.values()){scene.remove(root);root.traverse(m=>m.geometry.dispose())}
+    race.materials.forEach(m=>m.dispose());
+    race=null;document.body.classList.remove('pkRun','pkWatch');
+    player.visible=true;state='menu';resetRun();musicSetMode('menu',true);
+    $('toast').classList.remove('show');
+  }
+  if(window.RunPK?.allowed()){
+    const button=document.createElement('button');button.className='ghostBtn';button.textContent='同學 PK';
+    button.id='pkEntry';$('runTools').append(button);
+    button.onclick=()=>{if(pk&&state==='menu'&&!ticketChecking)pk.open()};
+    const script=document.createElement('script');script.src='paoku-pk.js';
+    script.onerror=()=>toast('同學 PK 載入失敗，請重開跑酷');
+    script.onload=()=>window.mountRunPK(window.RunPK,{
+      bind:controller=>pk=controller,toast,look:workshop.look,
+      menu(show){$('menuOverlay').classList.toggle('show',show);state=show?'menu':'room';if(show)updateTicketLine()},
+      prepare(s,me){
+        pkReset();
+        race={seed:s.seed,g:s.g,row:0,tick:0,out:false,badAt:0,chaseEnd:0,ahead:[],materials:new Map(),peers:new Map()};
+        document.body.classList.add('pkRun');beginRun();
+        for(const i of s.order.split(','))if(i!==me){
+          let peer;
+          try{peer=workshop.opponent(s.players[i].look,race.materials)}
+          catch{peer=workshop.opponent(null,race.materials)}
+          race.peers.set(i,peer);scene.add(peer.root);
+        }
+        renderer.render(scene,camera);
+      },
+      watch(){
+        race.out=true;document.body.classList.add('pkWatch');
+        clearHazard();endBoulder(true);hideMechCue();lane=1;sliding=0;
+        magnetT=doubleT=starT=bootsT=boostT=ghostT=scoreT=invincible=0;shieldOn=false;fxClear();
+      },
+      reset:pkReset,
+      position:()=>({tick:race?.tick||0,x:+playerX.toFixed(2),y:+playerY.toFixed(2),lane,slide:sliding>0,m:Math.floor(distance)})
+    });
+    document.head.append(script);
+  }
   // 給平台 / 除錯用的查詢介面
   window.ShenMiaoGame = {
     version: '2.6.0',
