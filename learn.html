@@ -1204,7 +1204,7 @@ tr.rbad td{background:#fff4e6}
 .amgrp{overflow-x:auto;margin:.3rem 0 .8rem}.amgrp .at{width:100%;min-width:40rem}
 .amtag{display:inline-block;font-size:.8rem;padding:.05rem .4rem;border-radius:6px;background:#fff4e6;color:#e8590c;font-weight:900;margin:.05rem .1rem}
 .amwk{white-space:nowrap}.amwk i{display:inline-block;min-width:1.9rem;text-align:center;font-style:normal;font-size:.85rem;border-radius:6px;margin:0 1px;padding:.05rem 0;background:#f1f3f5;color:#adb5bd}
-.amwk i.ok{background:#d3f9d8;color:#2b8a3e}.amwk i.p{background:#ffe3e3;color:#c92a2a}.amwk i.sel{box-shadow:0 0 0 2px #ff922b}.amwk i.f{visibility:hidden}
+.amwk i.off{color:#495057}.amwk i.ok{background:#d3f9d8;color:#2b8a3e}.amwk i.p{background:#ffe3e3;color:#c92a2a}.amwk i.sel{box-shadow:0 0 0 2px #ff922b}.amwk i.f{visibility:hidden}
 .amql{position:sticky;left:0;max-width:calc(100vw - 5rem);box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(15rem,100%),1fr));gap:.3rem .8rem;text-align:left;font-size:1rem;padding:.3rem .2rem}
 .amql span{background:#f8f9fa;border-radius:10px;padding:.25rem .55rem}.amql span.no{background:#fff5f5;color:#c92a2a}.amql span.ok2{background:#fff9db}
 @media (max-width:760px){.amcare{grid-template-columns:1fr}}
@@ -2261,14 +2261,14 @@ function cyLegacyDay(d){if(!CY)return null;const t=new Date(d+'T00:00:00'),s0=ne
 const AM_CY_SEED_BEFORE="2026-11-20";   // 11/18、11/19 全班都教過，舊資料不回補 amd
 const amIndex=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 function amLegacyCy(S,d){const L=new Set();if(!CY)return L;const end=S.amcs||d;
-  for(const x=new Date(CY.start+"T00:00:00");x<new Date(AM_CY_SEED_BEFORE+"T00:00:00");x.setDate(x.getDate()+1)){const a=cyLegacyDay(dkey(x));if(a&&!a.rev)L.add(a.i)}
+  for(let x=CY.start;x<AM_CY_SEED_BEFORE;x=dAdd(x,1)){const a=cyLegacyDay(x);if(a&&!a.rev)L.add(a.i)}
   for(const k in S.amd||{})if(k<end&&S.amd[k]){const x=cyLegacyDay(k);if(x&&!x.rev)L.add(x.i)}return L}
 function amNextCy(S,d){let n=amIndex(S.amc);if(!CY)return n;const L=amLegacyCy(S,d);while(n<CY.L.length&&L.has(n))n++;return n}
 function amPlanMerge(a,b){if(!a?.d)return b;if(!b?.d)return a;if(a.d!==b.d)return a.d>b.d?a:b;
   const o={d:a.d};for(const k of ['c','r']){const L=[a[k],b[k]].filter(Number.isSafeInteger);if(L.length)o[k]=Math.max(...L)}return o}
 function amPlan(d=dkey(),S=sum){if(S.ampg?.d===d)return S.ampg;
-  const o={d,r:amIndex(S.amr)},w=new Date(d+'T00:00:00').getDay();
-  if(CY&&w>=1&&w<=5&&d>=CY.start)o.c=amNextCy(S,d);
+  const o={d,r:amIndex(S.amr)};
+  if(CY&&amScheduled(d)&&d>=CY.start)o.c=amNextCy(S,d);
   // 上線當天若早已用舊版完成，重練不會推進（保留舊版當天顯示）。
   if(S.amd?.[d]){const x=cyLegacyDay(d);if(x&&!x.rev)o.c=x.i;else delete o.c;
     o.r=Math.max(0,o.r-1)}
@@ -2350,7 +2350,7 @@ const GM={key:'game',no:'🎮',ic:'🎮',img:'nav-game',nav:'遊戲',c:'#e8590c'
 const PETNAV={key:'pet',no:'🐾',ic:'🐾',img:'nav-pet',nav:'寵物',c:'#f06595',cb:'#fff0f6'};   // 我的寵物(pet.js)
 const AQUNAV={key:'aqua',img:'nav-aqua',nav:'水族箱',c:'#0b91a4',cb:'#e4f9fb'};
 const FARMNAV={key:'farm',no:'🌾',ic:'🌾',img:'nav-farm',nav:'農場',c:'#74b816',cb:'#f4fce3'};   // 快樂農場(farm.js)
-const HP_CFG=Object.freeze({days:4,rounds:2,improve:10,accuracy:80,classSize:22,max:5});
+const HP_CFG=Object.freeze({rounds:2,improve:10,accuracy:80,classSize:22,max:5});
 const TK_EVERY=10, TK_NEED=8;      // 遊戲券分數：第一次就答對 1 分；選擇題第二次才對 0.5 分（兩個選項的題目沒有第二次）；輸入題看完例題再答對 1 分
 const READ_MIN=1500, READ_MAX=4000, RUSH_MS=1500, RUSH_MAX=3;   // 選擇題選項等「讀題時間」才能按；一輪 10 題裡有 3 題在能按後 1.5 秒內就答錯，這輪重新算
       // 每做 10 題(不分單元、可以分好幾次做),答對 8 題以上(含看完例題後第二次答對)拿 1 張遊戲券
@@ -2392,7 +2392,18 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
   if(String(k).startsWith('learn601_sum_')&&user&&k==='learn601_sum_'+user.seat&&v===sum)document.getElementById('saveWarning375')?.remove();
   return true},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const pad2=n=>String(n).padStart(2,'0');
-const dkey=(t=new Date())=>`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
+// 時刻先換成台灣日期，日期字串的加減與星期一律用 UTC。
+const dkey=(t=Date.now())=>{const d=new Date(+t+8*3600e3);return Number.isFinite(+d)?d.toISOString().slice(0,10):''};
+const dAdd=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
+const schoolDow=d=>new Date(d).getUTCDay();
+const SCHOOL_OFF=Object.freeze({'2026-12-25':'行憲紀念日','2027-01-01':'元旦'});
+function isSchoolOff(d){return !!SCHOOL_OFF[d]}
+function schoolDay(d){return !!(schoolDow(d)%6)&&!isSchoolOff(d)}
+function amScheduled(d){return schoolDay(d)&&schoolDow(d)!==3}
+function hpMorningNeed(w){
+  if(w<'2026-12-28')return 4;
+  return Math.max(1,Array.from({length:7},(_,i)=>dAdd(w,i)).filter(amScheduled).length-1)
+}
 /* 點一下：滑鼠一按下就算（反應快）；手指、觸控筆要「放開而且沒有滑動」才算——
    這樣在平板、手機上用手指捲動畫面時，不會順便按到底下的按鈕（例如買點心、種菜、澆水） */
 
@@ -3715,9 +3726,9 @@ function balTag(u){if(!u||isMix(u)||u===WB||u===AMU||!u.g)return '';const b=balI
 function balSuggest(){const w=tdWeakPick(sum),U=w&&w!=='*'?hpUnit(w):null;return U?{U,acc:unitAcc(sum,U.key)}:null}
 /* 累計完成天數：做滿 10 題的天數，只會往上加 */
 function doneDays(){const D=new Set([...Object.keys(sum.days||{}),...Object.keys(sum.tdd||{})]);return [...D].filter(d=>todayDone(d)).length}
-/* 連續完成天數：週末沒做不會中斷，有做一樣算 */
-function streak(){let n=0;const d=new Date();if(!todayDone(dkey(d)))d.setDate(d.getDate()-1);
-  for(let i=0;i<800;i++){if(todayDone(dkey(d)))n++;else if(d.getDay()%6)break;d.setDate(d.getDate()-1)}return n}
+/* 連續完成天數：週末和國定假日沒做不會中斷，有做一樣算 */
+function streak(){let n=0,d=dkey();if(!todayDone(d))d=dAdd(d,-1);
+  for(let i=0;i<800;i++){if(todayDone(d))n++;else if(schoolDay(d))break;d=dAdd(d,-1)}return n}
 function stars(b){return b>=9?'⭐⭐⭐':b>=7?'⭐⭐':b>=5?'⭐':''}
 function ringSVG(p){const r=52,C=2*Math.PI*r;return `<svg id="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="#f1f3f5" stroke-width="14"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${p>=1?'#22b573':'#ff922b'}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C*Math.min(p,1)} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="${p>=1?72:70}" text-anchor="middle" font-size="${p>=1?40:30}" font-weight="900" fill="#333" style="stroke:none">${p>=1?'✔':Math.round(p*100)+'%'}</text></svg>`}
 /* 科目切換:換科目時,如果正在看別科的單元就回首頁 */
@@ -4004,8 +4015,8 @@ function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
     });
   }
   {const ms=P.querySelector('.hello .mascot');if(ms&&!isTest(user.seat))ms.addEventListener('pointerdown',eggTap)}   // 隱藏成就：連點 6 下
-  /* 2026-12-06 首屏主卡：平日早自修還沒做完 → 最大的按鈕是「開始早自修」；其他時候是「繼續練習」。錯題再練和待練題數放同一張卡 */
-  const SM=mixOf(subj),pr=()=>startPractice((SM||MIX).key),wd=!!(new Date().getDay()%6),amn=wd?uqN('am'):0,amOn=wd&&!amDone(),WN=wbLive().length;
+  /* 2026-12-06 首屏主卡：有安排且早自修還沒做完 → 最大的按鈕是「開始早自修」；其他時候是「繼續練習」。錯題再練和待練題數放同一張卡 */
+  const SM=mixOf(subj),pr=()=>startPractice((SM||MIX).key),wd=amScheduled(dkey()),amn=wd?uqN('am'):0,amOn=wd&&!amDone(),WN=wbLive().length;
   {const m=el('div','cd');m.id='hmain';const cn=amOn?cyTodayName():'';
     m.innerHTML=amOn?`<div class="hmh"><span class="ami xmp-sun"><span class="xmp-sun-old">🌅</span></span><div><div class="hmt">早自修${cn?`・今日成語「${cn}」`:''}</div><div class="hms">今天 ${amn} / ${amN()} 題</div></div></div>`
       :`<div class="hmh">${ico('pr-pen','ii')}<div><div class="hmt">今日任務</div><div class="hms">${Math.min(n,999)} / ${GOAL} 題${done?'・完成了！':''}</div></div></div>`;
@@ -4019,10 +4030,10 @@ function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   const t=el('div','cd');t.id='today';t.innerHTML=ringSVG(n/GOAL)+`<div class="tinfo"><div class="t1">今日任務</div><div class="t2">${Math.min(n,999)} <small>/ ${GOAL} 題</small></div></div>`;if(!TP.old)t.querySelector('.tinfo').appendChild(tdSlotsEl(TP));
   const tk=el('button','tkc',`${ico('rw-ticket','ii')}遊戲券 × ${tkN()}　<small>${tkInfo()}</small>`);tap(tk,()=>goView('game'));t.querySelector('.tinfo').appendChild(tk);
   const f=el('div');f.id='fire';const st=streak(),cd=doneDays();f.innerHTML=`<div class="n">${ico('rw-fire','fi')}${cd}<span class="l">累計完成天數</span></div><div class="cs">${st>1?`🔥 已經連續 ${st} 天`:st===1?'今天完成了，明天繼續！':(TP.old?`今天做滿 ${GOAL} 題就加 1 天`:'完成今日任務就加 1 天')}</div>`;
-  const W=el('div');W.id='week';const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
-  '一二三四五六日'.split('').forEach((c,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=dkey(d),v=sum.days[k]||0,dn=todayDone(k);
+  const W=el('div');W.id='week';const keys=weekKeys();
+  '一二三四五六日'.split('').forEach((c,i)=>{const k=keys[i],v=sum.days[k]||0,dn=todayDone(k);
     W.appendChild(el('div',k===dkey()?'td':'',`<i class="${dn?'y':v>0?'p':''}">${dn?'✔':v>0?Math.min(v,99):''}</i>${c}`))});
-  f.appendChild(W);t.appendChild(f);P.appendChild(t);xmasHome(P);if(wd)P.appendChild(amCard());   // 早自修只在上學日（週一～五）顯示；週末專心做今日任務
+  f.appendChild(W);t.appendChild(f);P.appendChild(t);xmasHome(P);if(wd)P.appendChild(amCard());
   const G2=el('div','hgrid');G2.appendChild(nextCard());G2.appendChild(progCard());P.appendChild(G2);
   P.appendChild(wkCard());P.appendChild(hpCard());P.appendChild(PET.wishCard());P.appendChild(lookCard());   // 每週任務、願望、裝扮往下移
   if(!LS.get('learn601_rwseen',0))render.help375=setTimeout(()=>{if(view==='home'&&!document.querySelector('.pmod,.aq-modal'))rewardHelp()},600);
@@ -4060,7 +4071,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&user){try{FARM.pubFlush()}catch(e){}flush()}});addEventListener('pagehide',()=>{if(user){try{FARM.pubFlush()}catch(e){}}});
 /* ===================== 早自修 =====================
    每天 amN() 題（11/19 起 15 題），依老師在老師頁設定的分組出題（存在 learn/u/座號/密碼/am：m 數學、z 國語，'x' 學扶、其他＝一般；ms、zs 是勾選的題型，空的＝全部）
-   ・先 2 題每日成語（週末沒有）
+   ・先 2 題每日成語（依早自修排程）
    ・一般：1 篇閱讀測驗（最多 5 題，做完一輪換下一篇）；剩下的國語、數學各一半（單數多的給數學），從學習頁目前範圍的單元出（amLive）
    ・學扶：成語以外國語、數學各一半（單數多的給國語）；國語＝字詞、句段、篇章的基礎題，數學＝勾選的題型
    ・做的題目跟一般練習一樣算進今日任務、遊戲券、金幣；今天做了幾題看 sum.uq（單元代號 am） */
@@ -4260,6 +4271,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v390',d:'12/30',it:[['','每週三和國定假日不安排早自修，連續天數也不會中斷。']]},
 {v:'v389',d:'12/30',it:[['','題目修正過後，錯題本裡的舊題目也會自動換成新版。原本的錯題和進度都不變。']]},
 {v:'v388',d:'12/30',it:[['','偷到的菜會直接放進倉庫！幫同學澆水、拔草、除蟲，畫面也會馬上改變。']]},
 {v:'v387',d:'12/30',it:[['','新年煙火旁的寵物，帽子不會被切掉了。','img/ny27/hat.webp']]},
@@ -4445,7 +4457,7 @@ const LP_GUIDES={
  aqua:{title:'水族箱',icon:'nav-aqua',intro:'練習撈魚、養魚、選守護魚',rows:[['aq-bubble','怎麼撈魚','每天前 3 回有效練習中，會有 1 回送你魚泡泡。每回至少 5 題，做完看結果才算，練熟的單元也可以。錯題本、太快作答不算。連上網路，到水族箱打開泡泡吧！五科走透透及挑戰單元完成也送魚。'],['rarity-legendary','魚有多稀有','普通最常見，傳說最難得；連續 40 次一定出傳說魚。圖鑑還有 4 條隱藏魚等你發現！'],['aq-guard','守護魚','選一條魚當守護魚，練習時牠能幫你多拿水、肥料或寵物經驗。魚越大，技能越強！'],['aq-food','怎麼養大','完成早自修、訂正錯題拿飼料。魚放在魚缸內，每日成功餵食加 1 天，不必連續；累計 3 天是成魚、10 天是大魚。魚的家不成長，混濁先清理，餵食後才入缸的魚明天再長。']]},
  pet:{title:'寵物',icon:'nav-pet',intro:'練習、孵蛋、進化',rows:[['ic-learning-growth','怎麼長大','練習答對，寵物就會得到經驗。Lv.7、Lv.18 會進化。'],['ic-pet-dex','怎麼拿新的蛋','每一種寵物都有學習目標，達成就送蛋。看看「下一顆蛋」！'],['ic-pet-feed','蛋怎麼孵','拿到蛋以後繼續答對題目，蛋會慢慢孵出來。'],['rarity-legendary','傳說寵物','有特別的技能，帶在身邊才會發動。']]},
  farm:{title:'農場',icon:'nav-farm',intro:'種植、收成、換金幣',rows:[['ic-water-drop','水滴','有獎勵的題目答對 1 題得 1 滴水，作物要澆水才會長大。'],['ic-fertilizer-bag','肥料','一回 10 題以上，至少 8 題一次就答對，送 1 包肥料。'],['ic-harvest-basket','收成','作物成熟後收成，可以賣掉換金幣。'],['ic-classmates','拜訪同學','可以幫同學澆水、除草、捉蟲。']]},
- honor:{title:'本週榮譽任務',icon:'hp-badge',intro:'每週學習目標與榮譽卡點數',rows:[['wk-badge','基本穩定','五科走透透全部完成，早自修做滿 4 天。'],['hp-challenge','挑戰單元','系統挑 2 個需要加強的單元，各練 2 回、錯題訂正完，各得 1 點。'],['ic-learning-growth','進步','挑戰單元答對率比基準進步至少 10 個百分點，或達到 8 成（至少 2 回有效練習）。'],['ic-classmates','全班目標','全班 22 人以上完成兩個挑戰單元，全班各加 1 點。老師每週一結算加到榮譽卡。']]}
+ honor:{title:'本週榮譽任務',icon:'hp-badge',intro:'每週學習目標與榮譽卡點數',get rows(){return [['wk-badge','基本穩定','五科走透透全部完成，早自修做滿 '+hpMorningNeed(bossWk())+' 天。'],['hp-challenge','挑戰單元','系統挑 2 個需要加強的單元，各練 2 回、錯題訂正完，各得 1 點。'],['ic-learning-growth','進步','挑戰單元答對率比基準進步至少 10 個百分點，或達到 8 成（至少 2 回有效練習）。'],['ic-classmates','全班目標','全班 22 人以上完成兩個挑戰單元，全班各加 1 點。老師每週一結算加到榮譽卡。']]}}
 };
 const lpHelpKey=k=>'learn601_help_v250_'+(user?.seat||'')+'_'+k;
 function lpGuide(k){const G=LP_GUIDES[k];if(!G||!user)return;document.getElementById('lphelp')?.remove();const m=el('div','pmod','');m.id='lphelp';m.innerHTML='<div class="pmc lp-help" role="dialog" aria-modal="true"><div class="pmh">'+ico(G.icon)+' '+G.title+'・怎麼玩</div>'+G.rows.map(([i,n,t])=>'<article>'+ico(i)+'<div><b>'+n+'</b><p>'+t+'</p></div></article>').join('')+'<button class="go lp-close">我知道了</button></div>';document.body.appendChild(m);LS.set(lpHelpKey(k),1);const close=()=>m.remove();tap(m.querySelector('.lp-close'),close);tap(m,e=>{if(e.target===m)close()})}
@@ -4489,7 +4501,7 @@ function wkMerge(a,b){if(!b)return a;a.c=a.c||{};a.r=a.r||{};const mx=(x,y)=>Mat
   if(b.ft&&!a.ft){a.f=b.f;a.ft=1}else if(!a.ft&&!b.ft&&b.f&&(b.t||0)<(a.t||Infinity)){a.f=b.f;a.t=b.t}   // 系統挑的加油科：用比較早開這一週的那台（新平板先開了一份，不會換掉原本的加油科）
   const al=syncList(a.L),bl=syncList(b.L);if(bl.length>al.length)a.L=bl;else if(a.L!=null)a.L=al;return a}
 const wkCopy=x=>x?JSON.parse(JSON.stringify(x)):null;
-const wkPrev=w=>{const d=new Date(w+'T12:00:00');d.setDate(d.getDate()-7);return dkey(d)};
+const wkPrev=w=>dAdd(w,-7);
 const wkDoneOf=W=>{const list=syncList(W.L),L=list.length?list:wkSubs();return {d:L.filter(k=>wkTot(W,k)>=WK_NEED).length,n:L.length}};
 function wkCur(){const w=bossWk();let W=sum.wk;
   if(!W||W.w!==w){   // 換週：上一週整份留在 wkl（顯示「上週完成幾科」、合併晚到的資料），各科數字留在 wkp（系統挑加油科用）
@@ -4677,14 +4689,14 @@ function hpPending(H,u){
 function hpStats(S,H,w,cls=0){
   const W=S?.wk?.w===w?S.wk:S?.wkl?.w===w?S.wkl:null;
   const days=Object.keys(S?.amd||{}).filter(d=>S.amd[d]&&hpInWeek(d,w)).length;
-  const basic=!!W?.r?.a&&days>=HP_CFG.days;
+  const need=hpMorningNeed(w),basic=!!W?.r?.a&&days>=need;
   const unit=k=>{const T=hpTotals(H,k),miss=k?hpPending(H,k).length:0;return {k,...T,miss,done:!!k&&T.r>=HP_CFG.rounds&&miss===0}};
   const a=unit(H?.a),b=unit(H?.b);
   const baseline=H?(hpNum(H.ba)+hpNum(H.bb))/2:0,n=a.n+b.n,f=a.f+b.f,r=a.r+b.r;
   const pct=n?100*f/n:0,target=Math.min(HP_CFG.accuracy,baseline+HP_CFG.improve);
   const improved=!!(H?.a&&H?.b&&r>=HP_CFG.rounds&&n&&(pct+1e-8>=baseline+HP_CFG.improve||pct+1e-8>=HP_CFG.accuracy));
   const classDone=cls>=HP_CFG.classSize,rs=Object.values(H?.g||{}).reduce((v,d)=>v+hpNum(d.rs),0);
-  return {a,b,basic,days,walk:!!W?.r?.a,baseline,pct,target,r,improved,classDone,both:a.done&&b.done,rs,points:Number(basic)+Number(a.done)+Number(b.done)+Number(improved)+Number(classDone)};
+  return {a,b,basic,days,need,walk:!!W?.r?.a,baseline,pct,target,r,improved,classDone,both:a.done&&b.done,rs,points:Number(basic)+Number(a.done)+Number(b.done)+Number(improved)+Number(classDone)};
 }
 function hpPushStat(){if(!user||!sum)return;STATC=null;statPush()}
 function hpChanged(){saveSum(true);hpPushStat();hpRefresh()}
@@ -4762,7 +4774,7 @@ function hpCard(){
   const task=(u,label)=>row('hp-challenge',label+'・'+hpName(u.k)+(H.by==='t'&&u.k===H.b?'<span class="hp-teacher">老師指定</span>':''),Math.min(u.r,HP_CFG.rounds)+'／'+HP_CFG.rounds+' 回・錯題還有 '+u.miss+' 題',u.done,u.k?'<div class="hp-actions"><button type="button" data-hp-go="'+u.k+'">去練習</button>'+(u.miss?'<button type="button" data-hp-fix="'+u.k+'">去訂正</button>':'')+'</div>':'');
   const progress=hpPct(mine.baseline)+'% → '+(mine.r?hpPct(mine.pct)+'%':'尚未練習')+(mine.improved?'（已達成）':mine.r<HP_CFG.rounds?'（至少 '+HP_CFG.rounds+' 回有效練習）':'（再 '+hpPct(Math.max(0,mine.target-mine.pct))+' 個百分點）');
   c.innerHTML='<div class="hp-head">'+hpIcon('hp-badge','hp-medal')+'<div><b>本週榮譽任務</b><small>下週一老師結算後加到榮譽卡</small></div><strong id="hp-points">'+mine.points+'／'+HP_CFG.max+' <small>點</small></strong></div>'+
-    '<div class="hp-list">'+row('wk-badge','基本穩定','五科走透透 '+(mine.walk?'完成':'待完成')+'／早自修 '+Math.min(mine.days,HP_CFG.days)+'／'+HP_CFG.days+' 天',mine.basic)+task(mine.a,'挑戰單元 A')+task(mine.b,'挑戰單元 B')+row('ic-learning-growth','進步',progress,mine.improved)+row('ic-classmates','全班目標','<span id="hp-class-count">讀取全班進度中…</span><span class="hp-track"><i id="hp-class-bar"></i></span>',false).replace('class="ico hp-state"','id="hp-class-state" class="ico hp-state"')+'</div>';
+    '<div class="hp-list">'+row('wk-badge','基本穩定','五科走透透 '+(mine.walk?'完成':'待完成')+'／早自修 '+mine.days+'／'+mine.need+' 天',mine.basic)+task(mine.a,'挑戰單元 A')+task(mine.b,'挑戰單元 B')+row('ic-learning-growth','進步',progress,mine.improved)+row('ic-classmates','全班目標','<span id="hp-class-count">讀取全班進度中…</span><span class="hp-track"><i id="hp-class-bar"></i></span>',false).replace('class="ico hp-state"','id="hp-class-state" class="ico hp-state"')+'</div>';
   lpHelpAttach(c.querySelector('.hp-head'), 'honor');
   c.querySelectorAll('[data-hp-go]').forEach(b=>tap(b,()=>{const i=ukIdx(b.dataset.hpGo);if(i>=0)startPractice(i)}));
   c.querySelectorAll('[data-hp-fix]').forEach(b=>tap(b,()=>hpRepair(b.dataset.hpFix)));
@@ -4958,7 +4970,7 @@ async function statAll(){const owner=user;if(!owner)return null;
   if(STATC&&board329?.owner===owner&&board329.day===dkey()&&performance.now()-STATC.at<15000)return STATC;
   if(!(await fbOnline())||owner!==user)return null;
   let v,denied=false;try{v=await readStats329(owner);if(owner!==user)return null}catch(e){denied=/permission/i.test(String(e&&(e.code||e.message)));if(denied)return {denied:true};throw e}
-  const wk=bossWk(),today=dkey(),ld=(()=>{const d=new Date();do d.setDate(d.getDate()-1);while(d.getDay()%6===0);return dkey(d)})(),rows=[];
+  const wk=bossWk(),today=dkey(),ld=(()=>{let d=today;do d=dAdd(d,-1);while(!schoolDay(d));return d})(),rows=[];
   for(const [st,o] of Object.entries(v)){const seat=+st;if(!o||isTest(seat))continue;const day=dkey(new Date(+o.t||0));
     rows.push({seat,hw:o.hw||'',hc:o.hc===1?1:0,tw:o.w===wk?(+o.tw||0):0,tf:o.w===wk?(+o.tf||0):0,n:+o.n||0,f:+o.f||0,st:day>=ld?(+o.st||0):0,cd:+(o.cd!=null?o.cd:o.st)||0,ach:cleanAchievement(o.ach)})}   // 連續天數：上一個上學日之後都沒更新就斷了
   if(user&&!isTest(user.seat)){const m=statMine(),i=rows.findIndex(r=>r.seat===user.seat),me={seat:user.seat,hw:m.hw,hc:m.hc,...statLearning372(v[user.seat],m),st:m.st,cd:m.cd,ach:statPayload({ach:rows[i]?.ach},m).ach};if(me.w!==wk)me.tw=me.tf=0;if(i>=0)rows[i]=me;else rows.push(me)}   // 自己的數字也保留同週較高值
@@ -5166,7 +5178,6 @@ function renderWB(P){const h=el('div','h1',`<span class="tag">📕</span>錯題�
    ・資料在 sum.rv（跟著進度同步）：{原題指紋: {u 單元代號, t 題型, s 第幾次確認(1～3), d 哪天到期, a 上次作答時間, r 上次結果 p 過/f 沒過/w 錯題過關, z 已鞏固, m 最後修改時間, c 成語編號, p 閱讀篇名}}
      兩台平板合併時，每一筆看 m 比較新的；答題時檢查「這題排的是第幾次、今天到期了沒」，別台已經做過就不再算一次 */
 const RV={gap:[2,5,10],perDay:2,max:300};
-const dAdd=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return dkey(t)};
 const rvAll=()=>sum?(sum.rv=sum.rv||{}):{};
 /* 錯題過關 → 排第一次複習（同一題已經在排的，從頭排） */
 function rvAdd(q,k0){if(!user||!sum||!q)return;const uk=q.uk||(UN[q.u]&&UN[q.u].key),t=q.t;if(!uk||!t||uk==='wb')return;
@@ -7306,7 +7317,7 @@ async function fetchAllPath(msgEl,path){const pins=LS.get('learn601_pins',null);
 async function fetchAll(msgEl){const pins=LS.get('learn601_pins',null);if(!pins){msgEl.textContent='請先到「帳號資料」分頁選擇 pins.json';return null}
   msgEl.textContent='讀取中…';await fbReady;if(!db){msgEl.textContent='連不上 Firebase';return null}
   return Promise.all(Object.keys(pins).sort((a,b)=>a-b).map(async s=>{try{const v=(await timeout(db.ref(`${ROOT}/u/${s}/${pins[s]}/sum`).get(),10000)).val();return [s,readSum337(v)]}catch(e){return [s,'err']}}))}
-const weekKeys=back=>{const mon=new Date();mon.setDate(mon.getDate()-((mon.getDay()+6)%7)-7*back);const wk=[];for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);wk.push(dkey(d))}return wk};
+const weekKeys=(back=0)=>{const d=dkey(),mon=dAdd(d,-((schoolDow(d)+6)%7)-7*back);return Array.from({length:7},(_,i)=>dAdd(mon,i))};
 /* ===== 學習分析:讀每位學生的作答紀錄,統計各單元、各題型、常見錯誤 ===== */
 const TNAME=[{prime:'判斷質數、合數',pf:'質因數分解',coprime:'互質',gcd:'最大公因數',lcm:'最小公倍數',appG:'最大公因數應用題',appL:'最小公倍數應用題'},
  {simp:'約成最簡分數',same:'同分母分數除法',diff:'異分母分數除法',app:'分數除法應用題',cmp:'商和被除數比大小'},
@@ -7600,7 +7611,7 @@ tap($('#hcalc'),async()=>{const rows=await fetchAll($('#hmsg'));if(!rows)return;
 tap($('#hcopy'),async()=>{const t=$('#hout');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#hmsg').textContent='✅ 已複製，可以貼到榮譽卡系統'});
 tap($('#tabload'),async()=>{const pins=LS.get('learn601_pins',null);if(!pins){$('#tabmsg').textContent='請先到「帳號資料」分頁選擇 pins.json';return}
   $('#tabmsg').textContent='讀取中…';await fbReady;if(!db){$('#tabmsg').textContent='連不上 Firebase';return}
-  const today=dkey(),mon=new Date();mon.setDate(mon.getDate()-((mon.getDay()+6)%7));const wk=[];for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);wk.push(dkey(d))}
+  const today=dkey(),wk=weekKeys();
   const rows=await Promise.all(Object.keys(pins).sort((a,b)=>a-b).map(async s=>{try{const v=(await timeout(db.ref(`${ROOT}/u/${s}/${pins[s]}/sum`).get(),10000)).val();return [s,readSum337(v)]}catch(e){return [s,'err']}}));
   let h='<tr><th>座號</th><th>今天</th><th>本週完成天數</th><th>累計題數</th><th>一次答對率</th><th>最近練習</th><th>最後同步</th></tr>';
   const tfmt=t=>{const L=new Date(t);return `${L.getMonth()+1}/${L.getDate()} ${pad2(L.getHours())}:${pad2(L.getMinutes())}`};
@@ -7685,7 +7696,7 @@ let AMR=null,amrW=0,amrDay=null,amrSel=null;
 async function amrLoad(){const pins=LS.get('learn601_pins',null),M=$('#amrmsg');if(!pins)return;
   M.textContent='讀取中…';if(!(await fbOnline())){M.textContent='📴 連不上 Firebase';return}
   const seats=Object.keys(pins).filter(s=>!isTest(+s)).sort((a,b)=>a-b);let done=0;
-  const mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7)-7);   // 上週一 0:00 起
+  const mon=new Date(weekKeys(1)[0]+'T00:00:00+08:00');   // 上週一台灣時間 0:00 起
   const rows=await Promise.all(seats.map(async s=>{const b=`${ROOT}/u/${s}/${pins[s]}`;let am=null,uq=null,amd=null,lg=null,ok=true;
     try{const [a,u,m]=await Promise.all([timeout(db.ref(b+'/am').get(),12000),timeout(db.ref(b+'/sum/uq').get(),12000),timeout(db.ref(b+'/sum/amd').get(),12000)]);am=a.val();uq=u.val();amd=m.val()}catch(e){ok=false}
     try{lg=Object.values((await timeout(logRef(s,pins[s],mon.getTime()).get(),20000)).val()||{}).filter(l=>l&&l.k==='p'&&l.unit==='am')}catch(e){lg=null;ok=false}
@@ -7697,21 +7708,23 @@ function amrDayOf(r,d){const L=(r.lg||[]).filter(l=>l.d===d).sort((a,b)=>(a.ts||
   return {n,q,done,fin,sec:L.reduce((a,l)=>a+(l.sec||0),0),ok1:q.filter(x=>x.r==='ok').length,rev:q.filter(x=>x.r==='no').length}}
 const amrX=r=>!!r.am&&(r.am.m==='x'||r.am.z==='x');
 function amrRender(){if(!AMR)return;const O=$('#amrout'),today=dkey(),wk=weekKeys(amrW).slice(0,5),WD='一二三四五';
-  if(!amrDay||!wk.includes(amrDay))amrDay=wk.filter(d=>d<=today).pop()||wk[0];const D=amrDay;
+  if(!amrDay||!wk.includes(amrDay))amrDay=wk.filter(d=>d<=today&&amScheduled(d)).pop()||wk.find(amScheduled)||wk[0];const D=amrDay;
+  const reason=d=>amScheduled(d)?'':isSchoolOff(d)?'放假':'朝會',off=reason(D);
   const S=AMR.rows.map(r=>({r,s:r.s,x:amrX(r),st:amrDayOf(r,D),wk:wk.map(d=>amrDayOf(r,d))})),N=S.length;
-  const fin=S.filter(x=>x.st.done),part=S.filter(x=>!x.st.done&&x.st.n>0),none=S.filter(x=>!x.st.done&&!x.st.n);
   const md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`,chip=(s,t)=>`<span class="chip" data-s="${s}">${s}${t?`<small>${t}</small>`:''}</span>`;
-  let h=`<div class="amday">${wk.map((d,i)=>{const c=S.filter(x=>x.wk[i].done).length;return `<button data-d="${d}" class="${d===D?'on':''}"${d>today?' disabled':''}>週${WD[i]} ${md(d)}${d>today?'':`<small class="${c<N?'p':''}">${c} / ${N} 人完成</small>`}</button>`}).join('')}</div>`;
+  let h=`<div class="amday">${wk.map((d,i)=>{const c=S.filter(x=>x.wk[i].done).length;return `<button data-d="${d}" class="${d===D?'on':''}"${d>today?' disabled':''}>週${WD[i]} ${md(d)}${reason(d)?`<small>${reason(d)}${c?'・'+c+' 人完成':''}</small>`:d>today?'':`<small class="${c<N?'p':''}">${c} / ${N} 人完成</small>`}</button>`}).join('')}</div>`;
+  if(off)h+=`<div class="dsec">${md(D)} ${off}・${S.filter(x=>x.st.done).length} 人完成</div>`;
+  else{const fin=S.filter(x=>x.st.done),part=S.filter(x=>!x.st.done&&x.st.n>0),none=S.filter(x=>!x.st.done&&!x.st.n);
   h+=`<div class="amcare"><div class="kpi ${fin.length===N?'g':fin.length>=N*.8?'y':'r'}"><span class="kl">${md(D)} 做完 ${amN(D)} 題</span><span class="kv">${fin.length}<small>/ ${N} 人</small></span></div>
     <div class="cbox b"><div class="ct">做一半<b>${part.length}</b> 人</div><div class="chips">${part.sort((a,b)=>a.s-b.s).map(x=>chip(x.s,x.st.n+'/'+amN(D))).join('')||'<span class="ok">👍 沒有</span>'}</div></div>
-    <div class="cbox a"><div class="ct">還沒開始<b>${none.length}</b> 人</div><div class="chips">${none.sort((a,b)=>a.s-b.s).map(x=>chip(x.s)).join('')||'<span class="ok">👍 全班都做了</span>'}</div></div></div>`;
-  const tm=t=>{if(!t)return '';const x=new Date(t);return `${pad2(x.getHours())}:${pad2(x.getMinutes())}`};
+    <div class="cbox a"><div class="ct">還沒開始<b>${none.length}</b> 人</div><div class="chips">${none.sort((a,b)=>a.s-b.s).map(x=>chip(x.s)).join('')||'<span class="ok">👍 全班都做了</span>'}</div></div></div>`;}
+  const tm=t=>t?new Date(+t+8*3600e3).toISOString().slice(11,16):'';
   const subj=x=>{const U=UN[fixU(x,'am')];return U&&U.s==='zh'?'國語':'數學'};
   const tbl=(L,title)=>{if(!L.length)return '';let t=`<div class="dsec">${title}<small>${L.length} 人・點一位看他每一題</small></div><div class="amgrp"><table class="at"><tr><th>座號</th><th>${md(D)} 題數</th><th>一次答對</th><th>看解答</th><th>做完時間</th><th>用時</th><th>這週（一～五）</th></tr>`;
     L.sort((a,b)=>a.s-b.s).forEach(x=>{const st=x.st,p=pc(st.ok1,st.q.length),tg=x.x?`<br>${x.r.am.m==='x'?'<span class="amtag">數學學扶</span>':''}${x.r.am.z==='x'?'<span class="amtag">國語學扶</span>':''}`:'';
-      t+=`<tr class="st${amrSel===x.s?' sel':''}" data-s="${x.s}"><td><b>${x.s}</b>${tg}</td><td class="c ${st.done?'g':st.n?'y':'r'}"><b>${st.done?'✅ ':''}${Math.min(st.n,99)}</b><small>/ ${amN(D)}</small></td>
+      t+=`<tr class="st${amrSel===x.s?' sel':''}" data-s="${x.s}"><td><b>${x.s}</b>${tg}</td><td class="c ${st.done?'g':st.n?'y':off?'':'r'}">${off&&!st.done&&!st.n?off:`<b>${st.done?'✅ ':''}${Math.min(st.n,99)}</b><small>/ ${amN(D)}</small>`}</td>
         <td class="c ${st.q.length?cls(p):'n'}">${st.q.length?`<b>${p}%</b>`:'—'}</td><td>${st.q.length?st.rev:''}</td><td>${tm(st.fin)}</td><td>${st.sec?Math.max(1,Math.round(st.sec/60))+' 分':''}</td>
-        <td class="amwk">${x.wk.map((v,i)=>`<i class="${wk[i]>today?'f':v.done?'ok':v.n?'':'p'}${wk[i]===D?' sel':''}">${wk[i]>today?'':v.done?'✓':v.n||'✗'}</i>`).join('')}</td></tr>`;
+        <td class="amwk">${x.wk.map((v,i)=>`<i class="${wk[i]>today?'f':v.done?'ok':reason(wk[i])?'off':v.n?'':'p'}${wk[i]===D?' sel':''}">${wk[i]>today?'':v.done?'✓':v.n||reason(wk[i])||'✗'}</i>`).join('')}</td></tr>`;
       if(amrSel===x.s)t+=`<tr><td colspan="7"><div class="amql">${st.q.map((q,i)=>`<span class="${q.r==='no'?'no':q.r==='ok2'?'ok2':''}">${i+1}. ${subj(q)}・${tName(fixU(q,'am'),q.t)}　${q.r==='ok'?'✅ 一次答對':q.r==='ok2'?'🟡 第二次才對':'❌ 看解答'}</span>`).join('')||(st.n?'正在做，做完這一輪才會出現每一題的紀錄':'這天沒有做早自修')}</div></td></tr>`});
     return t+'</table></div>'};
   h+=tbl(S.filter(x=>x.x),'🧡 學扶組')+tbl(S.filter(x=>!x.x),'💙 一般組');
@@ -7792,7 +7805,7 @@ function hpTeacherPaint(){
   const skip=!!HP_TEACH_SKIP[w];$('#hpskip').checked=skip;
   const edit=HP_TEACH_EDITS[w] ||= {};
   const table=el('table','hp-table'),state=(ok,tip='')=>'<span class="hp-table-status" title="'+esc(tip)+'">'+hpIcon(ok?'ui-task-complete':'ui-task-pending')+'<span>'+ (ok?'達成':'未達成')+'</span></span>';
-  table.innerHTML='<thead><tr><th>座號</th><th>基本</th><th>挑戰 A</th><th>挑戰 B</th><th>進步</th><th>全班</th><th>建議點數</th><th>太快作答</th></tr></thead><tbody></tbody>';
+  table.innerHTML='<thead><tr><th>座號</th><th>基本<br>早自修 '+hpMorningNeed(w)+' 天</th><th>挑戰 A</th><th>挑戰 B</th><th>進步</th><th>全班</th><th>建議點數</th><th>太快作答</th></tr></thead><tbody></tbody>';
   const body=table.tBodies[0];
   for(const r of items){
     const tr=document.createElement('tr');
@@ -7801,7 +7814,7 @@ function hpTeacherPaint(){
     const base=has?P.points:0;
     const n=skip?0:Object.hasOwn(edit,r.s)?edit[r.s]:base;
     const task=u=>u.k?'<b>'+hpName(u.k)+'</b><small>'+Math.min(u.r,HP_CFG.rounds)+'／'+HP_CFG.rounds+' 回・錯題 '+u.miss+' 題</small>'+state(u.done):'尚無任務';
-    tr.innerHTML='<th>'+r.s+'</th><td>'+state(has&&P.basic,'五科走透透 '+(P.walk?'完成':'未完成')+'，早自修 '+P.days+'/'+HP_CFG.days+' 天')+'</td><td>'+task(P.a)+'</td><td>'+task(P.b)+'</td><td>'+(r.H?hpPct(P.baseline)+'% → '+(P.r?hpPct(P.pct)+'%':'未練習'):'尚無任務')+'<small>'+state(!!r.H&&P.improved)+'</small></td><td>'+state(has&&P.classDone)+'</td><td><input class="hp-edit" data-seat="'+r.s+'" type="number" inputmode="numeric" min="0" max="'+HP_CFG.max+'" step="1" value="'+n+'" aria-label="'+r.s+'號點數" '+(skip?'disabled':'')+'></td><td>'+P.rs+'</td>';
+    tr.innerHTML='<th>'+r.s+'</th><td>'+state(has&&P.basic,'五科走透透 '+(P.walk?'完成':'未完成')+'，早自修 '+P.days+'/'+P.need+' 天')+'</td><td>'+task(P.a)+'</td><td>'+task(P.b)+'</td><td>'+(r.H?hpPct(P.baseline)+'% → '+(P.r?hpPct(P.pct)+'%':'未練習'):'尚無任務')+'<small>'+state(!!r.H&&P.improved)+'</small></td><td>'+state(has&&P.classDone)+'</td><td><input class="hp-edit" data-seat="'+r.s+'" type="number" inputmode="numeric" min="0" max="'+HP_CFG.max+'" step="1" value="'+n+'" aria-label="'+r.s+'號點數" '+(skip?'disabled':'')+'></td><td>'+P.rs+'</td>';
     body.appendChild(tr);
   }
   const head=el('div','hp-teacher-summary',w+' 起算這一週・全班 '+cls+'／'+HP_CFG.classSize+' 人完成雙挑戰'+(has?'':'・這一週尚無榮譽任務資料'));
@@ -8085,7 +8098,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v389';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v390';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
