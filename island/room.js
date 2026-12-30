@@ -258,7 +258,7 @@ function islandRoom(){
     pending=pending.filter(q=>q.msg[1]>start.last);num=Math.max(start.last,...pending.map(q=>q.msg[1]))
     terrain.all();spawn();p.set(...start.at);visual.copy(p);camY=peakY=p.y;dirty=true;ready=true;lastPose='';lastPing=-Infinity
     clearFriends();closePanel();status()
-    school?.connected(start.features)
+    school?.connected(start.features,visitor)
     if(school?.trial()){
       wardrobe.load(school.seat())
       if(start.features===2)send(['wear',wardrobe.current()])

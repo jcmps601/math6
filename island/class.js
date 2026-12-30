@@ -4,7 +4,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
   try{if(parent!==window)bridge=parent.__learn601}catch{}
   const adj='快樂 勇敢 夢幻 明亮 閃耀 繽紛 幸福 溫暖 神奇 自在 友善 美好 悠閒 開心 萌萌 活力'.split(' ')
   const nouns='星球 城堡 森林 花園 小屋 山谷 樂園 雲朵 海灣 草原 燈塔 港口 彩虹 櫻花 月亮 海豚'.split(' ')
-  const label=s=>s==null?'試玩島':s===0?'老師':s>=98?'測試 '+(100-s):s+' 號'
+  const label=s=>s==null?'自由島':s===0?'老師':s>=98?'小幫手 '+(100-s):s+' 號'
   const name=r=>r.owner?adj[r.a]+nouns[r.n]+'島':r.code
   const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
   const errors={4011:'小島暫時忙碌或今天用量已滿。計時已暫停，已存好的作品會保留，請稍後再試。',4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島，請確認房號。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'你已經有兩座島了。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
@@ -221,7 +221,9 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
     save(now-lastUpload>=60000);refresh()
     if(!pass.left)finish()
   }
-  function connected(features){
+  let visitorMode=false
+  function connected(features,visitor){
+    visitorMode=visitor
     modern=features===2;managing=false;lease=0
     if(until)beat()
   }
@@ -305,6 +307,10 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
       return
     }
     pass=result;lastSave=lastUpload=performance.now();resume();closePanel();refresh()
+    if(!result.free&&!visitorMode){
+      const key='island-guide-'+auth.seat
+      try{if(!localStorage.getItem(key)){guide();localStorage.setItem(key,'1')}}catch{}
+    }
   }
   function finish(){
     wardrobe.close();expired=true;pause()

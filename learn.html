@@ -4476,7 +4476,11 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
-{v:'v403',d:'12/30',it:[['','方塊島的靈感圖鑑有 25 張成品圖！點開可以轉一圈，還能看需要哪些方塊。按「開始蓋」，就能邊看小圖邊動手。','img/ui/vs-island.svg']]},
+{v:'v400',d:'12/30',it:[
+ ['','<b>方塊島開放了！</b>到「遊戲」的「跟同學玩」，在「一起合作」找到方塊島。進島用 1 張遊戲券，可以玩 15 分鐘。時間沒用完，下次能接著玩。','img/ui/vs-island.svg'],
+ ['','按「建立島」，幫小島取名字，再邀請夥伴一起蓋！也可以去參觀同學的小島。','img/ui/vs-island.svg'],
+ ['','打開「靈感」圖鑑，轉一轉看看作品怎麼蓋。想換造型？在大廳逛「衣櫃」不會用掉遊戲時間。','img/ui/vs-island.svg']
+]},
 {v:'v399',d:'12/30',it:[
  ['','<b>坦克升級！</b>到「遊戲」的「跟同學玩」，選大砲對轟或大砲混戰，輸的人用 1 張券，贏或平手都免費。選「一起打王」挑戰新招，每人用 1 張券。','img/ui/vs-pd.webp'],
  ['','<b>你畫我猜新玩法！</b>在「跟同學玩」進入「你畫我猜」，房主可以選玩法！搞怪挑戰和經典一樣，前幾名免費，其他人各用 1 張券。畫圖接龍要輪流看圖猜、看字畫，玩完一局每人用 1 張遊戲券。','img/ui/vs-dr.webp'],
@@ -5495,7 +5499,7 @@ const BOSS_COIN_DAY=3;   // 一天前幾場打贏魔王有金幣（2～4 人）
 const BOSS_SOLO_DAY=2;   // 2026-11-23：一個人打王一天最多 2 場；打贏的金幣減半，跟多人的 3 場分開算
 const DR_OPEN=true;      // 你畫我猜開放了沒（2026-11-20 開放）
 const FARM_TD_OPEN=false;
-const ISLAND_OPEN=false,ISLAND_MS=15*60*1000;
+const ISLAND_OPEN=true,ISLAND_MS=15*60*1000;
 const BK_OPEN=true;      // 方塊對戰開放了沒（2026-11-15 開放）
 /* 寵物彈射對戰：2026-11-15 老師覺得不好玩，從平台拿掉（sling.html 還在，以前的戰績照樣保留） */
 const TK_SELL=10;
@@ -5544,7 +5548,7 @@ function gameList395(left){
  vs(party,'dr','draw.html','3～8 人<br>接龍每人 1 張<br>其他玩法前幾名免券',DR_OPEN);
  if(pkAllowed())add(party,{id:'paoku',n:'601 跑酷',f:'paoku.html',pkJoin:'lobby',recent395:'paoku.html?pk=1'},'run-entry',GAMES.pk.n,'2～4 人<br>第 1 名免券<br>其他人各用 1 張');
  vs(coop,'pb','party.html?boss=1','1～4 人・每人 1 張',BOSS_OPEN);
- if(ISLAND_OPEN||test)add(coop,{id:'island',n:'方塊島',f:'island-trial401.html',owner:user},'vs-island','方塊島',ISLAND_OPEN?'1～6 人・1 張 15 分鐘':'測試中','大廳衣櫃免券');
+ if(ISLAND_OPEN||test)add(coop,{id:'island',n:'方塊島',f:'island-trial401.html',owner:user},'vs-island','方塊島','1～6 人・1 張 15 分鐘','大廳衣櫃免券');
  if(FARM_TD_OPEN||test)add(coop,{id:'farm-td',n:'守護農場',f:'farm-td.html'},'td-barn','守護農場','測試中');
  return {solo,duel,party,coop}
 }
@@ -8636,7 +8640,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v399';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v400';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
