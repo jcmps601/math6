@@ -1123,26 +1123,64 @@
     tap(button, action);
     button.addEventListener('click', e => { if (e.detail === 0 && !button.disabled) action(e); });
   };
-  function breakthroughCard(p) {
-    if (p.bts?.[p.sp]) return el('div', 'cd pbt', '已突破・第四階');
-    if (!canEarnCrystal(p)) return null;
+  function breakthroughHelp(sp) {
+    const row = (icon, title, text) => `<article>${ico(icon)}<div><b>${title}</b><p>${text}</p></div></article>`;
+    const names = Object.keys(SKILL).map(k => SPECIES[k].n).join('、');
+    const m = modal(`<div class="pmh">${ico('ic-breakthrough')} 第四階突破</div>
+      ${row('rarity-legendary', '① 帶著 Lv.30 的傳說寵物', names + '都可以。到「下一顆蛋」看學習目標。')}
+      ${row('crys-math', '② 同一天，同一科答對 10 題', '每題都要第一次就答對。滿 10 題就拿到這科的 1 顆結晶（突破用的碎片）。可以分好幾回，不用連續答對。')}
+      ${row('ic-learning-growth', '③ 五科各集 5 顆', '國語、數學、英語、自然、社會分開算。每科最多存 5 顆，共 25 顆，最快要 5 天。')}
+      ${row('rw-coin', '④ 準備 1,500 金幣', '連上網路，按「突破」。寵物會換成第四階的樣子，技能也會變強！')}
+      ${row('mascot-think', '小提醒', '每科每天最多拿 1 顆。今天沒滿 10 題，明天從頭算。<br>只算有獎勵的題目。早自修、錯題再練都不算。<br>換寵物後，拿到的結晶還在。只有帶著還沒突破的 Lv.30 傳說寵物，才能接著集。')}
+      ${SKILL[sp] ? row('nav-pet', SPECIES[sp].n + '・' + SKILL[sp].n, `三階：${skillText(sp,false)}<br>四階：${skillText(sp,true)}`) : ''}
+      <button type="button" class="go lp-close">我知道了</button>`);
+    const box = m.querySelector('.pmc');
+    box.classList.add('lp-help', 'pbt-guide');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', '第四階突破');
+    breakthroughTap(box.querySelector('button'), closeModal);
+  }
+  function breakthroughCard(p, readOnly = false) {
+    if (!p) return null;
+    const sp = p.st === 'pet' ? p.sp : null;
+    const help = el('button', 'pbt-help', '怎麼突破？');
+    help.type = 'button';
+    breakthroughTap(help, () => breakthroughHelp(sp));
+    if (!canEarnCrystal(p)) {
+      const done = p.bts?.[sp];
+      const card = el('section', 'cd pbt pbt-mini', `<h3>${ico('ic-breakthrough')}${done ? '已突破・第四階' : '第四階突破'}</h3>`);
+      card.appendChild(help);
+      if (!done) {
+        const owned = Object.keys(SKILL).filter(k => p.box?.[k] && !p.bts?.[k])
+          .sort((a,b) => (p.box[b].xp || 0) - (p.box[a].xp || 0))[0];
+        const hint = SKILL[sp] ? `再升 ${MAXLV - lvOf(p.xp || 0).lv} 級就能開始收集結晶（突破用的碎片）。`
+          : `${sp ? '這隻寵物' : '蛋'}不能突破。要帶著 Lv.${MAXLV} 的傳說寵物。${owned ? '可換上' + SPECIES[owned].n + '。' : ''}`;
+        card.appendChild(el('p', '', hint));
+      }
+      return card;
+    }
     const card = el('section', 'cd pbt pbt-active');
     const day = crystalDay();
     const items = CRYSTAL_KEYS.map(subj => {
       const count = crystalCount(p, subj);
       const progress = p.crc?.d === day ? crystalProgress(p, subj) : 0;
-      const status = p.crg?.[day + '|' + subj] ? '今天已領' : count >= CRYSTAL_CAP ? '已集滿' : `今日 ${Math.min(progress, CRYSTAL_TARGET)}/${CRYSTAL_TARGET} 題`;
-      return `<div class="pbtcell${count >= CRYSTAL_CAP ? ' full' : ''}">${crystalIcon(subj)}<b>${CRYSTALS[subj]} <span>${count}/${CRYSTAL_CAP}</span></b><small>${status}</small></div>`;
+      const status = count >= CRYSTAL_CAP ? '已集滿' : p.crg?.[day + '|' + subj] ? '今天已領' : '';
+      const body = `${crystalIcon(subj)}<b>${CRYSTALS[subj]} <span>${count} 顆</span></b>`;
+      return status ? `<div class="pbtcell full">${body}<small>${status}</small></div>`
+        : `<button type="button" class="pbtcell" data-subj="${subj}">${body}<small>還差 ${CRYSTAL_TARGET - progress} 題</small><strong>去練習</strong></button>`;
     }).join('');
-    const connected = !!(db && online);
+    const connected = !readOnly && !!(db && online);
     const wallet = coinOf(p);
     card.innerHTML = `<div class="pbthead">
       <div><h3><img class="pbticon" src="img/ui/ic-breakthrough.webp" alt="">突破試煉</h3>
-      <p>同科當天首次答對滿 ${CRYSTAL_TARGET} 題，得 1 顆結晶。</p></div>
+      <p>同一天練同一科，第一次就答對的題目滿 ${CRYSTAL_TARGET} 題，拿 1 顆結晶（突破用的碎片）。五科各集 ${CRYSTAL_CAP} 顆。</p></div>
       <figure class="pbtpreview"><img src="${IMG}${p.sp}-3.webp" alt=""><figcaption>四階剪影</figcaption></figure>
       </div><div class="pbtgrid">${items}</div>
       <div class="pbtbottom"><span class="${wallet < BREAK_PRICE ? 'pbtneed' : ''}"><img class="pbticon" src="img/ui/rw-coin.webp" alt="">金幣 ${wallet.toLocaleString('zh-TW')} / ${BREAK_PRICE.toLocaleString('zh-TW')}</span><button type="button" class="go">突破</button></div>${connected ? '' : '<small>要連上網路才能突破。</small>'}`;
-    const button = card.querySelector('button');
+    card.querySelector('h3').appendChild(help);
+    card.querySelectorAll('[data-subj]').forEach(b => breakthroughTap(b, () => wkGo(b.dataset.subj)));
+    const button = card.querySelector('.pbtbottom .go');
     button.disabled = !connected || !hasBreakMaterials(p) || breaking;
     breakthroughTap(button, () => confirmBreakthrough(p.sp));
     return card;
@@ -1151,7 +1189,7 @@
   function refreshBreakthrough() {
     const card = document.querySelector('.pbt');
     if (!card || view !== 'pet') return;
-    const updated = breakthroughCard(P());
+    const updated = breakthroughCard(P(), !!document.getElementById('studyOnly'));
     if (!updated) card.remove();
     else if (card.innerHTML !== updated.innerHTML) card.replaceWith(updated);
   }
@@ -1720,6 +1758,7 @@
     Pn.appendChild(B);
     if (pr < 1) { const g = el('button', 'go pgo2', '✏️ 去練習孵蛋 ▶'); tap(g, () => startPractice((mixOf(subj) || MIX).key)); Pn.appendChild(g); }
     else tap(S.querySelector('#ppet'), () => hatch());
+    Pn.appendChild(breakthroughCard(p));
     Pn.appendChild(el('div', 'phow', '💡 孵化以後可以從 8 種寵物裡選一隻、取名字。牠會跟著你練習升級、進化！'));
   }
   /* 測試工具：只有測試帳號看得到 */
@@ -1980,6 +2019,19 @@
   .pmx{font-size:1.1rem;border:0;background:#e9ecef;border-radius:14px;padding:.5rem 1.6rem;font-weight:900;color:#555;font-family:inherit;margin-top:.3rem}
   .pmod.evo{background:radial-gradient(circle,#3b2a7a,#140d33)}.pmod.evo .pmc{background:transparent;box-shadow:none;color:#fff}
   .pbt.pbt-active{padding:.65rem .75rem}
+  .lp-help-q[data-guide="pet"]{min-width:44px;min-height:44px}
+  .pbt.pbt-mini{display:grid;grid-template-columns:1fr auto;align-items:center;padding:.25rem .75rem}
+  .pbt-mini p{grid-column:1/-1;font-size:.85rem;line-height:1.4;margin:0 0 .3rem}
+  .pbt-mini h3 .ico,.pbt-guide .pmh .ico{width:1.4em;height:1.4em;vertical-align:middle}
+  .pbt .pbt-help{min-height:44px;background:#efe9fc;color:#53349a;border:0;border-radius:14px;padding:0 .45rem;white-space:nowrap;font:inherit;font-size:.82rem;font-weight:800;cursor:pointer}
+  .pbt-active h3{flex-wrap:wrap}
+  .pbt button.pbtcell{font:inherit;border:1px solid #c9b8f4;color:#47376c;cursor:pointer;min-height:44px}
+  .pbtcell strong{font-size:.7rem;text-decoration:underline;color:#5532aa}
+  .pmc.pbt-guide{max-height:min(90vh,calc(100dvh - 2rem));overscroll-behavior:contain}
+  .pbt-guide article{display:flex;gap:.65rem;text-align:left;padding:.55rem .4rem .55rem 0;border-top:1px solid #eee;font-size:.94rem;line-height:1.5}
+  .pbt-guide article .ico{width:2rem;height:2rem;flex:none}
+  .pbt-guide article p{margin:.15rem 0 0;color:#484657}
+  .pbt-guide .lp-close{min-height:44px}
   .pbthead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:center;margin-bottom:.36rem}
   .pbt h3{margin:0;display:flex;gap:.35rem;align-items:center;font-size:1.06rem}
   .pbthead p{font-size:.8rem;line-height:1.35;margin:.14rem 0 0;color:#505a53}
@@ -2022,5 +2074,5 @@
   const S = document.createElement('style'); S.textContent = css + `
   @media (max-height:520px) and (min-width:600px){.pstage{height:min(22rem,80vh)}.pstage .ppet{height:calc(100% - 4.2rem)}.pbub{top:.9rem;font-size:1rem;max-width:min(20rem,44%)}}`; document.head.appendChild(S);
 
-  window.PET = { checkNewAquaPet,newPetLearningSkill,wolfCorrection,RARE_SKILL,nextEggs,guardCoin,guardXP,guardJoy,refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinSpendOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedStored, feedCrop, cropFood, nameOf, showEvo, checkAch, publicPayload, _set: (k, v) => { if (k === 'night') night.f = v; } };
+  window.PET = { breakthroughCard, checkNewAquaPet,newPetLearningSkill,wolfCorrection,RARE_SKILL,nextEggs,guardCoin,guardXP,guardJoy,refreshBreakthrough, SKILL, skillOn, skillLv, skillFx, legIcon, wishCard, _ADJ: ADJ, _GOGT: GOGT, _GOGA: GOGA, coinAdd, coinOnce, coinSpendOnce, coinOf, mergePet, night: () => night(), petSVG, petArt, eggSVG, itemSVG, SPECIES, ITEMS, XS, ROOMS, FOODS, NAMES, STICKERS, lvOf, stageOf, formName, cum, xpNeed, MAXLV, EVO, gain, note, endMsg, homeCard, page, P, fullNow, joyNow, moodOf, look, pub, refresh, closeModal, patJoy, feedStored, feedCrop, cropFood, nameOf, showEvo, checkAch, publicPayload, _set: (k, v) => { if (k === 'night') night.f = v; } };
 })();
