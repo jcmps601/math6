@@ -42,6 +42,14 @@ window.mountRunPK=function(B,game){
  #pkRows>div{margin:0;padding:6px}
  #pkPanel p{margin:6px 0}
  }
+ #pkPanel .choosing{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;height:min(710px,100%);padding:12px;overflow:hidden}
+ #pkPanel .choosing :is(h2,.actions){margin:0}
+ #pkPanel .choosing :is(#pkRows,#pkResult,#pkRule,#pkMsg){display:none}
+ #pkPanel .choosing #pkRoom{display:contents}
+ #pkPanel .choosing button{padding:6px 9px;font-size:16px}
+ #pkPanel .choosing #pkFriends{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0;gap:4px}
+ #pkPanel .choosing .actions{gap:5px}
+ #pkPanel .choosing #pkFriends button{padding:3px 0}
  </style>
  <section class="card"><h2 id="pkTitle">同學 PK</h2>
  <div id="pkHome"><p>2～4 人一起跑，撐到最後就贏！<br>撞到就出局，復活羽毛可以救你。</p>
@@ -49,8 +57,8 @@ window.mountRunPK=function(B,game){
  <div class="actions"><input id="pkPin" maxlength="4" inputmode="numeric" placeholder="4 位房號" aria-label="房號"><button id="pkJoin">加入</button></div></div>
  <div id="pkRoom" hidden><div id="pkResult" hidden></div><div id="pkRows"></div>
  <div class="actions"><button id="pkReady" class="primary"></button><button id="pkStart">開始</button><button id="pkInvite">邀同學</button></div>
- <div id="pkFriends" class="actions" hidden></div></div>
- <p id="pkRule"></p><p id="pkMsg" role="status"></p><button id="pkBack">回跑酷</button></section>`;
+ <div id="pkFriends" hidden></div></div>
+ <p id="pkRule"></p><p id="pkMsg" role="status"></p><div class="actions"><button id="pkRefresh" hidden>重新整理</button><button id="pkBack">回跑酷</button></div></section>`;
  document.body.append(panel);
  const live=document.createElement('div');live.id='pkLive';live.hidden=true;
  live.innerHTML='<div id="pkStrip"></div><div id="pkCount"></div><button id="pkLeave">離開</button>';
@@ -58,7 +66,7 @@ window.mountRunPK=function(B,game){
  $('pkRule').textContent=test?'不扣券、不記戰績':'第 1 名免費，其他人各用 1 張券。';
  let room=null,s=null,pos={},listeners=[],timer,prepared=0,reported=0,shown='',active=false;
  let busy=false,offline=0,hidden=0,lastSend=0,loss=null,posting=false,settled=0,settling=false;
- const invited=new Set();
+ let invited=new Set(),picker;
  const msg=t=>$('pkMsg').textContent=t;
  const fail=()=>{if(active)game.toast('連線不穩，正在重試');else msg('連線失敗，請再試一次')};
  const people=v=>Object.keys(v.players||{}).filter(i=>!v.players[i].left);
@@ -76,7 +84,7 @@ window.mountRunPK=function(B,game){
    clearInterval(timer);listeners.splice(0).forEach(f=>f());
    if(room)room.child('state/players/'+me+'/off').onDisconnect().cancel().catch(()=>{});
    for(const i of invited)P.uninvite(i);
-   invited.clear();game.reset();active=false;room=s=null;pos={};loss=null;
+   invited=new Set();toggleFriends(false);game.reset();active=false;room=s=null;pos={};loss=null;
    prepared=reported=settled=offline=hidden=0;shown='';live.hidden=true;
    panel.classList.remove('show');$('pkFriends').hidden=true
  }
@@ -111,7 +119,7 @@ window.mountRunPK=function(B,game){
    $('pkStart').hidden=host(s)!==me||loading;
    $('pkStart').disabled=!ready(s);
    $('pkInvite').hidden=loading||people(s).length>=4;
-   if($('pkInvite').hidden)$('pkFriends').hidden=true;
+   if($('pkInvite').hidden)toggleFriends(false);else picker?.draw();
    msg(loading?'大家到齊就倒數！':s.cancel?'有人沒載入，請重新準備':B.pending()?'正在確認上一局…':end?'想再跑一次？請重新準備。':'大家準備好，房主就能開始。')
  }
  function open(){
@@ -147,7 +155,7 @@ window.mountRunPK=function(B,game){
        if(s.phase==='end')settled=s.g;
        on(ref.child('state'),receive);
        on(ref.child('pos'),v=>pos=v||{});
-       on(ref.child('dec'),v=>{if(v&&v.t>=p.joined)msg(P.decText(v))});
+       on(ref.child('dec'),v=>{if(v&&v.t>=p.joined)(picker?.note||msg)(P.decText(v))});
        arm();timer=setInterval(tick,100);lobby();return
      }
      msg('房間已滿、已開跑或房號不對')
@@ -329,21 +337,22 @@ window.mountRunPK=function(B,game){
    return {created:v.created,g:v.g+1,players:v.players,results:v.results||{},order:people(v).join(','),
      phase:'load',until:now()+20000,seed:crypto.getRandomValues(new Uint32Array(1))[0]}
  });
- $('pkInvite').onclick=async()=>{
-   const list=$('pkFriends');list.hidden=!list.hidden;if(list.hidden)return;
-   list.textContent='看看誰在線上…';
-   const online=await P.online();if(!room)return;
-   list.replaceChildren();
-   for(const i of P.seats().filter(i=>B.canInvite(i)&&+i!==+seat&&!s.players?.['p'+i]&&(online[i]||test))){
-     const b=document.createElement('button');b.textContent=P.seatName(i);
-     b.onclick=async()=>{
-       if(!room||!waiting(s))return;
-       try{await P.invite(i,room.key,'pk');invited.add(i);b.disabled=true;msg('邀請送出囉！')}
-       catch(e){msg(P.invErr(e))}
-     };list.append(b)
-   }
-   if(!list.children.length)list.textContent='還沒有其他同學在線上'
- };
+ function toggleFriends(show){
+   const list=$('pkFriends')
+   panel.querySelector('.card').classList.toggle('choosing',show)
+   list.hidden=$('pkRefresh').hidden=!show
+   $('pkInvite').textContent=show?'收起':'邀同學'
+   if(!show){picker=null;list.replaceChildren();return}
+   const current=room
+   picker=inviteList(list,P,{sent:invited,allowed:B.canInvite,
+     inside:i=>!!s&&people(s).includes('p'+i),
+     send:async i=>{
+       if(room!==current||!B.connected()||!waiting(s))throw Error('offline')
+       await P.invite(i,current.key,'pk')
+     }})
+ }
+ $('pkInvite').onclick=()=>toggleFriends($('pkFriends').hidden)
+ $('pkRefresh').onclick=()=>picker?.refresh()
  $('pkBack').onclick=$('pkLeave').onclick=leave;
  window.pkInRoom=()=>!!room;
  window.pkWaiting=()=>!!s&&waiting(s);

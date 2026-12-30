@@ -4476,6 +4476,9 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v401',d:'12/30',it:[
+ ['','跑酷 PK 和方塊島邀同學時，看得到誰在線上！按有綠點的座號，就能邀同學一起玩。','img/ui/vs-inv.webp']
+]},
 {v:'v400',d:'12/30',it:[
  ['','<b>方塊島開放了！</b>到「遊戲」的「跟同學玩」，在「一起合作」找到方塊島。進島用 1 張遊戲券，可以玩 15 分鐘。時間沒用完，下次能接著玩。','img/ui/vs-island.svg'],
  ['','按「建立島」，幫小島取名字，再邀請夥伴一起蓋！也可以去參觀同學的小島。','img/ui/vs-island.svg'],
@@ -5798,8 +5801,8 @@ async function xqHist(seat,board=false){const s=seat||(user&&user.seat);const m=
 const xqG=x=>{const k=String(x.k||'');return k.startsWith('bk')?'bk':k.startsWith('dr')?'dr':k.startsWith('pb')?'pb':k.startsWith('pk')?'pk':k.startsWith('sr')?'sr':k.startsWith('pm')||/^(?:[234]人)?競技場/.test(x.r)?'pm':GK(x.g)};   // 雲階競速也存成 pm、用 sr 開頭認
    // 你畫我猜也存成 pm、用 dr 開頭認
 async function xqStats(type,seat,board=false){const H=(await xqHist(seat,board)).filter(x=>!type||xqG(x)===type);return {n:H.length,w:H.filter(x=>x.w===1).length,l:H.filter(x=>x.w===0).length,d:H.filter(x=>x.w===2).length,h:H}}
-async function onlineSeats(){const out={};try{if(db&&online){const v=(await timeout(db.ref(`${ROOT}/on`).get(),8000)).val()||{};const now=Date.now();
-  for(const k in v)if(v[k]&&Math.abs(srvNow()-v[k])<ON_MS)out[k]=1}}catch(e){}await invAccCheck();return out}
+async function onlineSeats(strict=false){if(strict&&!studyConnected())throw Error("offline");const out={};try{if(db&&online){const v=(await timeout(db.ref(`${ROOT}/on`).get(),8000)).val()||{};const now=Date.now();
+  for(const k in v)if(v[k]&&Math.abs(srvNow()-v[k])<ON_MS)out[k]=1}}catch(e){if(strict)throw e}await invAccCheck();return out}
 let onT=0,onRef=null;
 async function presence(){clearInterval(onT);if(!user)return;const s=user.seat;let busy=false;
   const beat=async()=>{if(busy||!db||!online||!user||user.seat!==s)return;busy=true;try{if(!(await ensureBind()))return;
@@ -5816,7 +5819,7 @@ const invsKey=()=>'learn601_invs_'+user.seat,invmKey=()=>'learn601_invm_'+user.s
 function invSent(){const c=Date.now()-INV_WIN;return LS.get(invsKey(),[]).filter(x=>x.t>c)}
 /* 同學按了「接受」的邀請不算騷擾：不用等冷卻、也不算在 10 分鐘 6 次裡面（對方接受時會在房間留 acc/座號，名單每 5 秒更新時順便查） */
 async function invAccCheck(){if(!user||!db||!online)return;const L=LS.get(invsKey(),[]),c=Date.now()-INV_WIN;let ch=false;
-  await Promise.all(L.filter(x=>x.p&&!x.ok&&x.t>c).map(async x=>{try{if((await timeout(db.ref(`rooms/${x.p}/acc/${x.s}`).get(),5000)).val()){x.ok=1;ch=true}}catch(e){}}));
+  await Promise.all(L.filter(x=>x.p&&!x.ok&&x.t>c).map(async x=>{try{const accepted=(await timeout(db.ref(`rooms/${x.p}/acc/${x.s}`).get(),5000)).val();if(accepted&&(!x.sentAt||accepted===x.sentAt)){x.ok=1;ch=true}}catch(e){}}));
   if(ch)LS.set(invsKey(),L)}
 function invCool(to){if(!user||isTest(user.seat))return 0;   // 老師的測試帳號：邀請不用等冷卻時間
   const L=invSent().filter(x=>!x.ok),now=Date.now(),m=L.filter(x=>x.s===+to).pop();let w=m?m.t+INV_GAP-now:0;if(L.length>=INV_MAX)w=Math.max(w,L[L.length-INV_MAX].t+INV_WIN-now);return Math.max(0,w)}
@@ -5824,8 +5827,27 @@ function invErr(e){return e&&e.cool?`邀請太多次了，${invMin(e.cool)} 分�
 function invNote(L){const ms=[...L.querySelectorAll('[data-cd]')].map(b=>+b.dataset.cd);if(!ms.length)return;const d=L.ownerDocument.createElement('div');d.style.cssText='grid-column:1/-1;align-self:center;font-weight:800;font-size:1rem;color:#b7791f;text-align:center';d.textContent=`有 ⏳ 的同學，最多再等 ${invMin(Math.max(...ms))} 分鐘才能邀請`;L.appendChild(d)}
 function invDecText(v){const n=seatName(v.s);return v.why==='noticket'?`${n} 的遊戲券用完了，請他先去練習`:v.why==='busy'?`${n} 正在跟別人玩，等一下再邀請`:v.why==='study'?`${n} 正在練習題目，等練完再邀請`:v.why==='cool'?`${n} 現在不方便，過一陣子再邀請`:v.why==='dnd'?`${n} 現在不接受邀請`:`${n} 說下次再玩`}
 /* 方塊對戰的邀請也用 pm 送（資料庫只收 xq、aq、pd、pm），收到的人看房間的 meta/game 認出來 */
-async function sendInv(to,pin,g){if(g==='pk'&&(!pkAllowed()||!PK_OPEN&&!isTest(to)))throw Error('closed');const w=invCool(to);if(w>0)throw Object.assign(new Error('cool'),{cool:w});
-  if(!(await ensureBind()))throw new Error('bind');await timeout(db.ref(`${ROOT}/inv/${to}/${user.seat}`).set({p:String(pin),t:srvNow(),g:GK(g)==='bk'||GK(g)==='dr'||GK(g)==='pb'||GK(g)==='pk'||GK(g)==='sr'?'pm':GK(g)}),8000);LS.set(invsKey(),[...invSent(),{s:+to,t:Date.now(),p:String(pin)}])}
+// 一般房號從 1000 開始。0 + 島主兩碼 + 房號檢查碼，邀請人可以是夥伴。
+function islandPin(r,f,to,t){
+  let h=(t|0)^((f*101+to)*65537);
+  for(const c of r.code)h=Math.imul(h^c.charCodeAt(0),16777619);
+  return '0'+String(r.owner).padStart(2,'0')+((h>>>0)%10)
+}
+async function sendInv(to,pin,g,isle){if(g==='pk'&&(!pkAllowed()||!PK_OPEN&&!isTest(to)))throw Error('closed');const w=invCool(to);if(w>0)throw Object.assign(new Error('cool'),{cool:w});
+  if(!(await ensureBind()))throw new Error('bind');
+  let t=srvNow();
+  if(isle){
+    if(!islandFrame(isle.win)||!studyConnected()||!ISLAND_OPEN||!allSeats().includes(to))throw Error('offline');
+    // 同島主的兩座島若撞碼，換一個相鄰毫秒再算。9 預留給無法分辨的情況。
+    const {room,others}=isle;
+    for(let i=0;i<32;i++,t--){
+      pin=islandPin(room,user.seat,to,t);
+      if(!pin.endsWith('9')&&!others.some(r=>islandPin(r,user.seat,to,t)===pin))break;
+      pin=pin.slice(0,3)+'9'
+    }
+    isle.pin=pin;isle.t=t
+  }
+  await timeout(db.ref(`${ROOT}/inv/${to}/${user.seat}`).set({p:String(pin),t,g:GK(g)==='bk'||GK(g)==='dr'||GK(g)==='pb'||GK(g)==='pk'||GK(g)==='sr'?'pm':GK(g)}),8000);LS.set(invsKey(),[...invSent(),{s:+to,t:Date.now(),p:String(pin),...(isle?{sentAt:t}:{})}])}
 function unInv(to){try{if(db&&user)db.ref(`${ROOT}/inv/${to}/${user.seat}`).remove()}catch(e){}}
 /* 中途跑掉(按上一頁、關掉、斷線)的那一局:下棋時先記「有一局還沒下完」,下次回到平台時補記輸、補扣 1 張券 */
 const xqpKey=()=>'learn601_xqp_'+(user&&user.seat);
@@ -5892,12 +5914,14 @@ let trialInvGeneration=0;
 async function listenInv(){const generation=++trialInvGeneration;if(invRef&&invCb)invRef.off('value',invCb);invRef=null;if(!user||!db)return;const s=user.seat;
   for(let i=0;i<20&&!(await ensureBind());i++)await new Promise(r=>setTimeout(r,3000));if(!user||user.seat!==s||generation!==trialInvGeneration)return;
   invRef=db.ref(`${ROOT}/inv/${s}`);invCb=snap=>{const v=snap.val()||{},now=srvNow();
-    if(invNow){if(v[invNow.f]&&v[invNow.f].p===invNow.p)return;hideInv()}   // 正在看的邀請還在：不要被別人的邀請蓋掉，等這一個處理完再換下一個
+    if(invNow){if(v[invNow.f]&&v[invNow.f].p===invNow.p&&(!invNow.island||v[invNow.f].t===invNow.t))return;hideInv()}   // 正在看的邀請還在：不要被別人的邀請蓋掉，等這一個處理完再換下一個
     const list=Object.entries(v).filter(([f,x])=>x&&x.p&&Math.abs(now-x.t)<INV_MS).sort((a,b)=>b[1].t-a[1].t);
     if(!list.length)return;
     const [f,x]=list[0],iv={f:+f,p:x.p,t:x.t,g:GK(x.g)};
-    const why=chessBusy()?'busy':invGate(+f);if(why)return bounceInv(iv,why);   // 不跳出來，自動回覆（刪掉之後會再通知一次，換下一個邀請）
+    iv.island=iv.g==='pm'&&/^0\d{3}$/.test(iv.p);
+    const why=(chessBusy()||(iv.island&&vt?.id==='island'&&vt.inIsland))?'busy':invGate(+f);if(why)return bounceInv(iv,why);   // 不跳出來，自動回覆（刪掉之後會再通知一次，換下一個邀請）
     invPop(+f);
+    if(iv.island)return showInv(iv);
     if(!TANK_OPEN&&testEntrance&&isTest(s)&&iv.f===197-Number(s)&&['pm','pd'].includes(iv.g)&&/^\d{4}$/.test(iv.p)){
       invNow=iv;
       db.ref('rooms/'+iv.p+'/meta').get().then(async snap=>{
@@ -5933,7 +5957,7 @@ const invPop=f=>invMuteSave(f,(m,now)=>m.h.push(now));
 const invNoMore=f=>invMuteSave(f,(m,now)=>{m.u=now+INV_NO});
 function invGate(f){if(invDnd()>0)return 'dnd';if($('#prac').classList.contains('on'))return 'study';if(isTest(f))return '';   // 測試帳號發的邀請：不擋次數
   const m=LS.get(invmKey(),{})[f],now=Date.now();return m&&(m.u>now||(m.h||[]).filter(t=>t>now-INV_WIN).length>=INV_POP)?'cool':''}
-function bounceInv(iv,why){dropInv(iv);try{db.ref(`rooms/${iv.p}/dec`).set({s:user.seat,why,t:Date.now()})}catch(e){}}
+function bounceInv(iv,why){dropInv(iv);try{db.ref(`rooms/${iv.p}/dec`).set({s:user.seat,why,t:iv.island?iv.t:Date.now()}).catch(()=>{})}catch(e){}}
 function invBox(){let b=document.getElementById('xqinv');if(b)return b;b=el('div');b.id='xqinv';
   b.innerHTML='<div class="xiv"><div class="xit"></div><div class="xis"></div><div class="xir"><button class="xok" id="invYes">✅ 接受</button><button class="xno" id="invNo">下次再說</button></div><button class="xdnd" id="invDnd">🔕 這節課先不要邀請我</button></div>';document.body.appendChild(b);
   tap(b.querySelector('#invYes'),()=>acceptInv());tap(b.querySelector('#invNo'),()=>{if(invNow)invNoMore(invNow.f);declineInv('no')});
@@ -5953,19 +5977,31 @@ function showInv(x){if(x.g==='pk'&&!pkAllowed()){hideInv();return}invNow=x;const
     b.querySelector('.xis').textContent='進房後按「準備好了」，等房主開始。'+(x.g==='pb'?'每人每局用 1 張券。':'輸的人用 1 張券，平手和贏的人不用。');
     b.querySelector('#invYes').textContent='接受';b.querySelector('#invDnd').textContent='這節課先不要邀請我'
   }
+  if(x.island){
+    b.querySelector('.xit').textContent=x.f+' 號 邀請你到方塊島！';
+    b.querySelector('.xis').textContent=isTest(user.seat)?'不扣券、不記戰績':'進島才計時，每張遊戲券玩 15 分鐘。';
+    b.querySelector('#invYes').textContent='接受';b.querySelector('#invDnd').textContent='這節課先不要邀請我'
+  }
   b.classList.add('on');try{sfx.ok()}catch(e){}
   clearTimeout(showInv.t);showInv.t=setTimeout(()=>{if(invNow===x){hideInv();dropInv(x)}},Math.max(5000,INV_MS-(Date.now()-x.t)))}
 function hideInv(){invNow=null;const b=document.getElementById('xqinv');if(b)b.classList.remove('on')}
-function dropInv(x){try{db.ref(`${ROOT}/inv/${user.seat}/${x.f}`).remove()}catch(e){}}
-function declineInv(why){const x=invNow;if(!x)return;hideInv();dropInv(x);try{db.ref(`rooms/${x.p}/dec`).set({s:user.seat,why,t:Date.now()})}catch(e){}}
+function dropInv(x){try{db.ref(`${ROOT}/inv/${user.seat}/${x.f}`).remove().catch(()=>{})}catch(e){}}
+function declineInv(why){const x=invNow;if(!x)return;hideInv();bounceInv(x,why)}
 function acceptInv(){const x=invNow;if(!x)return;
   // A room invitation must not replace a live fishing iframe before all catches are saved/settled.
   if(fishTool()&&fishSession&&!fishSession.result){toast('請先完成釣魚結算，再接受同學邀請');return}
-  if(!isTest(user.seat)&&!((sum.tk||0)>0)){declineInv('noticket');toast('你的遊戲券用完了，先練習 10 題再來玩吧！');return}
+  if(x.island&&!studyConnected()){toast('連不上平台，請檢查網路後再接受邀請。');return}
+  if(x.island&&vt?.id==='island'&&vt.inIsland)return declineInv('busy');
+  if(!isTest(user.seat)&&!(x.island&&sum?.islandPass?.left>0)&&!((sum.tk||0)>0)){declineInv('noticket');toast('你的遊戲券用完了，先練習 10 題再來玩吧！');return}
   hideInv();dropInv(x);
   /* 接受了：告訴邀請的人（他不用等冷卻），這個同學之前跳過幾次也歸零（以前接受 3 次後，第 4 次邀請會被自動擋掉） */
-  try{db.ref(`rooms/${x.p}/acc/${user.seat}`).set(Date.now())}catch(e){}invMuteSave(x.f,m=>{m.h=[];m.u=0});
+  try{db.ref(`rooms/${x.p}/acc/${user.seat}`).set(x.island?x.t:Date.now()).catch(()=>{})}catch(e){}invMuteSave(x.f,m=>{m.h=[];m.u=0});
   if($('#prac').classList.contains('on'))leavePractice();
+  if(x.island){
+    const t={id:'island',n:'方塊島',f:'island-trial401.html',owner:user,invitation:x};
+    if(vt){vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);
+    return
+  }
   if(x.trial306){
     if(TANK_OPEN||!testEntrance||!user||!isTest(user.seat)||x.f!==197-Number(user.seat))return;
     const t={...XQ_TOOL,trial306:true,n:'試玩・'+GAMES[x.g].n,f:(x.g==='pd'?'chess-trial306.html?g=pd&':x.g==='pb'?'party-trial306.html?boss=1&':'party-trial306.html?')+'join='+x.p};
@@ -6824,6 +6860,29 @@ async function islandTransaction(win,id,balance,gifts){
 let islandPayment=null;
 window.__learn601={
   islandWallet,
+  islandPresence(win,on){if(islandFrame(win))vt.inIsland=on},
+  islandTarget(win,rooms){
+    if(!islandFrame(win)||!vt.invitation)return;
+    const {f,p,t}=vt.invitation;delete vt.invitation;
+    const candidates=rooms.filter(r=>r.owner===Number(p.slice(1,3)));
+    const hits=candidates.filter(r=>!p.endsWith('9')&&islandPin(r,f,user.seat,t)===p);
+    return hits.length===1&&hits[0].active?{code:hits[0].code}:{possible:candidates.map(r=>r.code)}
+  },
+  async islandInvite(win,to,code,list,reply){
+    const room=list.find(r=>r.code===code);
+    if(!islandFrame(win)||!room?.owner||!studyConnected())throw Error('room');
+    const info={win,room,others:list.filter(r=>r.owner===room.owner&&r.code!==code)};
+    await sendInv(to,null,'pm',info);
+    const ref=db.ref('rooms/'+info.pin+'/dec');
+    const stop=()=>{ref.off('value',listener);win.removeEventListener('pagehide',stop)};
+    function listener(snap){
+      const v=snap.val();
+      if(v?.s===to&&v.t===info.t&&islandFrame(win)){stop();reply(invDecText(v))}
+    }
+    ref.on('value',listener,()=>{});setTimeout(stop,INV_MS);
+    win.addEventListener('pagehide',stop,{once:true})
+  },
+  inviteOnline:()=>onlineSeats(true),
   islandBuy:(win,id,balance)=>islandTransaction(win,id,balance),
   islandGrant:(win,ids)=>islandTransaction(win,0,0,ids),
   islandCredit(win){
@@ -8640,7 +8699,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v400';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v401';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

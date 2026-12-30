@@ -1,5 +1,5 @@
 'use strict'
-function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backRoom}){
+function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,refresh,backRoom}){
   let bridge
   try{if(parent!==window)bridge=parent.__learn601}catch{}
   const adj='快樂 勇敢 夢幻 明亮 閃耀 繽紛 幸福 溫暖 神奇 自在 友善 美好 悠閒 開心 萌萌 活力'.split(' ')
@@ -17,7 +17,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
   }
   function stop(){clearTimeout(poll);return ++view}
   function show(t,s,buttons=[]){
-    stop();panel(t,s,buttons);overlay.className='classIsland'
+    picker=null;stop();panel(t,s,buttons);overlay.className='classIsland'
     overlay.querySelector('section').scrollTop=0
     const box=document.createElement('div');box.className='isleRows';$('message').append(box)
     return box
@@ -57,13 +57,18 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
     catch(e){if(view===v){if(live())say(errors[e]||'設定沒存好，請再試一次。');else fail(e)}}
   }
   function list(){
+    bridge?.islandPresence?.(window,false)
     if(!bridge&&!key)return show('一起玩','請從學習平台進入。')
     if(!ISLAND_SERVER)return show('一起玩','方塊島還沒開放。',[['返回',back]])
     show('一起玩','正在找小島…',[[bridge?'回到平台':'返回',back]])
     run('list',{},data=>{
       const admin=teacher()
+      cache=data
+      const target=!admin&&bridge?.islandTarget?.(window,data.list)
+      if(target?.code)return join(target.code)
       const rows=show(admin?'老師管理':'一起玩',admin?'':label(auth.seat)+(auth.seat>=98?'　免扣券。':'　每張券玩十五分鐘。進島才計時。'),[
         [bridge?'回到平台':'返回',back],...(admin?[]:[['用房號進入',byCode],['建立島',()=>settings(),'primary']])])
+      if(target)rows.before(target.possible.length?'請確認島名，選有「可能是這座」的島。':'找不到受邀的小島，請同學再邀一次。')
       const v=view
       const menu=document.createElement('div');menu.className='isleMenu';rows.before(menu)
       button(menu,'衣櫃',wardrobe.open)
@@ -89,7 +94,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
           const line=document.createElement('div');line.className='isleLine';rows.append(line)
           const tag=admin?(r.archived?'已封存':r.closed?'已關閉':''):rank(r)===0?'我的島':r.partner?'我是夥伴':'參觀'
           const card=button(line,'',()=>admin?manage(r):join(r.code),'isleCard')
-          const heading=document.createElement('span');heading.textContent=name(r)
+          const heading=document.createElement('span');heading.textContent=(target?.possible.includes(r.code)?'可能是這座・':'')+name(r)
           if(tag){
             const badge=document.createElement('span')
             badge.className='isleTag tag'+rank(r);badge.textContent=tag;heading.append(badge)
@@ -110,6 +115,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
     if(!teacher()&&!bridge.islandCredit(window))return noTicket()
     if(!/^[NS][A-HJ-NP-Z2-9]{9}$/.test(code))return fail(4004)
     show('一起玩','正在進島…',[['取消',exit]])
+    bridge?.islandPresence?.(window,true)
     enter(code)
   }
   function byCode(){
@@ -139,14 +145,28 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
     },'primary']])
     const a=select(box,'形容詞',adj,r?.a),n=select(box,'島名',nouns,r?.n)
     const share=select(box,'夥伴互相拆',['關閉','開放'],+!!r?.shared)
-    const more=button(box,'邀請夥伴（'+choices.size+'）',()=>{grid.hidden=!grid.hidden})
-    const grid=document.createElement('div');grid.className='seatGrid';grid.hidden=true;box.append(grid)
+    const more=button(box,'邀請夥伴（'+choices.size+'）',async()=>{
+      grid.hidden=!grid.hidden
+      if(grid.hidden)return
+      const hint=grid.firstChild
+      hint.textContent='看看誰在線上…'
+      try{
+        const on=await bridge.inviteOnline()
+        hint.textContent='綠點在線，灰點離線。離線也能選！'
+        for(const el of grid.querySelectorAll('button')){
+          const live=!!on[el.dataset.seat]
+          el.classList.toggle('live',live)
+          el.title=live?'在線上':'離線'
+        }
+      }catch{hint.textContent='連不上平台，仍可選夥伴。'}
+    })
+    const grid=document.createElement('div');grid.className='seatGrid partners';grid.hidden=true;box.append(grid);grid.append(document.createElement('span'))
     for(const i of cache.seats.filter(x=>x!==auth.seat)){
       const el=button(grid,label(i),()=>{
         if(!choices.delete(i))choices.add(i)
         el.setAttribute('aria-pressed',choices.has(i));more.textContent='邀請夥伴（'+choices.size+'）'
       })
-      el.setAttribute('aria-pressed',choices.has(i))
+      el.dataset.seat=i;el.setAttribute('aria-pressed',choices.has(i))
     }
   }
   function manage(r){
@@ -194,8 +214,35 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
     }
     const from=time('開始',policy.from),to=time('結束',policy.to)
   }
+  let sent=new Set(),picker
+  async function invite(code){
+    const box=show('邀同學','',[['收起',backRoom],['重新整理',()=>invite(code),'primary']])
+    box.classList.add('isleInvite')
+    const version=view
+    box.textContent='正在確認小島…'
+    try{
+      const data=await api('list')
+      if(view!==version)return
+      box.replaceChildren()
+      cache=data
+      const room=data.list.find(r=>r.code===code)
+      if(!room){box.textContent='找不到這座島，請重新整理。';return}
+      const grid=document.createElement('div');box.append(grid)
+      picker=inviteList(grid,bridge,{sent,inside:i=>occupants().includes(label(i)),
+        send:async i=>{
+          if(!live())throw Error('offline')
+          await bridge.islandInvite(window,i,code,data.list,text=>{
+            if(grid.isConnected&&!overlay.hidden&&picker)picker.note(text)
+            else say(text,5000)
+          })
+          if(room.owner===i||room.invites?.includes(i))return
+          return '已邀請 '+label(i)+'。'+(room.invites?'':'如果他還不是夥伴，')+'他會以參觀的方式進來，要一起蓋請到島主設定加為夥伴。'
+        }})
+    }catch{if(view===version)box.textContent='連不上小島，請檢查網路後重新整理。'}
+  }
   function roomMenu(code,host,people,visitor){
     const box=show(code,(teacher()?(managing?'老師管理中':'老師觀看中'):visitor?'參觀中':host?'我是島主':'我是夥伴')+'。島上有'+people.join('、')+'。',[['離開小島',()=>leave()],['繼續玩',closePanel,'primary']])
+    if(!teacher()&&bridge)button(box,'邀同學',()=>invite(code),'primary')
     if(teacher())button(box,managing?'結束管理':'開始管理',()=>{
       if(modern)send(['manage',!managing])
       else{managing=!managing;closePanel()}
@@ -243,7 +290,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
       if(pass?.left===0&&!expired&&!intent)finish()
     })
   }
-  function reset(){clearWait();force=false;pause();pass=null;expired=notice=false;stop()}
+  function reset(){bridge?.islandPresence?.(window,false);sent=new Set();picker=null;clearWait();force=false;pause();pass=null;expired=notice=false;stop()}
   function resume(){
     if(live()&&!document.hidden&&navigator.onLine&&pass&&!pass.free&&!expired&&!until){until=performance.now()+pass.left;beat()}
   }
@@ -340,7 +387,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
   addEventListener('offline',pause)
   addEventListener('online',resume)
   document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
-  return {connected,message,trial,
+  return {rosterChanged:()=>picker?.draw(),connected,message,trial,
     wallet:()=>bridge?.islandWallet?.(window),
     buy:(id,balance)=>bridge.islandBuy(window,id,balance),
     grant:ids=>bridge.islandGrant(window,ids),

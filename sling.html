@@ -47,7 +47,8 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .help li{margin:.2rem 0}.help img{width:1.6em;height:1.6em;vertical-align:-.45em;object-fit:contain}
 #pickList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin:.6rem 0}
 #pickList button{border:3px solid #eadcbc;background:#fff;border-radius:12px;font-weight:900;padding:.5rem .2rem;min-height:48px}
-#pickList button.on{border-color:#4caf50;background:#e9f7e6}#pickList button:disabled{opacity:.4}
+#pickList button:disabled{opacity:.4}
+#pickList button.on{border:3px solid #2f9e44;color:#2b8a3e;background:#ebfbee;white-space:nowrap}#pickList button.on::before{content:"● ";color:#2f9e44}
 /* 房間 */
 #pinBig{font:900 clamp(2.4rem,min(10vw,10vh),4rem) 'Avenir Next',Arial,sans-serif;letter-spacing:.15em;color:#e2640f;padding:.1rem 1.2rem}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;width:min(34rem,100%)}

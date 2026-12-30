@@ -67,7 +67,8 @@ button{font-family:inherit;cursor:pointer}
 #pick .box{background:#fff;border-radius:24px;padding:1rem;max-width:30rem;width:100%;max-height:85vh;overflow:auto;text-align:center}
 #pickList{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.45rem;margin:.6rem 0}
 #pickList button{border:3px solid #d7e3f3;background:#f6f9fd;border-radius:14px;padding:.5rem .2rem;font-weight:900;font-size:1.05rem;color:#9aa9bf}
-#pickList button.on{border-color:#3b82f6;color:#1f5fbf;background:#eef5ff}#pickList button.sent{border-color:#22c55e;color:#15803d}
+#pickList button.sent{border-color:#22c55e;color:#15803d}
+#pickList button.on{border:3px solid #2f9e44;color:#2b8a3e;background:#ebfbee;white-space:nowrap}#pickList button.on::before{content:"● ";color:#2f9e44}
 html.rm *,html.rm *::before,html.rm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 html.lh #ctl{flex-direction:row-reverse}   /* 左手操作：跳躍在左、左右移動在右 */
 </style><script>/* 平台的「聲音與設定」：減少動態、左右手操作（遊戲開始時讀一次，不會在按住鍵時切換） */

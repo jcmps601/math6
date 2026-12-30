@@ -59,7 +59,7 @@ function islandRoom(){
   function permission(value){
     visitor=!!value;dirty=true;document.body.classList.toggle('visiting',visitor);status()
   }
-  const school=(embedded||key)?classIsland({key,send,probe,enter:id=>{code=id;connect(id)},exit:silent=>leave(silent),
+  const school=(embedded||key)?classIsland({occupants:()=>roster,key,send,probe,enter:id=>{code=id;connect(id)},exit:silent=>leave(silent),
     live:()=>!!solo&&ready,waiting:()=>pending.length,refresh:status,backRoom:panelRoom,
     paint:i=>{if(i!==undefined){hue=i;keep('color',hue)}return hue}}):null
   let badLink=!school&&initialIslandHash&&!accept(initialIslandHash)
@@ -229,7 +229,7 @@ function islandRoom(){
       if(m.kind==='rules'){shared=m.shared;status()}
       if(m.kind==='start'){start=m;ready=false;return}
       if(m.kind==='people'){
-        host=m.host;roster=m.people.map(x=>typeof x.name==='string'?x.name:names[x.name]);count=roster.filter(n=>n!=='老師').length;people(m.people);status();dirty=true
+        host=m.host;roster=m.people.map(x=>typeof x.name==='string'?x.name:names[x.name]);count=roster.filter(n=>n!=='老師').length;people(m.people);school?.rosterChanged();status();dirty=true
       }
       if(m.kind==='move')for(const [id,...pose] of m.items)movePeer(id,pose)
       if(m.kind==='pong'){
