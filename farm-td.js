@@ -397,7 +397,16 @@ function frame(now){
    if(game.done)finish()
  }
  lastTime=now
- requestAnimationFrame(frame)
+ animation=requestAnimationFrame(frame)
 }
-reset();resize();requestAnimationFrame(frame)
+let animation
+function release(){
+ if(animation==null)return
+ cancelAnimationFrame(animation)
+ animation=null
+ ac?.close()
+}
+document.addEventListener('game-release331',release)
+window.addEventListener('pagehide',release)
+reset();resize();animation=requestAnimationFrame(frame)
 }
