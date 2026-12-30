@@ -3846,7 +3846,7 @@ function nyApply371(k,total,t){
   if(!p||!f?.rl||!FARM.nyGrant371||!AQUA?.model?.normalize)return false;
   const key='ny27_gift';
   PET.coinOnce(p,key,2027);(p.own||={}).nyhat=1;p.u=Math.max(p.u||0,t);
-  tkL();(sum.tkg||={})[key]=3;tkFix();
+  tkL();(sum.tkg||={})[key]=10;tkFix();
   FARM.nyGrant371(f,t);
   const own=lkMe().own;own['fr-ny27']=1;own['np-ny27']=1;
   const aq=sum.aq=AQUA.model.normalize(sum.aq);aq.dc.own.nyreef=1;aq.b||=t;aq.u=Math.max(aq.u||0,t);
@@ -4301,6 +4301,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v393',d:'12/30',it:[['','元旦到 1/10，記得來拆新年禮物，裡面有 10 張遊戲券！','img/ny27/gift.webp']]},
 {v:'v392',d:'12/30',it:[['','「王者之路」有 8 個新稱號！以前的努力也算，拿到其中 5 個就能戴上「王者之冠」頭像框。','img/look/fr-king.webp'],['','節奏跳躍第四章多了兩個傳說稱號！打敗零號核心，就能到選關地圖穿上它的裝甲。','img/look/ach-jz-core.webp']]},
 {v:'v391',d:'12/30',it:[['','節奏跳躍第四章「天穹計畫」開放了！快來挑戰第 31～40 關和魔王「零號核心」，四章一共能收集 132 顆星！','img/ui/jump-entry.webp']]},
 {v:'v390',d:'12/30',it:[['','寵物怎麼突破到第四階？寵物頁新增說明，告訴你結晶怎麼拿、還差多少。','img/ui/ic-breakthrough.webp'],['','農場偷菜、軍棋、今日願望、神話殿堂和一起打王，都補上怎麼玩的說明了。','img/ui/rw-star.webp'],['','每週三和國定假日不安排早自修，連續天數也不會中斷。']]},
@@ -8177,7 +8178,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v392';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v393';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
