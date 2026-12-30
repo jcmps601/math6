@@ -290,7 +290,7 @@ function preview(now){
  if(m==='hat'){
   v.translate(0,-19-a);v.rotate(noMotion()?(manual?-.38:0):p*Math.PI*2);
 
-  const original=ctx,armor=wear317,crown=crown325,moon=window.moon383;try{fitting341=i;ctx=v;wear317=crown325=window.moon383=false;drawCubeFace(0,0,38,1)}finally{fitting341=undefined;ctx=original;wear317=armor;crown325=crown;window.moon383=moon}
+  const original=ctx,armor=wear317,crown=crown325,moon=window.moon383,core=window.core392;try{fitting341=i;ctx=v;wear317=crown325=window.moon383=window.core392=false;drawCubeFace(0,0,38,1)}finally{fitting341=undefined;ctx=original;wear317=armor;crown325=crown;window.moon383=moon;window.core392=core}
   hat(v,1,i)
  }else{
   const fly=['ship','ufo','wave','swing','sub','flux'].includes(m);
@@ -324,18 +324,18 @@ function preview(now){
  }
 }
 function repaint(msg=''){stopAction();
- const i=selected,[name,desc,g]=merch[i],slot=bag.slots[i],owned=bag.owned.includes(i),on=bag.worn[slot]===i&&!(slot==="hat"&&(wear317||crown325||window.moon383));
+ const i=selected,[name,desc,g]=merch[i],slot=bag.slots[i],owned=bag.owned.includes(i),on=bag.worn[slot]===i&&!(slot==="hat"&&(wear317||crown325||window.moon383||window.core392));
  d.dataset.form=slot;d.style.setProperty('--tone',tone[g]);el('Money').innerHTML=icon('coin')+(bag.trial?' 試用 ':' 節奏金幣 ')+bag.money.toLocaleString();
  el('Name').textContent=name;el('Tag').textContent=grades[g]+' ・ '+names[slot];el('Desc').textContent=desc;
  el('Jump').textContent=slot==='hat'?'試跳':'試動作';
  el('Buy').textContent=on?'卸下':owned?'換上':bag.costs[i].toLocaleString()+' 枚・購買';
- el('Tip').textContent=msg||(slot==='hat'&&(wear317||crown325||window.moon383)?'換上配件會收起魔王造型':on?'已裝備，進關卡就看得到':owned?'已收藏，隨時可以換上':'免費試穿，購買後自動換上');
+ el('Tip').textContent=msg||(slot==='hat'&&(wear317||crown325||window.moon383||window.core392)?'換上配件會收起魔王造型':on?'已裝備，進關卡就看得到':owned?'已收藏，隨時可以換上':'免費試穿，購買後自動換上');
  kind.hidden=tab!==1;if(tab===1)kind.value=bag.slots[selected];
  const scroll=grid.scrollTop;grid.replaceChildren();
  el('Tabs').querySelectorAll('button').forEach((node,n)=>{node.setAttribute('aria-pressed',n===tab);node.onclick=()=>{if(busy)return;if(n===2&&!bag.owned.length){el('Tip').textContent='還沒有收藏，先選一件喜歡的商品吧！';return}tab=n;selected=n===2?bag.owned[0]:n*8;grid.scrollTop=0;repaint()}});
  merch.map((_,n)=>n).sort((a,b)=>tab===1?bag.costs[a]-bag.costs[b]:a-b).forEach(n=>{const [title,,tier,img]=merch[n];
   if(tab===2?!bag.owned.includes(n):tab===0?n>=8:bag.slots[n]!==kind.value)return;
-  const node=document.createElement('button'),wear=bag.worn[bag.slots[n]]===n&&!(n<8&&(wear317||crown325||window.moon383));
+  const node=document.createElement('button'),wear=bag.worn[bag.slots[n]]===n&&!(n<8&&(wear317||crown325||window.moon383||window.core392));
   node.className='fTile';node.dataset.item=n;node.style.setProperty('--h',tone[tier]);node.setAttribute('aria-pressed',i===n);
   node.innerHTML='<small>'+grades[tier]+' ・ '+names[bag.slots[n]]+'</small><img alt="" src="'+img.src+'"><b>'+title+'</b><span class="'+(wear?'fOn':'')+'">'+(wear?'已裝備':bag.owned.includes(n)?'已收藏':icon('coin')+' '+bag.costs[n].toLocaleString())+'</span>';
   node.onclick=()=>{if(busy)return;selected=n;jumped=clock;repaint()};grid.append(node)
@@ -345,14 +345,14 @@ function repaint(msg=''){stopAction();
 const kindSelect341=v=>kind.disabled=v;let busy=false;
 el('Buy').onclick=async()=>{
  if(busy||!d.open)return;
- const i=selected,kind=bag.worn[bag.slots[i]]===i&&!(i<8&&(wear317||crown325||window.moon383))?'off':bag.owned.includes(i)?'equip':'buy';
+ const i=selected,kind=bag.worn[bag.slots[i]]===i&&!(i<8&&(wear317||crown325||window.moon383||window.core392))?'off':bag.owned.includes(i)?'equip':'buy';
  if(kind==='buy'&&bag.money<bag.costs[i]){el('Tip').textContent='還差 '+(bag.costs[i]-bag.money)+' 枚節奏金幣';return}
  busy=true;kindSelect341(true);el('Buy').disabled=true;el('Tip').textContent='確認中…';
  try{
   const next=await window.Studio324(kind,i);
   if(!next){bag=window.Studio324()||bag;repaint('交易未完成，請確認連線與餘額');return}
   bag=next;
-  if(kind!=='off'&&i<8){wear317=crown325=window.moon383=false;window.JieZouArmor325?.(0)}
+  if(kind!=='off'&&i<8){wear317=crown325=window.moon383=window.core392=false;window.JieZouArmor325?.(0)}
   syncResources();buildFx298();sfx.gem();jumped=clock;repaint(kind==='off'?'已卸下':(kind==='buy'?'已購買並換上':'已換上')+'「'+merch[i][0]+'」')
  }catch(e){repaint('請重新開啟工坊確認裝備')}
  finally{setTimeout(()=>{kindSelect341(false);busy=false;el('Buy').disabled=false},450)}

@@ -1361,13 +1361,25 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 #tankTrial306 .bi{width:1.65em;height:1.65em;object-fit:contain}
 @media(max-width:540px){#tankTrial306 .xbtns{width:100%}#tankTrial306 button.go{flex-basis:100%}}
 
+#lkshop .lkc.lock .lkt[data-tier="5"]{filter:none;opacity:1}
+#lkshop .lkc:has([data-tier="5"],.f-fr-king) .lkhow{color:#495057}
+#lkshop .lkc:has([data-tier="5"]) .lkhow small{color:#ac4010}
+.f-fr-king .lkfr{top:-43%}
+#lkshop .lkme2 .f-fr-king{margin:1.6rem .65rem 1.15rem}
+@media(min-width:370px) and (max-width:440px){
+ #lkshop .lkg:is(.tt,.fr){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #lkshop .lkg:is(.tt,.fr) .lkc{min-width:0;padding-inline:.25rem}
+}
+.lkav.g5>i,.av.lkme.g5,em.lkt[data-tier="5"]{color:#fff3c1;background:linear-gradient(125deg,#54091e,#a81930,#620b20);text-shadow:0 1px 2px #390318}
+em.lkt[data-tier="5"]{border-color:#ffcc55;box-shadow:inset 0 0 0 1px #ffcf6459;position:relative;overflow:hidden}
+em.lkt[data-tier="5"] .lkmark{fill:#ffdb69}
 .lkav.g4>i,.av.lkme.g4,.lkn:is(.np-myth1,.np-myth2,.np-myth3),em.lkt[data-tier="4"]{color:#fff4c9;background:linear-gradient(125deg,#152251,#563999,#132452);text-shadow:0 1px 2px #100525}
 .lkn.np-myth2{background:linear-gradient(110deg,#692044,#971f24,#592235)}.lkn.np-myth3{background:linear-gradient(110deg,#204170,#046369,#234085)}
 .lkplate:is(.np-myth1,.np-myth2,.np-myth3){aspect-ratio:3;color:#fff7dc;text-shadow:0 1px 3px #000}
 .lkplate.np-myth2 b{transform:translateY(15%)}.lkplate.np-myth1 b{transform:translateY(5%)}
 em.lkt[data-tier="4"]{border-color:#ffd577;box-shadow:0 0 4px #9958f78c;position:relative;overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
-html:not(.rm) body:not(.lite) em.lkt[data-tier="4"]::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,transparent 34%,#a0fcff88 48%,#fff9ca88 53%,transparent 68%);pointer-events:none;animation:mythShine380 5s ease infinite}
+html:not(.rm) body:not(.lite) em.lkt:is([data-tier="4"],[data-tier="5"])::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,transparent 34%,#a0fcff88 48%,#fff9ca88 53%,transparent 68%);pointer-events:none;animation:mythShine380 5s ease infinite}
 html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse 2.8s ease-in-out infinite}
 }
 @keyframes mythShine380{0%,55%{transform:translateX(-115%)}95%,100%{transform:translateX(115%)}}
@@ -4061,7 +4073,13 @@ function listenSum(){if(!db||!user)return;const p=base()+'/sum';if(sumRef&&sumRe
   sumCb=sumRef.on('value',sn=>{if(!user||!sum||user!==a0)return;let v;try{v=readSum337(sn.val())}catch(e){toast(progressMsg337);return}if(!v)return;if(!runSafe354(v)){verMust();return}   // 換了人（就算同座號）就不套用
     const before=JSON.stringify([sum.days,sum.amr||0,sum.amc||0,amPlan()]),beforeXM=JSON.stringify(sum.xm||null),beforeAM=amDone(),beforeTickets=tkN(),beforeAqua=JSON.stringify(sum.aq||null),beforeEggs=xmEggCount(sum.egg?.xm);
     const beforePeer382=sum.farm?.io367?.rev, beforeSteal=!!sum.farm?.sm, beforeStage=!!sum.pet?.bts?.[sum.pet?.sp];
-    mergeSum(v);if(acctSync.ok===user)checkJz354();LS.set('learn601_sum_'+user.seat,sum);try{window.XMAS_BRIDGE?.checkAch()}catch(e){}sharpUnlock();hpCur(true);hpPushStat();hpRefresh();
+    mergeSum(v);
+    if(acctSync.ok===user){
+      checkJz354();
+      // 兩台各自取得的稱號合併後，也可能剛好集滿五個。
+      if(!sum.look?.own?.['fr-king']&&kingCount392(sum.look)>=5)lkAch()
+    }
+    LS.set('learn601_sum_'+user.seat,sum);try{window.XMAS_BRIDGE?.checkAch()}catch(e){}sharpUnlock();hpCur(true);hpPushStat();hpRefresh();
     if(beforePeer382!==sum.farm?.io367?.rev)FARM.refreshHelp382?.();
     if(FARM.stealNeedsSync(v.farm)){saveSum(true);FARM.pub(true)}
     else if(beforeSteal!==!!sum.farm?.sm){FARM.paintStealMode?.();FARM.pub()}
@@ -4283,6 +4301,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v392',d:'12/30',it:[['','「王者之路」有 8 個新稱號！以前的努力也算，拿到其中 5 個就能戴上「王者之冠」頭像框。','img/look/fr-king.webp'],['','節奏跳躍第四章多了兩個傳說稱號！打敗零號核心，就能到選關地圖穿上它的裝甲。','img/look/ach-jz-core.webp']]},
 {v:'v391',d:'12/30',it:[['','節奏跳躍第四章「天穹計畫」開放了！快來挑戰第 31～40 關和魔王「零號核心」，四章一共能收集 132 顆星！','img/ui/jump-entry.webp']]},
 {v:'v390',d:'12/30',it:[['','寵物怎麼突破到第四階？寵物頁新增說明，告訴你結晶怎麼拿、還差多少。','img/ui/ic-breakthrough.webp'],['','農場偷菜、軍棋、今日願望、神話殿堂和一起打王，都補上怎麼玩的說明了。','img/ui/rw-star.webp'],['','每週三和國定假日不安排早自修，連續天數也不會中斷。']]},
 {v:'v389',d:'12/30',it:[['','題目修正過後，錯題本裡的舊題目也會自動換成新版。原本的錯題和進度都不變。']]},
@@ -5636,7 +5655,7 @@ function tankSkin(){const u=sum&&sum.tks&&sum.tks.use;return TANK_SKINS[u]&&tkOw
    sum.look = {own:{代號:1}, fr 頭像框, np 名牌, tt 稱號, u 最後換裝的時間}
    公開給同學看的：跟寵物一起發布在 learn/pet/座號（fr、np、tt），排行榜、同學的農場都讀這裡
    頭像框圖：img/look/代號.webp（512×512，中間透明圓洞）；還沒有圖時用顏色圈代替 */
-const LK_TIER=[['普通',200,'#74c0fc'],['稀有',500,'#b197fc'],['史詩',900,'#f783ac'],['傳說',1500,'#f59f00'],['神話',0,'#7243bf']];
+const LK_TIER=[['普通',200,'#74c0fc'],['稀有',500,'#b197fc'],['史詩',900,'#f783ac'],['傳說',1500,'#f59f00'],['神話',0,'#7243bf'],['王者',0,'#921632']];
 const LK_FR=[['fr-leaf','葉子',0],['fr-star','小星星',0],['fr-cloud','雲朵',0],['fr-candy','糖果',0],['fr-flower','花冠',1],['fr-ocean','海洋',1],['fr-sakura','櫻花',1],['fr-science','科學',1],['fr-silverflight','銀翼航線',1],
   ['fr-galaxy','星河',2],['fr-flame','魔法火焰',2],['fr-frostblade','極地霜刃',2],['fr-mecharmor','重裝機甲',2],
   ['fr-dragon','金龍',3],['fr-crown','皇家金冠',3],['fr-prismcore','五曜晶核',3]];
@@ -5646,7 +5665,7 @@ const LK_NP=[['np-mint','薄荷',200],['np-peach','蜜桃',200],['np-sky','天�
 const LK_PLATES=new Set(['np-ny27','np-xmasstar','np-silverflight','np-frostblade','np-mecharmor','np-prismcore']);
 const lkFarmLv=()=>{try{return FARM.lvOf(FARM.F().xp).lv}catch(e){return 1}},lkPetLv=()=>{try{const p=PET.P();return p&&p.st==='pet'?PET.lvOf(p.xp||0).lv:0}catch(e){return 0}},
   lkWb=()=>{try{return (PET.P().ach||{}).wb||0}catch(e){return 0}};
-/* 稱號：全部都是成就（做到就自動解鎖，不能買）。[代號, 名稱, 難度 0～3, 分類, 條件, 達成了沒, 進度, 徽章圖]
+/* 稱號：全部都是成就（做到就自動解鎖，不能買）。[代號, 名稱, 等級索引（位階由低到高為 0、1、2、3、5、4）, 分類, 條件, 達成了沒, 進度, 徽章圖]
    徽章圖：img/look/ach-代號.webp（還沒有圖時用分類的平台圖示） */
 const lkU3=s=>{try{return UN.filter(u=>u.g&&!u.hid&&u.s===s&&((sum.best||{})[u.key]||0)>=9).length}catch(e){return 0}},
   lkA=k=>{try{return (PET.P().ach||{})[k]||0}catch(e){return 0}},
@@ -5694,6 +5713,14 @@ const XM_LOOK_IDS=new Set(['fr-wreath','fr-snowflake','np-xmasstar','t-xmas-help
 const lkVisible=id=>(!id.includes('-ny27')||!!sum?.look?.own?.[id]||!!sum?.look?.ach?.[id]||nyStudent371()&&['active','claim'].includes(nyPhase371()))&&(id!=='t-xmas-detective'||!!xmEggTime(sum?.egg?.xm?.final)||!!sum?.look?.ach?.[id])&&(!LK_FISH_TT.has(id)||fishOpen())&&(!XM_LOOK_IDS.has(id)||(window.XMAS_BRIDGE?.visible(id)??!!(sum?.look?.own?.[id]||sum?.look?.ach?.[id])));
 const lkFishLocked=id=>(LK_FISH_TT.has(id)||LK_FISH_EGG.has(id))&&!fishOpen();
 const lkIsAq=id=>id.startsWith('t-aq-')||LK_FISH_TT.has(id)||LK_FISH_EGG.has(id)||id==='t-egg-aqfull'||id==='t-egg-aqsecret';
+const stars392=(start,end)=>Array.from({length:end-start},(_,i)=>Math.min(3,Math.max(0,Math.floor(+sum?.run296?.stars?.[start+i]||0)))).reduce((a,b)=>a+b,0);
+const skyStars392=()=>stars392(33,43);
+function breakthrough392(){
+  try{
+    const records=PET.P()?.bts||{};
+    return Number(Object.entries(records).some(([sp,t])=>Object.prototype.hasOwnProperty.call(PET.SKILL,sp)&&Number.isSafeInteger(t)&&t>0))
+  }catch(e){return 0}
+}
 const LK_TT=[
   ['t-practice','練習小達人',0,'study','累計練習 300 題',()=>lkTot()>=300,lkP(lkTot,300,'題'),'practice'],
   ['t-math','數學小博士',1,'study','數學 5 個單元拿到 3 顆星',()=>lkU3('math')>=5,lkP(()=>lkU3('math'),5,'個單元'),'math'],
@@ -5733,6 +5760,8 @@ const LK_TT=[
   ['t-jz-final','時空征服者',3,'game','通過第二章魔王戰',()=>!!sum?.run296?.cleared?.[21],()=>'', 'jz-30'],
   ['t-jz-dream','夢境領航員',3,'game','第 21～30 關拿滿 30 顆星',()=>dreamStars353()>=30,lkP(dreamStars353,30,'顆'),'jz-30'],
   ['t-jz-moth','破繭勇者',3,'game','通過第三章月蛾魔王戰',()=>!!sum?.run296?.cleared?.[32],()=>'', 'jz-30'],
+  ['t-jz-sky','天穹開拓者',3,'game','第 31～40 關拿滿 30 顆星',()=>skyStars392()>=30,lkP(skyStars392,30,'顆'),'jz-sky'],
+  ['t-jz-core','核心重啟者',3,'game','通過第四章魔王戰',()=>!!sum?.run296?.cleared?.[43],()=>'', 'jz-core'],
   ['t-jz-30','節奏大師',2,'game','節奏跳躍四章和魔王合計獲得 30 顆星',()=>runStars()>=30,lkP(runStars,30,'顆'),'jz-30'],
   ['t-egg-run601','金幣跑者',2,'egg','跑酷一局撿到 601 枚金幣',()=>sum?.run296?.pk?.mc>=601,()=>'','egg-run601','跑道上的金幣，一局撿到一個很熟悉的數字'],
   ['t-explore','遊戲探險家',0,'game','玩過 8 種不同的遊戲',()=>lkGames()>=8,lkP(lkGames,8,'種'),'explorer'],
@@ -5766,7 +5795,7 @@ const LK_TT=[
   ['t-xmas-star','601 聖誕之星',3,'xmas','全班聖誕樹全亮，自己貢獻至少 100 題',()=>false,()=>'', 'xmas-star'],
   ['t-egg-xmaseve','平安夜',1,'egg','12/24 完成今日任務',()=>false,()=>'', 'egg-xmaseve','平安夜那天，記得來練習喔'],
   ['t-egg-newyear','新年第一題',1,'egg','1/1 完成今日任務',()=>false,()=>'', 'egg-newyear','新的一年，第一天也來寫幾題吧']];
-const lkTtN=()=>{const earned=(sum&&sum.look&&sum.look.ach)||{};return LK_TT.filter(x=>x[0]!=='t-star'&&x[3]!=='egg'&&x[3]!=='xmas'&&x[3]!=='ny27'&&x[3]!=='myth'&&lkVisible(x[0])&&(earned[x[0]]||x[5]())).length};   // 已解鎖的稱號永久算入，隱藏成就除外
+const lkTtN=()=>{const earned=(sum&&sum.look&&sum.look.ach)||{};return LK_TT.filter(x=>x[0]!=='t-star'&&x[3]!=='egg'&&x[3]!=='xmas'&&x[3]!=='ny27'&&x[3]!=='myth'&&x[3]!=='king'&&lkVisible(x[0])&&(earned[x[0]]||x[5]())).length};   // 已解鎖的稱號永久算入，隱藏成就除外
 /* 以前用金幣買的稱號（現在改成成就）：買過的把錢退回去 */
 const LK_OLDTT={'t-practice':100,'t-math':200,'t-zh':200,'t-farm':150,'t-pet':150,'t-battle':200,'t-morning':150,'t-star':300};
 const LK_FX_SLOTS=['fx','skyfx','tankfx'];
@@ -5788,7 +5817,21 @@ for(const [k,n,t,how,img] of [
  ['mage','煙火魔法師',3,'全班達標，自己答對 60 題並領取稱號','wizard']
 ])LK_TT.push(['t-ny27-'+k,n,t,'ny27',how,()=>nyEligible371(sum,k),()=>'', 'img/ny27/'+img+'.webp']);
 
-LK_CAT.unshift(['myth','神話殿堂','rw-star']);
+LK_CAT.unshift(['myth','神話殿堂','rw-star'],['king','王者之路','rw-trophy']);
+const kingTitles392=[
+ ['total','萬題王','累計練習 10,000 題',lkTot,10000,'題'],
+ ['battle','常勝戰神','和同學對戰贏 120 場',lkWin,120,'場'],
+ ['days','不屈學霸','完成今日任務 60 天',doneDays,60,'天'],
+ ['wb','錯題煉金師','錯題本練會 300 題',()=>lkA('wb'),300,'題'],
+ ['five','五科全能王','五科各有 3 個單元拿到 3 顆星',()=>SUBJ.filter(s=>lkU3(s.k)>=3).length,5,'科'],
+ ['dex','萬寵之王','寵物圖鑑收集 20 種',lkDex,20,'種'],
+ ['break','四階覺醒者','任一隻傳說寵物突破到第四階',breakthrough392,1,'隻'],
+ ['rhythm','星軌主宰','節奏跳躍前三章拿滿 99 顆星',()=>stars392(0,33),99,'顆']
+];
+for(const [key,name,how,value,goal,unit] of kingTitles392)
+ LK_TT.push(['t-king-'+key,name,5,'king',how,()=>value()>=goal,lkP(value,goal,unit),'king-'+key]);
+const kingCount392=L=>kingTitles392.filter(([k])=>L?.ach?.['t-king-'+k]).length;
+LK['fr-king']={k:'fr',n:'王者之冠',t:5,limited:true,cat:'king'};
 const mythNames=['星穹神龍','不滅鳳凰','永恆極光','銀河彼岸','烈焰王座','極冰聖殿','蒼穹之主','浴火重生','星界旅人','萬象之神'];
 for(const [i,n] of mythNames.entries()){
  const k=i<3?'fr':i<6?'np':'t',id=k+'-myth'+(1+i%3+(i===9?3:0));
@@ -5800,7 +5843,7 @@ for(const [i,n] of mythNames.entries()){
     const best=sum?.best||{},units=Object.keys(best).filter(k=>/^(?:u\d+|zh\d+|en\d+|(?:sci|soc)\d+-\d+)$/.test(k)),stars=units.filter(k=>best[k]>=9);
     return {first:+sum?.first||0,days:doneDays(),wb:+sum?.pet?.ach?.wb||0,full:units.filter(k=>best[k]>=10).length,
       stars:stars.length,math:stars.filter(k=>k.startsWith('u')).length,zh:stars.filter(k=>k.startsWith('zh')).length,
-      ach:LK_TT.filter(x=>!['egg','xmas','ny27','myth'].includes(x[3])&&sum?.look?.ach?.[x[0]]).length}
+      ach:LK_TT.filter(x=>!['egg','xmas','ny27','myth','king'].includes(x[3])&&sum?.look?.ach?.[x[0]]).length}
   }
 function mythGoals(s,look={}){
  const owned=id=>!!(id.startsWith('t-')?look.ach?.[id]:look.own?.[id]);
@@ -5820,7 +5863,7 @@ function mythGoals(s,look={}){
 }
 
 const mythNotices=new WeakMap();
-function mythUnlock380(L,stamp){
+function mythUnlock380(L,stamp,combined=false){
  const news=[];
  for(const {id,ready} of mythGoals(mythStats(),L).flat()){
   const bag=LK[id].k==='tt'?L.ach:L.own;
@@ -5831,7 +5874,7 @@ function mythUnlock380(L,stamp){
  if(news.length){
   const account=user;
   mythNotices.set(account,[...(mythNotices.get(account)||[]),...news]);
-  setTimeout(()=>{if(user===account&&mythNotices.has(account))toast('神話殿堂解鎖了 '+news.length+' 件收藏！到頭像商店看看吧')},3500)
+  if(!combined)setTimeout(()=>{if(user===account&&mythNotices.has(account))toast('神話殿堂解鎖了 '+news.length+' 件收藏！到頭像商店看看吧')},3500)
  }
  return news.length
 }
@@ -5935,13 +5978,22 @@ let lkRfT=0;function lkAch(showAq=false){if(economyPaused||!user||!sum||fishTool
   try{eggCheck()}catch(e){}
   const first=!L.ach;L.ach=L.ach||{};const nw=LK_TT.filter(x=>!lkIsAq(x[0])&&!L.ach[x[0]]&&x[5]());
   const achievedAt=srvNow();nw.forEach(x=>L.ach[x[0]]=achievedAt);
-  const unlocked=mythUnlock380(L,achievedAt);
+  const crown=!L.own['fr-king']&&kingCount392(L)>=5;
+  if(crown)L.own['fr-king']=1;
+  const combined=crown||nw.some(x=>x[3]==='king');
+  const mythCount=mythUnlock380(L,achievedAt,combined);
+  const unlocked=mythCount||crown;
   if(first||nw.length||unlocked)saveSum(true);
   if(nw.length||unlocked){STATC=null;statPush()}
-  if(!nw.length)return;
+  if(!nw.length&&!crown)return;
   const eg=nw.filter(x=>x[3]==='egg'),nm=nw.filter(x=>x[3]!=='egg');
   const gold=eg.some(x=>x[0]==='t-egg-gold')&&eggGoldPay();
-  setTimeout(()=>{lkRfT=0;if(nm.length)toast(nm.length===1?`🎖️ 解鎖稱號「${nm[0][1]}」！到名片裝上吧`:`🎖️ 解鎖了 ${nm.length} 個稱號：${nm.map(x=>x[1]).join('、')}`);try{sfx.win();confetti(60)}catch(e){}
+  const owner=user;
+  setTimeout(()=>{lkRfT=0;if(user!==owner)return;
+    if(combined){
+      const titles=nm.length===1?'解鎖稱號「'+nm[0][1]+'」':nm.length?'解鎖了 '+nm.length+' 個稱號':'';
+      toast([titles,crown&&'獲得頭像框「王者之冠」',mythCount&&'神話殿堂新增 '+mythCount+' 件收藏'].filter(Boolean).join('，')+'！')
+    }else if(nm.length)toast(nm.length===1?`🎖️ 解鎖稱號「${nm[0][1]}」！到名片裝上吧`:`🎖️ 解鎖了 ${nm.length} 個稱號：${nm.map(x=>x[1]).join('、')}`);try{sfx.win();confetti(60)}catch(e){}
     if(eg.length)setTimeout(()=>gold?eggGold(()=>eggFound(eg)):eggFound(eg),nm.length?2600:0)},lkRfT?4500:900)}   // 金色蘿蔔的視窗先跳，按了再跳「發現隱藏成就」   // 剛退錢的話等退錢的通知看完再跳
 /* 對戰贏幾場、玩過哪些對戰遊戲：讀公開的對戰紀錄（一次登入讀一次） */
 let lkWinT=0;async function lkWinLoad(){if(!user||!sum||Date.now()-lkWinT<10*60000)return;lkWinT=Date.now();try{await fbReady;if(!db)return;
@@ -5963,7 +6015,7 @@ const lkPlate=(id,text)=>LK_PLATES.has(id)
 function lkTitle346(id){
   const I=LK[id];if(!I||I.k!=='tt')return '';
   const units=Array.from(I.n).reduce((v,c)=>v+(/[0-9]/.test(c) ? .64 : c===' ' ? .34 : 1),0).toFixed(2);
-  const r=I.t,mark=r===4?'M12 0L15 8 24 12 15 15 12 24 9 15 0 12 9 8Z M12 7L10 12 12 17 14 12Z':['','M12 1 21 12 12 23 3 12Z M12 6 8 12 12 18 16 12Z','M10 2Q11 12 20 13Q11 14 10 24Q9 14 0 13Q9 12 10 2M19 0L20.4 4 24 5.5 20.4 7 19 11 17.6 7 14 5.5 17.6 4Z','M1 5 7 10 12 2 17 10 23 5 20 17H4ZM4 19H20V22H4Z'][r];
+  const r=I.t,mark=r===5?'M1 5L7 10 12 1 17 10 23 5 20 18H4Z M12 9L10 13 12 16 14 13Z M4 20H20V23H4Z':r===4?'M12 0L15 8 24 12 15 15 12 24 9 15 0 12 9 8Z M12 7L10 12 12 17 14 12Z':['','M12 1 21 12 12 23 3 12Z M12 6 8 12 12 18 16 12Z','M10 2Q11 12 20 13Q11 14 10 24Q9 14 0 13Q9 12 10 2M19 0L20.4 4 24 5.5 20.4 7 19 11 17.6 7 14 5.5 17.6 4Z','M1 5 7 10 12 2 17 10 23 5 20 17H4ZM4 19H20V22H4Z'][r];
   return '<em class="lkt" style="--units:'+units+'" data-tier="'+r+'" aria-label="'+LK_TIER[r][0]+'・'+I.n+'">'+(mark?'<svg aria-hidden="true" class="lkmark" viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+mark+'"/></svg>':'')+I.n+'</em>';
 }
 function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkTitle346(L.tt)}`}
@@ -6031,8 +6083,8 @@ function lkShop(){if(economyPaused)return failedModuleModal('頭像商店');if(!
       if(I.cat==='egg'&&!has)return `<div class="lkc lock egg"><div class="lkp">${pv}</div><div class="lkhow">${I.hint}</div></div>`;
       const tag=`<i class="lkq" style="--qc:${LK_TIER[I.t][2]}">${LK_TIER[I.t][0]}</i>`;
       const btn=on?`<button class="lkb eq" data-off="${id}">使用中</button>`:has?`<button class="lkb use" data-use="${id}">換上</button>`:
-        (I.gate&&!eggN(I.gate)&&!T)?`<span class="lkhow">先找到「${I.gateTitle}」彩蛋</span>`:I.cat==='myth'?'<div class="lkhow">到神話殿堂看進度</div>':I.limited?(id.endsWith('-ny27')?'<div class="lkhow">新年禮盒限定</div>':'<div class="lkhow">聖誕活動限定獎勵</div>'):I.how?`<div class="lkhow">${I.how}<small>${I.prog()}</small></div>`:`<button class="lkb buy" data-buy="${id}">🪙 ${I.p}<small>${c<I.p?'先看看':'試戴看看'}</small></button>`;
-      return `<div class="lkc${on?' on':''}${has?'':' lock'}">${tag}<div class="lkp">${pv}</div>${I.k!=='tt'?`<div class="lkcn">${I.n}</div>`:''}${btn}${I.cat==='egg'&&has&&lkIsAq(id)?`<div class="lkhow">${I.how}</div>`:''}</div>`};
+        (I.gate&&!eggN(I.gate)&&!T)?`<span class="lkhow">先找到「${I.gateTitle}」彩蛋</span>`:id==='fr-king'?`<div class="lkhow">集滿 5 個王者稱號<span style="white-space:nowrap">（${kingCount392(L)} / 5）</span></div>`:I.cat==='myth'?'<div class="lkhow">到神話殿堂看進度</div>':I.limited?(id.endsWith('-ny27')?'<div class="lkhow">新年禮盒限定</div>':'<div class="lkhow">聖誕活動限定獎勵</div>'):I.how?`<div class="lkhow">${I.how}<small>${I.prog()}</small></div>`:`<button class="lkb buy" data-buy="${id}">🪙 ${I.p}<small>${c<I.p?'先看看':'試戴看看'}</small></button>`;
+      return `<div class="lkc${on?' on':''}${has?'':' lock'}">${tag}<div class="lkp">${pv}</div>${I.k!=='tt'?`<div class="lkcn">${I.n}</div>`:''}${btn}${has&&I.cat==='king'&&I.k==='tt'?`<div class="lkhow">${I.how}<small>${I.prog()}</small></div>`:''}${I.cat==='egg'&&has&&lkIsAq(id)?`<div class="lkhow">${I.how}</div>`:''}</div>`};
     box.innerHTML=`<div class="lkbox"><div class="lkfixed"><div class="lkclosebar has-coin"><div class="lkcoin">🪙 <b>${T?'∞':c}</b></div><button type="button" class="shop-close">關閉</button></div><div class="lktop"><div class="lkme2">${lkAv(user.seat,user.seat,'big',null,L.fr,L.np)}<div><div class="lkt1">${lkName(user.seat,user.seat+' 號',null,true)}</div><div class="lks">同學在排行榜、農場、寵物看得到你的名片</div></div></div></div>
       <div class="lktabs">${[['fr','頭像框'],['np','名牌'],['tt','稱號'],['fx','遊戲裝飾']].map(([k,n])=>`<button data-t="${k}" class="${lkTab===k?'on':''}">${n}</button>`).join('')}</div></div><div class="lkscroll">
       ${lkTab==='tt'?`<div class="lktt">🎖️ 稱號不能買，做到條件就會自動解鎖（已經拿到 <b>${LK_TT.filter(x=>lkVisible(x[0])&&lkHas(x[0])).length}</b> / ${LK_TT.filter(x=>lkVisible(x[0])).length} 個）</div>`+LK_CAT.filter(([c])=>!['xmas','ny27'].includes(c)||ids.some(id=>LK[id].cat===c)).map(([c,n,ic])=>`<div class="lkcat"><img class="ico ii" src="img/ui/${ic}.webp" alt="">${n}</div><div class="lkg tt">${ids.filter(id=>LK[id].cat===c).map(card).join('')}</div>`).join(''):`<div class="lkg ${lkTab}">${ids.map(card).join('')}</div>`}
@@ -8125,7 +8177,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v391';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v392';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

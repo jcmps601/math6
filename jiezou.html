@@ -248,7 +248,7 @@
  #complete .stat .v{font-size:19px}
 }
 
-#trophy325{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
+#trophy325{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0}
 #trophy325 button{display:flex;align-items:center;justify-content:center;text-align:left;gap:9px;min-height:72px;padding:8px;border-radius:16px;margin:0;color:#fff0b9;border:2px solid #695687;background:linear-gradient(120deg,#2e274e,#17132e);font-size:17px;font-weight:900}
 #trophy325 #armor321{background:linear-gradient(120deg,#422337,#1e1c36)}
 #trophy325 button[aria-pressed=true]{border-color:#ffde7f;box-shadow:0 0 16px #ffc86b40}
@@ -260,7 +260,8 @@
 #trophy325 button{flex-direction:column;gap:3px;padding:6px 1px;text-align:center;min-width:0}
 #trophy325 span{line-height:1.35}
 #trophy325 small{margin:3px auto 0;white-space:pre-line}
-@media(max-width:440px){#trophy325{gap:4px}#trophy325 button{font-size:clamp(13px,3.8vw,16px)}#trophy325 small{font-size:13px}}
+#trophy325 #coreArmor392{background:linear-gradient(130deg,#103d60,#091638)}
+@media(max-width:600px){#trophy325{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#trophy325 button{font-size:clamp(13px,3.8vw,16px)}#trophy325 small{font-size:13px}}
 
 
 #complete #complete-stars .cstar{font-size:clamp(13px,2vw,18px);padding:5px 8px;margin:2px;letter-spacing:0;animation:none;color:#b0acc4;border:1px solid #706a85;border-radius:10px;font-weight:800;opacity:1;transform:none}
@@ -342,6 +343,7 @@
  #menu .skin-cube{width:62px;height:62px}
 }
 </style>
+<script src="armor392.js"></script>
 <script>
 if(window.parent!==window){
  window.JieZouTicketCheck=()=>({ok:false,message:'請回學習平台重新進入遊戲'});
@@ -4251,12 +4253,13 @@ function wheel318(x,y){
  ctx.fillStyle=hot?'#ffe34b':'#ff793b';ctx.fillRect(-37,1,74*Math.min(1,player.heat/.28),5);ctx.restore()
 }
 function drawPlayer(SX, SY) {
-  const {cubeColor,wear317,crown325,moon383,gear349}=runLook349||currentLook349();
-  if(player.wheel&&state!=='menu'){wheel318(SX(player.x),SY(player.y));return}
+  const {cubeColor,wear317,crown325,moon383,core392,gear349}=runLook349||currentLook349();
+  if(player.wheel&&state!=='menu'){wheel318(SX(player.x),SY(player.y));if(core392)coreFace392(ctx,SX(player.x),SY(player.y),26*SCALE,player.gdir);return}
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if(gear349?.form(ctx,player,elapsed)){}else if(player.sub){
+  const custom392=gear349?.form(ctx,player,elapsed);
+  if(custom392){}else if(player.sub){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
     ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
@@ -4409,8 +4412,9 @@ function drawPlayer(SX, SY) {
   } else {
     ctx.rotate(player.rot);
     drawCubeFace(0, 0, 38, player.gdir);
-    if(!wear317&&!crown325&&!moon383)gear349?.hat(ctx,player.gdir);
+    if(!wear317&&!crown325&&!moon383&&!core392)gear349?.hat(ctx,player.gdir);
   }
+  if(core392)coreForm392(ctx,player,custom392);
   ctx.restore();
   if (player.dual && state !== 'dead') {       // 雙人：天花板上的同造型分身
     ctx.save();
@@ -4418,7 +4422,7 @@ function drawPlayer(SX, SY) {
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
     drawCubeFace(0, 0, 38, -1);
-    if(!wear317&&!crown325&&!moon383)gear349?.hat(ctx,-1);
+    if(!wear317&&!crown325&&!moon383&&!core392)gear349?.hat(ctx,-1);
     ctx.restore();
   }
 }
@@ -4448,7 +4452,8 @@ function dragonCore317(c,x,y,size,dir){
  c.restore()
 }
 function drawCubeFace(cx, cy, size, gdir, colorOverride, look=runLook349||currentLook349(), target=ctx) {
-  const {skinIdx,cubeColor,wear317,crown325,moon383,gear349}=look;
+  const {skinIdx,cubeColor,wear317,crown325,moon383,core392,gear349}=look;
+  if(core392&&!colorOverride)return coreFace392(target,cx,cy,size,gdir);
   if(moon383&&!colorOverride)return moonFace383(target,cx,cy,size,gdir);
   if(crown325&&!colorOverride)return crownFace325(target,cx,cy,size,gdir);
   if(wear317&&!colorOverride)return dragonCore317(target,cx,cy,size,gdir);
@@ -4921,7 +4926,7 @@ const quiet341=matchMedia('(prefers-reduced-motion: reduce)');
 SKINS.push(...collection341);
 var skinIdx = 0, cubeColor = SKINS[0].color;
 var runLook349=null;
-function currentLook349(){return {skinIdx,cubeColor,wear317,crown325,moon383,gear349:window.Gear324}}
+function currentLook349(){return {skinIdx,cubeColor,wear317,crown325,moon383,core392,gear349:window.Gear324}}
 function capture349(){
  const look=currentLook349();
  look.gear349=look.gear349?.snapshot349?.()||look.gear349;
@@ -5178,7 +5183,7 @@ function applyProgress(data) {
     skinIdx = si; cubeColor = SKINS[si].color;
   }
   const saved325=window.JieZouArmor325?.();
-  wear317=saved325===1&&hasBoss325(10);crown325=saved325===2&&hasBoss325(21);moon383=saved325===3&&hasBoss325(32);
+  wear317=saved325===1&&hasBoss325(10);crown325=saved325===2&&hasBoss325(21);moon383=saved325===3&&hasBoss325(32);core392=saved325===4&&hasBoss325(43);
   if (state === 'menu') buildCards();
 }
 window.JieZouApplyProgress = applyProgress;
@@ -6562,11 +6567,12 @@ function drawParticles(SX, SY) {
   ctx.globalAlpha = 1;
 }
 function drawPlayer(SX, SY) {
-  const {cubeColor,wear317,crown325,moon383,gear349}=runLook349||currentLook349();
+  const {cubeColor,wear317,crown325,moon383,core392,gear349}=runLook349||currentLook349();
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if(gear349?.form(ctx,player,elapsed)){}else if (player.mode === 'ship') {
+  const custom392=gear349?.form(ctx,player,elapsed);
+  if(custom392){}else if (player.mode === 'ship') {
     var tilt = Math.max(-0.5, Math.min(0.5, -player.vy * player.gdir / 900));
     ctx.rotate(tilt * player.gdir);
     if (holding && state === 'playing') {           // 火焰
@@ -6705,8 +6711,9 @@ function drawPlayer(SX, SY) {
   } else {
     ctx.rotate(player.rot);
     drawCubeFace(0, 0, 38, player.gdir);
-    if(!wear317&&!crown325&&!moon383)gear349?.hat(ctx,player.gdir);
+    if(!wear317&&!crown325&&!moon383&&!core392)gear349?.hat(ctx,player.gdir);
   }
+  if(core392)coreForm392(ctx,player,custom392);
   ctx.restore();
   if (player.dual && state !== 'dead') {       // 雙人：天花板上的同造型分身
     ctx.save();
@@ -6714,12 +6721,13 @@ function drawPlayer(SX, SY) {
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
     drawCubeFace(0, 0, 38, -1);
-    if(!wear317&&!crown325&&!moon383)gear349?.hat(ctx,-1);
+    if(!wear317&&!crown325&&!moon383&&!core392)gear349?.hat(ctx,-1);
     ctx.restore();
   }
 }
 function drawCubeFace(cx, cy, size, gdir, colorOverride, look=runLook349||currentLook349(), target=ctx) {
-  const {skinIdx,cubeColor,wear317,crown325,moon383,gear349}=look;
+  const {skinIdx,cubeColor,wear317,crown325,moon383,core392,gear349}=look;
+  if(core392&&!colorOverride)return coreFace392(target,cx,cy,size,gdir);
   if(moon383&&!colorOverride)return moonFace383(target,cx,cy,size,gdir);
   if(crown325&&!colorOverride)return crownFace325(target,cx,cy,size,gdir);
   if(wear317&&!colorOverride)return chapter321.dragonCore317(target,cx,cy,size,gdir);
@@ -6969,43 +6977,6 @@ var mapPage=0,wear317=false;
 function stageName391(i){return i>=22?dreamCards353()[i-22].def.name:LEVELS[i].name}
 function label321(i){return i===43?'第四章魔王':i>=33?'Lv.'+(i-2):i===32?'第三章魔王':i>=22?'Lv.'+(i-1): i===10?'第一章魔王':i===21?'第二章魔王':'Lv.'+(i<10?i+1:i)}
 var crown325=false;
-var moon383=false,moonArt383;
-function moonFace383(c,x,y,size,dir){
- // 預先畫好對稱翅脈和繭絲，雙人與選關縮圖共用。
- if(!moonArt383){
-  const a=moonArt383=document.createElement('canvas');a.width=a.height=132;
-  const g=a.getContext('2d',{willReadFrequently:true});g.translate(66,66);g.scale(3,3);g.lineJoin=g.lineCap='round';
-  function paint(d,fill,stroke='#17143e',w=1.4){
-   const p=new Path2D(d);
-   if(fill){g.fillStyle=fill;g.fill(p)}
-   if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke(p)}
-  }
-  function silk(...colors){
-   const v=g.createLinearGradient(0,-19,0,19);
-   colors.forEach((col,i)=>v.addColorStop(i/(colors.length-1),col));return v
-  }
-  const wing=silk('#fffce1','#60fbe6','#4180cb','#bc83ff','#ffcce5');
-  const shell=silk('#e0fffa','#a6c4fd','#473173','#292156');
-  paint('M-19 -9Q-19 -19 -9 -19H9Q19 -19 19 -9V9Q19 19 9 19H-9Q-19 19 -19 9Z',shell,'#e2fffa');
-  for(const side of [-1,1]){
-   g.save();g.scale(side,1);
-   paint('M3 2Q4 -15 19 -18Q23 -5 15 2C23 6 18 17 8 18Q3 12 3 2Z',wing);
-   paint('M6 1Q9 -9 18 -15M7 2Q12 3 18 -3M6 5Q13 6 15 13',null,'#fff9de',.85);
-   paint('M11 -5Q10 -10 17 -12Q18 -5 11 -5Z','#4b2c80','#fff5d7',.9);
-   paint('M10 10Q11 5 15 9Q14 13 10 10Z','#ffd8fe','#583896',1);
-   g.restore()
-  }
-  paint('M0 -15C-12 -10 -14 12 0 19C14 12 12 -10 0 -15Z',shell,'#fffad8');
-  paint('M-8 8Q-1 14 7 10M8 6Q3 12 -4 14M-5 13L2 16',null,'#affff4',1.15);
-  paint('M-10 -3Q0 -8 10 -3Q11 8 0 8Q-11 8 -10 -3Z','#161938','#99fff7',1);
-  for(const x of [-4,4]){g.fillStyle='#92ffff';g.beginPath();g.ellipse(x,1,1.65,3,0,0,7);g.fill()}
-  paint('M-5 -16C-5 -9 3 -8 6 -15C7 -4 -8 -4 -5 -16Z','#fff5ad','#643680',.85);
-  paint('M1 -19L2 -16L5 -15L2 -14L1 -11L0 -14L-3 -15L0 -16Z','#fff',null)
- }
- c.save();c.translate(x,y);c.scale(size/40,(dir===-1?-1:1)*size/40);
- c.drawImage(moonArt383,-22,-22,44,44);c.restore()
-}
-
 function crownFace325(c,x,y,size,dir){
  c.save();c.translate(x,y);c.scale(size/40,(dir===-1?-1:1)*size/40);c.lineJoin='round';
  const p=(arr,fill,line='#221038',w=1.4)=>{c.beginPath();for(let i=0;i<arr.length;i+=2)c.lineTo(arr[i],arr[i+1]);c.closePath();c.fillStyle=fill;c.fill();c.lineWidth=w;c.strokeStyle=line;c.stroke()};
@@ -7025,29 +6996,6 @@ function crownFace325(c,x,y,size,dir){
  c.restore()
 }
 function hasBoss325(i){return !!cleared[i]||earnedStars[i]>0}
-function armorRow325(box){
- let row=document.getElementById('trophy325');
- if(!row){row=document.createElement('div');row.id='trophy325';box.after(row)}
- row.replaceChildren();
- for(const [idx,title,code] of [[10,'機械巨龍裝甲',1],[21,'時核星冠',2],[32,'月繭夢翼',3]]){
-  const item=document.createElement('button'),unlocked=hasBoss325(idx),active=[false,wear317,crown325,moon383][code];
-  item.type='button';item.id=['','armor321','crown325','moonArmor383'][code];item.disabled=!unlocked;
-  item.setAttribute('aria-pressed',String(active));
-  const preview=document.createElement('canvas');preview.width=preview.height=108;
-  (code===3?moonFace383:code===1?chapter321.dragonCore317:crownFace325)(preview.getContext('2d'),54,55,88,1);
-  const txt=document.createElement('span');txt.textContent=title;
-  const desc=document.createElement('small');
-  desc.textContent=!unlocked?'第'+'一二三'[code-1]+'章魔王\n打敗後解鎖':active?'已裝備\n點此卸下':'已解鎖\n點此穿上';
-  txt.append(desc);item.append(preview,txt);row.append(item);
-  item.onclick=()=>{
-   if(!hasBoss325(idx))return;
-   const chosen=active?0:code;
-   if(window.JieZouArmor325&&window.JieZouArmor325(chosen)===false)return;
-   wear317=chosen===1;crown325=chosen===2;moon383=chosen===3;sfx.gem();buildCards()
-  }
- }
-}
-
 var chapter353;
 function access353(w,n){
  return !!(chapter353?.isConnected&&chapter353.contentWindow===w&&n===+chapter353.dataset.n&&isUnlocked(n+1)&&window.JieZouLoadProgress?.());
@@ -7076,8 +7024,8 @@ function dreamLook349(w){
  if(!chapter353||chapter353.contentWindow!==w)return;
  // 第三章自行畫前兩件。第四章由共用 face 繪製全部套裝。
  const look=capture349(),base=chapter353.dataset.sky?look:{...look,wear317:false,crown325:false};
- return {cubeColor:look.cubeColor,armor:look.wear317?1:look.crown325?2:look.moon383?3:0,
- gear:look.moon383&&look.gear349?{...look.gear349,hat:()=>{},covered:()=>false}:look.gear349,face:(g,x,y,size,d)=>drawCubeFace(x,y,size,d,undefined,base,g)}
+ return {cubeColor:look.cubeColor,armor:look.wear317?1:look.crown325?2:look.moon383?3:look.core392?4:0,
+ coreForm:look.core392?coreForm392:null,gear:(look.moon383||look.core392)&&look.gear349?{...look.gear349,hat:()=>{},covered:()=>false}:look.gear349,face:(g,x,y,size,d)=>drawCubeFace(x,y,size,d,undefined,base,g)}
 }
 // Both embedded chapters use the same platform session and slot mapping.
 function bind353(w,n,name){
@@ -7232,12 +7180,12 @@ function buildSkins() {
   SKINS.forEach(function (skin, i) {
     var locked = stars < skin.cost;
     var btn = document.createElement('button');
-    btn.className = 'skin-btn' + (!wear317&&!crown325&&!moon383&&i === skinIdx ? ' equipped' : '') + (locked ? ' locked' : '');
+    btn.className = 'skin-btn' + (!wear317&&!crown325&&!moon383&&!core392&&i === skinIdx ? ' equipped' : '') + (locked ? ' locked' : '');
     btn.setAttribute('aria-label', skin.name + (locked ? '，需要 ' + skin.cost + ' 顆星解鎖' : ''));
     btn.innerHTML =
       '<div class="skin-cube" style="background:' + skin.color + '">' + icon(locked ? 'lock' : skin.icon) + '</div>' +
       '<div class="skin-name">' + skin.name + '</div>' +
-      '<div class="skin-cost">' + (!wear317&&!crown325&&!moon383&&i === skinIdx ? '使用中' : (locked ? icon('star') + ' ' + skin.cost + ' 解鎖' : '點我換上')) + '</div>';
+      '<div class="skin-cost">' + (!wear317&&!crown325&&!moon383&&!core392&&i === skinIdx ? '使用中' : (locked ? icon('star') + ' ' + skin.cost + ' 解鎖' : '點我換上')) + '</div>';
     btn.addEventListener('click', function () {
       initAudio();
       if (locked) {
@@ -7248,7 +7196,7 @@ function buildSkins() {
       }
       if(window.JieZouSkin341?.(i)===false){showToast('暫時無法更換造型，請稍後再試');return}
       sfx.gem(); skinIdx = i; cubeColor = skin.color;
-      wear317=crown325=moon383=false;window.JieZouArmor325?.(0);buildCards();
+      wear317=crown325=moon383=core392=false;window.JieZouArmor325?.(0);buildCards();
       showToast('換上「' + skin.name + '」！');
     });
     if(i>=8){const tile=btn.querySelector('.skin-cube');tile.classList.add('art341');tile.replaceChildren(thumb341(i,true))}
@@ -7258,13 +7206,13 @@ function buildSkins() {
   if (mascot) {
     mascot.style.background = SKINS[skinIdx].color;
     mascot.style.boxShadow = '0 10px 0 rgba(0,0,0,.35), 0 0 34px ' + SKINS[skinIdx].color;
-    const bossPreview=wear317||crown325||moon383;
+    const bossPreview=wear317||crown325||moon383||core392;
     mascot.classList.toggle('art341',bossPreview||skinIdx>=8);
     mascot.querySelector('canvas')?.remove();
     if(bossPreview){
       const preview=document.createElement('canvas');
       preview.width=preview.height=108;
-      (moon383?moonFace383:crown325?crownFace325:chapter321.dragonCore317)(preview.getContext('2d'),54,55,88,1);
+      (core392?coreFace392:moon383?moonFace383:crown325?crownFace325:chapter321.dragonCore317)(preview.getContext('2d'),54,55,88,1);
       mascot.append(preview);
     }else if(skinIdx>=8)mascot.append(thumb341(skinIdx,true));
     document.getElementById('mascot-acc').innerHTML = bossPreview||skinIdx>=8?'':icon(SKINS[skinIdx].icon);

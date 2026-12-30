@@ -603,12 +603,12 @@ meteor:['#ff925e','星','流星：點按跳起，空中再點急降','流星']};
 #watch21[hidden]{display:none!important}#d21 button:hover{border-color:#74ffef;background:#332766}
 #d21 footer{font-size:13px;color:#e1e4fa;margin-top:10px}
 @media(max-height:480px){#d21 main{padding:12px 0}#d21 h1{font-size:44px}#d21 details{margin-top:11px}#d21 p{margin:4px 0 10px}#d21 footer{margin-top:3px}}
-#ward{display:flex;gap:6px;margin-top:17px}#ward button{font-size:14px;min-height:34px;padding:6px 10px}#ward button[aria-pressed=true]{color:#99fff0;border-color:#85ffe2;background:#12394c}#d21 details{margin-top:4px}
+#ward{display:flex;flex-wrap:wrap;gap:6px;margin-top:17px}#ward button{font-size:14px;min-height:34px;padding:6px 10px}#ward button[aria-pressed=true]{color:#99fff0;border-color:#85ffe2;background:#12394c}#d21 details{margin-top:4px}
 </style>
 <div id="d21"><main><small>第三章　·　夢境群島　／　21</small><h1>浮空夢島</h1>
 <p>沿著鯨背躍上雲端，潛入星光遺跡，再逆著瀑布回家。</p>
 <div style="display:flex;align-items:center;gap:12px"><button id="playD">開始挑戰</button><button id="watch21" style="padding:10px 16px;border-radius:28px">觀看示範</button></div>
-<div id="ward"><button data-gear="0" aria-pressed="true">原造型</button><button data-gear="1">巨龍裝甲</button><button data-gear="2">時核星冠</button></div>
+<div id="ward"><button data-gear="0" aria-pressed="true">原造型</button><button data-gear="1">巨龍裝甲</button><button data-gear="2">時核星冠</button><button data-gear="3">月繭夢翼</button><button data-gear="4">零號核心裝甲</button></div>
 <details><summary>分段試玩　·　不計星星</summary><section id="routeD"></section></details>
 <footer>教師試玩　·　免券、不存檔　·　直橫皆可　·　點畫面操作</footer></main></div>
 
@@ -6873,9 +6873,8 @@ function drawPlayer(SX, SY) {
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if(forms3[player.mode]){
-    if(!trialLook349?.gear?.form(ctx,player,elapsed,holding))drawForm3();
-  }else if(window.previewLeg?.(ctx,player,elapsed)||trialLook349?.gear?.form(ctx,player,elapsed,holding)){}else if(player.sub){
+  const custom392=(!forms3[player.mode]&&window.previewLeg?.(ctx,player,elapsed))||trialLook349?.gear?.form(ctx,player,elapsed,holding);
+  if(custom392){}else if(forms3[player.mode])drawForm3();else if(player.sub){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
     ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
@@ -7030,6 +7029,7 @@ function drawPlayer(SX, SY) {
     drawCubeFace(0, 0, 38, player.gdir);
     if(!wear317&&!crown325)trialLook349?.gear?.hat(ctx,player.gdir);
   }
+  trialLook349?.coreForm?.(ctx,player,custom392);
   ctx.restore();
   if(N3===31&&player.dual&&player.twin?.weave&&state!=='dead'){
     const other={...player,...player.twin,mode:'spider',dual:false};
@@ -7053,7 +7053,7 @@ function drawPlayer(SX, SY) {
     ctx.beginPath(); ctx.arc(-6, -4, 3.4, 0, 7); ctx.arc(6, -4, 3.4, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(-5, -5.2, 1.2, 0, 7); ctx.arc(7, -5.2, 1.2, 0, 7); ctx.fill();
-    }ctx.restore()
+    }trialLook349?.coreForm?.(ctx,other,true);ctx.restore()
   }else if (player.dual && state !== 'dead') {       // 雙人：天花板上的粉紅分身
     ctx.save();
     ctx.translate(SX(player.x), SY(player.twin.y));
@@ -9513,6 +9513,7 @@ if(trialLook349){
  for(const b of document.querySelectorAll('#ward button'))b.setAttribute('aria-pressed',String(+b.dataset.gear===trialLook349.armor));
 }
 for(const btn of document.querySelectorAll('#ward button'))btn.onclick=()=>{
+ trialLook349=parent.dreamLook349(window,+btn.dataset.gear);
  wear317=btn.dataset.gear==='1';crown325=btn.dataset.gear==='2';
  for(const b of document.querySelectorAll('#ward button'))b.setAttribute('aria-pressed',String(b===btn))
 };

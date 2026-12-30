@@ -459,9 +459,9 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
     if(blocked())return false;
     const k='learn601_jz_armor325_'+owner.seat;
     if(choice===undefined)return test?0:LS.get(k,0);
-    if(active||next||![0,1,2,3].includes(choice))return false;
-    const r=read(),idx=[null,10,21,32][choice];
-    if(choice&&!r.cleared[idx]&&!r.stars[idx])return false;
+    if(active||next||![0,1,2,3,4].includes(choice))return false;
+    const r=read(),idx=[null,10,21,32,43][choice];
+    if(choice&&!(studio&&canStudio324())&&!r.cleared[idx]&&!r.stars[idx])return false;
     if(!test)LS.set(k,choice);
     return true
    },

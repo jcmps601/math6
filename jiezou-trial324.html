@@ -248,7 +248,7 @@
  #complete .stat .v{font-size:19px}
 }
 
-#trophy325{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+#trophy325{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0}
 #trophy325 button{display:flex;align-items:center;justify-content:center;text-align:left;gap:9px;min-height:72px;padding:8px;border-radius:16px;margin:0;color:#fff0b9;border:2px solid #695687;background:linear-gradient(120deg,#2e274e,#17132e);font-size:17px;font-weight:900}
 #trophy325 #armor321{background:linear-gradient(120deg,#422337,#1e1c36)}
 #trophy325 button[aria-pressed=true]{border-color:#ffde7f;box-shadow:0 0 16px #ffc86b40}
@@ -256,7 +256,12 @@
 #trophy325 button:disabled canvas{filter:grayscale(.6)}
 #trophy325 canvas{position:static;width:50px;height:50px;flex:none;display:block;pointer-events:none}
 #trophy325 small{display:block;font-weight:600;line-height:1.4;color:#e4dcff;font-size:14px;margin-top:3px}
-@media(max-width:560px){#trophy325{grid-template-columns:1fr}}
+#trophy325 #moonArmor383{background:linear-gradient(130deg,#184257,#302050)}
+#trophy325 button{flex-direction:column;gap:3px;padding:6px 1px;text-align:center;min-width:0}
+#trophy325 span{line-height:1.35}
+#trophy325 small{margin:3px auto 0;white-space:pre-line}
+#trophy325 #coreArmor392{background:linear-gradient(130deg,#103d60,#091638)}
+@media(max-width:600px){#trophy325{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#trophy325 button{font-size:clamp(13px,3.8vw,16px)}#trophy325 small{font-size:13px}}
 
 
 #complete #complete-stars .cstar{font-size:clamp(13px,2vw,18px);padding:5px 8px;margin:2px;letter-spacing:0;animation:none;color:#b0acc4;border:1px solid #706a85;border-radius:10px;font-weight:800;opacity:1;transform:none}
@@ -337,6 +342,7 @@
  #menu .skin-cube{width:62px;height:62px}
 }
 </style>
+<script src="armor392.js"></script>
 <script>
 if(window.parent!==window){
  window.JieZouTicketCheck=()=>({ok:false,message:'請回學習平台重新進入遊戲'});
@@ -472,11 +478,13 @@ else (()=>{
         const btn=document.getElementById('isles326');
         let frame,opener;
         window.dreamAccess326=w=>!!(frame?.isConnected&&w===frame.contentWindow&&window.Studio324?.());
-        window.dreamLook349=w=>{
+        window.dreamLook349=(w,preview)=>{
           if(!window.dreamAccess326(w))return null;
-          const look=capture349(),base={...look,wear317:false,crown325:false};
-          return Object.freeze({cubeColor:look.cubeColor,armor:look.wear317?1:look.crown325?2:0,
-            gear:look.gear349,face:(g,x,y,size,d)=>drawCubeFace(x,y,size,d,undefined,opener===ark?look:base,g)});
+          const current=capture349();
+          const look=preview===undefined?current:{...current,wear317:preview===1,crown325:preview===2,moon383:preview===3,core392:preview===4};
+          const base={...look,wear317:false,crown325:false};
+          return Object.freeze({cubeColor:look.cubeColor,armor:look.wear317?1:look.crown325?2:look.moon383?3:look.core392?4:0,
+            coreForm:look.core392?coreForm392:null,gear:(look.moon383||look.core392)&&look.gear349?{...look.gear349,hat:()=>{},covered:()=>false}:look.gear349,face:(g,x,y,size,d)=>drawCubeFace(x,y,size,d,undefined,opener===ark?look:base,g)});
         };
         window.leaveDream326=w=>{if(frame&&w===frame.contentWindow){frame.remove();frame=null;window.covered327=false;queue331();opener.focus()}};
         if(!window.Studio324?.())return;
@@ -4360,12 +4368,13 @@ function wheel318(x,y){
  ctx.fillStyle=hot?'#ffe34b':'#ff793b';ctx.fillRect(-37,1,74*Math.min(1,player.heat/.28),5);ctx.restore()
 }
 function drawPlayer(SX, SY) {
-  const {cubeColor,wear317,crown325,gear349}=runLook349||currentLook349();
-  if(player.wheel&&state!=='menu'){wheel318(SX(player.x),SY(player.y));return}
+  const {cubeColor,wear317,crown325,moon383,core392,gear349}=runLook349||currentLook349();
+  if(player.wheel&&state!=='menu'){wheel318(SX(player.x),SY(player.y));if(core392)coreFace392(ctx,SX(player.x),SY(player.y),26*SCALE,player.gdir);return}
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if(gear349?.form(ctx,player,elapsed)){}else if(player.sub){
+  const custom392=gear349?.form(ctx,player,elapsed);
+  if(custom392){}else if(player.sub){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
     ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
@@ -4518,8 +4527,9 @@ function drawPlayer(SX, SY) {
   } else {
     ctx.rotate(player.rot);
     drawCubeFace(0, 0, 38, player.gdir);
-    if(!wear317&&!crown325)gear349?.hat(ctx,player.gdir);
+    if(!wear317&&!crown325&&!moon383&&!core392)gear349?.hat(ctx,player.gdir);
   }
+  if(core392)coreForm392(ctx,player,custom392);
   ctx.restore();
   if (player.dual && state !== 'dead') {       // 雙人：天花板上的同造型分身
     ctx.save();
@@ -4527,7 +4537,7 @@ function drawPlayer(SX, SY) {
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
     drawCubeFace(0, 0, 38, -1);
-    if(!wear317&&!crown325)gear349?.hat(ctx,-1);
+    if(!wear317&&!crown325&&!moon383&&!core392)gear349?.hat(ctx,-1);
     ctx.restore();
   }
 }
@@ -4557,7 +4567,9 @@ function dragonCore317(c,x,y,size,dir){
  c.restore()
 }
 function drawCubeFace(cx, cy, size, gdir, colorOverride, look=runLook349||currentLook349(), target=ctx) {
-  const {skinIdx,cubeColor,wear317,crown325,gear349}=look;
+  const {skinIdx,cubeColor,wear317,crown325,moon383,core392,gear349}=look;
+  if(core392&&!colorOverride)return coreFace392(target,cx,cy,size,gdir);
+  if(moon383&&!colorOverride)return moonFace383(target,cx,cy,size,gdir);
   if(crown325&&!colorOverride)return crownFace325(target,cx,cy,size,gdir);
   if(wear317&&!colorOverride)return dragonCore317(target,cx,cy,size,gdir);
   if(skinIdx>=8&&!colorOverride)return stamp341(target,skinIdx,cx,cy,size,gdir);
@@ -5025,7 +5037,7 @@ const quiet341=matchMedia('(prefers-reduced-motion: reduce)');
 SKINS.push(...collection341);
 var skinIdx = 0, cubeColor = SKINS[0].color;
 var runLook349=null;
-function currentLook349(){return {skinIdx,cubeColor,wear317,crown325,gear349:window.Gear324}}
+function currentLook349(){return {skinIdx,cubeColor,wear317,crown325,moon383,core392,gear349:window.Gear324}}
 function capture349(){
  const look=currentLook349();
  look.gear349=look.gear349?.snapshot349?.()||look.gear349;
@@ -6656,11 +6668,12 @@ function drawParticles(SX, SY) {
   ctx.globalAlpha = 1;
 }
 function drawPlayer(SX, SY) {
-  const {cubeColor,wear317,crown325,gear349}=runLook349||currentLook349();
+  const {cubeColor,wear317,crown325,moon383,core392,gear349}=runLook349||currentLook349();
   var x = SX(player.x), y = SY(player.y);
   var ps = player.size / 38;
   ctx.save(); ctx.translate(x, y); ctx.scale(SCALE * ps, SCALE * ps);
-  if(gear349?.form(ctx,player,elapsed)){}else if (player.mode === 'ship') {
+  const custom392=gear349?.form(ctx,player,elapsed);
+  if(custom392){}else if (player.mode === 'ship') {
     var tilt = Math.max(-0.5, Math.min(0.5, -player.vy * player.gdir / 900));
     ctx.rotate(tilt * player.gdir);
     if (holding && state === 'playing') {           // 火焰
@@ -6799,8 +6812,9 @@ function drawPlayer(SX, SY) {
   } else {
     ctx.rotate(player.rot);
     drawCubeFace(0, 0, 38, player.gdir);
-    if(!wear317&&!crown325)gear349?.hat(ctx,player.gdir);
+    if(!wear317&&!crown325&&!moon383&&!core392)gear349?.hat(ctx,player.gdir);
   }
+  if(core392)coreForm392(ctx,player,custom392);
   ctx.restore();
   if (player.dual && state !== 'dead') {       // 雙人：天花板上的同造型分身
     ctx.save();
@@ -6808,12 +6822,14 @@ function drawPlayer(SX, SY) {
     ctx.scale(SCALE * ps, SCALE * ps);
     ctx.rotate(player.twin.rot);
     drawCubeFace(0, 0, 38, -1);
-    if(!wear317&&!crown325)gear349?.hat(ctx,-1);
+    if(!wear317&&!crown325&&!moon383&&!core392)gear349?.hat(ctx,-1);
     ctx.restore();
   }
 }
 function drawCubeFace(cx, cy, size, gdir, colorOverride, look=runLook349||currentLook349(), target=ctx) {
-  const {skinIdx,cubeColor,wear317,crown325,gear349}=look;
+  const {skinIdx,cubeColor,wear317,crown325,moon383,core392,gear349}=look;
+  if(core392&&!colorOverride)return coreFace392(target,cx,cy,size,gdir);
+  if(moon383&&!colorOverride)return moonFace383(target,cx,cy,size,gdir);
   if(crown325&&!colorOverride)return crownFace325(target,cx,cy,size,gdir);
   if(wear317&&!colorOverride)return chapter321.dragonCore317(target,cx,cy,size,gdir);
   if(skinIdx>=8&&!colorOverride)return stamp341(target,skinIdx,cx,cy,size,gdir);
@@ -7079,30 +7095,7 @@ function crownFace325(c,x,y,size,dir){
  p([0,7,3,11,0,15,-3,11],'#ffeaff','#ff8efd',1);
  c.restore()
 }
-function hasBoss325(i){return !!cleared[i]||earnedStars[i]>0}
-function armorRow325(box){
- let row=document.getElementById('trophy325');
- if(!row){row=document.createElement('div');row.id='trophy325';box.after(row)}
- row.replaceChildren();
- for(const [idx,title,code] of [[10,'機械巨龍裝甲',1],[21,'時核星冠',2]]){
-  const item=document.createElement('button'),unlocked=hasBoss325(idx),active=code===1?wear317:crown325;
-  item.type='button';item.id=code===1?'armor321':'crown325';item.disabled=!unlocked;
-  item.setAttribute('aria-pressed',String(active));
-  const preview=document.createElement('canvas');preview.width=preview.height=108;
-  (code===1?chapter321.dragonCore317:crownFace325)(preview.getContext('2d'),54,55,88,1);
-  const txt=document.createElement('span');txt.textContent=title;
-  const desc=document.createElement('small');
-  desc.textContent=!unlocked?'打敗第'+(code===1?'一':'二')+'章魔王解鎖':active?'已裝備 · 點此卸下':'已解鎖 · 點此穿上';
-  txt.append(desc);item.append(preview,txt);row.append(item);
-  item.onclick=()=>{
-   if(!hasBoss325(idx))return;
-   const chosen=active?0:code;
-   if(window.JieZouArmor325&&window.JieZouArmor325(chosen)===false)return;
-   wear317=chosen===1;crown325=chosen===2;sfx.gem();buildCards()
-  }
- }
-}
-
+function hasBoss325(i){return !!window.Studio324?.()||!!cleared[i]||earnedStars[i]>0}
 function buildCards() {
   const nav=document.getElementById('chapters');nav.replaceChildren();
   for(let c=0;c<2;c++){
@@ -7185,12 +7178,12 @@ function buildSkins() {
   SKINS.forEach(function (skin, i) {
     var locked = false;
     var btn = document.createElement('button');
-    btn.className = 'skin-btn' + (!wear317&&!crown325&&i === skinIdx ? ' equipped' : '') + (locked ? ' locked' : '');
+    btn.className = 'skin-btn' + (!wear317&&!crown325&&!moon383&&!core392&&i === skinIdx ? ' equipped' : '') + (locked ? ' locked' : '');
     btn.setAttribute('aria-label', skin.name + (locked ? '，需要 ' + skin.cost + ' 顆星解鎖' : ''));
     btn.innerHTML =
       '<div class="skin-cube" style="background:' + skin.color + '">' + icon(locked ? 'lock' : skin.icon) + '</div>' +
       '<div class="skin-name">' + skin.name + '</div>' +
-      '<div class="skin-cost">' + (!wear317&&!crown325&&i === skinIdx ? '使用中' : (locked ? icon('star') + ' ' + skin.cost + ' 解鎖' : icon('star') + ' ' + skin.cost + ' 試穿')) + '</div>';
+      '<div class="skin-cost">' + (!wear317&&!crown325&&!moon383&&!core392&&i === skinIdx ? '使用中' : (locked ? icon('star') + ' ' + skin.cost + ' 解鎖' : icon('star') + ' ' + skin.cost + ' 試穿')) + '</div>';
     btn.addEventListener('click', function () {
       initAudio();
       if (locked) {
@@ -7201,7 +7194,7 @@ function buildSkins() {
       }
       if(window.JieZouSkin341?.(i)===false){showToast('暫時無法更換造型，請稍後再試');return}
       sfx.gem(); skinIdx = i; cubeColor = skin.color;
-      wear317=crown325=false;window.JieZouArmor325?.(0);buildCards();
+      wear317=crown325=moon383=core392=false;window.JieZouArmor325?.(0);buildCards();
       showToast('換上「' + skin.name + '」！');
     });
     if(i>=8){const tile=btn.querySelector('.skin-cube');tile.classList.add('art341');tile.replaceChildren(thumb341(i,true))}
@@ -7211,13 +7204,13 @@ function buildSkins() {
   if (mascot) {
     mascot.style.background = SKINS[skinIdx].color;
     mascot.style.boxShadow = '0 10px 0 rgba(0,0,0,.35), 0 0 34px ' + SKINS[skinIdx].color;
-    const bossPreview=wear317||crown325;
+    const bossPreview=wear317||crown325||moon383||core392;
     mascot.classList.toggle('art341',bossPreview||skinIdx>=8);
     mascot.querySelector('canvas')?.remove();
     if(bossPreview){
       const preview=document.createElement('canvas');
       preview.width=preview.height=108;
-      (crown325?crownFace325:chapter321.dragonCore317)(preview.getContext('2d'),54,55,88,1);
+      (core392?coreFace392:moon383?moonFace383:crown325?crownFace325:chapter321.dragonCore317)(preview.getContext('2d'),54,55,88,1);
       mascot.append(preview);
     }else if(skinIdx>=8)mascot.append(thumb341(skinIdx,true));
     document.getElementById('mascot-acc').innerHTML = bossPreview||skinIdx>=8?'':icon(SKINS[skinIdx].icon);

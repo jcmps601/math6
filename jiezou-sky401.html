@@ -890,7 +890,8 @@ function drawPlayer(SX, SY) {
   }
   const wetShip=level.wetShip?.();
   if(wetShip)level.waterWake();
-  if(equipped(wetShip)){}else if(player.sub&&!wetShip){
+  const custom392=equipped(wetShip);
+  if(custom392){}else if(player.sub&&!wetShip){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
     ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
@@ -1045,6 +1046,7 @@ function drawPlayer(SX, SY) {
     drawCubeFace(0, 0, 38, player.gdir);
     if(!wear317&&!crown325)trialLook349?.gear?.hat(ctx,player.gdir);
   }
+  trialLook349.coreForm?.(ctx,wetShip?{...player,sub:false}:player,custom392);
   ctx.restore();
   if (player.dual && state!=="dead") {
     ctx.save();
@@ -1058,7 +1060,12 @@ function drawPlayer(SX, SY) {
     ctx.strokeStyle='#ff80d8';ctx.lineWidth=2.8/unit;ctx.stroke();
     ctx.strokeStyle='#ffe6fa';ctx.lineWidth=1/unit;ctx.stroke();ctx.restore();
     if(stage===39||stage===40)ctx.scale(1.16,1.16);
-    if(level.drawTwin){level.drawTwin();ctx.restore();return}
+    if(level.drawTwin){
+      level.drawTwin();
+      // 第 31 關的飛船和第 36 關的機器人已畫出駕駛，其他分身保留粉紅辨識色。
+      if(trialLook349.armor===4&&stage!==31&&stage!==36)drawCubeFace(0,stage===40?-5:0,stage===39?15:21,-1);
+      ctx.restore();return
+    }
     drawCubeFace(0, 0, 38, -1);
     if(!wear317&&!crown325)trialLook349?.gear?.hat(ctx,-1);
     ctx.restore();
@@ -1936,9 +1943,10 @@ function frame(ts){
  draw();
  if(state==='complete'){
   if(!official)return overlay(victory,'試玩不列入紀錄','再玩一次');
+  const wonArmor392=slot391===43&&!parent.hasBoss325(43);
   const stars=report391(true);
   if($('#next'))$('#next').hidden=false;
-  overlay(victory,'拿到 '+stars+' 顆星　已入帳 '+totalCoins+' 枚金幣','再玩一次');
+  overlay(victory,'拿到 '+stars+' 顆星　已入帳 '+totalCoins+' 枚金幣'+(wonArmor392?' 解鎖「零號核心裝甲」，到選關地圖穿上！':''),'再玩一次');
   if(stars===3&&!attempts)$('h1').insertAdjacentHTML('afterbegin',parent.crown334()+' ')
  }
 }
