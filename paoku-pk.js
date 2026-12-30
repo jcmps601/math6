@@ -55,7 +55,7 @@ window.mountRunPK=function(B,game){
  const live=document.createElement('div');live.id='pkLive';live.hidden=true;
  live.innerHTML='<div id="pkStrip"></div><div id="pkCount"></div><button id="pkLeave">離開</button>';
  document.body.append(live);
- $('pkRule').textContent=test?'試玩不扣券、不記戰績':'第 1 名免費，其他人各用 1 張券。';
+ $('pkRule').textContent=test?'不扣券、不記戰績':'第 1 名免費，其他人各用 1 張券。';
  let room=null,s=null,pos={},listeners=[],timer,prepared=0,reported=0,shown='',active=false;
  let busy=false,offline=0,hidden=0,lastSend=0,loss=null,posting=false,settled=0,settling=false;
  const invited=new Set();
@@ -116,7 +116,7 @@ window.mountRunPK=function(B,game){
  }
  function open(){
    if(!B.allowed()||room)return;
-   B.sweep().catch(()=>{});game.menu(false);lobby();msg('速度一樣快，不能暫停。離線 20 秒算出局。')
+   B.recent?.();B.sweep().catch(()=>{});game.menu(false);lobby();msg('速度一樣快，不能暫停。離線 20 秒算出局。')
  }
  async function enter(create,pin){
    if(busy||room||!B.allowed())return;
@@ -131,12 +131,13 @@ window.mountRunPK=function(B,game){
        let hold,expected;
        if(!create){
          const meta=(await ref.child('meta').get()).val();
-         if(meta?.game!=='pk'||meta.ver!==1||!B.allowed())break;
+         if(meta?.game!=='pk'||!B.allowed())break;
+         if(meta.ver!==2)return msg('跑酷版本不同，請大家更新平台後再開房間。');
          expected=meta.created;hold=()=>{};
          ref.child('state').on('value',hold);
          try{await ref.child('state').get()}catch(e){ref.child('state').off('value',hold);throw e}
        }
-       const res=create?await ref.transaction(v=>v==null?{meta:{game:'pk',created,ver:1},state}:undefined,undefined,false):
+       const res=create?await ref.transaction(v=>v==null?{meta:{game:'pk',created,ver:2},state}:undefined,undefined,false):
          await ref.child('state').transaction(v=>{
            if(!v||v.created!==expected||!waiting(v)||people(v).length>=4||v.players?.[me]&&!v.players[me].off)return;
            (v.players??={})[me]=p;return v
@@ -368,5 +369,5 @@ window.mountRunPK=function(B,game){
    if($('pkCount').textContent!==count)$('pkCount').textContent=count;
    return {ms,pos,dead:s.dead||{},start:s.start,close:s.close}
  }});
- if(B.join){open();enter(false,B.join)}
+ if(B.join){open();if(B.join!=='lobby')enter(false,B.join)}
 };

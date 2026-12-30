@@ -4476,6 +4476,11 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v399',d:'12/30',it:[
+ ['','<b>坦克升級！</b>到「遊戲」的「跟同學玩」，選大砲對轟或大砲混戰，輸的人用 1 張券，贏或平手都免費。選「一起打王」挑戰新招，每人用 1 張券。','img/ui/vs-pd.webp'],
+ ['','<b>你畫我猜新玩法！</b>在「跟同學玩」進入「你畫我猜」，房主可以選玩法！搞怪挑戰和經典一樣，前幾名免費，其他人各用 1 張券。畫圖接龍要輪流看圖猜、看字畫，玩完一局每人用 1 張遊戲券。','img/ui/vs-dr.webp'],
+ ['','<b>同學一起跑酷！</b>到「跟同學玩」選「跑酷同學 PK」，或在「601 跑酷」按「同學 PK」。2～4 人一起跑，第一名免費，其他人各用 1 張券。跑滿 6 分鐘後，機關會慢慢變多！','img/ui/run-entry.webp']
+]},
 {v:'v397',d:'12/30',it:[['','用電腦看首頁更整齊了！左右兩邊都排好，「完整排行榜」也不會再擋住箭頭。','img/ui/nav-home.webp']]},
 {v:'v395',d:'12/30',it:[['','首頁會記住你打開了哪些區塊！按「全部展開」，就能一次看到全部。','img/ui/nav-home.webp'],['','遊戲分成「一個人玩」、「跟同學玩」和「戰績與排行」三頁，找遊戲更快了！','img/ui/nav-game.webp']]},
 {v:'v393',d:'12/30',it:[['','元旦到 1/10，記得來拆新年禮物，裡面有 10 張遊戲券！','img/ny27/gift.webp']]},
@@ -5476,7 +5481,7 @@ function gBetter(g,a,b){if(!a)return false;if(!b)return true;const ta=tier(g,a),
 const gFmt=(g,v)=>{const G=gOf(g);if(g==='num')return `${(+v).toFixed(1)} 秒`;if(g==='cups')return `${v} / 5`;if(g==='hunt')return `${v} ★`;return `${v} ${G[3]}`};
 const dTxt=d=>`${GDIFF[d][1]} ${GDIFF[d][2]}`;
 /* 雙人合作過關：2026-11-16 老師覺得關卡 bug 太多，從平台拿掉（coop.html 還在，排行榜也不顯示） */
-const TANK_OPEN=false;
+const TANK_OPEN=true;
 function tankTool(g,pin='',pick=false){
  const file=g==='pd'?'chess-trial306.html?g=pd':g==='pb'?'party-trial306.html?boss=1':'party-trial306.html';
  return {...XQ_TOOL,tankOpen:true,recent395:g==='pd'?'chess.html?g=pd':g==='pb'?'party.html?boss=1':'party.html',n:GAMES[g].n,f:file+(pin||pick?(g==='pm'?'?':'&')+(pick?'pick=1':'join='+pin):'')};
@@ -5535,7 +5540,8 @@ function gameList395(left){
  for(const k of ['xq','aq','pd'])vs(duel,k,'chess.html?g='+k,'2 人・輸用 1 張');
  vs(party,'pm','party.html','2～4 人・輸用 1 張');
  vs(party,'bk','blocks.html','2～4 人・第 1 名免券',BK_OPEN);
- vs(party,'dr','draw.html','3～8 人・前幾名退券',DR_OPEN);
+ vs(party,'dr','draw.html','3～8 人<br>接龍每人 1 張<br>其他玩法前幾名免券',DR_OPEN);
+ if(pkAllowed())add(party,{id:'paoku',n:'601 跑酷',f:'paoku.html',pkJoin:'lobby',recent395:'paoku.html?pk=1'},'run-entry',GAMES.pk.n,'2～4 人<br>第 1 名免券<br>其他人各用 1 張');
  vs(coop,'pb','party.html?boss=1','1～4 人・每人 1 張',BOSS_OPEN);
  if(ISLAND_OPEN||test)add(coop,{id:'island',n:'方塊島',f:'island-trial401.html',owner:user},'vs-island','方塊島',ISLAND_OPEN?'1～6 人・1 張 15 分鐘':'測試中');
  if(FARM_TD_OPEN||test)add(coop,{id:'farm-td',n:'守護農場',f:'farm-td.html'},'td-barn','守護農場','測試中');
@@ -5659,7 +5665,7 @@ async function paintXq(){const r=document.getElementById('xqrec'),h=document.get
   r.innerHTML=S.n?'<span class="xl">我的戰績</span>'+gameKeys().map(k=>one(k,GAMES[k].n)).filter(Boolean).map(t=>`<span class="xg">${t}</span>`).join(''):'我的戰績・還沒有對戰紀錄';   // 每個遊戲一顆小標籤，不會把「7 敗」拆到下一行
   if(!h)return;if(!S.n){h.style.display='none';return}h.style.display='';
   const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
-  h.innerHTML='<div class="xht">'+ico('vs-xq','ii')+'最近的對戰</div>'+S.h.slice(0,8).map(x=>`<div class="xhr"><span class="${x.w===1?'w':x.w===2?'d':'l'}">${x.w===1?'勝':x.w===2?'和':'敗'}</span><em>${GAMES[xqG(x)].n}</em><b>對 ${x.o?seatName(x.o):'同學'}</b><small>${x.r||''}${x.n?`・${x.n} 步`:''}</small><i>${d(x.t)}</i></div>`).join('')}
+  h.innerHTML='<div class="xht">'+ico('vs-xq','ii')+'最近的對戰</div>'+S.h.slice(0,8).map(x=>`<div class="xhr"><span class="${x.w===1?'w':x.w===2?'d':'l'}">${x.w===1?'勝':x.w===2?'和':'敗'}</span><em>${GAMES[xqG(x)].n}</em><b>對 ${x.o?seatName(x.o):'同學'}</b><small>${x.r||''}${x.n?`・${x.n} ${xqG(x)==='pk'?'人':xqG(x)==='dr'?'分':'步'}`:''}</small><i>${d(x.t)}</i></div>`).join('')}
 /* 雙人對戰勝率排行榜:讀全班的對戰紀錄(learn/xq),每種遊戲各一個榜。
    勝率＝(勝＋和局算半場)÷局數;下滿 WR_MIN 局才上榜(免得下 1 局贏 1 局就 100%);一樣的勝率比贏的局數、再比下的局數 */
 const WR_MIN=3;
@@ -5670,7 +5676,7 @@ async function wrAll(box){const owner=user;if(!(await fbOnline())||owner!==user)
     const seat=+st;if(isTest(seat)||!recs)continue;
     const byGame=new Map();
     for(const [k,x] of Object.entries(recs)){
-      if(!x)continue;const g=xqG({...x,k});
+      if(!x||x.r==='畫圖接龍完成')continue;const g=xqG({...x,k});
       if(!byGame.has(g))byGame.set(g,[]);
       byGame.get(g).push(x)
     }
@@ -5767,7 +5773,7 @@ async function loadBoard(L,g,d){
    邀請:A 在象棋選同學 → 先開好房間 → learn/inv/對方座號/A 的座號 = {p:房號, t:時間};B 的平台跳出邀請,按「接受」就自動加入那個房間 */
 const INV_MS=2*60*1000, ON_MS=75*1000;
 /* 對戰遊戲的種類 */
-const PK_OPEN=false;
+const PK_OPEN=true;
 const pkAllowed=()=>!!user&&(PK_OPEN||isTest(user.seat));
 const gameKeys=()=>Object.keys(GAMES).filter(k=>k!=='pk'||pkAllowed());
 const GAMES={pk:{n:'跑酷同學 PK',i:'',v:'玩',img:'run-entry',many:1,top1:1},xq:{n:'軍棋',i:'♟️',v:'下',img:'vs-xq'},aq:{n:'暗棋',i:'🀄',v:'下',img:'vs-aq'},pd:{n:'大砲對轟',i:'🎯',v:'玩',img:'vs-pd'},pm:{n:'大砲混戰',i:'💥',v:'玩',img:'vs-pd',many:1},ps:{n:'寵物彈射',i:'🐾',v:'玩',img:'vs-pd',room:1},bk:{n:'方塊對戰',i:'🧱',v:'玩',img:'vs-vs',many:1,top1:1},dr:{n:'你畫我猜',i:'✏️',v:'玩',img:'vs-dr',many:1,topk:1},pb:{n:'一起打王',i:'⚔️',v:'玩',img:'vs-boss',many:1,coop:1},sr:{n:'雲階競速',i:'☁️',v:'玩',img:'sky-entry',many:1,top1:1}},GK=g=>GAMES[g]?g:'xq';
@@ -5822,6 +5828,20 @@ function xqPending(p){if(!user)return;if(p)LS.set(xqpKey(),p);else LS.del(xqpKey
 function chessWin(){if(!vt||(vt.id!==XQ_TOOL.id&&vt.id!==SKY_TOOL.id&&vt.id!=='paoku'))return null;   // 無盡雲階的連線競速也算
 try{const w=document.getElementById('vframe').contentWindow;return w&&w.__xqBusy?w:null}catch(e){return null}}
 const chessBusy=()=>{const w=chessWin();try{return !!(w&&w.__xqBusy())}catch(e){return false}};
+// 接龍沒有個人名次。保留局號到扣券成功，重整時用同一張收據核對。
+async function settleBook(p){
+  if(!user||isTest(user.seat))return true;
+  if(xqLocal().some(x=>x.k===p.k)){
+    if(LS.get(xqpKey(),null)?.k===p.k)xqPending(null);
+    return true
+  }
+  const owner=user;
+  xqPending({...p,charge:true});
+  if(!await window.__learn601.useTicket('dr',p.k)||owner!==user)return false;
+  xqResult({k:p.k,g:'dr',o:p.o,w:p.left?0:2,r:p.left?'中途離開':'畫圖接龍完成',n:0});
+  if(LS.get(xqpKey(),null)?.k===p.k)xqPending(null);
+  return true
+}
 let xqpBusy=false,srJoinGrace=null;
 async function resolveXqPending(){
   if(pkAllowed()&&!isTest(user.seat))window.PK601?.recover();
@@ -5830,12 +5850,21 @@ async function resolveXqPending(){
   if(p.g==='sr'&&vt?.id===SKY_TOOL.id&&srJoinGrace?.pin===String(p.pin)&&Date.now()<srJoinGrace.until)return; // 正在重載同一房間，先不當成主動離開
   xqpBusy=true;try{
     // 結算時重整，沿用同一局號核對扣券，不重記輸贏。
+    if(p.book&&p.charge)return await settleBook(p);
     if(p.charge&&/^p[dmb]\d{4}_\d+_\d+$/.test(p.k)){
       if(await window.__learn601.useTicket('xq',p.k)&&LS.get(xqpKey(),null)?.k===p.k)xqPending(null);
       return
     }
     let st=null,meta=null;if(db&&online){try{st=(await timeout(db.ref(`rooms/${p.pin}/state`).get(),8000)).val();meta=(await timeout(db.ref(`rooms/${p.pin}/meta`).get(),8000)).val()}catch(e){return}}else return;
     const gn=+String(p.k).split('_').pop()||1,pre=meta&&meta.game==='pm'&&st&&st.mode==='boss'?'pb':meta&&meta.game&&meta.game!=='xq'?meta.game:'',same=st&&meta&&p.k===`${pre}${p.pin}_${meta.created||0}_${st.g||1}`;
+    if(p.book){
+      if(LS.get(xqpKey(),null)?.k!==p.k)return;
+      if(!same||st.roundMode!=='book'||st.winner==='none'||!['play','end'].includes(st.phase)){
+        xqPending(null);return
+      }
+      if(st.phase==='end')return await settleBook({...p,left:st.out?.['i'+p.me]!=null});
+      // 對局中離線沿用經典模式的判負和出局處理。
+    }
     let w=0,r='中途離開';
     const pm=meta&&(meta.game==='pm'||meta.game==='dr');   // 大砲混戰：winner＝贏的人（0,2）或平手（d:1,3）；中途離開＝state/out 記一筆，其他人的平板會接著算
     if(same&&st.phase==='end'&&st.winner){if(st.winner==='none'){xqPending(null);return}
@@ -5843,6 +5872,7 @@ async function resolveXqPending(){
     else if(same&&st.phase==='play'&&(meta.game==='bk'||meta.game==='sr')){if(meta.game==='sr'){try{await timeout(db.ref(`rooms/${p.pin}/state`).transaction(cur=>{if(!cur||cur.phase!=='play'||cur.g!==st.g)return;return {...cur,dead:{...(cur.dead||{}),[p.me]:{at:srvNow(),g:st.g,quit:1}},t:Date.now()}},undefined,false),8000)}catch(e){}}else if(!(st.dead&&p.me in st.dead))try{await timeout(db.ref(`rooms/${p.pin}/state`).update({['dead/'+p.me]:firebase.database.ServerValue.TIMESTAMP,t:Date.now()}),8000)}catch(e){}}   // 方塊對戰：中途跑掉＝出局
     else if(same&&st.phase==='play'){try{await timeout(db.ref(`rooms/${p.pin}/state`).update(pm?{['out/i'+p.me]:meta.game==='dr'?(+st.tn||0):String(st.moves||'').split(',').filter(Boolean).length,t:Date.now()}:{phase:'end',winner:p.me==='r'?'b':'r',reason:'對手中途離開',t:Date.now()}),8000)}catch(e){}}
     if(p.g==='sr'&&p.item)r=r.slice(0,16)+'・道具賽';
+    if(p.book)return await settleBook({...p,left:true});
     const fresh=xqResult({k:p.k,o:p.o,w,r,n:0,g:p.g});
     const recovering=TANK_OPEN&&fresh&&/^p[dmb]/.test(p.k)&&(w===0||p.g==='pb')&&!isTest(user.seat);
     xqPending(recovering?{k:p.k,charge:true}:null);
@@ -5904,9 +5934,13 @@ function invBox(){let b=document.getElementById('xqinv');if(b)return b;b=el('div
   tap(b.querySelector('#invYes'),()=>acceptInv());tap(b.querySelector('#invNo'),()=>{if(invNow)invNoMore(invNow.f);declineInv('no')});
   tap(b.querySelector('#invDnd'),()=>{invSetDnd(true);declineInv('dnd');toast('🔕 接下來 40 分鐘不會收到邀請，可以到「遊戲」頁打開');if(view==='game')render()});return b}
 function showInv(x){if(x.g==='pk'&&!pkAllowed()){hideInv();return}invNow=x;const b=invBox();b.querySelector('.xit').textContent=x.co?`🤝 ${seatName(x.f)} 邀請你一起玩雙人合作過關！`:`${GAMES[x.g].i} ${seatName(x.f)} 邀請你${GAMES[x.g].v}${GAMES[x.g].n}！`;
-  b.querySelector('.xis').textContent=x.co?'接受就會直接進到房間（開始時兩個人各用 1 張遊戲券）':(GAMES[x.g].many?'接受就會直接進到房間，大家都按「準備好了」，房主按開始就開打':GAMES[x.g].room?'接受就會直接進到房間，兩個人都按「準備好了」就開打':'接受就會直接進到棋盤')+(GAMES[x.g].coop?'（每個人用 1 張遊戲券，打贏有金幣）':GAMES[x.g].topk?'（每個人用 1 張遊戲券，前幾名退回）':GAMES[x.g].top1?'（只有第一名不用遊戲券，其他人用 1 張）':'（輸的人用掉 1 張遊戲券，贏了不用）');if(x.g==='pk'&&isTest(user.seat))b.querySelector('.xis').textContent='試玩不扣券、不記戰績';if(x.trial306){
+  b.querySelector('.xis').textContent=x.co?'接受就會直接進到房間（開始時兩個人各用 1 張遊戲券）':(GAMES[x.g].many?'接受就會直接進到房間，大家都按「準備好了」，房主按開始就開打':GAMES[x.g].room?'接受就會直接進到房間，兩個人都按「準備好了」就開打':'接受就會直接進到棋盤')+(GAMES[x.g].coop?'（每個人用 1 張遊戲券，打贏有金幣）':GAMES[x.g].topk?'（畫圖接龍每人用 1 張券，其他玩法前幾名免券）':GAMES[x.g].top1?'（只有第一名不用遊戲券，其他人用 1 張）':'（輸的人用掉 1 張遊戲券，贏了不用）');if(x.g==='pk'&&isTest(user.seat))b.querySelector('.xis').textContent='不扣券、不記戰績';if(x.trial306){
     b.querySelector('.xit').textContent='測試 '+x.f+' 邀請你試玩'+GAMES[x.g].n;
     b.querySelector('.xis').textContent='只限測試帳號，不扣券、不記戰績';
+    b.querySelector('#invYes').textContent='接受';b.querySelector('#invDnd').textContent='這節課先不要邀請我'
+  }
+  if(!x.co&&['dr','pk'].includes(x.g)){
+    b.querySelector('.xit').textContent=seatName(x.f)+' 邀請你玩'+GAMES[x.g].n+'！';
     b.querySelector('#invYes').textContent='接受';b.querySelector('#invDnd').textContent='這節課先不要邀請我'
   }
   if(TANK_OPEN&&!x.co&&['pd','pm','pb'].includes(x.g)){
@@ -5922,7 +5956,7 @@ function declineInv(why){const x=invNow;if(!x)return;hideInv();dropInv(x);try{db
 function acceptInv(){const x=invNow;if(!x)return;
   // A room invitation must not replace a live fishing iframe before all catches are saved/settled.
   if(fishTool()&&fishSession&&!fishSession.result){toast('請先完成釣魚結算，再接受同學邀請');return}
-  if(!isTest(user.seat)&&!((sum.tk||0)>0)){declineInv('noticket');toast('🎟️ 你的遊戲券用完了，先練習 10 題再來下棋吧！');return}
+  if(!isTest(user.seat)&&!((sum.tk||0)>0)){declineInv('noticket');toast('你的遊戲券用完了，先練習 10 題再來玩吧！');return}
   hideInv();dropInv(x);
   /* 接受了：告訴邀請的人（他不用等冷卻），這個同學之前跳過幾次也歸零（以前接受 3 次後，第 4 次邀請會被自動擋掉） */
   try{db.ref(`rooms/${x.p}/acc/${user.seat}`).set(Date.now())}catch(e){}invMuteSave(x.f,m=>{m.h=[];m.u=0});
@@ -5934,13 +5968,13 @@ function acceptInv(){const x=invNow;if(!x)return;
   }
   if(x.g==='pk'){
     if(!pkAllowed()||!/^\d{4}$/.test(x.p))return;
-    const t={id:'paoku',f:'paoku.html',n:'601 跑酷',pkJoin:String(x.p)};
-    if(vt){vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);
+    const t={id:'paoku',f:'paoku.html',n:'601 跑酷',pkJoin:String(x.p),recent395:'paoku.html?pk=1'};
+    if(vt){recentGame395(t.recent395);vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);
     return
   }
   if(x.g==='sr'){const t={...SKY_TOOL,f:'sky.html?join='+x.p};if(vt){vt=SKY_TOOL;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);return}   // 雲階競速：開無盡雲階
   const t=TANK_OPEN&&!x.co&&['pd','pm','pb'].includes(x.g)?tankTool(x.g,x.p):{...XQ_TOOL,recent395:x.g==='pb'?'party.html?boss=1':['xq','aq','pd'].includes(x.g)?'chess.html?g='+x.g:null,f:(x.co?'coop.html':x.g==='pm'?'party.html':x.g==='ps'?'sling.html':x.g==='bk'?'blocks.html':x.g==='dr'?'draw.html':x.g==='pb'?'party.html':'chess.html')+'?join='+x.p};
-  if(vt){vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t)}
+  if(vt){if(t.tankOpen||x.g==='dr')recentGame395(t.recent395||t.f);vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t)}
 
 /* ===================== 坦克車庫（大砲對轟、大砲混戰的造型） =====================
    坦克造型只改外觀（能力、大小、射程都一樣），分基本、進階、史詩、傳說四級。用寵物金幣買（跟寵物、農場同一本帳），森林嫩葉免費。
@@ -6790,7 +6824,7 @@ window.__learn601={
   tankOpen:tankFrame,
   openDuel:TANK_OPEN?function(win,pick,pin){
     if(!TANK_OPEN||!user||vt?.id!=='xq'||document.getElementById('vframe')?.contentWindow!==win)return false;
-    vt=tankTool('pd',pin,pick);document.getElementById('vtitle').textContent=vt.n;frameGo(vt.f);return true
+    vt=tankTool('pd',pin,pick);recentGame395(vt.recent395);document.getElementById('vtitle').textContent=vt.n;frameGo(vt.f);return true
   }:null,
   tankTrial306:win=>!!(!TANK_OPEN&&testEntrance&&user&&isTest(user.seat)&&vt?.trial306&&document.getElementById('vframe')?.contentWindow===win),
   xmasOn:()=>xmasOn(),
@@ -6798,7 +6832,7 @@ window.__learn601={
   tickets:()=>tkN(),
   isTest:()=>!!user&&isTest(user.seat),
   /* 象棋:戰績、邀請 */
-  xqResult:r=>xqResult(r), xqStats:t=>xqStats(t), online:()=>onlineSeats(), seats:()=>allSeats(), seatName:s=>seatName(s),
+  settleBook, xqResult:r=>xqResult(r), xqStats:t=>xqStats(t), online:()=>onlineSeats(), seats:()=>allSeats(), seatName:s=>seatName(s),
   invite:(to,pin,g)=>sendInv(to,pin,g), uninvite:to=>unInv(to), xqPending:p=>xqPending(p), invCool:to=>invCool(to), invErr:e=>invErr(e), decText:v=>invDecText(v), invNote:L=>invNote(L),
   /* 大砲遊戲：坦克造型、打開車庫 */
   tankSkin:()=>tankSkin(), tankEffects, garage:()=>garage(),
@@ -6930,8 +6964,8 @@ function lockFrameSelection(fr){
 let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElementById('vload');if(!u){if(m)m.remove();return}
   if(!m){m=document.createElement('div');m.id='vload';m.setAttribute('role','status');document.getElementById('viewer').appendChild(m)}
   m.innerHTML='<span class="vls"></span><i class="xmp-load" aria-hidden="true"></i><span data-xmp-key="loading" data-xmp-default="正在載入…">正在載入…</span>';fr.addEventListener('load',()=>{if(document.getElementById('vframe')===fr){clearTimeout(vLoadT);m.remove()}},{once:true});
-  // 試玩房間已能操作時，不讓背景圖片的網路等待遮住「準備」。
-  if(testEntrance&&user&&isTest(user.seat)&&vt?.trial306){
+  // 坦克房間已能操作時，不讓背景圖片的網路等待遮住「準備」。
+  if(vt?.tankOpen||testEntrance&&user&&isTest(user.seat)&&vt?.trial306){
     const started=Date.now();
     const ready=setInterval(()=>{
       if(!m.isConnected||document.getElementById('vframe')!==fr||Date.now()-started>60000){clearInterval(ready);return}
@@ -7795,14 +7829,14 @@ let ANA=null;
 let XQALL=null;
 tap($('#xqload'),async()=>{const M=$('#xqmsg');M.textContent=' 讀取中…';await fbReady;
   try{XQALL=(await timeout(db.ref(`${ROOT}/xq`).get(),10000)).val()||{};M.textContent='';paintXqAll()}catch(e){M.textContent=' 讀不到，請檢查網路'}});
-function paintXqAll(sel){const A=XQALL||{},rows=[...SEATS.flat(),...TEST_SEATS].map(s=>{const g=Object.entries(A[s]||{}).filter(([,x])=>x).map(([k,x])=>({...x,k})).filter(x=>pkAllowed()||xqG(x)!=='pk').sort((a,b)=>b.t-a.t);const w=g.filter(x=>x.w===1).length,dr=g.filter(x=>x.w===2).length;return {s,g,w,d:dr,l:g.length-w-dr}}).filter(r=>r.g.length||!isTest(r.s));
+function paintXqAll(sel){const A=XQALL||{},rows=[...SEATS.flat(),...TEST_SEATS].map(s=>{const g=Object.entries(A[s]||{}).filter(([,x])=>x).map(([k,x])=>({...x,k})).filter(x=>PK_OPEN||pkAllowed()||xqG(x)!=='pk').sort((a,b)=>b.t-a.t);const w=g.filter(x=>x.w===1).length,dr=g.filter(x=>x.w===2).length;return {s,g,w,d:dr,l:g.length-w-dr}}).filter(r=>r.g.length||!isTest(r.s));
   const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
   let h=`<table class="at"><tr><th>座號</th><th>局數</th><th>勝</th><th>敗</th><th>和</th><th>勝率</th><th class="l">最近的對手</th></tr>`;
   rows.forEach(r=>{h+=`<tr class="st${sel===r.s?' sel':''}" data-s="${r.s}"><td><b>${isTest(r.s)?testName(r.s):r.s}</b></td><td>${r.g.length||'—'}</td><td>${r.g.length?r.w:''}</td><td>${r.g.length?r.l:''}</td><td>${r.g.length?r.d:''}</td><td>${r.g.length?pc(r.w,r.g.length)+'%':''}</td>
     <td class="l">${r.g.slice(0,3).map(x=>`${{xq:'軍',aq:'暗',pd:'砲',pm:'混',bk:'方',dr:'畫',pb:'王',pk:'跑',sr:'雲'}[xqG(x)]}${x.w===1?'勝':x.w===2?'和':'敗'} ${x.o?seatName(x.o):'?'}`).join('、')}</td></tr>`;
-    if(sel===r.s&&r.g.length)h+=`<tr><td colspan="7"><div id="adet">${r.g.map(x=>`${d(x.t)}　${GAMES[xqG(x)].n}　對 ${x.o?seatName(x.o):'?'}　<b>${x.w===1?'勝':x.w===2?'和':'敗'}</b>　${x.r||''}${x.n?(xqG(x)==='dr'?`（${x.n} 分）`:`（${x.n} 步）`):''}`).join('<br>')}</div></td></tr>`});
-  const tot=rows.reduce((a,r)=>a+r.g.length,0);
-  $('#xqout').innerHTML=`<div style="margin:.4rem 0;color:#888;font-weight:800">全班共記錄 ${tot} 筆（每一局兩個人各記一筆）</div>`+h+'</table>';
+    if(sel===r.s&&r.g.length)h+=`<tr><td colspan="7"><div id="adet">${r.g.map(x=>`${d(x.t)}　${GAMES[xqG(x)].n}　對 ${x.o?seatName(x.o):'?'}　<b>${x.w===1?'勝':x.w===2?'和':'敗'}</b>　${x.r||''}${x.n?(xqG(x)==='pk'?`（${x.n} 人）`:xqG(x)==='dr'?`（${x.n} 分）`:`（${x.n} 步）`):''}`).join('<br>')}</div></td></tr>`});
+  const tot=rows.reduce((a,r)=>a+(isTest(r.s)?0:r.g.length),0);
+  $('#xqout').innerHTML=`<div style="margin:.4rem 0;color:#888;font-weight:800">全班共記錄 ${tot} 筆（每位參加的同學各記一筆，不含測試帳號）</div>`+h+'</table>';
   $('#xqout').querySelectorAll('tr.st').forEach(t=>t.onclick=()=>paintXqAll(+t.dataset.s===sel?null:+t.dataset.s))}
 
 /* 只讀某個時間以後的作答紀錄：紀錄的編號開頭是時間，所以可以從那個編號開始讀；from=0 讀全部 */
@@ -8560,7 +8594,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v398';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v399';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

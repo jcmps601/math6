@@ -692,7 +692,7 @@ window.PK601=(()=>{
  }
  function bind(valid,join){
    const allowed=()=>valid()&&pkAllowed();
-   return {allowed,join,now:srvNow,api:window.__learn601,ids,alive,waiting,out,finish,expire,clean,sweep,
+   return {allowed,join,recent:()=>{if(allowed()&&typeof recentGame395==='function')recentGame395('paoku.html?pk=1')},now:srvNow,api:window.__learn601,ids,alive,waiting,out,finish,expire,clean,sweep,
      canInvite:s=>allowed()&&(PK_OPEN||isTest(s)),
      room:pin=>allowed()&&/^\d{4}$/.test(pin)?db.ref('rooms/'+pin):null,
      connected:()=>allowed()&&studyConnected(),stamp:()=>firebase.database.ServerValue.TIMESTAMP,
