@@ -223,7 +223,7 @@ window.openNY27=function(owner){
  }
  function gift(){
   if(!state.gift){m.innerHTML='<div class="center"><small>1/1 — 1/10　限定贈禮</small><h1>你的第一份新年禮物</h1>'+button('unwrap',pic('gift','打開金色禮盒'),'box')+'<p>送給一直努力的你。<br>五件限定收藏，一次收齊。</p>'+button('unwrap','打開禮盒','gold')+'</div>';return}
-  const g=gifts[chosen];m.innerHTML='<section class="content"><small>2027　·　'+(trial?'試領成功':'領取成功')+'</small><h1>星光收藏室</h1><div class="loot"><b>2,027 金幣</b><b>10 張券</b><b>27 滴水</b><b>7 份肥料</b></div><div class="exhibit g'+chosen+'">'+pic(g[0],g[1])+(chosen<2?'<strong>'+seat+(chosen?' 號':'')+'</strong>':'')+'</div><h2>'+g[1]+' <small>'+g[2]+'</small></h2><div class="shelf">'+gifts.map(([id,n,t],j)=>button('pick'+j,pic(id)+t,j===chosen?'picked':'')).join('')+'</div><p>點選收藏預覽外觀，不會更改裝備。</p>'+(phase==='claim'?button('tab4','查看合作獎勵','gold'):button('book','翻開 2026 回顧','gold'))+'</section>'
+  const g=gifts[chosen];m.innerHTML='<section class="content"><small>2027　·　'+(trial?'試領成功':'領取成功')+'</small><h1>星光收藏室</h1><div class="loot"><b>2,027 金幣</b><b>10 張券</b><b>27 滴水</b><b>7 份肥料</b></div><div class="exhibit g'+chosen+'">'+pic(g[0],g[1])+(chosen<2?'<strong>'+seat+(chosen?' 號':'')+'</strong>':'')+'</div><h2>'+g[1]+' <small>'+g[2]+'</small></h2><div class="shelf">'+gifts.map(([id,n,t],j)=>button('pick'+j,pic(id)+'<span>'+t.replace('裝飾','<span>裝飾</span>')+'</span>',j===chosen?'picked':'')).join('')+'</div><p>點選收藏預覽外觀，不會更改裝備。</p>'+(phase==='claim'?button('tab4','查看合作獎勵','gold'):button('book','翻開 2026 回顧','gold'))+'</section>'
  }
  function book(){
   const pages=['我的足跡','冒險收藏','寫給你的話'],months=R.months,top=Math.max(1,...months);
