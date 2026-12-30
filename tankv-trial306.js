@@ -1465,8 +1465,8 @@ window.TrialVault=(()=>{
  }
  function read(patch){
     const data=sync(patch);if(!data)return false;
-    counts={rock:0,yeti:0,thunder:0,hell:0};wear=[];
-    for(const v of Object.values(data.r)){const [b,num]=v.split(':');counts[b]+=+num}
+    counts={rock:0,yeti:0,thunder:0,hell:0,...data.full};wear=[];
+    for(const v of Object.values(data.r||{})){const [b,num]=v.split(':');counts[b]+=+num}
     levels.forEach((n,i)=>{const [at,k]=data.w['s'+i]||[0,''];stamp=Math.max(stamp,at);if(counts[k]>=n)wear[i]=k});
     return true;
  }
@@ -1537,7 +1537,7 @@ window.TrialVault=(()=>{
    const t=themes[k],v=counts[k],next=levels.find(n=>n>v);
    panel.style.setProperty('--tone',t[4]);panel.style.setProperty('--dark',t[5]);
    panel.innerHTML='<header>魔王碎片收藏<button>關閉</button></header><nav>'+Object.keys(themes).map(j=>`<button aria-label="${TK.BOSS[j].n} ${counts[j]} 片" aria-pressed="${j===k}" data-kind="${j}">${picture(j,"badge")}${counts[j]} 片</button>`).join('')+
-   `</nav><section><b>${TK.BOSS[k].n}</b> ${picture(k,"shard")} ${v} 片<div class="track"><i style="width:${Math.min(100,v)}%"></i></div>${next?'再集 '+(next-v)+' 片解鎖「'+t[levels.indexOf(next)]+'」':'四件收藏都已解鎖！'}</section>`+
+   `</nav><section><b>${TK.BOSS[k].n}</b> ${picture(k,"shard")} ${v} 片<div class="track"><i style="width:${Math.min(100,v)}%"></i></div>${next?'再集 '+(next-v)+' 片解鎖「'+t[levels.indexOf(next)]+'」':'已集滿，四件收藏都已解鎖！'}</section>`+
    levels.map((n,i)=>`<article>${picture(k,["badge","trail","victory","preview"][i])}<strong><small>${types[i]} · ${n} 片</small>${t[i]}</strong><button data-slot="${i}" aria-pressed="${wear[i]===k}" ${v<n?'disabled':''}>${v<n?'差 '+(n-v)+' 片':wear[i]===k?'卸下':'裝備'}</button></article>`).join('')+
    '<footer>一起打王可累積碎片，擊敗岩甲、雪怪、雷霆、暗焰各得 2、3、3、5 片。未擊敗按傷害比例取整。團隊每命中弱點 3 次加 1 片，最多加 2 片。連擊達 3 再加 1 片。<br>解鎖不扣碎片，可混搭。有出手或支援隊友才計入。收藏隨帳號同步，換裝後下一局讓隊友看到，不增加戰力。</footer>';
    panel.querySelector('header button').onclick=()=>panel.close();
@@ -1560,7 +1560,7 @@ window.TrialVault=(()=>{
    try{
     if(!read(f.shards>0?{r:{[id]:k+':'+f.shards}}:undefined))throw Error();
     const b=document.createElement('button');b.className='btn';b.style.cssText='margin:4px auto;font-size:16px;padding:6px 12px;min-height:42px';
-    b.textContent='查看收藏 · '+counts[k]+' 片'+(levels.some(n=>counts[k]>=n&&counts[k]-f.shards<n)?' · 新解鎖！':'');
+    b.textContent='查看收藏 · '+counts[k]+' 片'+(counts[k]>=100?' · 已集滿':levels.some(n=>counts[k]>=n&&counts[k]-f.shards<n)?' · 新解鎖！':'');
     b.onclick=()=>open(k);box.append(b)
    }catch{box.append('碎片未能儲存，請檢查裝置空間。')}
  }

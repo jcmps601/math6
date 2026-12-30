@@ -223,12 +223,52 @@ button{font-family:inherit;cursor:pointer}
  #slots .slot small{font-size:13px}
  #bossTip{line-height:1.45}
 }
-@media(max-height:450px) and (min-width:720px){
- #over .box{width:min(94vw,850px);gap:4px}
- #over #ovT{font-size:24px}
- #over #ovList .rk{padding:2px 6px}
+
+/* 結算只有內容可捲動，操作列固定在卡片底部。 */
+#over{padding:8px}
+#over .box{width:min(850px,100%);max-width:100%;max-height:100%;overflow:hidden;gap:6px;padding:10px 10px 15px}
+#over .box>.results{flex:0 1 auto;overflow:auto;min-height:0;overscroll-behavior:contain;padding:4px;overflow-wrap:anywhere}
+#over .box .row{flex:none;position:static;flex-wrap:nowrap;padding:0;gap:6px}
+#over .row .btn{flex:1;min-width:0;max-width:210px;min-height:44px;padding:6px 2px;font-size:clamp(15px,3vw,19px);justify-content:center}
+#over .row .btn>*{pointer-events:none}
+#over .summary{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px 12px;margin:5px 0}
+#over #ovCoin{align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+#over #ovCoin:not(:empty){display:flex}
+#over #ovCoin button{margin:0!important;min-height:34px!important;font-size:14px!important}
+#over .scores{display:grid;align-items:center;gap:10px;padding:4px 0}
+#over #ovList,#over #ovSt{min-width:0}
+#over .rk{font-size:16px;gap:6px;padding:4px 6px}
+#over .rk small{font-size:14px}
+#over #ovSt .tkst{width:100%;font-size:15px}
+#over .tkst :is(th,td){padding:3px;font-size:14px;white-space:normal}
+#over .tkst small{font-size:12px}
+#over #ovNext,#over #ovCoin,#over .s{font-size:16px;line-height:1.35}
+#over #ovNext{margin:0}
+@media(min-width:720px){
+ #over .scores{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+}
+@media(max-width:500px){
+ #over .rmi{display:none}
+ #over #ovSt .tkst :is(th,td){padding:3px 1px;font-size:13px}
+ #over #ovSt .bossScores td i{display:none}
  #over #ovSt>div{font-size:14px!important}
- #over #ovNext,#over #ovN,#over #ovCoin{font-size:15px}
+}
+@media(max-height:500px){
+ #over .box{padding:5px 10px 11px;gap:3px}
+ #over #ovT{font-size:20px}
+ #over #ovT,#over #ovS{display:inline-block;vertical-align:middle;margin:0 4px}
+ #over #ovNext br:first-of-type{display:none}
+ #over #ovNext .rule{display:inline-block;margin-left:12px}
+ #over .summary{line-height:1.2}
+ #over .scores{padding:1px 0}
+ #over .box>.results{padding:2px 4px}
+ #over #ovCoin button{box-shadow:none}
+ #over #ovList .rk{padding:2px 6px}
+ #over #ovSt>div{font-size:14px!important;margin:2px 0!important}
+ #over #ovSt .tkst :is(th,td){padding:1px 3px;line-height:1.15}
+ #over #ovNext,#over #ovCoin,#over .s{font-size:14px}
+ #over .summary{margin:0}
+ #over .vaultWin img{height:42px;width:30%}
 }
 @media(max-height:450px){#tut .tu img{width:46px}#tut .tu{padding:5px}#tut .tu span{font-size:14px}}
 </style><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script></head><body>
@@ -259,7 +299,7 @@ button{font-family:inherit;cursor:pointer}
   <div id="lobbyMain">
   <div class="logo" id="lLogo" style="font-size:clamp(1.6rem,min(6vw,6vh),2.6rem)"><img src="img/ui/vs-pd.webp" alt="">坦克競技場房間</div>
   <div class="pinrow">房號<div id="pinBig">----</div></div>
-  <div class="modes" id="modes"><button data-m="arena"><img class="ti" src="img/ui/vs-pd.webp" alt="">競技場各自為戰</button><button data-m="team"><img class="ti" src="img/ui/vs-inv.webp" alt="">競技場 2 對 2</button><button data-m="boss" id="mBoss" hidden><img class="ti" src="img/ui/vs-boss.webp" alt="">一起打王</button></div>
+  <div class="modes" id="modes"><button data-m="arena"><img class="ti" src="img/ui/vs-pd.webp" alt="">競技場各自為戰</button><button data-m="team"><img class="ti" src="img/ui/vs-vs.webp" alt="">競技場 2 對 2</button><button data-m="boss" id="mBoss" hidden><img class="ti" src="img/ui/vs-boss.webp" alt="">一起打王</button></div>
   <div id="bossBox" hidden><div class="bosses" id="bosses"></div><div id="bossTip"></div></div>
   <details class="sitebox"><summary class="sitet">場地<small id="siteTip"></small></summary><div class="sites" id="sites"></div></details>
   <div id="slots"></div>
@@ -283,7 +323,13 @@ button{font-family:inherit;cursor:pointer}
   <div id="offMsg"></div>
 </section>
 
-<div class="ov" id="over"><div class="box"><div id="ovT"></div><div class="s" id="ovS"></div><div id="ovList"></div><div id="ovSt"></div><div id="ovCoin"></div><div class="s" id="ovN"></div><div class="s" id="ovNext" aria-live="polite"></div>
+<div class="ov" id="over"><div class="box">
+  <div class="results">
+    <div id="ovT"></div><div class="s" id="ovS"></div>
+    <div class="summary"><div class="s" id="ovN"></div><div id="ovCoin"></div></div>
+    <div class="s" id="ovNext" aria-live="polite"></div>
+    <div class="scores"><div id="ovList"></div><div id="ovSt"></div></div>
+  </div>
   <div class="row"><button class="btn" id="bRe" hidden><img class="rmi" src="img/ui/ic-rematch.webp" alt=""><span>再玩一局</span></button><button class="btn g" id="bBack">回房間</button><button class="btn" id="bAgain" hidden>再玩一次</button><button class="btn g" id="bOut">回大廳</button></div></div></div>
 
 <div class="ov" id="tut"><div class="box tutb"><div class="t">競技場三步驟</div>
@@ -574,6 +620,7 @@ function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOver
   else{t.textContent=res===1?'你贏了！':res===2?'平手！':'再接再厲！';t.style.color=res===1?'#c2410c':'#7a5a32'}
   TKV.winDecoration(t,P,r,me,G.mode==='net'&&res===1,st.reason,pmHost.skins(),nm,gameKey());
   $('#ovS').textContent=(r.arena?'競技場・':'')+(r.mode==='team'&&!r.draw?((r.win||[])[0]%2?'藍隊':'紅隊')+'勝・':'')+(st.reason||'');
+  $('#ovCoin').replaceChildren();
   const L=$('#ovList');
   if(r.mode==='team'){L.innerHTML=[0,1].map(tm=>{const mem=[...Array(r.n).keys()].filter(i=>i%2===tm),won=(r.win||[]).includes(mem[0]);
       return `<div class="rk${mem.includes(me)?' me':''}"><em>${r.draw&&won?rankArt('ic-classmates'):won?rankArt('rw-trophy'):''}</em><i style="background:${col[tm]}"></i><span>${tm?'藍隊':'紅隊'}：${mem.map(i=>escN(nm[i])).join('、')}</span><small>${mem.map(i=>r.T[i].out?'離開':r.T[i].hp>0?r.T[i].hp+'血':'KO').join(' / ')}</small></div>`}).join('')}
@@ -581,7 +628,7 @@ function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOver
   $('#ovSt').innerHTML=TKV.statsHTML(r,nm);
   $('#ovN').textContent=G.mode==='net'&&res===0&&!isTestMe()?(G.unpaid?'扣券待確認':'這局用掉 1 張遊戲券'):'';
   $('#bBack').hidden=G.mode!=='net';$('#bAgain').hidden=G.mode!=='solo';paintNext();
-  if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(res===1||(G.mode==='solo'))sfx.win()}}
+  if(!$('#over').classList.contains('on')){$('#over .results').scrollTop=0;$('#over').classList.add('on');if(res===1||(G.mode==='solo'))sfx.win()}}
 
 function paintOverBoss(r){const st=G.st,me=myIdx(),nm=names(),B=TK.BOSS[r.boss],win=TK.result(st.winner,me>=0?me:0)===1,col=PALETTE('boss');
   const t=$('#ovT');TKV.winDecoration(t,P,r,me,false);t.innerHTML=win?`<img src="img/ui/boss-crown.webp" alt="" style="width:1.6em;height:1.6em;vertical-align:-.45em"> 打倒${B.n}了！`:`魔王贏了！再挑戰一次`;t.style.color=win?'#7c3aed':'#7a5a32';
@@ -596,7 +643,7 @@ function paintOverBoss(r){const st=G.st,me=myIdx(),nm=names(),B=TK.BOSS[r.boss],
     if(r.boss)TrialVault.victory(t,win&&me>=0&&!r.T[me]?.out);
   }
   $('#bBack').hidden=G.mode!=='net';$('#bAgain').hidden=G.mode!=='solo';paintNext();
-  if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(win)sfx.win()}}
+  if(!$('#over').classList.contains('on')){$('#over .results').scrollTop=0;$('#over').classList.add('on');if(win)sfx.win()}}
 /* 原房間再玩一局：結果畫面直接按「再玩一局」＝自己按準備（不會替同學按），回到房間等房主開始。
    下面那行寫下一局已準備幾人、誰還沒準備（沒券的寫出來）、下一局怎麼用遊戲券；人數變動時跟著更新 */
 function paintNext(){const el=$('#ovNext'),b=$('#bRe'),st=G.st;
@@ -604,7 +651,7 @@ function paintNext(){const el=$('#ovNext'),b=$('#bRe'),st=G.st;
   const pl=G.players,on=SLOTS.filter(k=>pl[k]&&!pl[k].off),rd=on.filter(isRdy),wait=on.filter(k=>!isRdy(k)),mr=isRdy(G.slot),can=hasTicket();
   const rule=trial?'試玩免券、不發獎、不計戰績':isBossSt()?'每人每局用 1 張券':'輸的人用 1 張券，贏或平手不用';
   el.innerHTML=`下一局：已準備 ${rd.length}／${on.length} 人`+(wait.length?`（還沒準備：${wait.map(k=>plNameHTML(pl[k])+(pl[k].tk===false?'<span class="no">・沒有遊戲券</span>':'')).join('、')}）`:'')
-    +`<br>${rule}`+(!isBossSt()&&on.length<2?'<br>現在不到 2 個人，可以等同學加入，或回大廳':'')+(!can&&!mr?'<br><span class="no"> 你沒有遊戲券，不能準備下一局</span>':'');
+    +`<br><span class="rule">${rule}</span>`+(!isBossSt()&&on.length<2?'<br>現在不到 2 個人，可以等同學加入，或回大廳':'')+(!can&&!mr?'<br><span class="no"> 你沒有遊戲券，不能準備下一局</span>':'');
   b.hidden=false;b.disabled=mr||!can||!!G.reBusy;b.querySelector('span').textContent=mr?'已準備，等房主開始':'再玩一局'}
 $('#bRe').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot]||isRdy(G.slot)||G.reBusy)return;if(!hasTicket())return paintNext();
   G.reBusy=1;paintNext();
@@ -887,7 +934,7 @@ setInterval(()=>{
 const UPG={
   dmg:{ic:'<img class=\"ti\" src=\"img/ui/tutorial-tank-fire.webp\" alt=\"\">',n:'火力強化',d:'打魔王傷害 +20%（可疊加）'},
   weak:{ic:'<img class=\"ti\" src=\"img/ui/pr-hint.webp\" alt=\"\">',n:'弱點獵手',d:'打中頭部弱點的倍率 +0.3（可疊加）'},
-  heal:{ic:'<img class=\"ti\" src=\"img/ui/vs-inv.webp\" alt=\"\">',n:'補血強化',d:'補血彈補血量 +50%（可疊加）'},
+  heal:{ic:'<img class=\"ti\" src=\"img/game/ammo-heal.webp\" alt=\"\">',n:'補血強化',d:'補血彈補血量 +50%（可疊加）'},
   ammo:{ic:'<img class=\"ti\" src=\"img/ui/ic-room-create.webp\" alt=\"\">',n:'彈藥補給',d:'每種特殊砲彈 +1 發（可疊加）'},
   fuel:{ic:'<img class=\"ti\" src=\"img/ui/tutorial-tank-power.webp\" alt=\"\">',n:'移動強化',d:'每回合移動油量 +80（可疊加）'},
   aim:{ic:'<img class=\"ti\" src=\"img/ui/tutorial-tank-angle.webp\" alt=\"\">',n:'瞄準輔助',d:'彈道預覽看完整條（只選一次）'}
