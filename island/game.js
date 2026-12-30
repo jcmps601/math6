@@ -215,6 +215,7 @@ function follow(){
     if(hit||y<2.43){distance=d;break}
   }
   avatar.root.visible=distance>1.65;
+  if(avatar.gear)for(const item of avatar.gear)if(item)item.visible=distance>2.65;
   camera.position.multiplyScalar(distance).add(target);
   camera.lookAt(target);camera.updateMatrixWorld();
 }
@@ -460,6 +461,10 @@ function suit(){
 suit();
 $('look').onclick=()=>{
   panel('選一個你喜歡的顏色','',[['回小島',closePanel,'primary']]);
+  if(room.trial()){
+    const tryOn=document.createElement('button')
+    tryOn.textContent='造型試穿';tryOn.onclick=wardrobe.open;$('actions').prepend(tryOn)
+  }
   colors.forEach((value,i)=>{
     const btn=document.createElement('button');btn.style.background=value;
     btn.setAttribute('aria-label','橘黃綠藍紫粉'[i]+'色');
@@ -484,6 +489,7 @@ function guide(i=0){
 }
 $('info').onclick=()=>panel('601 方塊島 · 更新說明','選「一起玩」就能和同學共蓋！點房號看規則或離開。島主和夥伴都可以挖原來的草地和樹。夥伴只能拆自己蓋的，除非島主開放互相拆。參觀時也可以點門開關。放之前可以看到半透明的樣子！黃箭頭指正面，按「旋轉」就能轉向。紅色虛線表示這裡放不下。按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！自己玩的作品存在這台裝置，多人作品會自動存好。',[
   ['調整按鈕',controls.open],['玩法',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
+const wardrobe=createWardrobe();
 const room=islandRoom();room.title();
 function resize(){
   placement.hideCard();clearInput();controls.resize();

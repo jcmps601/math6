@@ -3217,7 +3217,7 @@ function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return
   for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);tdMerge(r);
   const ip=r.islandPass,here=sum.islandPass;
   if(ip&&Number.isSafeInteger(ip.round)&&ip.round>0&&Number.isSafeInteger(ip.left)&&ip.left>=0&&ip.left<=ISLAND_MS&&
-    (!here||ip.round>here.round||ip.round===here.round&&ip.left<here.left))sum.islandPass={round:ip.round,left:ip.left};
+    (!here||ip.round>here.round||ip.round===here.round&&ip.left<here.left))sum.islandPass={round:ip.round,left:ip.left,receipt:ip.receipt||(here?.round===ip.round&&here.receipt)||'prior'};
   if(r.pay330)sum.pay330=receipts330(sum.pay330,r.pay330);
   if(r.trialRelic)sum.trialRelic=relicMerge(sum.trialRelic,r.trialRelic);
   if(r.cards){sum.cards=cardsMerge359(sum.cards,r.cards);if(!pure)cardsRefresh359()}
@@ -3778,7 +3778,7 @@ async function pay330(change,valid=()=>true,order=''){
    const prev=sum;
    try{
     stage330=true;sum=sumMergePure(src,remote);
-    result=change();
+    result=change(id);
     if(!result||result.ok===false)return;
     if(result.then)throw Error('async payment callback');
     sum.pay330=receipts330(sum.pay330,{[id]:stamp});
@@ -4476,6 +4476,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v402',d:'12/30',it:[['','方塊島會幫你記住剩下的遊戲時間。大家擠在一起時，畫面會告訴你旁邊還有幾個人。','img/ui/vs-island.svg']]},
 {v:'v397',d:'12/30',it:[['','用電腦看首頁更整齊了！左右兩邊都排好，「完整排行榜」也不會再擋住箭頭。','img/ui/nav-home.webp']]},
 {v:'v395',d:'12/30',it:[['','首頁會記住你打開了哪些區塊！按「全部展開」，就能一次看到全部。','img/ui/nav-home.webp'],['','遊戲分成「一個人玩」、「跟同學玩」和「戰績與排行」三頁，找遊戲更快了！','img/ui/nav-game.webp']]},
 {v:'v393',d:'12/30',it:[['','元旦到 1/10，記得來拆新年禮物，裡面有 10 張遊戲券！','img/ny27/gift.webp']]},
@@ -6754,11 +6755,11 @@ window.__learn601={
     if(isTest(user.seat))return {free:true};
     if(islandPayment)return islandPayment;
     const view=vt,ok=()=>islandFrame(win)&&vt===view&&valid();
-    islandPayment=pay330(()=>{
+    islandPayment=pay330(receipt=>{
       if(!sum.islandPass?.left){
         if(!(sum.tk>0))return false;
         tkUse(1);
-        sum.islandPass={round:(sum.islandPass?.round||0)+1,left:ISLAND_MS}
+        sum.islandPass={round:(sum.islandPass?.round||0)+1,left:ISLAND_MS,receipt}
       }
       return true
     },ok).then(done=>done&&ok()?{...sum.islandPass}:false).finally(()=>islandPayment=null);

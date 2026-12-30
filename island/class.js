@@ -1,5 +1,5 @@
 'use strict'
-function classIsland({key,probe,enter,exit,live,waiting,paint,refresh,backRoom}){
+function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backRoom}){
   let bridge
   try{if(parent!==window)bridge=parent.__learn601}catch{}
   const adj='快樂 勇敢 夢幻 明亮 閃耀 繽紛 幸福 溫暖 神奇 自在 友善 美好 悠閒 開心 萌萌 活力'.split(' ')
@@ -102,7 +102,7 @@ function classIsland({key,probe,enter,exit,live,waiting,paint,refresh,backRoom})
     })
   }
   function noTicket(){
-    show('沒有遊戲券了','每做 10 題、答對 8 題以上，就能拿 1 張。',[['回到平台',back],['再試一次',list]])
+    show('沒有遊戲券了','有遊戲券時再回來玩吧！',[['回到平台',back],['再試一次',list]])
   }
   function join(code){
     if(!teacher()&&!bridge.islandCredit(window))return noTicket()
@@ -193,29 +193,55 @@ function classIsland({key,probe,enter,exit,live,waiting,paint,refresh,backRoom})
     const from=time('開始',policy.from),to=time('結束',policy.to)
   }
   function roomMenu(code,host,people,visitor){
-    const box=show(code,(teacher()?'老師觀看中':visitor?'參觀中':host?'我是島主':'我是夥伴')+'。島上有'+people.join('、')+'。',[['離開小島',()=>leave()],['繼續玩',closePanel,'primary']])
+    const box=show(code,(teacher()?(managing?'老師管理中':'老師觀看中'):visitor?'參觀中':host?'我是島主':'我是夥伴')+'。島上有'+people.join('、')+'。',[['離開小島',()=>leave()],['繼續玩',closePanel,'primary']])
+    if(teacher())button(box,managing?'結束管理':'開始管理',()=>{
+      if(modern)send(['manage',!managing])
+      else{managing=!managing;closePanel()}
+    })
     if(host)button(box,'島主設定',()=>run('list',{},data=>{
       cache=data;settings(data.list.find(r=>r.code===code),backRoom)
     }))
     if(!teacher()&&!visitor&&!host)button(box,'退出夥伴',()=>run('quit',{code},backRoom))
   }
-  let lastUpload=0
+  let lastUpload=0,modern=false,managing=false,nextBeat=0,lease=0
+  const trial=()=>teacher()||auth?.seat===98||auth?.seat===99
+  function beat(paused=false){
+    if(!modern||!pass||pass.free)return
+    send(['time',pass.round,pass.left,pass.receipt||'prior',paused])
+    nextBeat=performance.now()+9000
+  }
+  function message(m){
+    if(m.kind==='manage'&&teacher()){managing=m.on;refresh();closePanel()}
+    if(m.kind!=='time'||!pass||pass.free||pass.round!==m.round||!until||expired)return
+    const now=performance.now()
+    lease=now+18000
+    until=Math.min(until,now+m.left)
+    save(now-lastUpload>=60000);refresh()
+    if(!pass.left)finish()
+  }
+  function connected(features){
+    modern=features===2;managing=false;lease=0
+    if(until)beat()
+  }
   function save(upload=true){
     if(!until||!pass)return
-    const left=Math.max(0,until-Date.now())
+    // A suspended tab cannot keep spending beyond the last server lease.
+    const elapsedTo=modern&&lease?Math.min(performance.now(),lease+2000):performance.now()
+    const left=Math.max(0,Math.floor(until-elapsedTo))
     pass.left=bridge.islandSave(window,pass.round,left,upload)??left
-    if(upload)lastUpload=Date.now()
-    until=Date.now()+pass.left;lastSave=Date.now()
+    if(upload)lastUpload=performance.now()
+    until=performance.now()+pass.left;lastSave=performance.now()
   }
   function pause(){
-    save();until=0
+    if(until){save();beat(true)}
+    until=lease=0
     if(pass?.left===0&&!expired&&!intent)queueMicrotask(()=>{
       if(pass?.left===0&&!expired&&!intent)finish()
     })
   }
   function reset(){clearWait();force=false;pause();pass=null;expired=notice=false;stop()}
   function resume(){
-    if(live()&&!document.hidden&&navigator.onLine&&pass&&!pass.free&&!expired&&!until)until=Date.now()+pass.left
+    if(live()&&!document.hidden&&navigator.onLine&&pass&&!pass.free&&!expired&&!until){until=performance.now()+pass.left;beat()}
   }
   // A stalled socket must not prevent leaving, even when rendering is paused.
   let intent=null,watch,force=false,deadline=0,shown=-1
@@ -227,7 +253,7 @@ function classIsland({key,probe,enter,exit,live,waiting,paint,refresh,backRoom})
     if(!n){
       const done=intent;clearWait();done?.();return
     }
-    const timedOut=Date.now()>=deadline
+    const timedOut=performance.now()>=deadline
     if(shown===(timedOut?n:0)&&!overlay.hidden)return
     shown=timedOut?n:0
     if(!timedOut)return show(expired?'時間到了':'正在存檔','正在確認最後的修改，請稍等。')
@@ -239,7 +265,7 @@ function classIsland({key,probe,enter,exit,live,waiting,paint,refresh,backRoom})
       },'danger']])
   }
   function waitForSave(done){
-    clearWait();intent=done;deadline=Date.now()+5000
+    clearWait();intent=done;deadline=performance.now()+5000
     watch=setInterval(drawWait,150);drawWait()
   }
   function checkExit(){
@@ -268,7 +294,7 @@ function classIsland({key,probe,enter,exit,live,waiting,paint,refresh,backRoom})
       show('付款還沒完成','請檢查網路，再試一次。',[['回到平台',back],['再試一次',list]])
       return
     }
-    pass=result;lastSave=lastUpload=Date.now();resume();closePanel();refresh()
+    pass=result;lastSave=lastUpload=performance.now();resume();closePanel();refresh()
   }
   function finish(){
     expired=true;pause()
@@ -283,9 +309,13 @@ function classIsland({key,probe,enter,exit,live,waiting,paint,refresh,backRoom})
     }
     if(!pass){start();return}
     if(!until)return
-    if(until<=Date.now())return finish()
-    if(Date.now()-lastSave>=10000){save(Date.now()-lastUpload>=60000);refresh()}
-    const left=until-Date.now()
+    if(modern&&lease&&performance.now()>lease+2000){
+      save(false);lease=0;beat();return
+    }
+    if(modern&&performance.now()>=nextBeat)beat()
+    if(until<=performance.now())return finish()
+    if(performance.now()-lastSave>=10000){save(performance.now()-lastUpload>=60000);refresh()}
+    const left=until-performance.now()
     if(left<=0)return finish()
     if(left<=60000&&!notice){notice=true;say('剩下一分鐘囉！',5000)}
   }
@@ -294,8 +324,8 @@ function classIsland({key,probe,enter,exit,live,waiting,paint,refresh,backRoom})
   addEventListener('offline',pause)
   addEventListener('online',resume)
   document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
-  return {list,fail,reset,pause,start,tick,leave,checkExit,roomMenu,teacher,login,
-    clock:()=>until?'　'+Math.max(0,Math.ceil((until-Date.now())/60000))+' 分鐘':'',
-    allowed:()=>!intent&&!!pass&&!expired&&(pass.free||until>Date.now()),
-    open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code,['island',auth.ticket,'c'+hue])}
+  return {connected,message,trial,seat:()=>auth?.seat,readonly:()=>teacher()&&!managing,list,fail,reset,pause,start,tick,leave,checkExit,roomMenu,teacher,login,
+    clock:()=>until?'　'+Math.max(0,Math.ceil((until-performance.now())/60000))+' 分鐘':'',
+    allowed:()=>!intent&&!!pass&&!expired&&(pass.free||until>performance.now()&&(!modern||lease>performance.now())),
+    open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2',['island',auth.ticket,'c'+hue])}
 }

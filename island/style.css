@@ -203,3 +203,28 @@ body.visiting :is(#dock,#undo,#modes,#rotationCard){display:none!important}
 .isleCard .isleTag{display:inline-block;margin-left:8px;border-radius:12px;padding:1px 8px;font-size:13px;background:#d9e5f4;color:#304e78}
 .isleCard .tag0{background:#087a71;color:white}
 .isleCard .tag1{background:#ffe4aa;color:#744800}
+
+#fitting{position:fixed;inset:0;margin:auto;width:min(94vw,440px);max-height:96dvh;padding:14px;border:0;border-radius:24px;color:#193753;background:#f6f7ef;overflow:auto;pointer-events:auto}
+#fitting,#fitting button,#fitting strong,#fitting nav,#fitting aside{touch-action:pan-y}
+#fitting::backdrop{background:#10273ebd}
+#fitting[open]{display:grid;gap:10px}
+#fitting div,#fitting nav,#fitting aside{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#fitting button{font-size:15px;padding:0 8px;box-shadow:none;border-radius:14px}
+#fitting strong{font-size:19px}
+#fitting section{height:clamp(175px,35dvh,325px);background:radial-gradient(white,#f9deec);border-radius:20px;touch-action:none;text-align:center;overflow:hidden;padding:0;width:100%}
+#fitting section canvas{display:block;width:100%;height:calc(100% - 30px)}
+#fitting aside button{flex:1;flex-direction:column;padding:4px 0;font-size:14px;min-height:85px}
+#fitting aside canvas{width:60px;height:57px}
+#fitting [aria-pressed=true]{outline:3px solid #16766c;outline-offset:-3px}
+#fitting nav button[aria-pressed=true],#fitting .primary{color:white;background:#16766c}
+@media(min-width:650px){
+ #fitting{width:min(94vw,840px);grid-template-columns:1.1fr 1fr;gap:14px}
+ #fitting section{grid-column:1;grid-row:1/6;height:100%;min-height:min(78dvh,425px)}
+ #fitting div,#fitting nav,#fitting aside,#fitting>.primary{grid-column:2}
+}
+@media(max-height:460px) and (min-width:650px){
+ #fitting{grid-template-columns:minmax(0,1fr) 310px;gap:6px;padding:9px}
+ #fitting section{min-height:0}
+ #fitting button{min-height:40px}
+}
+#islandCrowd{position:absolute;left:50%;transform:translate(-50%,-50%);background:#143752ed;color:white;padding:6px 13px;border-radius:22px;font-size:14px;pointer-events:none}

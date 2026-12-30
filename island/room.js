@@ -59,7 +59,7 @@ function islandRoom(){
   function permission(value){
     visitor=!!value;dirty=true;document.body.classList.toggle('visiting',visitor);status()
   }
-  const school=(embedded||key)?classIsland({key,probe,enter:id=>{code=id;connect(id)},exit:silent=>leave(silent),
+  const school=(embedded||key)?classIsland({key,send,probe,enter:id=>{code=id;connect(id)},exit:silent=>leave(silent),
     live:()=>!!solo&&ready,waiting:()=>pending.length,refresh:status,backRoom:panelRoom,
     paint:i=>{if(i!==undefined){hue=i;keep('color',hue)}return hue}}):null
   let badLink=!school&&initialIslandHash&&!accept(initialIslandHash)
@@ -169,7 +169,7 @@ function islandRoom(){
   }
   badge.onclick=panelRoom
   function leave(silent=false){
-    school?.reset();permission(false);renewed=false
+    wardrobe.clear();school?.reset();permission(false);renewed=false
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
     for(const s of probes)s.close()
     probes.clear()
@@ -180,7 +180,7 @@ function islandRoom(){
       terrain.all();spawn();suit();dirty=true
     }
     start=null;attempt=0;quality='普通'
-    placement.cancelFade();solo=null;ready=false;pending=[];owners.clear();clearFriends();status();if(silent!==true)title()
+    placement.cancelFade();solo=null;crowded.hidden=true;ready=false;pending=[];owners.clear();clearFriends();status();if(silent!==true)title()
   }
   function connect(path){
     if(document.hidden&&solo){retry=setTimeout(()=>connect(path),4000);return}
@@ -222,6 +222,7 @@ function islandRoom(){
         clearTimeout(watch);check();return
       }
       const m=JSON.parse(e.data)
+      if(m.kind==='time'||m.kind==='manage'){school?.message(m);return}
       if(m.kind==='end')return disconnect(m.code)
       if(m.kind==='permission'){permission(m.visitor);say(visitor?'現在是參觀中，可以點門開關。':'你是夥伴了，可以一起蓋！',5000);if(!overlay.hidden&&school?.allowed())panelRoom()}
       if(m.kind==='rules'){shared=m.shared;status()}
@@ -255,7 +256,13 @@ function islandRoom(){
     keep('name',name);keep('color',hue)
     pending=pending.filter(q=>q.msg[1]>start.last);num=Math.max(start.last,...pending.map(q=>q.msg[1]))
     terrain.all();spawn();p.set(...start.at);visual.copy(p);camY=peakY=p.y;dirty=true;ready=true;lastPose='';lastPing=-Infinity
-    clearFriends();closePanel();status();school?.start()
+    clearFriends();closePanel();status()
+    school?.connected(start.features)
+    if(school?.trial()){
+      wardrobe.load(school.seat())
+      if(start.features===2)send(['wear',wardrobe.current()])
+    }
+    school?.start()
     for(const q of pending){optimistic(q);send(q.msg)}
   }
   function send(a){if(socket?.readyState===1)socket.send(JSON.stringify(a))}
@@ -263,13 +270,14 @@ function islandRoom(){
     if(!solo)return true
     const old=read(e),owner=owners.get(cell(old))
     const toggle=old.type===door&&e.type===door&&old.x===e.x&&old.y===e.y&&old.z===e.z&&old.rot===e.rot&&e.state===1-old.state
-    return ready&&(!school||school.allowed())&&(toggle||!visitor&&(!owner||school&&(school.teacher()||host===me)||owner===me||shared))
+    return ready&&!school?.readonly()&&(!school||school.allowed())&&(toggle||!visitor&&(!owner||school&&(school.teacher()||host===me)||owner===me||shared))
   }
   function optimistic(q){
     if(!q.edit)return
     q.old=read(q.edit);q.applied=world.applyEdit(q.edit,[],false)
   }
   function request(op,arg,edit){
+    if(school?.readonly()){say('觀看中，請先在小島選單開始管理。');return false}
     if(visitor&&(!edit||!allowed(edit))||school&&!school.allowed()){say(visitor?'參觀中，不能修改作品。':'請先確認遊戲時間。');return false}
     if(!ready||pending.length>=8){say('等一下，正在同步小島。');return false}
     const q={msg:[op,++num,arg],edit}
@@ -289,7 +297,7 @@ function islandRoom(){
     if(own)pending=pending.filter(q=>q.msg[1]!==m.num)
     if(deny){
       if(front?.applied)placement.fade(front.edit.type?front.edit:front.old)
-      say(({visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
+      say(({time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
       fx('deny')
     }else{
       seq=m.seq
@@ -317,7 +325,7 @@ function islandRoom(){
   function clearFriends(){for(const id of friends.keys())drop(id)}
   function people(items){
     for(const id of friends.keys())if(!items.some(x=>x.id===id))drop(id)
-    for(const {id,color,name,pose} of items)if(id!==me){
+    for(const {id,color,name,pose,wear} of items)if(id!==me){
       let f=friends.get(id)
       if(f&&f.name!==name){drop(id);f=null}
       if(!f){
@@ -336,6 +344,7 @@ function islandRoom(){
         label.renderOrder=6;f.label=label;label.scale.set(1.48,.46,1);label.position.y=2.22;f.root.add(label)
         friends.set(id,f);scene.add(f.root)
       }
+      dress(f,wear)
       f.setColor(color);movePeer(id,pose)
     }
   }
@@ -476,9 +485,14 @@ function islandRoom(){
   }
   // Lay out the sprites in screen space, then return to world space for depth testing.
   const screen=new T.Vector3()
+  const crowded=document.createElement('div')
+  crowded.id='islandCrowd';crowded.hidden=true;document.body.append(crowded)
   function labels(){
     if(!solo)return
-    const placed=[],occupied=[visual]
+    let hidden=0,column=0
+    const placed=[],occupied=[visual],boxes=[]
+    const obstacles=friends.size?['stick','jump','dock','modes','roomStatus'].map(id=>$(id).getBoundingClientRect()):[]
+    const covered=(x,y,w,h)=>obstacles.some(b=>b.width&&x+w>b.left&&x-w<b.right&&y+h>b.top&&y-h<b.bottom)
     if(avatar.root.visible){
       screen.copy(visual);screen.y+=1.34;screen.project(camera)
       placed.push({x:(screen.x+1)*innerWidth/2,y:(1-screen.y)*innerHeight/2})
@@ -486,23 +500,66 @@ function islandRoom(){
     for(const [id,f] of [...friends].sort(([a],[b])=>a-b)){
       const {root,label}=f
       if(!root.visible)continue
+      root.scale.setScalar(1)
       placePeer(id,f,occupied)
-      screen.copy(root.position);screen.y+=2.16
+      if(camera.position.distanceToSquared(screen.copy(root.position).setY(root.position.y+1.15))<2.25){
+        root.visible=false;label.visible=false;hidden++;continue
+      }
+      const together=Math.hypot(f.pose[3]-visual.x,f.pose[5]-visual.z)<1.22&&Math.abs(f.pose[4]-visual.y)<1.8
+      if(together){
+        // A compact row for a shared spawn. Only the visual root is displaced.
+        if(innerWidth>=700&&friends.size>=3){
+          const narrow=camera.aspect<1.9
+          const offset=(column%2?-1:1)*((narrow?1.74:1.85)+(narrow?1.22:1.58)*Math.floor(column/2))
+          column++
+          const x=visual.x+Math.cos(yaw)*offset,z=visual.z-Math.sin(yaw)*offset
+          if(!blocked(x,visual.y,z)&&support(x,visual.y,z,true).floor===support(visual.x,visual.y,visual.z,true).floor){
+            root.position.set(x,visual.y,z);root.scale.setScalar(narrow?.47:.6)
+          }
+        }
+        screen.copy(root.position);screen.y+=root.scale.y;screen.project(camera)
+        const cx=(screen.x+1)*innerWidth/2,cy=(1-screen.y)*innerHeight/2
+        const unit=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.1,-root.position.clone().applyMatrix4(camera.matrixWorldInverse).z))
+        const w=unit*(f.outfit?.[2]?1.18:.58)*root.scale.x,h=unit*1.14*root.scale.y
+        if(screen.z>1||cx<w||cx>innerWidth-w||cy+h>innerHeight||cy-h<65||
+          covered(cx,cy,w,h)||Math.abs(cx-innerWidth/2)<w+unit*(avatar.outfit?.[2]?1.12:.52)||
+          boxes.some(b=>Math.abs(cx-b)<1.8*w)){
+          hidden++;root.visible=false;label.visible=false;continue
+        }
+        boxes.push(cx)
+      }
+      screen.copy(root.position);screen.y+=(f.outfit?.[0]?2.68:2.16)*root.scale.y
       screen.applyMatrix4(camera.matrixWorldInverse)
       const width=-screen.z*2*Math.tan(camera.fov*Math.PI/360)*96/innerHeight
       screen.applyMatrix4(camera.projectionMatrix)
       label.visible=width>0&&Math.abs(screen.x)<1.06&&Math.abs(screen.y)<1.1
-      if(!label.visible)continue
+      if(!label.visible){
+        if(together){hidden++;root.visible=false}
+        continue
+      }
       const x=T.MathUtils.clamp((screen.x+1)*innerWidth/2,54,innerWidth-54)
-      const top=x<350?134:90
+      const top=covered(x,100,48,15)?134:86
       let y=Math.max(top,(1-screen.y)*innerHeight/2)
       const overlaps=()=>placed.some(a=>Math.abs(a.x-x)<99&&Math.abs(a.y-y)<32)
       while(y>=top&&overlaps())y-=33
       if(y<top){y=top;while(overlaps())y+=33}
+      if(together&&(y>(1-screen.y)*innerHeight/2+22||y+16>innerHeight||covered(x,y,48,15))){
+        hidden++;root.visible=false;label.visible=false;continue
+      }
       placed.push({x,y})
       screen.set(x*2/innerWidth-1,1-y*2/innerHeight,screen.z).unproject(camera)
       label.position.copy(root.worldToLocal(screen))
-      label.scale.set(width,width*80/256,1)
+      label.scale.set(width/root.scale.x,width*80/256/root.scale.y,1)
+    }
+    crowded.hidden=!hidden
+    if(!hidden&&crowded.textContent)crowded.textContent=""
+    if(hidden){
+      const msg='還有 '+hidden+' 人'
+      if(crowded.textContent!==msg)crowded.textContent=msg
+      const x=innerWidth/2
+      let y=Math.floor(innerHeight*.34)
+      while(y>78&&(covered(x,y,53,16)||placed.some(b=>Math.abs(x-b.x)<102&&Math.abs(y-b.y)<33)))y-=8
+      crowded.style.top=y+'px'
     }
   }
   document.addEventListener('island-check',e=>{
@@ -513,7 +570,9 @@ function islandRoom(){
   document.addEventListener('visibilitychange',()=>{
     if(solo&&!document.hidden&&ready){lastPing=-Infinity;send(['ping',performance.now()])}
   })
-  return {title,lobby,panelRoom,tick,labels,get visiting(){return visitor},get active(){return !!solo},
+  return {title,lobby,panelRoom,tick,labels,
+    trial:()=>!!solo&&ready&&school?.trial(),
+    wear:items=>{if(start?.features===2&&school?.trial())send(['wear',items])},get visiting(){return visitor},get active(){return !!solo},
     can:e=>{
       if(!solo)return world.canEdit(e)
       if(!allowed(e)||Math.hypot(e.x+.5-p.x,e.y+.5-p.y,e.z+.5-p.z)>9)return false
@@ -521,7 +580,7 @@ function islandRoom(){
       for(const {to:[x,y,z,vx,vy,vz]} of friends.values())bodies.push({x,y,z},{x:vx,y:vy,z:vz})
       return world.canEdit(e,bodies)
     },
-    deny:e=>visitor?'參觀中，不能修改作品。':solo&&!ready?'正在同步，請稍等。':e&&!allowed(e)?denied:'靠近一點，選一格空位或換個角度試試。',
+    deny:e=>school?.readonly()?'觀看中，請先開始管理。':visitor?'參觀中，不能修改作品。':solo&&!ready?'正在同步，請稍等。':e&&!allowed(e)?denied:'靠近一點，選一格空位或換個角度試試。',
     apply:e=>solo?request('e',[e.x,e.y,e.z,e.type,e.rot,e.state],e):world.applyEdit(e),
     undo:()=>request('undo'),color:i=>{hue=i;keep('color',i);send(['color',i])}}
 }
