@@ -188,24 +188,102 @@ function dress(a,items){
 }
 function createWardrobe(){
   let storageKey='',items=cleanOutfit(),preview,modal,scene3,cam,gl
-  function clear(){modal?.close();storageKey='';items=cleanOutfit();dress(avatar,items)}
+  let state=null,generation=0,queue=Promise.resolve(),refresh,notice
+  function close(){modal?.close();notice?.close()}
+  function clear(){generation++;state=null;close();storageKey='';items=cleanOutfit();dress(avatar,items)}
   function load(seat){
     storageKey='island-fitting-v1-'+seat
     try{items=cleanOutfit(JSON.parse(localStorage.getItem(storageKey)))}catch{items=cleanOutfit()}
     dress(avatar,items)
   }
-  function open(){
-    if(!room.trial())return
+  function studio(){
+    if(gl)return
+    preview=createAvatar()
+    cam=new T.OrthographicCamera(-2,2,1.55,-1.55,.1,30)
+    cam.position.set(0,3,9);cam.lookAt(0,1.16,0)
+    scene3=new T.Scene()
+    const light=new T.DirectionalLight(0xfff6ee,2.25);light.position.set(-3,6,4)
+    scene3.add(preview.root,light,new T.HemisphereLight(0xfffbf5,0xffe2ed,1.85))
+    gl=new T.WebGLRenderer({alpha:true,antialias:true})
+  }
+  function icon(id,size){
+    studio()
+    preview.setColor(color)
+    dress(preview,outfitSlots.map(ids=>ids.includes(id)?id:0))
+    preview.root.rotation.y=outfitSlots[2].includes(id)?2.65:.25
+    cam.left=-1.65;cam.right=1.65;cam.top=1.55;cam.bottom=-1.55;cam.updateProjectionMatrix()
+    const thumb=document.createElement('canvas')
+    thumb.width=size;thumb.height=Math.round(size*136/144)
+    gl.setSize(thumb.width,thumb.height,false);gl.render(scene3,cam)
+    thumb.getContext('2d').drawImage(gl.domElement,0,0)
+    return thumb
+  }
+  function announce(ids){
+    if(!ids.length)return
+    if(!notice){
+      notice=document.createElement('dialog');notice.id='islandGift'
+      document.body.append(notice)
+    }
+    notice.replaceChildren()
+    for(const text of ['得到新造型！',ids.map(id=>outfitNames[id]).join('、')]){
+      const el=document.createElement('p');el.textContent=text;notice.append(el)
+    }
+    notice.firstChild.after(icon(ids[0],360))
+    const ok=document.createElement('button');ok.className='primary';ok.textContent='收下';ok.onclick=()=>notice.close();notice.append(ok)
+    if(!notice.open)notice.showModal()
+  }
+  function sync(wear){
+    const school=room.shop(),epoch=generation
+    if(!school?.seat()&&!school?.teacher())return Promise.resolve(false)
+    if(school.trial()){
+      if(!storageKey)load(school.seat())
+      if(wear){
+        items=wear.slice()
+        try{localStorage.setItem(storageKey,JSON.stringify(items))}catch{say('這次穿搭只保留到離島。')}
+        if(room.active)room.wear(items)
+      }
+      state={free:true,own:outfitSlots.flat()}
+      if(room.active)dress(avatar,items)
+      return Promise.resolve(true)
+    }
+    async function run(){
+      if(epoch!==generation)return false
+      const w=school.wallet()
+      if(!w)return false
+      const profile=await school.closet({own:w.own,harvest:w.harvest,code:room.shopCode(),...(wear?{wear}:{})})
+      if(epoch!==generation)return false
+      items=cleanOutfit(profile.wear)
+      if(room.active)dress(avatar,items)
+      state={...w,...profile}
+      const gifts=profile.own.filter(id=>!w.prices[id]&&!w.own.includes(id))
+      if(gifts.length&&await school.grant(gifts)&&epoch===generation)announce(gifts)
+      if(modal?.open)refresh?.()
+      return true
+    }
+    queue=queue.then(run).catch(()=>false)
+    return queue
+  }
+  function progress(id){
+    if(!id||state.own.includes(id))return '已擁有'
+    if(state.prices[id])return state.prices[id]+' 金幣'
+    const goal=(s,n,total)=>s+' '+Math.min(n||0,total)+'／'+total
+    const team={7:[2,10],17:[2,20],29:[4,25],34:[3,30]}[id]
+    if(team)return goal(team[0]+' 人同島各留方塊，最佳進度',state.coop[id],team[1])
+    return ({5:goal('累積新格',state.total,100),20:goal('收集造型',state.own.length,10),
+      25:goal('穿上不同的兩件以上搭配',state.mixes,5),36:goal('農場收成',state.harvest,30)})[id]||
+      '建造驚喜 · 已蓋 '+state.total+' 個新格'
+  }
+  async function open(){
+    const school=room.shop()
+    if(!school)return
+    const epoch=generation
+    if(!await sync()&&!state){say('請連線後再打開衣櫃。');return}
+    if(epoch!==generation||modal?.open)return
+    if(notice?.open){notice.addEventListener('close',()=>{if(epoch===generation)open()},{once:true});return}
     if(!modal){
       modal=document.createElement('dialog');modal.id='fitting'
       document.body.append(modal)
-      preview=createAvatar()
-      cam=new T.OrthographicCamera(-2,2,1.55,-1.55,.1,30)
-      cam.position.set(0,3,9);cam.lookAt(0,1.16,0)
-      scene3=new T.Scene()
-      const light=new T.DirectionalLight(0xfff6ee,2.25);light.position.set(-3,6,4)
-      scene3.add(preview.root,light,new T.HemisphereLight(0xfffbf5,0xffe2ed,1.85))
-      gl=new T.WebGLRenderer({alpha:true,antialias:true})
+      studio()
     }
     let draft=items.slice(),slot=0,angle=.32,x
     preview.setColor(color)
@@ -217,8 +295,15 @@ function createWardrobe(){
       const b=add('button',parent,label);b.onclick=fn;return b
     }
     const top=add('div')
-    button(top,'返回',()=>modal.close());add('strong',top,'小島試穿室')
+    button(top,'返回',()=>modal.close());add('strong',top,'小島衣櫃')
     button(top,'全脫下',()=>{draft=cleanOutfit();update()})
+    const status=add('small')
+    function clock(){
+      if(epoch!==generation)return
+      status.textContent=(state.free?'自由試穿':state.coins+' 金幣')+'　·　'+(room.active?(school.clock()?'剩下'+school.clock():'免計時'):'大廳不計時')
+    }
+    clock()
+    const timer=setInterval(clock,1000)
     const tabs=add('nav'),stage=add('section'),panel=add('div')
     stage.append(gl.domElement)
     add('small',stage,'試穿中　左右拖動轉一圈')
@@ -229,7 +314,48 @@ function createWardrobe(){
     })
     button(panel,'回正面',()=>{angle=0;draw()})
     const choices=add('aside')
+    const description=add('small'),actions=add('footer')
+    let busy=false
     const thumbnails=new Map()
+    function controls(){
+      clock()
+      const id=draft[slot],locked=draft.some(n=>n&&!state.own.includes(n))
+      const price=state.prices?.[id]||0,balance=state.coins
+      const buying=price&&!state.own.includes(id)
+      description.textContent=!id?'這個位置先空著':progress(id)
+      actions.replaceChildren()
+      if(buying&&price>balance)description.textContent+=' · 還差 '+(price-balance)+' 金幣'
+      if(buying&&!school.wallet()?.online)description.textContent+=' · 連線後才能購買'
+      const btn=button(actions,buying?'購買':locked?'有未擁有的造型':'穿上',async()=>{
+        if(busy)return
+        if(buying){
+          description.textContent='花 '+price+' 金幣，買完剩 '+(balance-price)+' 金幣'
+          actions.replaceChildren()
+          button(actions,'取消',controls)
+          button(actions,'確認購買',async()=>{
+            if(busy)return
+            busy=true;actions.replaceChildren();description.textContent='確認中…'
+            let failure
+            try{
+              const done=await school.buy(id,balance)
+              if(epoch!==generation)return
+              const synced=await sync()
+              if(!done||!synced)failure='請重新打開衣櫃核對餘額和造型。'
+            }catch{failure='請連線後再確認。'}
+            finally{busy=false;if(modal.open&&epoch===generation){update();if(failure)description.textContent=failure}}
+          }).className='primary'
+          return
+        }
+        busy=true;btn.disabled=true
+        const saved=await sync(draft.slice())
+        if(epoch!==generation||!modal.open)return
+        if(saved){
+          modal.close();if(room.active)closePanel()
+        }else{busy=false;controls();description.textContent='穿搭還沒存好，請稍後再試。'}
+      })
+      btn.className='primary'
+      btn.disabled=busy||(buying?(balance<price||!school.wallet()?.online):locked)
+    }
     function draw(){
       const w=stage.clientWidth,h=stage.clientHeight-30
       if(!w||h<=0)return
@@ -247,30 +373,21 @@ function createWardrobe(){
       for(const id of [...outfitSlots[slot],0]){
         const b=button(choices,'',()=>{draft[slot]=id;update()})
         if(id&&!thumbnails.has(id)){
-          dress(preview,outfitSlots.map((_,j)=>j===slot?id:0))
-          preview.root.rotation.y=slot===2?2.65:.25
-          cam.left=-1.65;cam.right=1.65;cam.top=1.55;cam.bottom=-1.55;cam.updateProjectionMatrix()
-          gl.setSize(144,136,false);gl.render(scene3,cam)
-          const thumb=add('canvas',b);thumb.width=144;thumb.height=136
-          thumb.getContext('2d').drawImage(gl.domElement,0,0)
+          const thumb=icon(id,144)
+          b.append(thumb)
           thumbnails.set(id,thumb)
         }else if(id)b.append(thumbnails.get(id))
-        add('span',b,outfitNames[id]);b.setAttribute('aria-pressed',draft[slot]===id)
+        add('span',b,outfitNames[id]);if(id)add('small',b,state.own.includes(id)?'已擁有':state.prices[id]?progress(id):'怎麼拿');b.setAttribute('aria-pressed',draft[slot]===id)
       }
       choices.scrollLeft=offset
-      dress(preview,draft);draw()
+      dress(preview,draft);draw();controls()
     }
     ;['頭飾','臉部','背部','服裝','手拿'].forEach((label,j)=>button(tabs,label,()=>{slot=j;angle=j===2?2.65:.32;choices.scrollLeft=0;update();choices.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}))
-    button(modal,'穿上',()=>{
-      if(!room.trial())return modal.close()
-      items=draft.slice();dress(avatar,items);room.wear(items)
-      try{localStorage.setItem(storageKey,JSON.stringify(items))}catch{say('這次試穿只保留到離島。')}
-      modal.close();closePanel()
-    }).className='primary'
+    refresh=()=>{clock();update()}
     stage.onpointerdown=e=>{x=e.clientX;stage.setPointerCapture(e.pointerId)}
     stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){angle+=(e.clientX-x)*.021;x=e.clientX;draw()}}
     modal.showModal();update()
-    const observer=new ResizeObserver(draw);observer.observe(stage);modal.onclose=()=>observer.disconnect()
+    const observer=new ResizeObserver(draw);observer.observe(stage);modal.onclose=()=>{clearInterval(timer);observer.disconnect();refresh=null}
   }
-  return {load,clear,open,current:()=>items}
+  return {load,clear,open,sync,close,current:()=>items}
 }

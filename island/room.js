@@ -223,6 +223,7 @@ function islandRoom(){
       }
       const m=JSON.parse(e.data)
       if(m.kind==='time'||m.kind==='manage'){school?.message(m);return}
+      if(m.kind==='gift'){wardrobe.sync();return}
       if(m.kind==='end')return disconnect(m.code)
       if(m.kind==='permission'){permission(m.visitor);say(visitor?'現在是參觀中，可以點門開關。':'你是夥伴了，可以一起蓋！',5000);if(!overlay.hidden&&school?.allowed())panelRoom()}
       if(m.kind==='rules'){shared=m.shared;status()}
@@ -262,7 +263,10 @@ function islandRoom(){
       wardrobe.load(school.seat())
       if(start.features===2)send(['wear',wardrobe.current()])
     }
-    school?.start()
+    // Ticket and gift writes share pay330. Finish admission before claiming rewards.
+    school?.start().then(()=>{
+      if(solo&&ready&&!school.trial())wardrobe.sync()
+    })
     for(const q of pending){optimistic(q);send(q.msg)}
   }
   function send(a){if(socket?.readyState===1)socket.send(JSON.stringify(a))}
@@ -571,7 +575,8 @@ function islandRoom(){
     if(solo&&!document.hidden&&ready){lastPing=-Infinity;send(['ping',performance.now()])}
   })
   return {title,lobby,panelRoom,tick,labels,
-    trial:()=>!!solo&&ready&&school?.trial(),
+    shop:()=>school,shopCode:()=>solo&&ready?code:null,
+    trial:()=>!!solo&&ready&&!!school,
     wear:items=>{if(start?.features===2&&school?.trial())send(['wear',items])},get visiting(){return visitor},get active(){return !!solo},
     can:e=>{
       if(!solo)return world.canEdit(e)

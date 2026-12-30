@@ -5544,7 +5544,7 @@ function gameList395(left){
  vs(party,'dr','draw.html','3～8 人<br>接龍每人 1 張<br>其他玩法前幾名免券',DR_OPEN);
  if(pkAllowed())add(party,{id:'paoku',n:'601 跑酷',f:'paoku.html',pkJoin:'lobby',recent395:'paoku.html?pk=1'},'run-entry',GAMES.pk.n,'2～4 人<br>第 1 名免券<br>其他人各用 1 張');
  vs(coop,'pb','party.html?boss=1','1～4 人・每人 1 張',BOSS_OPEN);
- if(ISLAND_OPEN||test)add(coop,{id:'island',n:'方塊島',f:'island-trial401.html',owner:user},'vs-island','方塊島',ISLAND_OPEN?'1～6 人・1 張 15 分鐘':'測試中');
+ if(ISLAND_OPEN||test)add(coop,{id:'island',n:'方塊島',f:'island-trial401.html',owner:user},'vs-island','方塊島',ISLAND_OPEN?'1～6 人・1 張 15 分鐘':'測試中','大廳衣櫃免券');
  if(FARM_TD_OPEN||test)add(coop,{id:'farm-td',n:'守護農場',f:'farm-td.html'},'td-barn','守護農場','測試中');
  return {solo,duel,party,coop}
 }
@@ -6779,8 +6779,49 @@ async function fishPeers(){try{if(!fishFrame()||!(await fbOnline()))return {peer
 function islandFrame(win){
   return user&&vt?.id==='island'&&user===vt.owner&&document.getElementById('vframe')?.contentWindow===win
 }
+// Permanent, non-repeatable items. Never use a price provided by the iframe.
+const islandPrices=Object.freeze([0,80,500,0,200,0,900,0,1500,200,500,100,0,200,350,100,0,0,200,500,0,0,120,350,80,0,500,0,350,0,1500,120,200,500,0,200,0,100,300,0,350]);
+const islandItem=id=>'isl'+String(id).padStart(2,'0');
+function islandWallet(win){
+  if(!islandFrame(win)||!sum||isTest(user.seat)||economyPaused)return null;
+  const p=PET.P();if(!p)return null;
+  const own=[];
+  for(let id=1;id<islandPrices.length;id++){
+    const k=islandItem(id);
+    if(sum.look?.own?.[k]||islandPrices[id]&&p.cl?.s?.['lk_'+k]===islandPrices[id])own.push(id)
+  }
+  return {own,coins:PET.coinOf(p),prices:[...islandPrices],harvest:Math.min(30,lkA('hv')),online:studyConnected()}
+}
+async function islandTransaction(win,id,balance,gifts){
+  const wallet=islandWallet(win),account=user,view=vt;
+  if(!wallet?.online)return false;
+  const valid=()=>islandFrame(win)&&user===account&&view===vt&&studyConnected();
+  const buying=gifts===undefined;
+  if(buying&&(!Number.isInteger(id)||!islandPrices[id]))return false;
+  const ids=buying?[id]:Array.isArray(gifts)?gifts.filter(n=>Number.isInteger(n)&&n>0&&islandPrices[n]===0):[];
+  const missing=ids.filter(n=>!sum.look?.own?.[islandItem(n)]);
+  if(!missing.length)return ids.length>0;
+  const done=await pay330(()=>{
+    const p=PET.P(),own=lkMe().own;
+    if(!p)return false;
+    let changed=false;
+    for(const n of missing){
+      const key=islandItem(n),price=islandPrices[n];
+      if(own[key])continue;
+      if(price&&p.cl?.s?.['lk_'+key]!==price){
+        if(PET.coinOf(p)!==balance||balance<price||!PET.coinSpendOnce(p,'lk_'+key,price))return false
+      }
+      own[key]=1;changed=true
+    }
+    return buying||changed
+  },valid);
+  return !!done&&valid()&&ids.every(n=>sum.look?.own?.[islandItem(n)])
+}
 let islandPayment=null;
 window.__learn601={
+  islandWallet,
+  islandBuy:(win,id,balance)=>islandTransaction(win,id,balance),
+  islandGrant:(win,ids)=>islandTransaction(win,0,0,ids),
   islandCredit(win){
     return islandFrame(win)&&(isTest(user.seat)||sum?.tk>0||sum?.islandPass?.left>0)
   },

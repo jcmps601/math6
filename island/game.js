@@ -449,7 +449,7 @@ $('look').onclick=()=>{
   panel('選一個你喜歡的顏色','',[['回小島',closePanel,'primary']]);
   if(room.trial()){
     const tryOn=document.createElement('button')
-    tryOn.textContent='造型試穿';tryOn.onclick=wardrobe.open;$('actions').prepend(tryOn)
+    tryOn.textContent='衣櫃';tryOn.onclick=wardrobe.open;$('actions').prepend(tryOn)
   }
   colors.forEach((value,i)=>{
     const btn=document.createElement('button');btn.style.background=value;

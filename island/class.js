@@ -65,6 +65,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
         [bridge?'回到平台':'返回',back],...(admin?[]:[['用房號進入',byCode],['建立島',()=>settings(),'primary']])])
       const v=view
       const menu=document.createElement('div');menu.className='isleMenu';rows.before(menu)
+      button(menu,'衣櫃',wardrobe.open)
       if(admin){
         button(menu,'開放時段',schedule);button(menu,'座號管理',accounts)
       }else{
@@ -297,7 +298,7 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
     pass=result;lastSave=lastUpload=performance.now();resume();closePanel();refresh()
   }
   function finish(){
-    expired=true;pause()
+    wardrobe.close();expired=true;pause()
     if(waiting())return waitForSave(finish)
     show('時間到了','作品已存好。',[['回到平台',back],['用 1 張券續玩 15 分鐘',()=>{if(!live())return say('正在重連，請稍後再試。');expired=false;notice=false;pass=null;start()},'primary']])
   }
@@ -324,7 +325,11 @@ function classIsland({key,send,probe,enter,exit,live,waiting,paint,refresh,backR
   addEventListener('offline',pause)
   addEventListener('online',resume)
   document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
-  return {connected,message,trial,seat:()=>auth?.seat,readonly:()=>teacher()&&!managing,list,fail,reset,pause,start,tick,leave,checkExit,roomMenu,teacher,login,
+  return {connected,message,trial,
+    wallet:()=>bridge?.islandWallet?.(window),
+    buy:(id,balance)=>bridge.islandBuy(window,id,balance),
+    grant:ids=>bridge.islandGrant(window,ids),
+    closet:data=>api('wardrobe',data),seat:()=>auth?.seat,readonly:()=>teacher()&&!managing,list,fail,reset,pause,start,tick,leave,checkExit,roomMenu,teacher,login,
     clock:()=>until?'　'+Math.max(0,Math.ceil((until-performance.now())/60000))+' 分鐘':'',
     allowed:()=>!intent&&!!pass&&!expired&&(pass.free||until>performance.now()&&(!modern||lease>performance.now())),
     open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2',['island',auth.ticket,'c'+hue])}
