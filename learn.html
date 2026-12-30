@@ -2206,7 +2206,7 @@ function zyRun(t){let o='',i=0;while(i<t.length){if(ZYL.test(t[i])||(t[i]==='˙'
 function zyH(v){if(typeof v!=='string'||!/[\u3105-\u3129]/.test(v))return v;
   v=v.replace(/\[([^\]|]{1,2})\|([^\]]+)\]/g,(m,c,z)=>`<span class="zyr">${c==='□'?'<i class="qbx"></i>':`<span class="zc">${c}</span>`}${zyRun(z)}</span>`);
   return v.split(/(<[^>]+>)/).map(p=>p[0]==='<'?p:zyRun(p)).join('')}
-function bankQ(it,s){if(it.grp)return grpQ(it,s);
+function bankQ(it,s,ordered=false){if(it.grp)return grpQ(it,s);
   if(s==='zh'&&!it._zy){const row0=it.opts.length<=3&&it.opts.every(o=>o.length<=1);it=Object.assign({},it,{_zy:1,_row:row0,q:zyH(it.q),big:zyH(it.big),opts:it.opts.map(zyH),a:zyH(it.a),exp:Array.isArray(it.exp)?it.exp.map(zyH):zyH(it.exp),hint:Array.isArray(it.hint)?it.hint.map(zyH):zyH(it.hint)})}if(s==='en'){const o={};for(const k in it)o[k]=enQ(it[k]);it=o}let big=it.big==null?'':String(it.big);const n=[...big.replace(/<[^>]+>/g,'')].length,kind=bankKind(it);
   /* 短文填空:其他還沒輪到的格子也畫成淡淡的底線,學生才看得出哪裡是空格 */
   /* 題目問「畫線的部分」:畫線的字一開始就要看得到(以前答完才出現) */
@@ -2215,7 +2215,7 @@ function bankQ(it,s){if(it.grp)return grpQ(it,s);
   if(it.t==='短文填空')big=big.replace(/(^|[^>])\((\d)\)(?!＿)/g,'$1<span class="ob">($2)＿＿</span>');
   /* 字的大小看長度:對話、句子用大字,只有長的短文才用小字 */
   const bc=it.bc==='p'?(n>160?'p':'p big'):it.bc!=null?it.bc:n>6?'s':'';
-  return {type:'mc',id:`${s}|${it.q}|${big}|${it.img||''}|${it.a}`,opts:it.opts.every(o=>/^[○╳]/.test(o))?it.opts.slice():shuf(it.opts),text:it.q,ans:it.a,row:it._zy?it._row||it.opts.every(o=>/^(<span class="zy">.*?<\/span>)+$/.test(o)&&o.split('class="zy"').length<=3):it.opts.every(isImg)||it.opts.length<=3&&it.opts.every(o=>o.length<=(s==='zh'||s==='soc'||s==='sci'?1:s==='en'?2:3)),   // 並排:圖片,或很短的(ar、ee;國語只有單一個字才並排)
+  return {type:'mc',id:`${s}|${it.q}|${big}|${it.img||''}|${it.a}`,opts:ordered||it.opts.every(o=>/^[○╳]/.test(o))?it.opts.slice():shuf(it.opts),text:it.q,ans:it.a,row:it._zy?it._row||it.opts.every(o=>/^(<span class="zy">.*?<\/span>)+$/.test(o)&&o.split('class="zy"').length<=3):it.opts.every(isImg)||it.opts.length<=3&&it.opts.every(o=>o.length<=(s==='zh'||s==='soc'||s==='sci'?1:s==='en'?2:3)),   // 並排:圖片,或很短的(ar、ee;國語只有單一個字才並排)
     big:(it.img?`<img class="qimg${it.tall?' tall':''}" src="${it.img}" alt="">`:'')+(big?`<div class="bx${bc?' '+bc:''}">${big}</div>`:''),
     say:it.say||'',au:it.au||'',rv:it.reveal||'',hd:it.au&&it.exp?it.exp:'',speak:s==='en'&&!it.au&&!isImg(it.a)&&/^[\x20-\x7e]+$/.test(it.a)?it.a:'',
     subj:s,kind,hints:it.hint?[].concat(it.hint):KIND_HINT[kind].slice(),
@@ -4260,6 +4260,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v389',d:'12/30',it:[['','題目修正過後，錯題本裡的舊題目也會自動換成新版。原本的錯題和進度都不變。']]},
 {v:'v388',d:'12/30',it:[['','偷到的菜會直接放進倉庫！幫同學澆水、拔草、除蟲，畫面也會馬上改變。']]},
 {v:'v387',d:'12/30',it:[['','新年煙火旁的寵物，帽子不會被切掉了。','img/ny27/hat.webp']]},
 {v:'v386',d:'12/30',it:[['','跨年倒數結束，煙火會自動播放！全班達標後，打開「全班點亮」就能看煙火秀。','img/ny27/comet.webp']]},
@@ -4721,7 +4722,7 @@ function hpCorrectionRows(u){
     if(local.has(k)){rows.push(local.get(k));continue}
     try{const q=JSON.parse(row.q);if(q&&q.uk===u)rows.push({k,q,n:1,d:dkey(new Date(row.m)),m:row.m})}catch(e){}
   }
-  return rows.filter(x=>!wbIsMid(x));
+  return rows.filter(x=>!wbIsMid(x)).map(x=>({...x,q:wbUpgrade(x.q)}));
 }
 function hpRepair(u){
   if(!hpCorrectionRows(u).length){toast('錯題已經訂正或還在同步中');hpRefresh();return}
@@ -5153,7 +5154,7 @@ function renderWB(P){const h=el('div','h1',`<span class="tag">📕</span>錯題�
   if(W.length){const g=el('button','go',`再練 ${Math.min(10,W.length)} 題 ▶`);tap(g,()=>startPractice('wb'));c.appendChild(g)}
   else{c.classList.add('wbempty');const g=el('button','go','去練習 ▶');tap(g,()=>startPractice((mixOf(subj)||MIX).key));c.appendChild(g)}P.appendChild(c);
   if(!W.length)return;P.appendChild(el('div','sec','錯過的題目'));const L=el('div','cd');L.id='wblist';
-  wbRecent(W).forEach(x=>{const U=UN[fixU(x.q,'wb')]||UN[x.q.u]||UN[0];L.appendChild(el('div','wbi',`<span class="wu" style="--c:${U.c}">${uLab(U)}</span><span class="wq">${x.q.text}</span><span class="wn">錯 ${x.n} 次</span>`))});P.appendChild(L)}
+  wbRecent(W).forEach(x=>{const U=UN[fixU(x.q,'wb')]||UN[x.q.u]||UN[0];L.appendChild(el('div','wbi',`<span class="wu" style="--c:${U.c}">${uLab(U)}</span><span class="wq">${wbUpgrade(x.q).text}</span><span class="wn">錯 ${x.n} 次</span>`))});P.appendChild(L)}
 
 /* ===================== 錯題延後複習 =====================
    錯題本一次答對（過關）後，不留在錯題本，另外排進「延後複習」：隔幾天在早自修用同單元、同題型的「不同題目」確認會不會自己做。
@@ -6642,9 +6643,65 @@ function qfAdd(q){if(pu==='wb')return;const D=qfDay(),k=qdKey(q);if(!D.k.include
 /* 早自修中途離開：記住今天這 10 題和做到哪裡，下次「繼續」從下一題開始，不會回到第一題 */
 const amRunK=()=>'learn601_amrun_'+(user?user.seat:0);
 function amRunSave(){if(pu!=='am'||!round)return;LS.set(amRunK(),{d:dkey(),wbFirst:round.wbFirst,qs:round.qs,res:round.res,det:round.det,amr:round.amr,amp:round.amp,lgd:round.lgd||[],aqBonuses:round.aqBonuses||{},aqRew:round.aqRew||{},aqRushed:!!(round.rushed||round.aqRushed)})}
-function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;let replaced=false;R.qs=R.qs.map((q,i)=>{q=rdUpgrade(q);const j=fixU(q,'am'),u=j==null?null:UN[j];if(R.res[i]||!isMidU(u))return q;
+function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;let replaced=false;R.qs=R.qs.map((q,i)=>{if(R.res[i])return q;q=rdUpgrade(q);const j=fixU(q,'am'),u=j==null?null:UN[j];if(!isMidU(u))return q;
   // Retain already answered history; replace only unanswered, now-retired questions in a saved session.
   const next=amPick(amLive(u.s||'math'),1)[0];if(!next)return q;next.uk=UN[next.u]?.key;replaced=true;return next});if(replaced)LS.set(amRunK(),R);return R}
+/* v275 (3412241) 至 v389：逐版用 bankQ、qKey 比對同一題，僅列 id 改過的舊鍵 → 現行鍵。
+   同科按需建立索引，不在登入或同步時重存題目。 */
+const wbBankMoves={
+  '1xtl0jp':'j01m17','1agp10l':'16m0kpy','1dyncoo':'f1tmnu','1lequwp':'1bpp63f',
+  '11iala0':'t18vf4','px1qt8':'czj4d0','tjq8c':'6xkwc0','161k1g':'1gylbav',
+  '15hbt7f':'aqggo3','45ss33':'1916gyt','19sp4i6':'1oazir5','798b7l':'1c8uapg',
+  '9ibm7a':'ravpvd','k74cs4':'1q5ooav','1v358bf':'css4jy','1ynfx7m':'1l9y7ed',
+  's0lkvv':'pq5uh6','1evz3il':'1evyti6','ut8sal':'1cfeq3i','mblcdc':'1sgwy49',
+  '1itfdaf':'15k8kdy','up5gw2':'112jhzl','13f0iz3':'1422pge','115vq2k':'1uueppx',
+  'ru63q0':'x7y4q9','r511d4':'1e9fvsq','in2uo8':'16pjze4','1o0aqp7':'bi6pgn',
+  '8huu8x':'1nfmoqq','1xh89f':'4ax55b','j3g2jn':'lgvzfj','ifetcz':'1q9ydin'
+};
+const wbIndexes=new WeakMap();
+function wbBankIndex(items,s){
+  if(wbIndexes.has(items))return wbIndexes.get(items);
+  const index=new Map();
+  for(const it of items)try{
+    const q=bankQ(it,s,true);
+    if(typeof q.text!=='string'||!q.text)continue;
+    if(q.type==='grp'?!q.grp.length:!q.opts.includes(q.ans))continue;
+    const k=qKey(q);
+    if(!index.has(k))index.set(k,[]);
+    index.get(k).push(q);
+  }catch(e){} // 單題格式異常不影響其他題
+  wbIndexes.set(items,index);return index;
+}
+const wbSameOpts=(a,b)=>JSON.stringify(a.slice().sort())===JSON.stringify(b.slice().sort());
+function wbUpgrade(q){
+  try{
+    if(!q||typeof q.id!=='string'||!Array.isArray(q.opts)||!['mc','grp'].includes(q.type))return q;
+    const s=q.id.slice(0,q.id.indexOf('|'));
+    if(!['zh','sci','soc','en'].includes(s))return q;
+    const units=window.BANK?.[s],xz=s==='zh'&&window.AMZ?.XZ,k=qKey(q);
+    const find=key=>{
+      const rows=[];
+      if(Array.isArray(units))for(const u of units)if(Array.isArray(u?.items))rows.push(...(wbBankIndex(u.items,s).get(key)||[]));
+      if(Array.isArray(xz))rows.push(...(wbBankIndex(xz,s).get(key)||[]));
+      return rows;
+    };
+    let rows=find(k).filter(c=>c.id===q.id);
+    if(!rows.length&&wbBankMoves[k])rows=find(wbBankMoves[k]);
+    if(rows.length>1){
+      // 同 id 有不同聽力或標點選項。三組舊標點選項已修正，先對回各自的版本。
+      let opts=q.opts;
+      if(k==='vzqhra'&&wbSameOpts(opts,['，，，？','，；，','，、，','、，，！']))opts=['，，，？','，；，？','，、，？','、，，！'];
+      if(k==='vzqhra'&&wbSameOpts(opts,['，，，！','，，，？','！，，？','，，，']))opts=['，，，！','，，，？','！，，？','，，，：'];
+      if(k==='vy9p3a'&&wbSameOpts(opts,['、，，？','，！，？','？，，','，，？？']))opts=['、，，？','，！，？','？，，？','，，？？'];
+      rows=rows.filter(c=>c.id===q.id&&c.au===q.au&&c.say===q.say&&wbSameOpts(opts,c.opts));
+    }
+    if(rows.length!==1||rows[0].type!==q.type)return q;
+    const c=rows[0],out={...q,...c,id:q.id};
+    if(wbSameOpts(q.opts,c.opts))out.opts=q.opts;
+    if(q.rv===1)out.rv=1; // 間隔複習也用 rv 作旗標
+    return out;
+  }catch(e){return q}
+}
 /* 2026-11 改版前就存起來的閱讀題（今天做到一半的早自修、錯題本裡的）補上新功能：先讀文章、答錯畫黃線。用題目代號找回原本那一題，選項順序、作答紀錄都不動 */
 /* 2026-12-24 國語第 10 課「還來就菊花」的還改讀ㄏㄞˊ：錯題本存的舊題目換成新答案，題目指紋(id)、次數、時間不動 */
 function huanFix(q){if(!q||!String(q.text||'').startsWith('「還來就菊花」的「還」')||!Array.isArray(q.opts))return q;
@@ -6788,7 +6845,12 @@ function newRound(){clearUnitNotices();let qs;
     qs=items.map(([u,t])=>fresh(u,t))}
   else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={wbFirst:R.wbFirst,qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr,amp:R.amp,aqBonuses:R.aqBonuses||{},aqRew:R.aqRew||{},aqRushed:!!R.aqRushed};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
     qs=amQs()}
-  else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLive();if(HP_REPAIR&&!W.length){history.back();return}qs=wbRecent(W).slice(0,10).map(x=>{const q=rdUpgrade(JSON.parse(JSON.stringify(x.q))),j=fixU(q,'wb');if(j!=null)q.u=j;return q})}
+  else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLive();if(HP_REPAIR&&!W.length){history.back();return}qs=wbRecent(W).slice(0,10).map(x=>{
+    const current=HP_REPAIR?x.q:wbUpgrade(x.q);
+    const q=rdUpgrade(JSON.parse(JSON.stringify(current))),j=fixU(q,'wb');
+    if(j!=null)q.u=j;
+    return q;
+  })}
   else qs=listFor(UN[pu].types,10).map(t=>fresh(pu,t));
   if(dupN>=3&&!capOf(pu))setTimeout(()=>toast('💡 這個單元今天的新題目快做完了，重複的題目沒有獎勵，換個單元試試吧！'),600);
   N=qs.length;
@@ -7207,7 +7269,7 @@ async function wqLoad(){const pins=LS.get('learn601_pins',null),M=$('#wqmsg');if
     M.textContent=`讀取中… ${++done} / ${seats.length}`}));
   WQ={items,t:Date.now()};const n=new Date();M.textContent=`更新時間 ${pad2(n.getHours())}:${pad2(n.getMinutes())}・${items.length} 題`+(fail?`（${fail} 人讀取失敗，再按一次）`:'');
   const ss=[...new Set(items.map(x=>x.s))].sort((a,b)=>a-b),sel=$('#wqseat'),cur=sel.value;sel.innerHTML=ss.map(s=>`<option value="${s}">${s} 號（${items.filter(x=>x.s===s).length} 題）</option>`).join('');if(cur&&ss.includes(+cur))sel.value=cur;wqRender()}
-function wqCard(q,head,extra){const U=wqUnit(q),t=wqTxt(q.text||q.q),b=wqTxt(q.big),fig=q.fig?'（題目有圖）':'',wa=Array.isArray(q.wa)?q.wa.map(wqTxt).filter(Boolean):[];
+function wqCard(q,head,extra){q=wbUpgrade(q);const U=wqUnit(q),t=wqTxt(q.text||q.q),b=wqTxt(q.big),fig=q.fig?'（題目有圖）':'',wa=Array.isArray(q.wa)?q.wa.map(wqTxt).filter(Boolean):[];
   return `<div class="wqi"><div class="wqh">${head}<span>${rEsc(U.sn)}・${rEsc(U.un)}${q.t?'・'+rEsc(wqTxt(q.t)):''}</span></div>
     <div class="wqt">${rEsc(t.slice(0,200))}${rEsc(fig)}</div>${b?`<div class="wqb">${rEsc(b.slice(0,600))}${b.length>600?'…':''}</div>`:''}
     <div class="wqa">正確答案：${rEsc(wqAns(q))}</div>${wa.length?`<div class="wqw">選了：${wa.map(x=>rEsc(x.slice(0,40))).join('，再選 ')}</div>`:''}${extra||''}</div>`}
@@ -8023,7 +8085,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v388';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v389';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
