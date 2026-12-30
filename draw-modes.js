@@ -136,14 +136,14 @@ function resetBook(){
   clearTimeout(B.popTimer);
   if($('#offMsg').parentNode===$('#bookBar'))$('#game').append($('#offMsg'));
   $('#punch').hidden=$('#guessReport').hidden=true;
-  $('#punch').replaceChildren();$('#punch').classList.remove('bounce');
+  $('#punch').textContent='';$('#punch').classList.remove('bounce');
   B=null;mine=[];cur=null;mineFor='';
   cv.style.visibility='';
   $('#game').classList.remove('book','reading');
   $('#bookBar').hidden=$('#bookPage').hidden=true;
   $('#caption').blur();$('#caption').value='';
   fitKeyboard();
-  $('#bookPage').replaceChildren();
+  $('#bookPage').textContent='';
   $('#bMsg').dataset.h=$('#bMsg').innerHTML='';
   delete $('#tWord').dataset.h;
   resetTools();

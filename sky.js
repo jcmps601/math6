@@ -176,7 +176,7 @@ const path=[
   [3390,3029,84,'crumble'],[3440,3167,91,'spring'],[3595,3332,72,'shock'],
   [3653,3469,146,'beacon']
 ].map(([y,x,w,type='rock'],i)=>({y,x,w,type,i,born:null}));
-const tower=path.at(-1).y;
+const tower=path[path.length-1].y;
 const chunkHeight=800, chunkSize=8, segmentCache=new Map();
 let nearby=path, airObstacles=[], chunkWindow='';
 const gates=[path[0],...path.filter(p=>p.type==='save')];
@@ -899,6 +899,7 @@ function frame(now){
 const actionOf={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyE:'item',ShiftLeft:'item',ShiftRight:'item'};
 document.addEventListener('keydown',e=>{
   if(e.code==='Escape'){
+    if(kEdit){e.preventDefault();kClose();return}
     if(!el('board').hidden){el('board').hidden=true;return;}
     if(mode==='pause')play();else if(mode==='play')pause();
     return;
@@ -1112,7 +1113,7 @@ el('start').onclick=async()=>{
   if(mode==='pause'){play();updatePass();return;}
   if(!passLeft()){
     busy=true;let r=null;try{r=await P.startPlay('sky',0)}catch(e){}busy=false;
-    if(!r||!r.ok){el('detail').textContent='遊戲券用完了！去練習題目可以拿到新的遊戲券。';updatePass();return;}
+    if(!r||!r.ok){el('detail').textContent=r&&tickets()===0&&!isTest()?'遊戲券用完了！去練習題目可以拿到新的遊戲券。':r?.message||'遊戲券確認失敗，請檢查連線後再試一次。';updatePass();return;}
     soloPass=null;
   }
   runBest=myBest();acGet();SFX.go();
@@ -1146,10 +1147,14 @@ window.addEventListener('pageshow',e=>{
 
 /* ===== 雲階排行榜：本週／歷史最佳，前 10 名＋自己；只顯示座號和寵物 ===== */
 let boardTab='week',boardData=null;
+let boardRequest=0;
 async function openBoard(){
+  const request=++boardRequest;
   if(mode==='play'){pause();}
   el('board').hidden=false;el('blist').innerHTML='<li class="none">讀取中…</li>';el('bsub').textContent='';
-  boardData=null;try{boardData=P?await P.skyBoard():null}catch(e){}
+  boardData=null;let data=null;try{data=P?await P.skyBoard():null}catch(e){}
+  if(request!==boardRequest||el('board').hidden)return;
+  boardData=data;
   paintBoard();
 }
 function paintBoard(){

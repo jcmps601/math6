@@ -21,12 +21,17 @@
     }
     const token=await current.getToken();
     if(current!==active)throw new Error('榮譽卡已關閉');
-    const response=await fetch('https://gpfoogcreaxunlppuasq.supabase.co/functions/v1/honor-platform',{method:'POST',
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    let response,data;
+    try{
+      response=await fetch('https://gpfoogcreaxunlppuasq.supabase.co/functions/v1/honor-platform',{method:'POST',
       headers:{apikey:'sb_publishable_Qq6Vn3dZXQnNfCw79B5ORw_zBR1c5_1','Content-Type':'application/json',Authorization:'Bearer '+token},
       body:JSON.stringify({action,platformSeat:current.seat,mode:args.mode,requestId:args.requestId,prizeId:args.prizeId}),
-      signal:AbortSignal.timeout(15000)
-    });
-    const data=await response.json();
+      signal:controller.signal
+      });
+      data=await response.json();
+    }finally{clearTimeout(timer)}
     if(!response.ok){
       const error=new Error(data.message||'暫時無法取得榮譽卡');error.status=response.status;throw error;
     }

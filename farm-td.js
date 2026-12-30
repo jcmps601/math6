@@ -166,7 +166,7 @@ function popup(title,body){
 dialog.oncancel=e=>e.preventDefault()
 function reset(){
  game=new Round(crypto.getRandomValues(new Uint32Array(1))[0])
- phase='quiz';selected=-1;prize=null;fx=[];damage=until=0;dock.replaceChildren()
+ phase='quiz';selected=-1;prize=null;fx=[];damage=until=0;dock.textContent=''
  hud();draw()
  const questions=(window.M6||[]).filter(q=>q.type==='mc'&&!q.img&&q.opts?.includes(q.a)&&q.exp?.length&&q.opts.length>=3&&q.q.length<110&&q.opts.every(s=>s.length<=6)&&q.exp.join('').length<=60&&!/[圖/]/.test(q.q.replace(/<[^>]*>/g,'')+q.exp.join('')))
  if(!questions.length){prize=0;prepare();return}
@@ -200,7 +200,7 @@ function hud(){
 }
 function choose(i){
  selected=i
- dock.replaceChildren();dock.className=''
+ dock.textContent='';dock.className=''
  const count=game.towers.filter(Boolean).length,ready=phase==='ready'
  if(i>=0)tone(390,590,.055,'sine',.025)
  pads.forEach((p,j)=>{
@@ -253,7 +253,7 @@ document.addEventListener('visibilitychange',()=>{
  else if(!muted)ac?.resume()
 })
 function finish(){
- phase='end';dock.replaceChildren()
+ phase='end';dock.textContent=''
  const won=game.hp>0
  tone(won?320:280,won?1180:65,.55,'triangle',.13)
  popup(won?'守住了！':'穀倉失守','<p>'+(won?'穀倉還有 '+game.hp+' 點生命':'試試讓南瓜和藍莓一起守路口！')+'</p><div class="stats">'+['打倒怪獸','最高連擊','冰爆組合'].map((s,i)=>'<div><b>'+[game.kills,game.best,game.combos][i]+'</b>'+s+'</div>').join('')+'</div>')
@@ -407,6 +407,15 @@ function release(){
  ac?.close()
 }
 document.addEventListener('game-release331',release)
-window.addEventListener('pagehide',release)
+window.addEventListener('pagehide',e=>{
+ if(!e.persisted)return release()
+ lastTime=0
+ ac?.suspend?.().catch(()=>{})
+})
+window.addEventListener('pageshow',e=>{
+ if(!e.persisted||animation==null)return
+ lastTime=0
+ ac?.resume?.().catch(()=>{})
+})
 reset();resize();animation=requestAnimationFrame(frame)
 }

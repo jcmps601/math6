@@ -172,7 +172,13 @@ function uiAssets(src){const L=new Set();let m;const r1=/ico\('([\w-]+)'/g,r2=/i
   BOSSES.forEach((B,k)=>dyn('boss-b'+k,'動態路徑：魔王 boss-b編號'))}
 function pathIssue(p){if(/\\/.test(p))return '路徑用了反斜線 \\';if(/\s/.test(p))return '路徑裡有空白';if(/^(https?:|\/|file:)/i.test(p))return '用了絕對路徑（換網址可能會壞）';if(/\.\.\//.test(p))return '路徑有 ../';if(!MEDIA.test(p))return '副檔名不是圖片或錄音';return ''}
 const isAudio=p=>/\.(mp3|m4a|wav|ogg)$/i.test(p);
-function loadOne(p){return new Promise(ok=>{if(isAudio(p)){fetch(p,{method:'HEAD',cache:'no-store'}).then(r=>ok(r.ok?{ok:1}:{err:`找不到檔案（${r.status}）`})).catch(()=>ok({err:'讀不到（網路錯誤）'}));return}
+const audioLoads=new Set();
+function loadOne(p){return new Promise(ok=>{if(isAudio(p)){
+    const ctrl=new AbortController();audioLoads.add(ctrl);
+    const timer=setTimeout(()=>ctrl.abort(),QA.imgMs);
+    const finish=v=>{clearTimeout(timer);audioLoads.delete(ctrl);ok(v)};
+    ctrl.signal.onabort=()=>finish({err:'載入逾時'});
+    fetch(p,{method:'HEAD',cache:'no-store',signal:ctrl.signal}).then(r=>finish(r.ok?{ok:1}:{err:`找不到檔案（${r.status}）`})).catch(()=>finish({err:'讀不到（網路錯誤）'}));return}
   const im=new Image();let done=false;const fin=v=>{if(done)return;done=true;clearTimeout(t);ok(v)};const t=setTimeout(()=>fin({err:'載入逾時'}),QA.imgMs);
   im.onload=()=>fin(im.naturalWidth&&im.naturalHeight?{ok:1,w:im.naturalWidth,h:im.naturalHeight}:{zero:1});
   im.onerror=()=>fetch(p,{method:'HEAD',cache:'no-store'}).then(r=>fin({err:r.ok?'檔案在，但圖片壞了或格式不對':`找不到檔案（${r.status}）`})).catch(()=>fin({err:'讀不到（網路錯誤）'}));
@@ -180,7 +186,7 @@ function loadOne(p){return new Promise(ok=>{if(isAudio(p)){fetch(p,{method:'HEAD
 async function checkAssets(onp){const L=[...ASSETS.values()];let i=0,done=0,okN=0;
   const work=async()=>{while(i<L.length&&!STOP){const a=L[i++],w=a.used[0],id=a.path,where=`${w.where}${a.n>1?`（共 ${a.n} 處用到）`:''}`;
     const pi=pathIssue(a.path);if(pi)add('bad',w.grp,where,'路徑寫法',pi,id,{k:'asset',path:a.path});
-    const r=await loadOne(a.path);done++;onp(done,L.length);
+    const r=await loadOne(a.path);if(STOP)return;done++;onp(done,L.length);
     if(r.ok){okN++;a.ok=1}else if(r.zero)add('bad',w.grp,where,'圖片尺寸是 0','載入了，但寬或高是 0',id,{k:'asset',path:a.path});else add('bad',w.grp,where,isAudio(a.path)?'錄音檔有問題':'圖片載不出來',r.err+(a.dyn?`（${a.dyn}）`:''),id,{k:'asset',path:a.path});
     await new Promise(r=>setTimeout(r,20))}};
   await Promise.all([...Array(QA.conc)].map(work));return {n:L.length,ok:okN,done}}
@@ -215,7 +221,7 @@ function mount(){const B=$q('#qabox');if(!B||B.dataset.on)return;B.dataset.on=1;
    <div id="qasum"></div>
    <div class="qafil" hidden><label><input type="checkbox" id="qaonly" checked>只看問題</label><select id="qasub"></select><button id="qacopy" class="gray">📋 複製報告</button><button id="qadl" class="gray">📥 下載 CSV</button><span id="qamsg"></span></div>
    <div id="qaout"></div>`;
-  tap($q('#qago'),()=>runAll());tap($q('#qastop'),()=>{STOP=true});
+  tap($q('#qago'),()=>runAll());tap($q('#qastop'),()=>{STOP=true;audioLoads.forEach(ctrl=>ctrl.abort())});
   $q('#qaonly').onchange=paint;$q('#qasub').onchange=paint;tap($q('#qacopy'),copyRep);tap($q('#qadl'),dlRep)}
 function prog(t,a,b){const P=$q('#qaprog');P.hidden=false;$q('#qaptxt').textContent=`${t}${b?` ${a} / ${b}`:''}`;$q('#qaprog i').style.width=(b?Math.round(a/b*100):0)+'%'}
 async function runAll(){if(!hasPins()){$q('#qasum').innerHTML='<div class="dbad">請先在 ① 選擇 pins.json（只有老師的電腦能用這個檢查）</div>';return}
@@ -227,7 +233,7 @@ async function runAll(){if(!hasPins()){$q('#qasum').innerHTML='<div class="dbad"
     if(!$q('#qa2').checked){checkStatic();ROWS=[]}   // 沒勾 ② 也要收集素材清單（題目的問題不列）
     const G=$q('#qa3').checked?checkGen(K):{CNT:[],samples:[]};S.gen=G.CNT;
     if($q('#qa1').checked){let src='';try{src=await (await fetch('learn.html',{cache:'no-store'})).text()}catch(e){}uiAssets(src);prog('載入素材…',0,ASSETS.size);S.as=await checkAssets((a,b)=>prog('載入素材…',a,b))}
-    if($q('#qa4').checked&&!STOP){const L=mobList(M,G.samples.length?G.samples:sampleGen(M));prog('手機版面…',0,L.length);S.mob=await checkMobile(L,(a,b)=>prog('手機版面…',a,b));S.mobN=L.length}
+    if($q('#qa4').checked&&!STOP){const L=mobList(M,G.samples.length&&K>=M?G.samples:sampleGen(M));prog('手機版面…',0,L.length);S.mob=await checkMobile(L,(a,b)=>prog('手機版面…',a,b));S.mobN=L.length}
     /* 合計列：已檢查／抽樣／未檢查 */
     (S.st||[]).forEach(([g,w,n,b])=>add(b?'bad':'ok',g,w,b?`${b} / ${n} 題有問題`:'已檢查',b?'看上面列出的問題':`${n} 題全部檢查過，沒有發現問題`,''));
     (S.gen||[]).forEach(([g,w,n,b])=>add(b?'bad':'sample',g,w,b?`抽樣 ${n} 題，${b} 題有問題`:`抽樣 ${n} 題`,b?'看上面列出的問題':'抽到的題目沒問題；隨機題每次出的不一樣，不代表整個題型都正確',''));

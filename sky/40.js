@@ -31,14 +31,14 @@ function camera(snap){
  camY=snap?y:camY+(y-camY)*dt*8
 }
 function change(t,mode,y,flip=false){
- gate(t,mode,330);warp(t,515,y);level.portals.at(-2).flip=flip
+ gate(t,mode,330);warp(t,515,y);level.portals[level.portals.length-2].flip=flip
 }
 // Each bay carries its own docking and withdrawal times. The preview is
 // non-solid. A latch belongs to the player so a checkpoint restores it too.
 const bays=[];
 function dock(a,e,y,at=0,top=false,z=y,lane=0){
  (top?roof:bed)(a,e,y,z);
- const o=track.beds.at(-1);
+ const o=track.beds[track.beds.length-1];
  Object.assign(o,{fold:1,lane,at,id:bays.length,off:e+.08});
  if(at)bays.push(o);
  return o
@@ -72,7 +72,8 @@ level.interact=t=>{
  }
 };
 function block(t,w,base,extent,lane=0,twin=false){
- const art=1+scenes.findLastIndex(([a])=>a<=t);
+ let art=scenes.length;
+ while(art&&scenes[art-1][0]>t)art--;
  hit(t-w/2,t+w/2,Math.min(base,base+extent),Math.max(base,base+extent),{down:extent<0,art,lane,twin})
 }
 // Long white spans physically withdraw before their far edge is reached.
@@ -142,7 +143,7 @@ function train(lane,notes,ys){
   dock(i?notes[i-1][0]+.29:lane===2?38.925:38.98,t+.12,ys[i],i?notes[i-1][0]:38.875,false,ys[i],lane);
   block(t+.284,.056,ys[i]-22,d>.2?77:52,lane)
  }
- dock(notes.at(-1)[0]+.29,44.999,ys.at(-1),0,false,ys.at(-1),lane)
+ dock(notes[notes.length-1][0]+.29,44.999,ys[ys.length-1],0,false,ys[ys.length-1],lane)
 }
 train(1,high,[324,356,437,426,508,500,580,559]);
 train(2,low,[100,125,104,185,170,211,184,265,245]);
@@ -164,7 +165,7 @@ for(const [q,long] of [[63.5,false],[64.25,true],[65.375,false],[66.125,true],[6
 dock(68.8,68.999,146);
 change(69,'ship',535,true);
 tap([69.25,0.795833],[70.375,0.216667],[70.75,0.341667],[71.375,0.533333],[72,0.491667],[72.875,0.283333],[73.25,0.625],[74.125,0.283333],[74.625,0.275]);
-warp(71.875,480,182);warp(73.125,284,539);level.portals.at(-2).flip=true;
+warp(71.875,480,182);warp(73.125,284,539);level.portals[level.portals.length-2].flip=true;
 change(75,'ball',126);
 const roll=[75.375,75.875,76.375,77.125,77.75];
 tap([75.375,0.125],[75.875,0.075],[76.375,0.3125],[77.125,0.125],[77.75,0.25]);shoes(75,78,roll,[107,428,194,544,119,487]);

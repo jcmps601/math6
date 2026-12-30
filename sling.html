@@ -244,7 +244,10 @@ const netReady=(async()=>{
     if(!window.firebase){await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),10000);await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),10000)}
     const app=firebase.apps.find(a=>a.name==='ps')||firebase.initializeApp(FIREBASE_CONFIG,'ps'),db=app.database();
     Net={mode:'firebase',get:async p=>(await timeout(db.ref(p).get(),8000)).val(),set:(p,v)=>db.ref(p).set(v),update:(p,v)=>db.ref(p).update(v),remove:p=>db.ref(p).remove(),
-      tx:async(p,fn)=>{const r=await timeout(db.ref(p).transaction(fn),10000);return !!(r&&r.committed)},
+      tx:async(p,fn,applyLocally=true)=>{const ref=db.ref(p),hold=()=>{},joining=/^rooms\/\d+$/.test(p)&&!G.pin;
+        if(joining)ref.on('value',hold);
+        try{if(joining)await timeout(ref.get(),8000);return (await timeout(ref.transaction(fn,undefined,applyLocally),10000)).committed}
+        finally{if(joining)ref.off('value',hold)}},
       on:(p,cb)=>{const r=db.ref(p),h=s=>cb(s.val());r.on('value',h);return ()=>r.off('value',h)},
       onDisc:p=>{try{db.ref(p).onDisconnect().set(firebase.database.ServerValue.TIMESTAMP)}catch(e){}},
       onDiscRm:p=>{try{db.ref(p).onDisconnect().remove()}catch(e){}},cancelDisc:p=>{try{db.ref(p).onDisconnect().cancel()}catch(e){}},
@@ -285,8 +288,22 @@ const ASSETS=['ps-arena-meadow','ps-objects-rock','ps-objects-wall','ps-objects-
   'ps-ui-heart','ps-ui-gem','ps-ui-victory','ps-ui-launch',
   'ps2-arena-gaps','ps2-terrain-pit-open','ps2-terrain-pit-warning','ps2-terrain-ice','ps2-terrain-mud','ps2-gadget-bomb-idle','ps2-gadget-bomb-armed','ps2-gadget-bomb-spent','ps2-gadget-energy',
   'ps2-ui-life-full','ps2-ui-life-empty','ps2-ui-heavy','ps2-ui-guard','ps2-ui-warning','ps2-fx-bomb','ps2-fx-fall','ps2-fx-energy','ps2-fx-respawn','ps2-fx-chain','ps2-fx-switch','ps2-fx-heavy-trail'];
-let assetsOK=false;
-const assetsReady=Promise.all(ASSETS.map(n=>{const i=ps(n);return ok(i)?1:new Promise(r=>{i.onload=()=>r(1);i.onerror=()=>r(0);setTimeout(()=>r(ok(i)?1:0),12000)})})).then(a=>{assetsOK=a.every(Boolean);return assetsOK});
+let assetsOK=false,loadingAssets=false;
+async function loadAssets(retry=false){
+  loadingAssets=true;
+  const results=await Promise.all(ASSETS.map(n=>{
+    if(retry&&!ok(ps(n)))delete IMG['img/ps/'+n+'.webp'];
+    const i=ps(n);
+    if(ok(i)||n.includes('-fx-'))return true;
+    return new Promise(resolve=>{
+      i.onload=()=>resolve(true);i.onerror=()=>resolve(false);
+      setTimeout(()=>resolve(ok(i)),12000)
+    })
+  }));
+  loadingAssets=false;return assetsOK=results.every(Boolean)
+}
+const assetsReady=loadAssets();
+
 
 /* ═════════════ 狀態 ═════════════ */
 const G={mode:'',pin:'',me:-1,g:0,players:{},st:null,un:[],rec:'',paid:'',map:'meadow',guest:'cat',arm:'',lastAct:0};
@@ -453,7 +470,7 @@ function fxEvent(e){const now=performance.now(),S0=curS(),M=ENG(S0).MAPS[S0.map]
     case 'spring':fxAdd('spring',e.x,e.y,(e.a+90)*Math.PI/180);sfx.spring();break;
     case 'portal':{const f=M.o.find(o=>o.id===e.from),t=M.o.find(o=>o.id===e.to);fxAdd(f.t==='portal-cyan'?'portalA':'portalB',f.x,f.y);fxAdd(t.t==='portal-cyan'?'portalA':'portalB',t.x,t.y);sfx.portal();V.trail[e.i]=[];break}}
   if(['hit','shield','gem','heart','shieldGet'].includes(e.k))paintHud()}
-function drawFx(c,now){V.fx=V.fx.filter(f=>now-f.t<f.d);for(const f of V.fx){const k=(now-f.t)/f.d,s=f.s0+(f.s1-f.s0)*(1-Math.pow(1-k,2)),a=k<.2?1:1-(k-.2)/.8;drawImg(c,f.n,f.x,f.y,s,s,f.rot+(f.k.startsWith('portal')?k*2:0),Math.max(0,a))}}
+function drawFx(c,now){V.fx=V.fx.filter(f=>now-f.t<f.d);for(const f of V.fx){const k=(now-f.t)/f.d,s=f.s0+(f.s1-f.s0)*(1-Math.pow(1-k,2)),a=k<.2?1:1-(k-.2)/.8;if(!drawImg(c,f.n,f.x,f.y,s,s,f.rot+(f.k.startsWith('portal')?k*2:0),Math.max(0,a)))drawImg(c,'ps-fx-hit',f.x,f.y,s,s,0,Math.max(0,a))}}
 function drawTrail(c,i,b){const T=V.trail[i];if(!V.sim){T.length=0;return}T.push([b.x,b.y]);if(T.length>9)T.shift();const sp=Math.hypot(b.vx||0,b.vy||0);if(sp<120||T.length<3)return;
   const [x0,y0]=T[0],ang=Math.atan2(b.y-y0,b.x-x0),len=Math.min(110,Math.hypot(b.x-x0,b.y-y0)+40);
   c.save();c.translate(b.x-Math.cos(ang)*(C.PR+len/2-10),b.y-Math.sin(ang)*(C.PR+len/2-10));c.rotate(ang);c.globalAlpha=Math.min(.85,sp/600);const im=ps(V.heavy&&i===curS().turn?'ps2-fx-heavy-trail':'ps-fx-trail');if(ok(im))c.drawImage(im,-len/2,-C.PR*.55,len,C.PR*1.1);c.restore()}
@@ -545,9 +562,9 @@ function gameOver(){const S=V.S;paintHud();paintCtl();
   $('#ovN').textContent=G.mode==='net'&&inPlat()&&!draw&&w!==me&&!isTestMe()?'🎟️ 用掉 1 張遊戲券':G.mode==='net'?(S.mode==='trap'?'生命、能量只是這一局的資料':'寶石只是這一局的分數，不會變成金幣'):'';
   $('#bAgain').hidden=G.mode!=='net';$('#bAgain').disabled=false;$('#bAgain').textContent='🏠 回房間';
   setTimeout(()=>{if(V.S===S&&S.over){ov('over',1);fxAdd('victory',480,300);if(draw||me<0||w===me)sfx.win()}},500)}
-$('#bAgain').onclick=()=>{if(G.mode==='net')backToRoom()};
+$('#bAgain').onclick=()=>{if(G.mode==='net')backToRoom();else toHome()};
 $('#bHome').onclick=()=>{ov('over',0);if(G.mode==='net')leaveRoom();else toHome()};
-$('#bGLeave').onclick=async()=>{if(G.mode==='net'&&G.st&&G.st.phase==='play'&&!V.S.over){if(!confirm('現在離開算輸，確定要離開嗎？'))return;await forfeit()}
+$('#bGLeave').onclick=async()=>{if(G.mode==='net'&&G.st&&G.st.phase==='play'&&!V.S.over){if(!confirm('現在離開算輸，確定要離開嗎？'))return;if(!await forfeit())return}
   if(G.mode==='net')return leaveRoom();toHome()};
 function toHome(t){V.S=null;V.sim=null;G.mode='';ov('over',0);show('home');paintMe();paintRec();msg(t||'')}
 
@@ -566,20 +583,32 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return netMsg('房號是 4 個�
   try{const room=await Net.get(`rooms/${pin}`);if(!room||!room.meta||room.meta.game!=='ps')return netMsg('找不到這個房間，看看房號對不對');
     if(room.meta.ver!==ROOM_VER)return netMsg('房間的版本不一樣：請兩個人都重新整理網頁（或按平台的「更新」）再試');
     const pl=room.players||{};let me=pl.r&&pl.r.id===myId?0:pl.b&&pl.b.id===myId?1:-1;
-    if(me<0){if(pl.b)return netMsg('這個房間已經有兩個人了');if(room.state&&room.state.phase!=='wait')return netMsg('這個房間已經開始了');me=1;await Net.set(`rooms/${pin}/players/b`,meP())}
+    if(me<0){
+      const expired=b=>b?.off&&srvNow()-b.off>OFF_MS;
+      if(pl.b&&!expired(pl.b))return netMsg('這個房間已經有兩個人了');
+      if(room.state&&room.state.phase!=='wait')return netMsg('這個房間已經開始了');me=1;const row=meP();
+      if(!await Net.tx(`rooms/${pin}`,cur=>{
+        if(!cur?.meta||cur.meta.game!=='ps'||cur.meta.created!==room.meta.created||cur.state?.phase!=='wait')return;
+        const b=cur.players?.b;
+        if(b&&(!expired(b)||b.id!==pl.b?.id||b.off!==pl.b.off))return;
+        return {...cur,players:{...cur.players,b:row}}
+      },false))return netMsg('剛剛有人先加入了')}
     ov('netBox',0);enterRoom(pin,me)}catch(e){netMsg('連不上網路，請再試一次')}}
-function enterRoom(pin,me){Object.assign(G,{mode:'net',pin,me,g:0,players:{},st:null,rec:'',abort:'',lobbyG:-1});V.S=null;V.names=['紅方','藍方'];V.pucks=['red','blue'];
+function enterRoom(pin,me){Object.assign(G,{mode:'net',pin,me,waitArmed:false,g:0,players:{},st:null,rec:'',abort:'',lobbyG:-1});V.S=null;V.names=['紅方','藍方'];V.pucks=['red','blue'];
   invNote('');$('#pinBig').textContent=pin;$('#bInv').hidden=!(inPlat()&&P.invite);show('lobby');paintLobby();
   G.un.forEach(f=>f());G.un=[Net.on(`rooms/${pin}`,onRoom)];
   if(G.tick)clearInterval(G.tick);G.tick=setInterval(netTick,1000)}
 function onRoom(room){if(G.mode!=='net')return;
   if(!room||!room.meta){if(G.st&&G.st.phase==='play'&&V.S&&!V.S.over){G.abort='房間不見了，這局不算';}leftRoom('房間已經關閉了');return}
-  G.players=room.players||{};G.st=room.state||{};const st=G.st;
+  G.created=room.meta.created;G.players=room.players||{};G.st=room.state||{};const st=G.st;
   if(room.dec&&room.dec.t&&room.dec.t>=(G.invAt||0)-5000&&G.decT!==room.dec.t&&inPlat()&&P.decText){G.decT=room.dec.t;G.inv=0;invNote(P.decText(room.dec))}
   if(G.players.b&&$('#invNote').textContent)invNote('');
-  if(!G.players[SIDE[G.me]]&&!G.leaving){leftRoom('你已經不在這個房間了');return}
+  if(G.players[SIDE[G.me]]?.id!==myId&&!G.leaving){
+    Net.cancelDisc(`rooms/${G.pin}/players/${SIDE[G.me]}/off`);
+    leftRoom(G.players[SIDE[G.me]]&&st.phase==='wait'?'剛剛有人先加入了':'你已經不在這個房間了');return}
   V.names=[0,1].map(i=>{const p=G.players[SIDE[i]];return p?(p.seat&&inPlat()&&P.seatName?P.seatName(p.seat):p.name||'同學'):(i?'藍方':'紅方')});
-  if(st.phase==='wait'){if($('#game').classList.contains('on')||$('#over').classList.contains('on')){ov('over',0);V.S=null}show('lobby');paintLobby();return}
+  if(st.phase==='wait'){if(G.me===1&&!G.leaving&&!G.waitArmed)armGuest();
+    if($('#game').classList.contains('on')||$('#over').classList.contains('on')){ov('over',0);V.S=null}show('lobby');paintLobby();return}
   /* 開局、對局中、結束 */
   if(st.snap&&st.g!==G.g){G.g=st.g;G.rec='';G.abort='';V.pets=[0,1].map(i=>{const p=st.pets&&st.pets[i];return okPet(p)?p:null});V.names=st.names?String(st.names).split('|'):V.names;
     ov('over',0);setState(JSON.parse(st.snap),true);show('game');armPlay()}
@@ -604,6 +633,10 @@ function paintLobby(){const st=G.st||{},pl=G.players||{};
   const mr=isRdy(G.me),r=$('#bReady'),why=startBlock();r.textContent=mr?'取消準備':'我準備好了';r.disabled=!mr&&(!assetsOK||!hasTicket());
   $('#bStart').hidden=!host;$('#bStart').disabled=!!why||!assetsOK;
   $('#lmsg').textContent=!assetsOK?'圖片載入中…':!hasTicket()&&!mr?NO_TK:!pl.b?'等同學加入（可以按「邀請同學」）':why?why:host?'兩個人都準備好了，按「開始！」':`等房主（${V.names[0]}）按「開始！」…`;
+  if(!assetsOK&&!loadingAssets){
+    $('#lmsg').textContent='有圖片沒載入成功，請按「重試載入」';
+    if(!mr){r.textContent='重試載入';r.disabled=false}
+  }
   sendTk()}
 /* 一張券一局：每一局打完都先回房間，兩個人都按「我準備好了」，房主（建立房間的人）才能按「開始！」，不會被對方拉進下一局。
    沒有遊戲券不能按準備；輸的人用 1 張券，贏的不用（在 record 裡扣）。準備記在 players/我/rdy＝下一局是第幾局，開新局就自動失效。 */
@@ -614,7 +647,12 @@ function startBlock(){const pl=G.players||{};if(!pl.r||!pl.b)return '等同學�
   for(const i of [G.me,1-G.me])if(!isRdy(i))return i===G.me?'按「我準備好了」':`等${V.names[i]}按「我準備好了」…`;return ''}
 function sendTk(){if(G.mode!=='net'||!G.pin)return;const t=hasTicket(),k=G.pin+G.me+t;if(G.tkSent===k)return;G.tkSent=k;Net.update(`rooms/${G.pin}/players/${SIDE[G.me]}`,{tk:t}).catch(()=>{G.tkSent=''})}
 function backToRoom(){G.lobbyG=G.g;ov('over',0);show('lobby');paintLobby()}
-$('#bReady').onclick=async()=>{if(!G.players[SIDE[G.me]])return;const on=!isRdy(G.me);if(on&&!hasTicket())return $('#lmsg').textContent=NO_TK;
+$('#bReady').onclick=async()=>{if(!G.players[SIDE[G.me]])return;const on=!isRdy(G.me);
+  if(on&&!assetsOK){
+    if(!loadingAssets){const p=loadAssets(true);paintLobby();await p;if(G.mode==='net')paintLobby()}
+    return
+  }
+  if(on&&!hasTicket())return $('#lmsg').textContent=NO_TK;
   Net.update(`rooms/${G.pin}/players/${SIDE[G.me]}`,{rdy:on?nextG():0,tk:hasTicket(),pet:myPet()}).catch(()=>{$('#lmsg').textContent='連線失敗，請再按一次'})};
 /* 房主按開始（先手：第一局隨機，之後輪流） */
 $('#bStart').onclick=async()=>{const st=G.st||{},pl=G.players;if(G.me!==0||startBlock()||G.starting||st.phase==='play')return;G.starting=1;$('#bStart').disabled=true;
@@ -622,13 +660,32 @@ $('#bStart').onclick=async()=>{const st=G.st||{},pl=G.players;if(G.me!==0||start
     await Net.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase==='play'||(cur.g|0)!==g0)return;return {...cur,phase:'play',g,first,map,snap:JSON.stringify(S),n:0,last:null,tt:Net.TS,ab:null,pets:[pl.r.pet||null,pl.b.pet||null],names:V.names.join('|'),seats:[pl.r.seat||0,pl.b.seat||0].join(','),t:Date.now()}});
     Net.cancelDisc(`rooms/${G.pin}`)}catch(e){$('#lmsg').textContent='連線失敗，請再按一次'}G.starting=0;paintLobby()};
 /* 對局中：自己斷線時雲端記下時間（onDisconnect），回來就清掉 */
-function armPlay(){if(G.mode!=='net')return;const p=`rooms/${G.pin}/players/${SIDE[G.me]}`;Net.cancelDisc(`rooms/${G.pin}`);Net.update(p,{off:null}).catch(()=>{});Net.onDisc(p+'/off')}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&G.mode==='net'&&G.pin&&G.st&&G.st.phase==='play')armPlay()});   // 只有對局中才要；等人時不能取消「離開就刪房間」
+function armGuest(){
+  const path=`rooms/${G.pin}/players/b`;G.waitArmed=true;
+  Net.onDisc(path+'/off');
+  Net.tx(path,p=>p?.id===myId&&p.off?{...p,off:null}:undefined).catch(()=>{})
+}
+function armPlay(){if(G.mode!=='net')return;G.waitArmed=false;const p=`rooms/${G.pin}/players/${SIDE[G.me]}`;Net.cancelDisc(`rooms/${G.pin}`);Net.update(p,{off:null}).catch(()=>{});Net.onDisc(p+'/off')}
+function rearmRoom(){
+  if(G.mode!=='net'||!G.pin||G.leaving||G.players[SIDE[G.me]]?.id!==myId)return;
+  if(G.st?.phase==='play')armPlay();else if(G.me===1&&G.st?.phase==='wait')armGuest()
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rearmRoom()});
+netReady.then(()=>{if(Net.mode==='firebase')Net.on('.info/connected',on=>{if(on)rearmRoom()})});
 function paintPause(){const st=G.st||{},op=G.players[SIDE[1-G.me]],p=$('#pause');
   const off=st.phase==='play'&&op&&op.off&&!(V.S&&V.S.over);V.paused=!!off;
   if(off){const left=Math.max(0,Math.ceil((OFF_MS-(srvNow()-op.off))/1000));p.textContent=`⏸️ ${V.names[1-G.me]} 斷線了，等他回來…（${left} 秒）`;p.classList.add('on')}else p.classList.remove('on');paintCtl()}
 /* 每秒檢查：對手斷線太久 → 這局不算；對手一直不動作 → 幫他略過 */
-async function netTick(){if(G.mode!=='net')return;const st=G.st;if(!st||st.phase!=='play')return;paintPause();
+async function netTick(){if(G.mode!=='net')return;const st=G.st;
+  if(st?.phase==='wait'&&G.me===0){
+    const b=G.players.b,created=G.created;
+    if(b?.off&&srvNow()-b.off>OFF_MS)await Net.tx(`rooms/${G.pin}`,room=>{
+      if(room?.meta?.created!==created||room?.state?.phase!=='wait'||room.players?.b?.id!==b.id||room.players.b.off!==b.off)return;
+      delete room.players.b;return room
+    },false).catch(()=>{});
+    return
+  }
+  if(!st||st.phase!=='play')return;paintPause();
   const op=G.players[SIDE[1-G.me]];
   if(op&&op.off&&srvNow()-op.off>OFF_MS){Net.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||cur.g!==G.g)return;return {...cur,phase:'end',ab:`${V.names[1-G.me]} 斷線超過 15 秒，這局不算`}}).catch(()=>{});return}
   const S=V.S;if(!S||S.over||V.sim||V.pending||S.turn===G.me||(op&&op.off))return;
@@ -640,12 +697,27 @@ function record(){const st=G.st,S=V.S;if(!inPlat()||!S||!S.over||!P.xqResult)ret
   const w=S.win===2?2:S.win===G.me?1:0,seats=String(st.seats||'').split(',').map(Number),o=seats[1-G.me]||0;
   const fresh=P.xqResult({k,o,w,r:(S.why||'').split('・')[0].slice(0,20),n:S.n,g:'ps'})!==false;if(fresh&&w===0&&!isTestMe())payTicket();paintRec()}
 async function forfeit(){const S=V.S;if(!S)return;const S2=JSON.parse(JSON.stringify(S));S2.over=1;S2.win=1-G.me;S2.why=`${V.names[G.me]} 中途離開`;
-  try{await Net.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||cur.g!==G.g)return;return {...cur,phase:'end',snap:JSON.stringify(S2),n:S2.n,last:null}})}catch(e){}
-  V.S=S2;record()}
+  const {pin,g,st}=G,path=`rooms/${pin}/state`;
+  try{
+    const ok=await Net.tx(path,cur=>{
+      if(cur?.phase!=='play'||cur.g!==g||cur.t!==st.t)return;
+      return {...cur,phase:'end',snap:JSON.stringify(S2),n:S2.n,last:null}
+    },false).catch(()=>false);
+    const result=ok?null:await Net.get(path);
+    if(G.pin!==pin||G.g!==g||G.st?.t!==st.t)return false;
+    if(!ok){
+      if(result?.g!==g||result.t!==st.t||result.phase!=='end')return false;
+      if(result.ab)return true;
+      const actual=JSON.parse(result.snap);
+      if(!actual?.over)return false;
+      V.S=actual
+    }else V.S=S2;
+    record();return true
+  }catch{return false}}
 async function leaveRoom(){G.leaving=1;const pin=G.pin,me=G.me;G.un.forEach(f=>f());G.un=[];clearInterval(G.tick);
   try{if(pin){Net.cancelDisc(`rooms/${pin}`);Net.cancelDisc(`rooms/${pin}/players/${SIDE[me]}/off`);if(me===0)await Net.remove(`rooms/${pin}`);else await Net.remove(`rooms/${pin}/players/b`);if(me!==0&&G.st&&G.st.phase!=='wait')await Net.update(`rooms/${pin}/state`,{phase:'wait'})}}catch(e){}
   if(G.inv&&inPlat()&&P.uninvite)P.uninvite(G.inv);G.inv=0;G.leaving=0;G.pin='';toHome()}
-function leftRoom(t){G.un.forEach(f=>f());G.un=[];clearInterval(G.tick);if(G.abort&&V.S&&!V.S.over){abortOver();G.mode='';return}G.pin='';toHome(t)}
+function leftRoom(t){G.un.forEach(f=>f());G.un=[];clearInterval(G.tick);if(G.abort&&V.S&&!V.S.over){abortOver();G.mode='';G.pin='';$('#bAgain').hidden=true;return}G.pin='';toHome(t)}
 $('#bLLeave').onclick=leaveRoom;
 /* 邀請同學（沿用平台的邀請名單、冷卻時間） */
 let pickT=0;

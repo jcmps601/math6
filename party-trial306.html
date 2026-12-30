@@ -470,7 +470,14 @@ const netReady=(async()=>{
     await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),10000);
     const app=firebase.apps.find(a=>a.name==='pm')||firebase.initializeApp(FIREBASE_CONFIG,'pm'),db=app.database();
     Net={mode:'firebase',get:async p=>(await timeout(db.ref(p).get(),8000)).val(),set:(p,v)=>db.ref(p).set(v),update:(p,v)=>db.ref(p).update(v),remove:p=>db.ref(p).remove(),
-      tx:async(p,fn)=>{const r=await db.ref(p).transaction(fn,undefined,false);return !!(r&&r.committed)},   // 開局、發射、離開都用 transaction：連點、兩台同時按、上一局晚到的訊息都不會蓋掉新的一局
+      tx:async(p,fn)=>{
+        const ref=db.ref(p),preload=/^rooms\/\d{4}(?:\/players\/p\d+)?$/.test(p),keep=()=>{};
+        // 離開時已取消監聽，先載入座位，避免把空快取當成空位。
+        try{
+          if(preload){ref.on('value',keep);await timeout(ref.once('value'),8000)}
+          return (await ref.transaction(fn,undefined,false)).committed
+        }finally{if(preload)ref.off('value',keep)}
+      },   // 開局、發射、離開都用 transaction：連點、兩台同時按、上一局晚到的訊息都不會蓋掉新的一局
       on:(p,cb)=>{const r=db.ref(p),h=s=>cb(s.val());r.on('value',h);return ()=>r.off('value',h)},
       onDisc:p=>{try{db.ref(p).onDisconnect().set({'.sv':'timestamp'})}catch(e){}},
       onDiscRm:p=>{try{db.ref(p).onDisconnect().remove()}catch(e){}},cancelDisc:p=>{try{db.ref(p).onDisconnect().cancel()}catch(e){}},
@@ -487,10 +494,17 @@ const isTestMe=()=>inPlat()&&((P.isTest&&P.isTest())||P.seat()===99);
 function myName(){const s=inPlat()&&P.seat();if(s)return trial?P.seatName(s):s+' 號';return Q.get('name')||LS.get('xq_name','')||'測試玩家'}   // 測試玩家預填：程式本身不跳 prompt 擋人（改名字按鈕仍可手動改）
 const hasTicket=()=>!G.paying330&&!G.unpaid&&(!inPlat()||isTestMe()||(P.tickets()||0)>0);
 const payTicket=order=>!inPlat()||P.useTicket('xq',order);
-async function chargeRound(k){
+async function chargeRound(k,reward){
   G.paying330=true;G.unpaid='';
-  P.xqPending?.({k,charge:true});
-  try{if(!await payTicket(k))G.unpaid=k}catch{G.unpaid=k}
+  try{
+    if(reward&&P.chargeResult){
+      const result=await P.chargeResult({k,charge:true,g:'xq',reward});
+      if(!result)G.unpaid=k;else G.coin=result
+    }else{
+      P.xqPending?.({k,charge:true});
+      if(!await payTicket(k))G.unpaid=k
+    }
+  }catch{G.unpaid=k}
   finally{G.paying330=false}
   if(G.unpaid)alert('扣券尚未確認，請回平台連線核對。')
 }
@@ -595,10 +609,19 @@ async function sendMove(tok){const st=G.st;if(!st||st.phase!=='play')return fals
 /* ═════════════ 收到更新 ═════════════ */
 async function onState(){
   const st=G.st;if(!st)return;paintFlavor();
+  if(G.mode==='net'&&G.leaving)return;
+  if(G.mode==='net'&&G.players[G.slot]&&G.players[G.slot].id!==myId){
+    G.un.forEach(f=>f());G.un=[];Net.cancelDisc(`rooms/${G.pin}/players/${G.slot}`);
+    G.mode='';G.pin='';G.slot='';G.st=null;G.arm='';show('home');msg('這個位置已有同學加入，請重新加入房間');return
+  }
   if(G.mode==='net'&&!G.players[G.slot]&&G.st&&!G.leaving){/* 我不在房間名單裡了（斷線被移掉）：補回去 */ rejoinSelf()}
   if(st.phase==='wait'||(st.phase==='end'&&G.ovHide===gameKey())||!st.map||(G.mode==='net'&&myIdx()<0)){$('#over').classList.remove('on');hideUpg();armLobby();paintLobby();show('lobby');return}   // 沒參加這一局的人留在房間，不會被拉進去
   closePick();showGame();
-  if(st.phase==='play'){armPlay();$('#over').classList.remove('on');TKV.update();
+  if(st.phase==='play'){
+    if(G.mode==='net'&&st.mode==='boss'&&st.order===G.slot&&+st.seats===mySeat()&&G.players[G.slot]?.id===myId&&G.soloUsed!==gameKey()&&inPlat()&&!isTestMe()){
+      G.soloUsed=gameKey();P.bossSoloUse?.(G.soloUsed)
+    }
+    armPlay();$('#over').classList.remove('on');TKV.update();
     const r=R();if(r&&r.over&&G.mode==='net')Net.update(`rooms/${G.pin}/state`,{phase:'end',winner:r.winner,reason:r.reason,t:Date.now()}).catch(()=>{});   // 有人離開後只剩一隊
     if(G.mode==='solo'&&G.solo&&G.solo.paid!==st.g){if(G.paying330)return;G.paying330=true;let paid;try{paid=await payTicket()}finally{G.paying330=false}
     if(!G.st||G.mode!=='solo')return;if(paid)G.solo.paid=st.g;else{alert(NO_TK);return leave()}}
@@ -620,7 +643,7 @@ function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOver
   else{t.textContent=res===1?'你贏了！':res===2?'平手！':'再接再厲！';t.style.color=res===1?'#c2410c':'#7a5a32'}
   TKV.winDecoration(t,P,r,me,G.mode==='net'&&res===1,st.reason,pmHost.skins(),nm,gameKey());
   $('#ovS').textContent=(r.arena?'競技場・':'')+(r.mode==='team'&&!r.draw?((r.win||[])[0]%2?'藍隊':'紅隊')+'勝・':'')+(st.reason||'');
-  $('#ovCoin').replaceChildren();
+  $('#ovCoin').textContent='';
   const L=$('#ovList');
   if(r.mode==='team'){L.innerHTML=[0,1].map(tm=>{const mem=[...Array(r.n).keys()].filter(i=>i%2===tm),won=(r.win||[]).includes(mem[0]);
       return `<div class="rk${mem.includes(me)?' me':''}"><em>${r.draw&&won?rankArt('ic-classmates'):won?rankArt('rw-trophy'):''}</em><i style="background:${col[tm]}"></i><span>${tm?'藍隊':'紅隊'}：${mem.map(i=>escN(nm[i])).join('、')}</span><small>${mem.map(i=>r.T[i].out?'離開':r.T[i].hp>0?r.T[i].hp+'血':'KO').join(' / ')}</small></div>`}).join('')}
@@ -655,7 +678,7 @@ function paintNext(){const el=$('#ovNext'),b=$('#bRe'),st=G.st;
   b.hidden=false;b.disabled=mr||!can||!!G.reBusy;b.querySelector('span').textContent=mr?'已準備，等房主開始':'再玩一局'}
 $('#bRe').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot]||isRdy(G.slot)||G.reBusy)return;if(!hasTicket())return paintNext();
   G.reBusy=1;paintNext();
-  try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:nextG(),tk:true,skin:myLook()});G.reBusy=0;G.ovHide=gameKey();$('#over').classList.remove('on');onState()}
+  try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:nextG(),tk:true,skin:myLook(),soloLeft:soloLeft()});G.reBusy=0;G.ovHide=gameKey();$('#over').classList.remove('on');onState()}
   catch(e){G.reBusy=0;paintNext();$('#ovNext').insertAdjacentHTML('beforeend','<br><span class="no">連線失敗，請再按一次</span>')}};
 
 /* 戰績、遊戲券：這局有我、結束了，就記一次 */
@@ -673,26 +696,51 @@ async function record(force){const st=G.st,me=myIdx();if(!inPlat()||me<0||!st||t
 async function recordBoss(force){const st=G.st,me=myIdx(),k=gameKey();let w=force!=null?force:TK.result(st.winner,me);if(w==null)return;G.rec=k;
   const r=R(),B=r&&r.boss?TK.BOSS[r.boss]:TK.BOSS.rock,seats=String(st.seats||'').split(',').map(Number),o=seats.find((s,i)=>i!==me&&s)||0;
   const fresh=P.xqResult({k,o,w:w===1?1:0,r:(force===0?'中途離開':w===1?`打倒${B.n}`:`輸給${B.n}`).slice(0,20),n:r?r.bt:0,g:'pb'})!==false;
-  if(fresh&&!isTestMe())await chargeRound(k);
-  G.coin=null;if(fresh&&!isTestMe()&&!G.unpaid&&w===1&&force==null&&P.bossReward){G.beat={...G.beat,[r.boss]:true};G.coin=P.bossReward(r.boss,r.n===2)}
-  if(!G.unpaid)P.xqPending?.(null);sendTk();paintRec()}
+  const reward=w===1&&force==null&&r?{kind:r.boss,solo:r.n===2}:null;
+  G.coin=null;
+  if(fresh&&!isTestMe()){
+    await chargeRound(k,reward);
+    if(!G.unpaid&&reward){
+      G.beat={...G.beat,[r.boss]:true};
+      if(!P.chargeResult&&P.bossReward)G.coin=P.bossReward(r.boss,r.n===2)
+    }
+  }
+  if(!G.unpaid&&(!reward||!P.chargeResult))P.xqPending?.(null);sendTk();paintRec()}
 /* 輪到魔王：第一個在線上、還活著的人幫魔王打（等動畫播完 1.2 秒；那個人斷線的話，其他人 8 秒後接手） */
 setInterval(()=>{const st=G.st;if(G.mode!=='net'||!st||st.phase!=='play'||st.mode!=='boss')return;const me=myIdx();if(me<0)return;
-  const r=TKV.shown();if(!r||r.over||!r.boss||r.turn!==r.bi||TKV.busy())return;const n=tokCount(),age=TKV.turnAge();if(G.bossFor===n||age<1200)return;
+  const r=TKV.shown();if(!r||r.over||!r.boss||r.turn!==r.bi||TKV.busy())return;const n=tokCount(),key=gameKey()+':'+n,age=TKV.turnAge();if(G.bossFor===key||age<1200)return;
   const ord=order(),first=ord.findIndex((k,i)=>G.players[k]&&!G.players[k].off&&TK.alive(r,i));if(first!==me&&age<8000)return;
-  G.bossFor=n;const full=R();if(!full||full.turn!==full.bi||tokCount()!==n){G.bossFor=-1;return}
-  try{sendMove(TK.bossMove(full)).then(ok=>{if(!ok)G.bossFor=-1})}catch(e){G.bossFor=-1}},400);
+  G.bossFor=key;const full=R();if(!full||full.turn!==full.bi||tokCount()!==n){G.bossFor=-1;return}
+  try{sendMove(TK.bossMove(full)).then(ok=>{if(!ok&&G.bossFor===key)G.bossFor=-1})}catch(e){G.bossFor=-1}},400);
 
 /* ═════════════ 斷線、離開 ═════════════ */
-function armLobby(){if(G.mode!=='net'||G.arm==='lobby'||!G.slot)return;G.arm='lobby';const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);Net.onDiscRm(p);
+function armLobby(){if(G.players[G.slot]?.id!==myId||G.mode!=='net'||G.arm==='lobby'||!G.slot)return;G.arm='lobby';const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);Net.onDiscRm(p);
   if(G.players[G.slot]&&G.players[G.slot].off)Net.set(p+'/off',null).catch(()=>{})}
-function armPlay(){if(G.mode!=='net'||!G.slot)return;const k=gameKey();
+function armPlay(){if(G.players[G.slot]?.id!==myId||G.mode!=='net'||!G.slot)return;const k=gameKey();
   if(myIdx()<0){armLobby();return}   // 這局在旁邊看
   if(G.arm===k)return;G.arm=k;const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);Net.set(p+'/off',null).catch(()=>{});Net.onDisc(p+'/off');
   sendTk();
   if(inPlat()&&P.xqPending){const seats=String(G.st.seats||'').split(',').map(Number);P.xqPending({k,pin:G.pin,me:myIdx(),o:seats.find((s,i)=>i!==myIdx()&&s)||0,g:isBossSt()?'pb':'pm',t:Date.now()})}}
 async function rejoinSelf(){if(rejoinSelf.busy||!G.pin)return;rejoinSelf.busy=1;
-  try{const cur=await Net.get(`rooms/${G.pin}/players/${G.slot}`);if(!cur){await Net.set(`rooms/${G.pin}/players/${G.slot}`,{id:myId,name:myName(),seat:mySeat(),tk:hasTicket(),skin:myLook()});G.arm=''}}catch(e){}rejoinSelf.busy=0}
+  const {pin,slot,created}=G;
+  try{
+    const base='rooms/'+pin,path=base+'/players/'+slot;
+    const [meta,cur]=await Promise.all([Net.get(base+'/meta'),Net.get(path)]);
+    const current=()=>G.pin===pin&&G.slot===slot&&G.created===created&&!G.leaving;
+    if(!current()||meta?.created!==created||meta.ver!==TK.VER||meta.game!=='pm'||(cur&&cur.id!==myId))return;
+    if(cur?.off){
+      if(!await Net.tx(path,p=>current()&&p?.id===myId?{...p,off:null}:undefined))return
+    }else if(!cur){
+      const player={id:myId,name:myName(),seat:mySeat(),tk:hasTicket(),skin:myLook()};
+      if(!await Net.tx(path,p=>current()&&!p?player:undefined))return
+    }
+    if(!current()||G.players[slot]?.id!==myId)return;
+    G.arm='';if(G.st?.phase==='play')armPlay();else armLobby()
+  }catch(e){
+    if(G.pin===pin&&G.created===created&&!G.leaving)setTimeout(()=>{
+      if(G.pin===pin&&G.created===created&&G.slot===slot&&!G.leaving)rejoinSelf()
+    },1000)
+  }finally{rejoinSelf.busy=0}}
 /* 有人離線：倒數 20 秒，沒回來就出局（由還在線上、排最前面的人寫） */
 function watchOff(){const st=G.st,box=$('#offMsg');
   if(G.mode!=='net'||!st||st.phase!=='play'){G.offSince={};box.innerHTML='';return}
@@ -711,7 +759,11 @@ function watchOff(){const st=G.st,box=$('#offMsg');
   Object.entries(G.outSeen).forEach(([k,t])=>{const i=+k.slice(1);if(t&&now-t<6000&&i!==myIdx())lines.push(`${MPI('teammate-left')}${nm[i]} 離開了這一局`)});
   if(!lines.length&&G.upgNotice)box.textContent=G.upgNotice;else box.innerHTML=lines.join('<br>');
   /* 輪到的人一直沒動（平板放著沒關）：回合 30 秒＋寬限 15 秒，幫他「時間到」 */
-  if(!r.arena&&watcher&&!TKV.busy()&&!r.over&&r.turn!==myIdx()&&TKV.turnAge()>TURN_MS+15000&&G.passFor!==tokCount()){G.passFor=tokCount();sendMove(TK.pass(r,r.turn,r.T[r.turn].x)).then(ok=>{if(!ok)G.passFor=-1})}}
+  const passKey=gameKey()+':'+tokCount();
+  const wait=G.players[ord[r.turn]]?.upgWait;
+  const delay=!r.boss||!UPG_ROUNDS.includes(r.bt)?0:wait?.g===st.g&&wait.n===tokCount()?Math.min(25000,Math.max(0,wait.ms||0)):
+    wait?.g===st.g&&wait.bt===r.bt?0:25000;
+  if(!r.arena&&watcher&&!TKV.busy()&&!r.over&&r.turn!==myIdx()&&TKV.turnAge(true)>TURN_MS+15000+delay&&G.passFor!==passKey){G.passFor=passKey;sendMove(TK.pass(r,r.turn,r.T[r.turn].x)).then(ok=>{if(!ok&&G.passFor===passKey)G.passFor=-1})}}
 async function markOut(i){
   const st=G.st;if(st?.phase!=='play')return;
   try{await Net.tx(`rooms/${G.pin}/state`,cur=>{
@@ -731,10 +783,17 @@ window.__xqBusy=()=>G.mode==='net'&&!!G.st&&G.st.phase==='play'&&myIdx()>=0;
 window.__xqQuit=()=>leave();
 async function leave(){pendingRoundFix=null;if(roundFixTimer){clearTimeout(roundFixTimer);roundFixTimer=null}roundFixSeen={key:'',at:0};$('#over').classList.remove('on');closePick();hideUpg();G.upg=null;arenaReset();$('#arenaBox').classList.remove('on');
   if(G.mode==='net'&&G.pin){G.leaving=true;const st=G.st,me=myIdx();
-    if(st&&st.phase==='play'&&me>=0){await Promise.all([record(0),markOut(me)])}
+    if(G.players[G.slot]?.id===myId&&st&&st.phase==='play'&&me>=0){await Promise.all([record(0),markOut(me)])}
     G.un.forEach(f=>f());G.un=[];const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);
-    try{await Net.remove(p);const pl=await Net.get(`rooms/${G.pin}/players`);if(!pl||!Object.values(pl).some(x=>x&&!x.off))await Net.remove(`rooms/${G.pin}`)}catch(e){}}
-  Object.assign(G,{mode:'',pin:'',slot:'',st:null,players:{},arm:'',rec:'',leaving:false,offSince:{}});G.inv=new Set();
+    const {pin,created,slot}=G;
+    try{
+      const base='rooms/'+pin,meta=await Net.get(base+'/meta');
+      if(meta?.created===created&&await Net.tx(p,row=>row?.id===myId?null:undefined)){
+        const pl=await Net.get(base+'/players');
+        if(!Object.keys(pl||{}).length&&(await Net.get(base+'/meta'))?.created===created)await Net.remove(base)
+      }
+    }catch(e){console.warn('離開房間時未能確認座位',e)}}
+  Object.assign(G,{mode:'',pin:'',slot:'',st:null,players:{},arm:'',rec:'',leaving:false,offSince:{},bossFor:null,passFor:null});G.inv=new Set();
   $('#offMsg').innerHTML='';show('home');paintFlavor.k='';paintFlavor()}
 $('#bLeave').onclick=()=>{if(window.__xqBusy()&&!confirm(isBossSt()?'現在離開算輸，確定嗎？':R()&&R().mode==='team'?'現在離開算你輸（就算隊友最後贏了也一樣），確定嗎？':'現在離開算你輸，確定嗎？'))return;leave()};
 $('#bOut').onclick=leave;$('#bLLeave').onclick=leave;
@@ -791,12 +850,12 @@ function lobbyLine(st,host,mr,why,n,hsName){let ic='waiting',t;
 const SOLO_DAY=2,soloLeft=()=>!inPlat()||isTestMe()?99:P.bossSoloLeft?P.bossSoloLeft():0;
 function startBlock(){const pl=G.players,mode=G.st&&G.st.mode==='team'?'team':G.st&&G.st.mode==='boss'?'boss':G.ver>=13?'arena':'ffa';if(G.st&&G.st.phase==='play')return '這一局還在打';
   const on=SLOTS.filter(k=>pl[k]&&!pl[k].off&&pl[k].tk!==false),rd=on.filter(isRdy);
-  if(mode==='boss'&&BOSS_ON()){if(on.length<1)return '至少要 1 個人';if(on.length<2&&soloLeft()<=0)return `今天 1 個人打王的 ${SOLO_DAY} 場打完了，找同學一起打吧！`}
+  if(mode==='boss'&&BOSS_ON()){if(on.length<1)return '至少要 1 個人';if(on.length<2&&(on[0]===G.slot||rd.length)&&(on[0]===G.slot?soloLeft():pl[on[0]].soloLeft??0)<=0)return `今天 1 個人打王的 ${SOLO_DAY} 場打完了，找同學一起打吧！`}
   else if(on.length<2)return '至少要 2 個人（有遊戲券、在線上）才能開始';
   if(rd.length<on.length){const w=on.filter(k=>!isRdy(k)).map(k=>plName(pl[k]));return `等 ${w.join('、')} 按「我準備好了」…`}
   if(mode==='team'&&rd.length!==4)return '2 對 2 要剛好 4 個人（有遊戲券、在線上）';return ''}
 $('#bReady').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot])return;const on=!isRdy(G.slot);if(on&&!hasTicket())return lmsg(' '+NO_TK);
-  try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:on?nextG():0,tk:hasTicket(),skin:myLook()})}catch(e){lmsg('連線失敗，請再按一次')}};
+  try{await Net.update(`rooms/${G.pin}/players/${G.slot}`,{rdy:on?nextG():0,tk:hasTicket(),skin:myLook(),soloLeft:soloLeft()})}catch(e){lmsg('連線失敗，請再按一次')}};
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{if(!isHost()||b.hidden)return;const cur=G.st&&G.st.mode;if(cur==='boss')return;   // 第六輪：按原入口限制合法選項——混戰房只能各自為戰/2對2，不能切打王；打王房不切回對戰（選魔王走 #bosses）
   if(!['arena','team'].includes(b.dataset.m))return;const m=b.dataset.m==='arena'&&G.ver<13?'ffa':b.dataset.m;Net.update(`rooms/${G.pin}/state`,{mode:m,t:Date.now()}).catch(()=>{})});   // 舊房間不開競技場（舊版平板算不出來）
 $('#bStart').onclick=async()=>{if(!isHost())return;let pl;try{pl=await Net.get(`rooms/${G.pin}/players`)||{}}catch(e){return lmsg('連線失敗，請再按一次')}
@@ -807,8 +866,17 @@ $('#bStart').onclick=async()=>{if(!isHost())return;let pl;try{pl=await Net.get(`
   const upd={phase:'play',order:ks.join(','),names:ks.map(k=>plName(pl[k]).replace(/[|,]/g,'')).join('|'),seats:ks.map(k=>+pl[k].seat||0).join(','),skins:ks.map(k=>pl[k].skin||'forest').join('|'),mode:ng.mode,map:ng.map,seed:ng.seed,moves:'',out:null,g:((G.st&&G.st.g)||0)+1,winner:null,reason:null,t:Date.now(),roundAt:srvNow()??Date.now(),roundSrv:srvNow()!=null?1:2};   // 未校時開局標 2：補正前顯示正在同步、不判逾時，校時到由房主補正為伺服器起點
   if(G.starting)return;G.starting=1;$('#bStart').disabled=true;const g0=(G.st&&G.st.g)||0;
   /* 只有房間還沒開打、局數還是剛剛看到的那一局才開：連點、兩台同時按都只會開一局 */
-  try{const ok=await Net.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase==='play'||(cur.g||0)!==g0)return;const n={...cur,...upd};for(const k in n)if(n[k]===null)delete n[k];return n});
-    if(ok){if(upd.roundSrv===2)armRoundFix(G.pin,upd.g,'',upd.roundAt);Net.remove(`rooms/${G.pin}/live`).catch(()=>{});if(mode==='boss'&&ks.length===1&&inPlat()&&!isTestMe()&&P.bossSoloUse)P.bossSoloUse()}else lmsg('這一局已經開始了')}
+  const {pin,created,slot,st}=G;
+  try{const ok=await Net.tx(`rooms/${pin}`,room=>{
+      const cur=room?.state,players=room?.players||{};
+      if(G.pin!==pin||G.leaving||room?.meta?.created!==created||room.meta.ver!==TK.VER||room.meta.game!=='pm'||players[slot]?.id!==myId||
+        !cur||cur.phase==='play'||(cur.g||0)!==g0||cur.mode!==st.mode||cur.site!==st.site||cur.boss!==st.boss)return;
+      if(SLOTS.some(k=>players[k]?.id!==pl[k]?.id||players[k]?.seat!==pl[k]?.seat||!!players[k]?.off!==!!pl[k]?.off||players[k]?.tk!==pl[k]?.tk))return;
+      if(!ks.every(k=>players[k]?.rdy===upd.g&&players[k].tk!==false&&!players[k].off))return;
+      if(mode==='boss'&&ks.length===1&&!(players[ks[0]].soloLeft>0))return;
+      const n={...cur,...upd};for(const k in n)if(n[k]===null)delete n[k];return {...room,state:n}
+    });
+    if(ok){if(upd.roundSrv===2)armRoundFix(G.pin,upd.g,'',upd.roundAt);Net.remove(`rooms/${G.pin}/live`).catch(()=>{})}else lmsg('房間或準備狀態變了，請再確認一次')}
   catch(e){lmsg('連線失敗，請再按一次')}finally{G.starting=0;paintLobby()}};
 const lmsg=t=>{$('#lmsg').textContent=t||''};
 
@@ -823,9 +891,8 @@ function listen(){G.un.forEach(f=>f());G.un=[
     if(after>before&&before)sfx.join();if(G.st)onState()}),
   Net.on(`rooms/${G.pin}/dec`,v=>{if(!v||!inPlat()||Date.now()-(v.t||0)>60000)return;G.inv.delete(v.s);
     lmsg(P.decText(v))})];
-  if(!G.unConn)G.unConn=Net.conn(on=>{if(!on||G.mode!=='net')return;
-    if(G.arm&&G.arm!=='lobby'){const p=`rooms/${G.pin}/players/${G.slot}`;Net.set(p+'/off',null).catch(()=>{});Net.onDisc(p+'/off')}
-    else if(G.arm==='lobby'){Net.onDiscRm(`rooms/${G.pin}/players/${G.slot}`)}
+  if(!G.unConn)G.unConn=Net.conn(on=>{if(!on||G.mode!=='net'||G.leaving)return;
+    G.arm='';
     if(pendingRoundFix){pendingRoundFix.tries=0;tryRoundFix()}   // 第六輪：恢復連線再核對待補正
     rejoinSelf()})}
 async function needName(){if(!hasTicket()){msg(NO_TK);return null}return myName()||'測試玩家'}   // 不跳 prompt：沒名字就用測試玩家直接進
@@ -846,7 +913,7 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return msg('房號是 4 個數�
   try{for(let tries=0;tries<4;tries++){
       const room=await Net.get(`rooms/${pin}`);
       if(!room||!room.meta)return msg('找不到這個房間，看看房號對不對');
-      if(room.meta.ver!==TK.VER||Q.has('boss')!==(room.state?.mode==='boss'))return msg('房間版本或玩法不同，請從挑戰樂園重新建立相同玩法的房間。');
+      if(room.meta.ver!==TK.VER||Q.has('boss')!==(room.state?.mode==='boss'))return msg('房間版本或玩法不同，請大家重新整理網頁，再從挑戰樂園重新建立相同玩法的房間。');
       if(room.meta.game!=='pm')return msg('這個房號是別的遊戲（軍棋、暗棋等），請到對應的遊戲加入');
       const pl=room.players||{};let slot=SLOTS.find(k=>pl[k]&&pl[k].id===myId);
       if(!slot){
@@ -950,7 +1017,7 @@ function loadUpg(){const k=upgKey();if(!k){G.upg=null;return null}
 function recountUpg(){if(!G.upg)return;const c={};Object.values(G.upg.chosen).forEach(id=>{if(UPG[id])c[id]=(c[id]||0)+1});G.upg.counts=c}
 function saveUpg(){if(G.upg)try{LS.set('boss_upg_'+G.upg.key,G.upg.chosen)}catch(e){}}
 function upgOptParty(){loadUpg();const u=(G.upg&&G.upg.counts)||{};const code=(u.dmg?'d'+u.dmg:'')+(u.weak?'w'+u.weak:'')+(u.heal?'h'+u.heal:'')+(u.ammo?'a'+u.ammo:'');return{dmgMul:1+.2*(u.dmg||0),weakMul:TK.WEAK+.3*(u.weak||0),healMul:1+.5*(u.heal||0),ammo:u.ammo||0,code}}   // code 入棋譜，強化可由棋譜還原
-function hideUpg(){G.upgPending=false;const b=$('#upgBox');if(b)b.classList.remove('on');if(G.upg){G.upg.pending=0;G.upg.shownFor=0}}
+function hideUpg(){TKV.pauseTurn(false);G.upgPending=false;const b=$('#upgBox');if(b)b.classList.remove('on');if(G.upg){G.upg.pending=0;G.upg.shownFor=0}}
 function upgOptions(milestone){loadUpg();const pool=Object.keys(UPG).filter(id=>id!=='aim'||!(G.upg.counts.aim>0));
   const seed=Math.abs((G.st&&G.st.seed)||0),start=(seed+milestone*2)%pool.length;
   return [pool[start],pool[(start+2)%pool.length],pool[(start+4)%pool.length]].filter((v,i,a)=>a.indexOf(v)===i)}
@@ -963,6 +1030,7 @@ function checkUpg(){const st=G.st;
   if(!TK.alive(r,me)){G.upg.chosen[m]='none';saveUpg();hideUpg();return}
   G.upg.pending=m;G.upgPending=true;
   if(TKV.busy())return;   // 等這一發動畫播完再跳出來（pending 已擋住操作，回合倒數不會跑）
+  TKV.pauseTurn(true);
   if(G.upg.shownFor!==m){G.upg.shownFor=m;G.upg.opts=upgOptions(m);G.upg.deadline=Date.now()+25000;paintUpg()}
   $('#upgBox').classList.add('on')}
 function paintUpg(){const u=G.upg,m=u.pending;$('#upgT').textContent=` 第 ${m} 回合結束：強化三選一`;
@@ -970,6 +1038,15 @@ function paintUpg(){const u=G.upg,m=u.pending;$('#upgT').textContent=` 第 ${m} 
   $('#upgGrid').innerHTML=u.opts.map(id=>{const x=UPG[id],have=u.counts[id]||0;return `<button data-u="${id}"><span class="ic">${x.ic}</span><b>${x.n}${have?`（已有 ×${have}）`:''}</b><small>${x.d}</small></button>`}).join('');
   $('#upgGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>chooseUpg(b.dataset.u))}
 function chooseUpg(id){loadUpg();if(!G.upg||!G.upg.pending||!UPG[id])return;
+  if(G.mode==='net'&&G.st?.phase==='play'){
+    const {pin,slot,st}=G,n=tokCount(),r=TKV.shown();
+    // 若還沒輪到自己，這段選擇時間不占用接下來的出招時間。
+    const ms=r?.turn===myIdx()?Math.round(TKV.pauseTurn(false)):0;
+    const upgWait={g:st.g,n:r?.turn===myIdx()?n:-1,bt:r?.bt,ms};
+    Net.tx(`rooms/${pin}/players/${slot}`,p=>{
+      if(p?.id===myId&&G.pin===pin&&G.st?.g===st.g&&tokCount()===n)return {...p,upgWait}
+    }).catch(()=>{})
+  }
   G.upg.chosen[G.upg.pending]=id;recountUpg();saveUpg();hideUpg();
   G.upgNotice='已選強化：'+UPG[id].n;$('#offMsg').textContent=G.upgNotice;setTimeout(()=>{G.upgNotice='';if($('#offMsg').textContent.startsWith('已選強化：'))$('#offMsg').textContent=''},3500);
   TKV.update();checkUpg()}

@@ -131,9 +131,9 @@ function mailbox(){
   });
   modalButton(panel,'關閉',()=>node.close());
   function paint(){
-    picked.replaceChildren(...placed.map(id=>tile(id,()=>{placed.splice(placed.indexOf(id),1);paint()})));
+    picked.textContent='';picked.append(...placed.map(id=>tile(id,()=>{placed.splice(placed.indexOf(id),1);paint()})));
     const open=collected.filter(id=>!placed.includes(id));
-    available.replaceChildren(...open.map(id=>tile(id,()=>{placed.push(id);paint()})));
+    available.textContent='';available.append(...open.map(id=>tile(id,()=>{placed.push(id);paint()})));
     status.textContent=collected.length<10?'已收集 '+collected.length+'／10 張字卡':'';
     submit.disabled=placed.length!==10;
   }

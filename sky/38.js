@@ -40,13 +40,14 @@ const span=o=>o.bit&&!(player.prints&o.bit)||o.lane&&player.lane!==o.lane?-Infin
 const height=(o,t)=>o.y+(o.z-o.y)*(t-o.a)/(o.e-o.a)+(player.high&o.bit?o.lift:0);
 function plate(a,e,y,bit=0,lift=0,ceiling=false,lane=0,z=y){
  (ceiling?roof:bed)(a,e,y,z);
- Object.assign(track.beds.at(-1),{bit,lift,fold:1,lane})
+ Object.assign(track.beds[track.beds.length-1],{bit,lift,fold:1,lane})
 }
 function enter(t,mode,y,flip=false){
- gate(t,mode,315);warp(t,490,y);level.portals.at(-2).flip=flip
+ gate(t,mode,315);warp(t,490,y);level.portals[level.portals.length-2].flip=flip
 }
 function block(t,y,z,w=.14,bit=0,shift=0,lane=0){
- const art=scenes.findLastIndex(([a])=>a<=t);
+ let art=scenes.length-1;
+ while(art>=0&&scenes[art][0]>t)art--;
  hit(t-w/2,t+w/2,Math.min(y,z),Math.max(y,z),{art:art+1,bit,shift,lane,down:y>z})
 }
 // A recorded side can become solid ink, or the open half of a stencil.
@@ -110,7 +111,7 @@ const low=[34.125,34.875,35.625,36.5,37.25,38.125,39,39.8125];
 for(const [lane,steps] of [[1,[[34.25,35.24,450],[35.49,35.88,509],[36.16,36.63,412],[37.27,38.13,583],[38.43,39,488],[39.24,39.76,546]]],[2,[[33.84,34.25,82],[34.5,35,153],[35.3,35.75,97],[36.02,36.63,168],[36.9,37.38,101],[37.72,38.25,53],[38.55,39.13,121],[39.41,39.88,70]]]]){
  for(const [a,e,y] of steps){plate(a,e,y,split,0,false,lane);block(e+.13,y-50,y+53,.14,0,0,lane)}
 }
-for(const [t,y] of [[33.875,375],[36.875,545]]){orb(t,y);level.orbs.at(-1).lane=1}
+for(const [t,y] of [[33.875,375],[36.875,545]]){orb(t,y);level.orbs[level.orbs.length-1].lane=1}
 
 
 enter(40,'wave',463);
@@ -132,7 +133,7 @@ enter(53,'ship',260);
 
 tap([53.125,0.533333],[53.75,0.25],[54.25,0.125],[54.625,0.170833],[54.875,0.458333],[55.75,0.279167],[56.25,0.308333],[56.75,0.283333],[57.125,0.4375],[57.75,0.195833],[58.375,0.325],[58.875,0.358333],[59.6875,0.233333]);
 const port=scan(54,370),portB=scan(55.75,465);
-warp(56.625,410,585);level.portals.at(-2).flip=true;
+warp(56.625,410,585);level.portals[level.portals.length-2].flip=true;
 enter(60,'robot',580,true);
 const slug=scan(60.75,470),slugB=scan(61.625,300);
 for(const [k,d,y,b=0,l=0] of [[60.375,.375,599],[61.375,.125,473],[62.125,.25,534,slug,-110],[63,.375,600,slugB,-122],[64,.125,372],[64.875,.375,429],[65.75,.125,318]]){
@@ -152,7 +153,7 @@ gate(72,'big',306,{center:true});
 enter(72,'ship',335);gate(72.125,'flip',214);
 tap([72.25,0.170833],[72.5,0.2125],[72.9375,0.2625],[73.375,0.095833],[73.625,0.308333],[74.25,0.125],[74.5,0.408333],[75.3125,0.25],[75.75,0.375],[76.25,.3125],[77.125,.375],[78,.25],[78.625,.125]);
 const jet=scan(73,364),jetB=scan(73.75,217);
-warp(74.375,136,441);level.portals.at(-2).flip=true;
+warp(74.375,136,441);level.portals[level.portals.length-2].flip=true;
 gate(75.625,'wave',285);
 enter(79,'cube',109);bed(79,79.63,90);
 tap(79.5,80.25,81.125,81.5,82.5,83.25,83.625,84.625,85);

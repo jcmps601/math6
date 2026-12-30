@@ -72,7 +72,7 @@ function moonFace383(c,x,y,size,dir){
 function armorRow325(box){
  let row=document.getElementById('trophy325');
  if(!row){row=document.createElement('div');row.id='trophy325';box.after(row)}
- row.replaceChildren();
+ row.textContent='';
  for(const [idx,title,code] of [[10,'機械巨龍裝甲',1],[21,'時核星冠',2],[32,'月繭夢翼',3],[43,'零號核心裝甲',4]]){
   const item=document.createElement('button'),unlocked=hasBoss325(idx),active=[false,wear317,crown325,moon383,core392][code];
   item.type='button';item.id=['','armor321','crown325','moonArmor383','coreArmor392'][code];item.disabled=!unlocked;

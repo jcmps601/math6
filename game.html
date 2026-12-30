@@ -1032,7 +1032,7 @@ const G={timers:[],run:0};                          // run：每開一局 +1，�
 function later(fn,ms){ const r=G.run; G.timers.push(setTimeout(()=>{ if(r===G.run) fn(); },ms)); }
 function stopGame(){
   G.run++; G.timers.forEach(clearTimeout); G.timers=[]; clearInterval(tw.tick); tw.tick=0; clearInterval(fp.tick); fp.tick=0;
-  tw.phase='idle'; cu.phase='idle'; fp.phase='idle'; ht.phase='idle'; nm.phase='idle'; clearInterval(nm.tick); nm.tick=0; sm.phase='idle'; ct.phase='idle'; rx.phase='idle'; rx.token++; fds.phase='idle'; clearInterval(fds.tick); fds.tick=0; br.phase='idle'; mel.phase='idle'; g2.phase='idle'; clearInterval(mel.tick); mel.tick=0; clearInterval(ct.tick); ct.tick=0; wm.phase='idle'; clearInterval(wm.tick); wm.tick=0; if(typeof slStop==='function'){ slStop(); hdStop(); } $('#count').innerHTML=''; bigMsg('');
+  tw.phase='idle'; cu.phase='idle'; fp.phase='idle'; ht.phase='idle'; nm.phase='idle'; clearInterval(nm.tick); nm.tick=0; sm.phase='idle'; ct.phase='idle'; rx.phase='idle'; rx.token++; fds.phase='idle'; clearInterval(fds.tick); fds.tick=0; br.phase='off'; br.score=0; $('#cPane').classList.remove('pick'); mel.phase='idle'; g2.phase='idle'; clearInterval(mel.tick); mel.tick=0; clearInterval(ct.tick); ct.tick=0; wm.phase='idle'; clearInterval(wm.tick); wm.tick=0; if(typeof slStop==='function'){ slStop(); hdStop(); } $('#count').innerHTML=''; bigMsg('');
   $$('.confetti').forEach(e=>e.remove());
 }
 /* 愛心：用同一個圖形畫，滿的是紅色實心、扣掉的是灰色空心，大小一致 */
@@ -1089,9 +1089,9 @@ const PREP={
   hold:['gesture-multitouch',['圓圈出現就用一根手指按住','按住的手指都不能放開','全部按住才會出現下一個']]};
 let prepSkip={}; try{ prepSkip=JSON.parse(localStorage.getItem('g601prep')||'{}')||{}; }catch(e){}
 const pt={ids:new Set(),max:0};
-function prepGame(){
+function prepGame(force=false){
   const P=PREP[curGame], multi=(navigator.maxTouchPoints||0)>=2;
-  if(!P||(prepSkip[curGame]&&(curGame!=='hold'||multi))){ startGame(); return; }
+  if(!P||(!force&&prepSkip[curGame]&&(curGame!=='hold'||multi))){ startGame(); return; }
   stopGame(); show('game'); $('#result').classList.remove('on');
   $$('.pane').forEach(p=>p.classList.remove('on')); $('#gChip').innerHTML=''; $('#gScore').innerHTML=''; $('#gTime').hidden=true; $('#gDots').hidden=true;
   const D=DIFFS.find(d=>d.k===curDiff), Gm=GAMES[curGame];
@@ -2071,7 +2071,7 @@ function brStart(){
   brHud(); $('#bHint').classList.remove('off');
   playSong('bridge',TEMPO[curDiff]);
   if(!br.raf) br.raf=requestAnimationFrame(brLoop);
-  later(()=>{ br.phase='idle'; },300);
+  later(()=>{ if(br.phase==='ready') br.phase='idle'; },300);
 }
 function brDown(){
   if(br.phase!=='idle') return;
@@ -2878,19 +2878,19 @@ $('#wGrid').addEventListener('pointerdown',e=>{ const el=e.target.closest('.wcel
   msg.querySelector('button').onclick=()=>msg.classList.remove('on');
   const showMsg=(i,t)=>{ $('#tkI').textContent=i; $('#tkT').textContent=t; msg.classList.add('on'); };
   const mmss=ms=>{ const t=Math.ceil(ms/1000); return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`; };
-  const inGame=()=>$('#game').classList.contains('on')&&!$('#result').classList.contains('on');
+  const inGame=()=>$('#prep').hidden&&$('#game').classList.contains('on')&&!$('#result').classList.contains('on');
   /* 計時：每 0.25 秒更新；時間到時，搭橋直接結算，其他遊戲這局玩完就結束 */
-  let wasOn=false, upPending=false;
+  let wasOn=false, upPending=false, noticeTimer;
   function tick(){
     chip.innerHTML='<img class="tki" src="img/ui/rw-ticket.webp" alt="">× '+L.tickets();
     const left=L.left();
-    if(left>0){ tl.innerHTML='<img class="tki" src="img/ui/rw-ticket.webp" alt="">剩 '+mmss(left); tl.classList.add('on'); tl.classList.toggle('warn',left<=30000); wasOn=true; return; }
+    if(left>0){ clearTimeout(noticeTimer); upPending=false; msg.classList.remove('on'); tl.innerHTML='<img class="tki" src="img/ui/rw-ticket.webp" alt="">剩 '+mmss(left); tl.classList.add('on'); tl.classList.toggle('warn',left<=30000); wasOn=true; return; }
     tl.classList.remove('on','warn');
     if(wasOn){ wasOn=false; upPending=true;
-      if(inGame()&&curGame==='bridge'&&br.phase!=='end'&&br.phase!=='ready'){ br.phase='end'; bgmStop(); bigMsg('時間到！'); later(()=>showResult('bridge',br.score),1600); }
+      if(inGame()&&curGame==='bridge'&&br.phase!=='end'&&br.phase!=='off'){ br.phase='end'; bgmStop(); bigMsg('時間到！'); later(()=>showResult('bridge',br.score),1600); }
       else if(inGame()) bigMsg('時間到！這局玩完就結束',2500);
     }
-    if(upPending&&!inGame()){ upPending=false; setTimeout(()=>showMsg('⏱','5 分鐘到了！'),$('#result').classList.contains('on')?2600:0); }
+    if(upPending&&!inGame()){ upPending=false; noticeTimer=setTimeout(()=>L.left()<=0&&showMsg('⏱','5 分鐘到了！'),$('#result').classList.contains('on')?2600:0); }
   }
   setInterval(tick,250); tick();
   /* 排行榜：四個難度分開排名 */
@@ -2913,22 +2913,27 @@ $('#wGrid').addEventListener('pointerdown',e=>{ const el=e.target.closest('.wcel
       const t=DK.map((k,d)=>{ const r=((all[g]||[])[d]||[]).find(x=>x.seat===me); return r?`${DI[d]}第${r.rank}`:''; }).filter(Boolean).join(' ');
       if(t){ const s=document.createElement('span'); s.className='lbme'; s.textContent='🏆 '+t; el.appendChild(s); } }
   }
-  const _goDiff=goDiff; goDiff=function(){ _goDiff(); showBoard(curGame); };
-  const _goHome=goHome; goHome=function(){ _goHome(); showHomeRanks(); };
+  const _goDiff=goDiff; goDiff=function(){ attempt330++;_goDiff(); showBoard(curGame); };
+  const _goHome=goHome; goHome=function(){ attempt330++;_goHome(); showHomeRanks(); };
   /* 開局：5 分鐘內直接玩；時間用完才扣 1 張券 */
   const _start=startGame;
-  let starting330=false;
-  startGame=async function(){if(starting330)return;starting330=true;const game=curGame,diff=curDiff;
-    let r;try{r=await L.startPlay(game,diff)}finally{starting330=false}
-    if(curGame!==game||curDiff!==diff)return;
-    if(!r.ok){ goDiff(); showMsg('🎟️','遊戲券用完了'); return; }
+  let starting330=false,attempt330=0;
+  startGame=async function(){if(starting330){prepGame(true);return}starting330=true;const game=curGame,diff=curDiff,attempt=attempt330;
+    let r;try{r=await L.startPlay(game,diff)}catch{}finally{starting330=false}
+    if(attempt!==attempt330||curGame!==game||curDiff!==diff)return;
+    if(!r?.ok){
+      prepGame(true);
+      const note=document.createElement('li');
+      note.textContent=r&&L.tickets()===0?'遊戲券用完了，請回平台練習。':'遊戲券確認失敗，請檢查連線再按開始。';
+      $('#pTxt').prepend(note);return;
+    }
     if(r.fresh){ toast.textContent='🎟️ 用 1 張券，可以玩 5 分鐘！'; toast.classList.remove('on'); void toast.offsetWidth; toast.classList.add('on'); }
     tick(); _start(); };
   /* 結果：上傳成績、顯示全班名次 */
   const rk=document.createElement('div'); rk.className='rrank'; const nx=$('#rNext'); nx.parentNode.insertBefore(rk,nx.nextSibling);
-  const _res=showResult;
-  showResult=function(g,score){ _res(g,score); rk.textContent=''; const d=curDiff;
-    Promise.resolve(L.score(g,d,score)).then(r=>{ if(r&&r.best) rk.textContent=(r.rank?`🏆 ${DI[r.best.d]} ${DN[r.best.d]}全班第 ${r.rank} 名　`:'')+`我的最佳：${gInfo(g,DK[r.best.d]).txt(r.best.s)}`; }).catch(()=>{}); };
+  const _res=showResult; let resultId=0;
+  showResult=function(g,score){ _res(g,score); rk.textContent=''; const d=curDiff,id=++resultId;
+    Promise.resolve(L.score(g,d,score)).then(r=>{ if(id===resultId&&r&&r.best) rk.textContent=(r.rank?`🏆 ${DI[r.best.d]} ${DN[r.best.d]}全班第 ${r.rank} 名　`:'')+`我的最佳：${gInfo(g,DK[r.best.d]).txt(r.best.s)}`; }).catch(()=>{}); };
   showHomeRanks();
 })();
 </script>

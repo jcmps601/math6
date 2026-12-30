@@ -304,7 +304,14 @@ const netReady=(async()=>{
     const app=firebase.apps.find(a=>a.name==='pm')||firebase.initializeApp(FIREBASE_CONFIG,'pm'),db=app.database();
     const N={mode:'firebase',off:0,now:()=>Date.now()+N.off,ts:()=>firebase.database.ServerValue.TIMESTAMP,
       get:async p=>(await timeout(db.ref(p).get(),8000)).val(),set:(p,v)=>db.ref(p).set(v),update:(p,v)=>db.ref(p).update(v),remove:p=>db.ref(p).remove(),
-      tx:async(p,fn)=>{const r=await db.ref(p).transaction(fn,undefined,false);return !!(r&&r.committed)},
+      tx:async(p,fn)=>{
+        const ref=db.ref(p),whole=/^rooms\/\d{4}$/.test(p),keep=()=>{};
+        // 房間只訂閱了部分子節點，交易前先等完整快照，避免把尚未載入的欄位當成空值。
+        try{
+          if(whole){ref.on('value',keep);await timeout(ref.once('value'),8000)}
+          return (await ref.transaction(fn,undefined,false)).committed
+        }finally{if(whole)ref.off('value',keep)}
+      },
       on:(p,cb)=>{const r=db.ref(p),h=s=>cb(s.val());r.on('value',h);return ()=>r.off('value',h)},
       onDisc:p=>{try{db.ref(p).onDisconnect().set({'.sv':'timestamp'})}catch(e){}},
       onDiscRm:p=>{try{db.ref(p).onDisconnect().remove()}catch(e){}},cancelDisc:p=>{try{db.ref(p).onDisconnect().cancel()}catch(e){}},
@@ -338,7 +345,8 @@ const sfx={join(){tone(660,.1,'triangle',.06);tone(880,.14,'triangle',.06,.08)},
 const G={mode:'',pin:'',slot:'',st:null,players:{},created:0,arm:'',rec:'',un:[],unG:[],gSub:0,inv:new Set(),offSince:{},
   hit:{},rp:{},dw:{},gs:{},logged:new Set(),leaving:false,ovHide:''};
 const order=()=>(G.st&&G.st.order?String(G.st.order).split(','):[]);
-const myIdx=()=>order().indexOf(G.slot);
+const myIdx=()=>{const i=order().indexOf(G.slot);
+  return i>=0&&inPlat()&&+String(G.st.seats||'').split(',')[i]!==+mySeat()?-1:i};
 const gameKey=()=>`dr${G.pin}_${G.created||0}_${(G.st&&G.st.g)||1}`;
 const RP=()=>`rooms/${G.pin}/r${(G.st&&G.st.g)||0}`;
 const plName=p=>p?(p.seat&&inPlat()&&P.seatName?P.seatName(p.seat):p.name||'同學'):'同學';
@@ -359,16 +367,22 @@ function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggl
 
 /* ═════════════ 計分 ═════════════
    每一題：誰在時間內猜對（照伺服器時間排）、有沒有被檢舉作廢。大家的平板用同一份資料算，結果一樣。 */
+// 舊版 sw 是 1。新版以換詞時間為界，同毫秒的舊答案也不帶到新詞。
+function hitRow(t){
+  const row=G.hit[t]||{},sw=+G.st?.sw?.['t'+t]||0;
+  return sw<=1?row:Object.fromEntries(Object.entries(row).filter(([,at])=>at>sw))
+}
 function calc(){const st=G.st||{},ord=order(),n=ord.length,pts=Array(n).fill(0),used=Array(n).fill(0),T=[];
   for(let t=0;t<n;t++){const R=tlOf(t);if(!R||!R.a){T.push(null);continue}
     const end=R.e||(R.a+TURN_MS),act=[...Array(n).keys()].filter(j=>j!==t&&!(outOf(j)!=null&&outOf(j)<=t)),gN=act.length;
-    const H=Object.entries(G.hit[t]||{}).map(([k,ts])=>({i:+k.slice(1),ts:+ts})).filter(h=>h.i!==t&&h.i<n&&h.ts>=R.a-3000&&h.ts<=end+1500).sort((a,b)=>a.ts-b.ts||a.i-b.i);
+    const H=Object.entries(hitRow(t)).map(([k,ts])=>({i:+k.slice(1),ts:+ts})).filter(h=>h.i!==t&&h.i<n&&h.ts>=R.a-3000&&h.ts<=end+1500).sort((a,b)=>a.ts-b.ts||a.i-b.i);
     const reps=Object.entries(G.rp[t]||{}).map(([k,ts])=>({i:+k.slice(1),ts:+ts})).filter(r=>r.i!==t&&r.i<n).sort((a,b)=>a.ts-b.ts||a.i-b.i);
     const by=[];reps.forEach(r=>{if(used[r.i]<2){used[r.i]++;by.push(r.i)}});
     const need=Math.max(2,Math.ceil(gN/2)),voided=gN>=2&&by.length>=need;
     const gain=Array(n).fill(0);
-    if(!voided){H.forEach((h,k)=>gain[h.i]+=Math.max(4,10-2*k));gain[t]+=2*H.length+(gN>0&&H.length>=gN?2:0)}
-    gain.forEach((g,i)=>pts[i]+=g);T.push({t,H,by,need,gN,voided,gain,R})}
+    const allHit=gN>0&&act.every(i=>H.some(h=>h.i===i));
+    if(!voided){H.forEach((h,k)=>gain[h.i]+=Math.max(4,10-2*k));gain[t]+=2*H.length+(allHit?2:0)}
+    gain.forEach((g,i)=>pts[i]+=g);T.push({t,H,by,need,gN,allHit,voided,gain,R})}
   const act=[...Array(n).keys()].filter(i=>!isOut(i)),K=REFUND(n);
   const rank=Array(n).fill(0);act.forEach(i=>{rank[i]=1+act.filter(j=>pts[j]>pts[i]).length});
   const free=act.filter(i=>rank[i]<=K);
@@ -426,7 +440,19 @@ $('#tUndo').onclick=()=>{if(!amDrawer()||!mine.length||challenge()==='five')retu
 let clrT=0;$('#tClr').onclick=()=>{if(!amDrawer()||!mine.length||challenge()==='five')return;const b=$('#tClr');if(Date.now()-clrT>2500){clrT=Date.now();b.style.background='#ffe3e3';setTimeout(()=>b.style.background='',2500);if(isBook())return $('#bookStatus').textContent='再按一次就清空';return feedSys('再按一次垃圾桶，就會全部清掉')}
   clrT=0;b.style.background='';mine=[];if(isBook())rememberBook();Net.remove(dwPath()).catch(()=>{});redraw()};
 $('#bSwap').onclick=async()=>{const st=G.st;if(isBook()||challenge()==='five'||!amDrawer()||(st.sw&&st.sw['t'+st.tn]))return;const R=tlOf(st.tn);if(!R||Net.now()-R.a>SWAP_MS)return;
-  mine=[];cur=null;try{await Net.update(`rooms/${G.pin}/state`,{['sw/t'+st.tn]:1});await Net.remove(dwPath())}catch(e){}redraw()};
+  const {g,tn}=st,pin=G.pin,key='t'+tn;
+  if(Object.keys(G.hit[tn]||{}).length)return;
+  try{
+    const base='rooms/'+pin,round=base+'/r'+g;
+    if(Object.keys(await Net.get(round+'/hit/'+tn)||{}).length)return;
+    const ok=await Net.tx(base+'/state',s=>{
+      if(G.pin!==pin||G.st?.g!==g||s?.phase!=='play'||s.g!==g||s.tp!=='draw'||s.tn!==tn||s.sw?.[key]||
+         Object.keys(G.hit[tn]||{}).length||Net.now()-R.a>SWAP_MS)return;
+      return {...s,sw:{...s.sw,[key]:Net.ts()}}
+    });
+    if(ok)await Net.remove(round+'/dw/'+tn);
+    if(ok&&G.pin===pin&&G.st?.g===g&&G.st.tn===tn){mine=[];cur=null;redraw()}
+  }catch(e){feedSys('換詞失敗，請再試一次')}};
 addEventListener('resize',()=>{if($('#game').classList.contains('on'))fitCv()});
 try{new ResizeObserver(()=>{if($('#game').classList.contains('on'))fitCv()}).observe($('#board'))}catch(e){}
 
@@ -434,11 +460,32 @@ try{new ResizeObserver(()=>{if($('#game').classList.contains('on'))fitCv()}).obs
 let lastG=0,nearMsg='';
 function feedSys(t){nearMsg=t;paintFeed();clearTimeout(feedSys.t);feedSys.t=setTimeout(()=>{nearMsg='';paintFeed()},3500)}
 async function sendGuess(){const st=G.st,me=myIdx(),inp=$('#gIn');if(challenge()&&!funActive())return;if(!st||st.phase!=='play'||st.tp!=='draw'||me<0||isOut(me)||me===st.tn)return;
-  if(G.hit[st.tn]&&G.hit[st.tn]['i'+me])return;
+  if(hitRow(st.tn)['i'+me])return;
   const txt=inp.value.trim().slice(0,12);if(!txt)return;if(Date.now()-lastG<900)return;lastG=Date.now();
   if(isBad(txt)){inp.value='';sfx.no();return feedSys('請文明用語，這個答案沒有送出')}
   const w=wordOf(st.tn),tn=st.tn;inp.value='';
-  if(isRight(w,txt)){try{await Net.set(`${RP()}/hit/${tn}/i${me}`,Net.ts());sfx.ok()}catch(e){inp.value=txt;feedSys('連線失敗，請再送一次')}return}
+  if(isRight(w,txt)){
+    const pin=G.pin,key='t'+tn,g=st.g,sw=+st.sw?.[key]||0,base='rooms/'+pin;
+    // 記住送出時的校時時間，重試或封包晚到都不能把舊答案變成新答案。
+    const at=Math.max(Net.now(),sw+1),path=base+'/r'+g+'/hit/'+tn+'/i'+me;
+    const same=s=>s?.phase==='play'&&s.g===g&&s.tn===tn&&s.tp==='draw'&&(+s.sw?.[key]||0)===sw;
+    const active=()=>G.pin===pin&&!G.leaving&&same(G.st)&&myIdx()===me;
+    while(active()){
+      try{
+        const state=await Net.get(base+'/state');
+        if(!state)throw Error('等待題目');
+        if(!same(state)||!active())return;
+        let duplicate=false;
+        const ok=await Net.tx(path,old=>{
+          duplicate=old!=null&&+old>sw;
+          if(active()&&!duplicate)return at
+        });
+        if(ok||duplicate){if(ok&&active())sfx.ok();return}
+      }catch(e){/* 同一題仍有效時再送 */}
+      await new Promise(resolve=>setTimeout(resolve,500))
+    }
+    return
+  }
   sfx.no();if(isNear(w,txt))feedSys(`「${txt}」很接近了！`);
   Net.set(`${RP()}/gs/${tn}/${newKey()}`,{i:me,x:txt,t:Net.ts()}).catch(()=>{})}
 $('#gGo').onclick=sendGuess;$('#gIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendGuess()}});
@@ -458,13 +505,13 @@ function wordHTML(w){return escN(w.d)+(w.en?`<small>${escN(w.c)}・中文：${es
 function paintTop(){const st=G.st,ord=order(),nm=namesHTML(),me=myIdx(),tn=st.tn,R=tlOf(tn)||{a:Net.now()},w=wordOf(tn),now=Net.now();
   $('#tTurn').innerHTML=`第 ${+tn+1}/${ord.length} 題<b>${nm[tn]}${tn===me?'（我）':''} 畫</b>`;
   const el=now-R.a,left=st.tp==='draw'?Math.min(TURN_MS/1000,Math.max(0,Math.ceil((TURN_MS-el)/1000))):0;
-  const hitMe=me>=0&&G.hit[tn]&&G.hit[tn]['i'+me];
+  const hitMe=me>=0&&hitRow(tn)['i'+me];
   const W=$('#tWord'),html=st.tp==='show'||tn===me||hitMe?wordHTML(w):me<0?hintHTML(w,el):hintHTML(w,el);if(W.dataset.h!==html){W.dataset.h=html;W.innerHTML=html}
   const T=$('#tTime');T.querySelector('span').textContent=left;T.classList.toggle('hurry',st.tp==='draw'&&left<=10);
   if(st.tp==='draw'&&left<=5&&left>0&&paintTop.last!==left){paintTop.last=left;sfx.tick()}}
 function paintScores(){const st=G.st,c=calc(),ord=order(),nm=namesHTML(),me=myIdx(),tn=st.tn;
   const list=[...ord.keys()].sort((a,b)=>c.pts[b]-c.pts[a]||a-b);
-  const html=list.map(i=>{const hit=G.hit[tn]&&G.hit[tn]['i'+i]&&st.tp==='draw';
+  const html=list.map(i=>{const hit=hitRow(tn)['i'+i]&&st.tp==='draw';
     return `<div class="sc${i===tn?' dr':''}${hit?' hit':''}${i===me?' me':''}${isOut(i)?' out':!online(i)?' off':''}"><em>${c.rank[i]||''}</em>${i===tn?'<img src="img/ui/ic-palette.webp" onerror="this.onerror=null;this.src=\'img/ui/pr-marker.webp\'" alt="">':hit?'<img src="img/ui/pr-ok.webp" alt="">':''}<span>${nm[i]}${isOut(i)?'（離開）':''}</span><b>${c.pts[i]}</b></div>`}).join('');
   const S=$('#scores');if(S.dataset.h!==html){S.dataset.h=html;S.innerHTML=html}return c}
 function paintFeed(){if(isBook())return;const st=G.st;if(!st||st.phase!=='play')return;const tn=st.tn,me=myIdx(),nm=namesHTML(),c=calc(),T=c.T[tn];
@@ -475,7 +522,7 @@ function paintFeed(){if(isBook())return;const st=G.st;if(!st||st.phase!=='play')
   if(nearMsg)html+=`<div class="fd near">${escN(nearMsg)}</div>`;
   if(!html)html=`<div class="fd sys">${me===tn?'開始畫吧！猜錯的答案會出現在這裡':'猜對的人會出現在這裡'}</div>`;
   const F=$('#feed');if(F.dataset.h!==html){F.dataset.h=html;F.innerHTML=html;F.scrollTop=F.scrollHeight}}
-function paintSide(){const st=G.st,me=myIdx(),tn=st.tn,draw=st.tp==='draw',hit=me>=0&&G.hit[tn]&&G.hit[tn]['i'+me];
+function paintSide(){const st=G.st,me=myIdx(),tn=st.tn,draw=st.tp==='draw',hit=me>=0&&hitRow(tn)['i'+me];
   const guesser=me>=0&&!isOut(me)&&me!==tn;
   $('#gRow').style.display=me===tn?'none':'';
   const gi=$('#gIn'),can=guesser&&draw&&!hit&&(!challenge()||funActive());gi.disabled=!can;$('#gGo').disabled=!can;
@@ -485,7 +532,7 @@ function paintSide(){const st=G.st,me=myIdx(),tn=st.tn,draw=st.tp==='draw',hit=m
   if(!rb.classList.contains('sure')||!canRep()){rb.classList.remove('sure');const left=2-myReps(),done=G.rp[tn]&&G.rp[tn]['i'+me];
     rb.querySelector('span').textContent=done?'這題已檢舉':left<=0?'檢舉次數用完了':`檢舉亂畫・剩 ${left} 次`;rb.disabled=!canRep()}
   $('#tools').hidden=!amDrawer();
-  if(amDrawer()){const R=tlOf(tn),sw=st.sw&&st.sw['t'+tn];$('#bSwap').disabled=!!sw||!R||Net.now()-R.a>SWAP_MS;$('#bSwap').textContent=sw?'已經換過了':'換一個詞';$('#tUndo').disabled=!mine.length;$('#tClr').disabled=!mine.length}
+  if(amDrawer()){const R=tlOf(tn),sw=st.sw&&st.sw['t'+tn];$('#bSwap').disabled=!!sw||!!Object.keys(G.hit[tn]||{}).length||!R||Net.now()-R.a>SWAP_MS;$('#bSwap').textContent=sw?'已經換過了':'換一個詞';$('#tUndo').disabled=!mine.length;$('#tClr').disabled=!mine.length}
   cv.classList.toggle('pen',amDrawer())}
 function paintBMsg(){const st=G.st,tn=st.tn,nm=namesHTML(),c=calc(),T=c.T[tn],w=wordOf(tn),B=$('#bMsg');let h='';
   if(challenge()&&st.tp==='draw'&&Net.now()<tlOf(tn).a)h=funCard();
@@ -510,7 +557,7 @@ function paintGame(){if(isBook())return;const st=G.st;if(!st||st.phase!=='play')
 function isCtl(){const st=G.st,me=myIdx(),ord=order();if(me<0||isOut(me))return false;if(st.tn===me&&online(me))return true;
   if(online(st.tn)&&!isOut(st.tn))return false;const f=[...ord.keys()].find(i=>online(i)&&!isOut(i));return f===me}
 function turnDue(){const st=G.st,tn=st.tn,R=tlOf(tn);if(!R)return true;if(isOut(tn))return true;if(Net.now()>=R.a+TURN_MS)return true;
-  const T=calc().T[tn];if(!T)return false;if(T.voided)return true;return T.gN>0&&T.H.length>=T.gN}
+  const T=calc().T[tn];if(!T)return false;if(T.voided)return true;return T.allHit}
 async function endTurn(tn){const now=Net.now();await Net.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||cur.tn!==tn||cur.tp!=='draw')return;
   cur.tp='show';cur.tl=cur.tl||{};cur.tl['t'+tn]={...(cur.tl['t'+tn]||{a:now}),e:now};cur.t=Date.now();return cur}).catch(()=>{})}
 async function nextTurn(tn){const now=Net.now();
@@ -557,7 +604,7 @@ async function markOut(i){const st=G.st;if(!st||st.phase!=='play'||isOut(i))retu
 /* ═════════════ 狀態改變 ═════════════ */
 function subGame(){const g=(G.st&&G.st.g)||0;if(G.gSub===g)return;G.unG.forEach(f=>f());G.unG=[];G.gSub=g;G.hit={};G.rp={};G.dw={};G.gs={};G.dwReady=false;mine=[];cur=null;mineFor='';
   if(!g||isBook())return;const b=`rooms/${G.pin}/r${g}`;
-  G.unG=[Net.on(b+'/hit',v=>{const old=JSON.stringify(G.hit[G.st&&G.st.tn]||{});G.hit=v||{};const tn=G.st&&G.st.tn,nw=G.hit[tn]||{};
+  G.unG=[Net.on(b+'/hit',v=>{const old=JSON.stringify(hitRow(G.st?.tn));G.hit=v||{};const tn=G.st&&G.st.tn,nw=hitRow(tn);
       if(JSON.stringify(nw)!==old&&Object.keys(nw).length>Object.keys(JSON.parse(old)).length&&!(nw['i'+myIdx()]&&!JSON.parse(old)['i'+myIdx()]))sfx.other();paintIf()}),
     Net.on(b+'/rp',v=>{G.rp=v||{};paintIf()})];
   if(G.st.roundMode==='fun'){G.unG.push(()=>followChallenge.stop?.());return}
@@ -579,6 +626,7 @@ function onState(){const st=G.st;if(!st)return;watchRound(G.mode==='net'&&st.pha
       }else record()
     }
   }
+  if(!st.roundMode&&myIdx()<0&&st.order){$('#over').classList.remove('on');show('lobby');armLobby();paintLobby();return}
   if(st.phase==='play'){const k=gameKey()+'_'+st.tn+st.tp;if(G.turnK!==k){const was=G.turnK;G.turnK=k;
       if(st.tp==='draw'){resetTools();mine=[];cur=null;mineFor='';$('#gIn').value='';nearMsg='';if(was)sfx.turn()}redraw()}
     if(!$('#game').classList.contains('on')){show('game');if(myIdx()>=0)rulesOnce()}armPlay();paintGame();$('#over').classList.remove('on');return}
@@ -636,8 +684,11 @@ function record(force){if(isBook())return payBook(force===0||isOut(myIdx()));con
   const c=calc(),n=order().length,seats=String(st.seats||'').split(',').map(Number);
   const top=c.free.filter(i=>i!==me)[0],o=(top!=null?seats[top]:seats.find((s,i)=>i!==me&&s))||0;
   const fresh=P.xqResult({k,o,w,r:(force===0?'中途離開':`${n}人你畫我猜第${c.rank[me]||n}名`).slice(0,20),n:c.pts[me]||0,g:'dr'})!==false;
-  if(fresh&&w===0&&!isTestMe())payTicket(k);   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
-  if(P.xqPending)P.xqPending(null);sendTk();paintRec();paintMe()}
+  if(fresh&&w===0&&!isTestMe()){
+    if(P.chargeResult)P.chargeResult({k,g:'dr',charge:true}).then(()=>{if(G.rec===k&&!G.leaving)sendTk()});
+    else{P.xqPending?.({k,g:'dr',charge:true});Promise.resolve(payTicket(k)).then(ok=>{if(G.rec===k){if(ok)P.xqPending?.(null);if(!G.leaving)sendTk()}}).catch(()=>{})}
+  }else if(fresh)P.xqPending?.(null);
+  sendTk();paintRec();paintMe()}
 
 /* ═════════════ 斷線、離開 ═════════════ */
 function armLobby(){if(G.mode!=='net'||G.arm==='lobby'||!G.slot)return;G.arm='lobby';const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);Net.onDiscRm(p);
@@ -675,7 +726,7 @@ const isRdy=k=>{const p=G.players[k];return !!p&&!p.off&&p.tk!==false&&p.rdy===n
 /* 房間的狀態：一行短句＋狀態圖（等人、準備好了、重新連線、同學離開）；可不可以開始照 startBlock() 的實際結果 */
 const MPI=(n,c)=>`<img class="mpi${c?' '+c:''}" src="img/ui/mp-${n}.webp" alt="" draggable="false">`;
 function lobbyLine(st,host,mr,why,n,hsName){let ic='waiting',t;
-  if(st.phase==='play')t='這一局已經開始了，等他們玩完，下一局再一起玩';
+  if(st.phase==='play')t='這一局已經開始了，等下一局再一起玩';
   else if(G.payingBook){ic='';t='正在確認遊戲券…'}
   else if(!hasTicket()){ic='';t='遊戲券不足，先完成練習才能準備。'}
   else if(!why){ic='ready';t=host?'大家都準備好了，按「開始！」':`大家都準備好了，等房主（${hsName}）開始。`}
@@ -770,12 +821,20 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return msg('房號是 4 個數�
       if(room.meta.ver>VER+1)return msg('這個房間是新版開的：請重新整理網頁拿到新版，再加入');
       if((meta.ver>VER||state?.variant||state?.phase==='play'&&state.roundMode)&&!canModes())return msg('請更新平台再加入新玩法');
       if(state?.variant==='book'&&inPlat()&&!P.settleBook)return msg('請重新整理平台，再玩畫圖接龍');
-      const pl=room.players||{};let slot=SLOTS.find(k=>pl[k]&&pl[k].id===myId&&(!inPlat()||+pl[k].seat===+mySeat()));
+      const pl=room.players||{},playing=room.state?.phase==='play'&&!room.state.roundMode;
+      const used=playing?String(room.state.order||'').split(','):[];
+      const mine=mySeat()?used[String(room.state?.seats||'').split(',').map(Number).indexOf(+mySeat())]:null;
+      let slot=SLOTS.find(k=>pl[k]?.id===myId&&(!mySeat()||+pl[k].seat===+mySeat()));
       if(slot&&canModes()&&!pl[slot].modes)await Net.update('rooms/'+pin+'/players/'+slot,modeFlags());
       if(!slot&&state?.phase==='play'&&state.roundMode)return msg('這一局已經開始了，等大家回房間再加入');
-      if(!slot){slot=SLOTS.find(k=>!pl[k]);if(!slot)return msg('這個房間已經有 8 個人了');
-        await Net.set(`rooms/${pin}/players/${slot}`,{...modeFlags(),id:myId,name,seat:mySeat(),tk:hasTicket()});
-        await new Promise(r=>setTimeout(r,350));const chk=await Net.get(`rooms/${pin}/players/${slot}`);if(!chk||chk.id!==myId)continue}
+      if(!slot){
+        slot=mine&&(!pl[mine]||pl[mine].off&&+pl[mine].seat===+mySeat())?mine:SLOTS.find(k=>!pl[k]&&!used.includes(k));
+        if(!slot)return msg(playing?'這一局已經開始了，等下一局再加入':'這個房間已經有 8 個人了');
+        const row={...modeFlags(),id:myId,name,seat:mySeat(),tk:hasTicket()};
+        if(!await Net.tx(`rooms/${pin}/players/${slot}`,cur=>{
+          if(!cur)return row;
+          if(slot===mine&&cur.off&&+cur.seat===+row.seat)return {...cur,...row,off:null}
+        }))continue}
       Object.assign(G,{mode:'net',pin,slot,st:room.state,players:{...pl,[slot]:{...modeFlags(),id:myId,name,seat:mySeat()}},created:room.meta.created||0,arm:'',rec:'',
         ovHide:room.state&&room.state.phase==='end'?`dr${pin}_${room.meta.created||0}_${room.state.g||1}`:''});
       msg('');listen();onState();return}

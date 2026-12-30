@@ -81,17 +81,17 @@ gate(29,'cube',336);
 bed(29,29.815,314);
 lens(29.875,359,358,false,3.7);
 tap(29.625,30.375,31.25,32.25,33.125,33.875,34.25,35.125);
-function bridge(lane,a,e,y,z=y){bed(a,e,y,z);Object.assign(track.beds.at(-1),{lane,fold:1})}
+function bridge(lane,a,e,y,z=y){bed(a,e,y,z);Object.assign(track.beds[track.beds.length-1],{lane,fold:1})}
 bridge(1,30,30.51,448);bridge(1,30.7,31.52,478);bridge(1,31.7,32.5,432);
 bridge(1,32.61,33.24,486);bridge(1,33.45,34.12,399);
-orb(34.31,519);level.orbs.at(-1).lane=1;bridge(1,34.75,35.24,539);
+orb(34.31,519);level.orbs[level.orbs.length-1].lane=1;bridge(1,34.75,35.24,539);
 bridge(2,30,30.49,122);bridge(2,30.83,31.49,173);bridge(2,31.72,32.6,95,95);
 bridge(2,32.82,33.46,211);bridge(2,33.82,34.47,143);bridge(2,34.8,35.36,182);
 warp(35.875,302,388);gate(36,'cube',410,{flip:true});
 roof(36,36.74,488);tap(36.625,37,37.875,38.75,39.625,40,40.75);
 orb(37,365,'pink');roof(37.36,37.99,347);roof(38.26,38.87,429);roof(39.08,39.87,354);
 orb(40,237,'pink');roof(40.43,40.88,304);
-gate(41,'ufo',372);warp(41.125,415,530);level.portals.at(-2).flip=true;
+gate(41,'ufo',372);warp(41.125,415,530);level.portals[level.portals.length-2].flip=true;
 tap(41.375,41.75,42.25,43,43.375,44.125,44.625,45.25,45.5,46.375);
 lens(43.875,460,248,true);
 gate(47,'wave',430);warp(47.125,390,365);
@@ -130,7 +130,7 @@ bed(81.36,81.88,316);lens(82.125,411,476,false,1.3);
 const lower=[...keys.filter(k=>k[0]<29),...[30.375,31.375,32.5,33.375,34.375,35.25].map(t=>[t,.075]),...keys.filter(k=>k[0]>=36)];
 // Insulating teeth block the gaps between the split rails.
 for(const [t,y] of [[30.61,453],[31.49,480],[32.51,435],[33.38,477],[34.14,396],[35.38,544]]){
- teeth(t,y,54,.125);track.haz.at(-1).lane=1
+ teeth(t,y,54,.125);track.haz[track.haz.length-1].lane=1
 }
 teeth(36.86,488,-48);teeth(38.125,347,-48);teeth(39,429,-46);teeth(39.86,354,-45);teeth(40.97,304,-46);
 teeth(2.12,413,53,.125);

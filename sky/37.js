@@ -27,7 +27,7 @@ level.finishFX=()=>burst(player.x,player.y,'#fff4a4',52,480);
 const rails=[];
 function rail(t,y,rise,v,inverted=false){
  (inverted?roof:bed)(t-.5,t,y-rise,y);
- const o=track.beds.at(-1);o.rim=true;o.launch=v;if(v<0&&!inverted)o.e-=.00001;
+ const o=track.beds[track.beds.length-1];o.rim=true;o.launch=v;if(v<0&&!inverted)o.e-=.00001;
  rails.push({t,y,v,dir:inverted?-1:1})
 }
 sfx.launch=()=>{if(soundOn&&AC){tone(74,AC.currentTime,.31,'triangle',.28,484);noise(AC.currentTime,.18,.12,'highpass',1900)}};
@@ -60,7 +60,7 @@ bed(19.28,20,126);
 enter(20,'ship',251);
 tap([20.125,0.3875],[20.625,0.125],[20.9375,0.2625],[21.5,0.145833],[21.75,0.229167],[22.5625,0.358333],[23,0.375],[23.5625,0.15],[23.9375,0.220833],[24.25,0.245833],[24.75,0.220833],[25.1875,0.2875],[25.875,0.125]);
 warp(23,345,205);
-enter(26,'cube',561);level.portals.at(-2).flip=true;
+enter(26,'cube',561);level.portals[level.portals.length-2].flip=true;
 rail(26.5,508,-72,-1120,true);
 roof(27.12,27.9,411);tap(27.5,27.875);orb(27.875,264,'pink');
 gate(28.5,'swing',180);
@@ -68,10 +68,10 @@ tap(29.375,30.125,30.5,31.5);
 warp(29,375,410);
 enter(32,'cube',169);bed(32,32.65,150);
 tap(32.5,32.875,34.25,35,35.75,36.125,37.125,37.875,38.25);
-for(const [t,y] of [[32.875,295],[36.125,530],[38.25,530]]){orb(t,y);level.orbs.at(-1).lane=1}
+for(const [t,y] of [[32.875,295],[36.125,530],[38.25,530]]){orb(t,y);level.orbs[level.orbs.length-1].lane=1}
 const low=[33.125,34.125,34.875,35.625,36.375,37.25,38,38.75];
 for(const [lane,steps] of [[1,[[33.25,34.38,365],[34.62,35.13,405],[35.4,35.88,384],[36.51,37.26,444],[37.48,38.01,388],[38.65,39,485]]],[2,[[32.77,33.4,55],[33.54,34.25,99],[34.53,35,72],[35.23,35.75,126],[36.05,36.5,88],[36.76,37.38,146],[37.6,38.13,79],[38.39,39,117]]]]){
- for(const [a,e,y] of steps){bed(a,e,y);Object.assign(track.beds.at(-1),{fold:1,lane})}
+ for(const [a,e,y] of steps){bed(a,e,y);Object.assign(track.beds[track.beds.length-1],{fold:1,lane})}
 }
 enter(39,'cube',659);rail(39.5,640,0,-810);
 gate(39.875,'ship',165);

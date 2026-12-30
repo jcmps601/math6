@@ -7,7 +7,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
   const label=s=>s==null?'自由島':s===0?'老師':s>=98?'小幫手 '+(100-s):s+' 號'
   const name=r=>r.owner?adj[r.a]+nouns[r.n]+'島':r.code
   const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
-  const errors={4011:'小島暫時忙碌或今天用量已滿。計時已暫停，已存好的作品會保留，請稍後再試。',4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島，請確認房號。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'你已經有兩座島了。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
+  const errors={4021:'夥伴名單變了，請重新開啟設定。',4011:'小島暫時連不上。計時已暫停，已存好的作品會保留，請稍後再試。',4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島，請確認房號。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'你已經有兩座島了。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
   let auth,view=0,poll,cache,pass,until=0,expired=false,charging=false,lastSave=0,notice=false
   const teacher=()=>auth?.role==='teacher'
   const back=()=>{
@@ -34,11 +34,15 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
     show('一起玩',extra+(errors[k]||'現在連不上，請檢查網路。'),[['返回',back],['再試一次',list,'primary']])
   }
   async function post(path,data,ticket){
-    const r=await fetch(ISLAND_SERVER+'/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(ticket?{Authorization:'Bearer '+ticket}:{})},body:JSON.stringify(data),signal:AbortSignal.timeout(10000),credentials:'omit',redirect:'error'})
-    if(r.status>=500||r.status===429)throw 4011
-    const result=await r.json()
-    if(!r.ok)throw result.error
-    return result
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),10000)
+    try{
+      const r=await fetch(ISLAND_SERVER+'/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(ticket?{Authorization:'Bearer '+ticket}:{})},body:JSON.stringify(data),signal:controller.signal,credentials:'omit',redirect:'error'})
+      if(r.status>=500||r.status===429)throw 4011
+      const result=await r.json()
+      if(!r.ok)throw result.error
+      return result
+    }finally{clearTimeout(timer)}
   }
   async function login(force=false){
     if(!force&&auth&&Date.now()<auth.exp-5000)return
@@ -79,7 +83,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
         c.onchange=()=>paint(c.selectedIndex)
       }
       function render(data){
-        cache=data;rows.replaceChildren()
+        cache=data;rows.textContent=''
         if(admin){
           const u=data.usage
           rows.append('目前狀態　'+(data.open?'開放中':'休息中'))
@@ -111,7 +115,9 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
   function noTicket(){
     show('沒有遊戲券了','有遊戲券時再回來玩吧！',[['回到平台',back],['再試一次',list]])
   }
+  let currentCode,releaseTimer
   function join(code){
+    currentCode=code
     if(!teacher()&&!bridge.islandCredit(window))return noTicket()
     if(!/^[NS][A-HJ-NP-Z2-9]{9}$/.test(code))return fail(4004)
     show('一起玩','正在進島…',[['取消',exit]])
@@ -141,12 +147,12 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
         if(v!==view)return
         if(north<south)region='N'
       }
-      run(r?'settings':'create',{...(r?{code:r.code}:{region}),a:a.selectedIndex,n:n.selectedIndex,shared:!!share.selectedIndex,invites:[...choices]},done)
+      run(r?'settings':'create',{...(r?{code:r.code,revision:r.revision}:{region}),a:a.selectedIndex,n:n.selectedIndex,shared:!!share.selectedIndex,invites:[...choices]},done)
     },'primary']])
     const a=select(box,'形容詞',adj,r?.a),n=select(box,'島名',nouns,r?.n)
     const share=select(box,'夥伴互相拆',['關閉','開放'],+!!r?.shared)
     const more=button(box,'邀請夥伴（'+choices.size+'）',async()=>{
-      grid.hidden=!grid.hidden
+      grid.hidden=!grid.hidden;overlay.classList.toggle('choosingPartners',!grid.hidden)
       if(grid.hidden)return
       const hint=grid.firstChild
       hint.textContent='看看誰在線上…'
@@ -217,13 +223,13 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
   let sent=new Set(),picker
   async function invite(code){
     const box=show('邀同學','',[['收起',backRoom],['重新整理',()=>invite(code),'primary']])
-    box.classList.add('isleInvite')
+    box.classList.add('isleInvite');overlay.classList.add('choosingInvite')
     const version=view
     box.textContent='正在確認小島…'
     try{
       const data=await api('list')
       if(view!==version)return
-      box.replaceChildren()
+      box.textContent=''
       cache=data
       const room=data.list.find(r=>r.code===code)
       if(!room){box.textContent='找不到這座島，請重新整理。';return}
@@ -290,7 +296,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
       if(pass?.left===0&&!expired&&!intent)finish()
     })
   }
-  function reset(){bridge?.islandPresence?.(window,false);sent=new Set();picker=null;clearWait();force=false;pause();pass=null;expired=notice=false;stop()}
+  function reset(){clearTimeout(releaseTimer);bridge?.islandPresence?.(window,false);sent=new Set();picker=null;clearWait();force=false;pause();pass=null;expired=notice=false;stop()}
   function resume(){
     if(live()&&!document.hidden&&navigator.onLine&&pass&&!pass.free&&!expired&&!until){until=performance.now()+pass.left;beat()}
   }
@@ -359,10 +365,15 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
       try{if(!localStorage.getItem(key)){guide();localStorage.setItem(key,'1')}}catch{}
     }
   }
+  function release(code){
+    exit(true)
+    show('時間到了','作品已存好，位置已讓給同學。',[['回到平台',back],['用 1 張券續玩 15 分鐘',()=>join(code),'primary']])
+  }
   function finish(){
-    wardrobe.close();expired=true;pause()
+    controls.cancel();wardrobe.close();expired=true;pause()
     if(waiting())return waitForSave(finish)
-    show('時間到了','作品已存好。',[['回到平台',back],['用 1 張券續玩 15 分鐘',()=>{if(!live())return say('正在重連，請稍後再試。');expired=false;notice=false;pass=null;start()},'primary']])
+    clearTimeout(releaseTimer);releaseTimer=setTimeout(()=>release(currentCode),60000)
+    show('時間到了','作品已存好。',[['回到平台',back],['用 1 張券續玩 15 分鐘',()=>{if(!live())return say('正在重連，請稍後再試。');clearTimeout(releaseTimer);expired=false;notice=false;pass=null;start()},'primary']])
   }
   function tick(){
     if(intent||!live())return
@@ -387,7 +398,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
   addEventListener('offline',pause)
   addEventListener('online',resume)
   document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
-  return {rosterChanged:()=>picker?.draw(),connected,message,trial,
+  return {release,rosterChanged:()=>picker?.draw(),connected,message,trial,
     wallet:()=>bridge?.islandWallet?.(window),
     buy:(id,balance)=>bridge.islandBuy(window,id,balance),
     grant:ids=>bridge.islandGrant(window,ids),

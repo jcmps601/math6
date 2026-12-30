@@ -206,6 +206,9 @@ body.visiting :is(#dock,#undo,#modes,#rotationCard){display:none!important}
 
 #fitting{position:fixed;inset:0;margin:auto;width:min(94vw,440px);max-height:96dvh;padding:14px;border:0;border-radius:24px;color:#193753;background:#f6f7ef;overflow:auto;pointer-events:auto}
 #fitting,#fitting button,#fitting strong,#fitting nav,#fitting aside{touch-action:pan-y}
+.islandShade{position:fixed;inset:0;background:#10273ebd;z-index:999}
+.islandShade dialog[open]{position:fixed;inset:0;margin:auto;height:fit-content;max-height:96vh;overflow:auto}
+.islandShade #islandGift{width:fit-content}
 #fitting::backdrop{background:#10273ebd}
 #fitting[open]{display:grid;gap:10px}
 #fitting div,#fitting nav,#fitting aside{display:flex;align-items:center;justify-content:space-between;gap:5px}
@@ -287,8 +290,8 @@ body.visiting :is(#dock,#undo,#modes,#rotationCard){display:none!important}
 }
 
 .classIsland .partners{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-#overlay.classIsland section:has(.partners:not([hidden])){display:flex;flex-direction:column}
-.classIsland section:has(.partners:not([hidden])) #message{overflow-y:auto;min-height:0;padding-bottom:4px}
+#overlay.classIsland.choosingPartners section{display:flex;flex-direction:column}
+.classIsland.choosingPartners section #message{overflow-y:auto;min-height:0;padding-bottom:4px}
 .partners>span{grid-column:1/-1;font-size:15px}
 .classIsland #message .partners button{gap:4px;flex-wrap:wrap;white-space:nowrap}
 .partners button::before{content:"";width:10px;height:10px;border-radius:50%;background:#8795a7;box-shadow:0 0 0 2px white}
@@ -297,7 +300,7 @@ body.visiting :is(#dock,#undo,#modes,#rotationCard){display:none!important}
 .classIsland #message .partners button[aria-pressed=true]{column-gap:5px;row-gap:0}
 @media(max-width:420px){.classIsland #message .partners button[aria-pressed=true]::after{flex-basis:65%}}
 .isleInvite .invSeats{max-height:min(48vh,420px);max-height:min(48dvh,420px);margin-top:8px}
-#overlay.classIsland section:has(.isleInvite){display:flex;flex-direction:column}
-.classIsland section:has(.isleInvite) #message{min-height:0;overflow:auto;display:block}
+#overlay.classIsland.choosingInvite section{display:flex;flex-direction:column}
+.classIsland.choosingInvite section #message{min-height:0;overflow:auto;display:block}
 .classIsland .isleInvite{display:block}
 @media(max-height:450px){.isleInvite .invSeats{max-height:35dvh}}

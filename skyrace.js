@@ -36,7 +36,14 @@ function srNet(){if(srNetP)return srNetP;srNetP=(async()=>{
   try{
     if(!window.firebase||!firebase.database){await srTimeout(load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),10000);await srTimeout(load('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),10000)}
     const app=firebase.apps.find(a=>a.name==='sr')||firebase.initializeApp(SR_FB,'sr'),db=app.database();
-    const N={mode:'firebase',off:0,TS:()=>firebase.database.ServerValue.TIMESTAMP,tx:async(p,fn)=>{const r=await db.ref(p).transaction(fn,undefined,false);return !!(r&&r.committed)},
+    const N={mode:'firebase',off:0,TS:()=>firebase.database.ServerValue.TIMESTAMP,tx:async(p,fn)=>{
+        const ref=db.ref(p),whole=/^rooms\/\d{4}$/.test(p),keep=()=>{};
+        // 房間只訂閱了部分子節點，交易前先等完整快照，避免把尚未載入的欄位當成空值。
+        try{
+          if(whole){ref.on('value',keep);await srTimeout(ref.once('value'),8000)}
+          return (await ref.transaction(fn,undefined,false)).committed
+        }finally{if(whole)ref.off('value',keep)}
+      },
       get:async p=>(await srTimeout(db.ref(p).get(),8000)).val(),set:(p,v)=>db.ref(p).set(v),update:(p,v)=>db.ref(p).update(v),remove:p=>db.ref(p).remove(),
       on:(p,cb)=>{const r=db.ref(p),h=s=>cb(s.val());r.on('value',h);return ()=>r.off('value',h)},
       onDisc:p=>{try{db.ref(p).onDisconnect().set({'.sv':'timestamp'})}catch(e){}},onDiscRm:p=>{try{db.ref(p).onDisconnect().remove()}catch(e){}},cancelDisc:p=>{try{db.ref(p).onDisconnect().cancel()}catch(e){}},
@@ -63,7 +70,8 @@ const raceWriteDenied=e=>/permission.denied|permission denied/i.test(String(e?.c
 const raceWriteMessage=e=>raceWriteDenied(e)?'Firebase 拒絕寫入，請將錯誤回報老師：'+(e.code||e.message):'連線失敗，請再按一次';
 const gameKey=()=>`sr${G.pin}_${G.created}_${(G.st&&G.st.g)||0}`;
 const order=()=>String((G.st&&G.st.order)||'').split(',').filter(Boolean);
-const myIdx=()=>order().indexOf(G.slot);
+const myIdx=()=>{const i=order().indexOf(G.slot);
+  return i>=0&&srIn()&&+String(G.st.seats||'').split(',')[i]!==+srSeat()?-1:i};
 const deadMap=()=>(G.st&&G.st.dead)||{};
 const deadAt=d=>typeof d==='object'&&d?+d.at||0:+d||0;
 const deadTemporary=(d,g)=>!!(d&&typeof d==='object'&&!d.quit&&d.g===g);
@@ -105,7 +113,7 @@ $l('raceBtn').onclick=openRace;$l('lBack').onclick=closeRace;
 if(!P)$l('raceBtn').hidden=true;
 
 function lobbyLine(why){const st=G.st||{},host=isHost(),mr=isRdy(G.slot),n=SR_SLOTS.filter(k=>G.players[k]).length;
-  if(st.phase==='play')return MPI('waiting')+'<span>這一局已經開始了，等他們爬完，下一局再一起玩</span>';
+  if(st.phase==='play')return MPI('waiting')+'<span>這一局已經開始了，等下一局再一起玩</span>';
   if(!srHasTk())return '<span>遊戲券不足，先完成練習才能準備。</span>';
   if(!why)return MPI('ready')+`<span>${host?'大家都準備好了，按「開始！」':`大家都準備好了，等房主（${plName(G.players[hostSlot()])}）開始。`}</span>`;
   if(/至少/.test(why))return MPI('waiting')+`<span>目前 ${n} 人，${why}，可以邀請同學。</span>`;
@@ -154,10 +162,18 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return lmsg('房號是 4 個數
       if(room.meta.game!=='sr')return lmsg('這個房號是別的遊戲，請到那個遊戲加入');
       if(room.meta.ver>SR_VER)return lmsg('這個房間是新版開的：請關掉平台重新打開，再加入');
       if((room.meta.ver||1)<SR_VER)return lmsg('這是舊版房間，請請房主重新整理平台並開新房間。');
-      const pl=room.players||{};let slot=SR_SLOTS.find(k=>pl[k]&&pl[k].id===srId);
-      if(!slot){slot=SR_SLOTS.find(k=>!pl[k]);if(!slot)return lmsg('這個房間已經有 4 個人了');
-        await SN.set(`rooms/${pin}/players/${slot}`,meRow());
-        await new Promise(r=>setTimeout(r,350));const chk=await SN.get(`rooms/${pin}/players/${slot}`);if(!chk||chk.id!==srId)continue}   // 同時有人搶到同一個位置：換下一個
+      const pl=room.players||{},playing=room.state?.phase==='play';
+      const used=playing?String(room.state.order||'').split(','):[];
+      const mine=srSeat()?used[String(room.state?.seats||'').split(',').map(Number).indexOf(+srSeat())]:null;
+      let slot=SR_SLOTS.find(k=>pl[k]?.id===srId&&(!srSeat()||+pl[k].seat===+srSeat()));
+      if(!slot){
+        slot=mine&&(!pl[mine]||pl[mine].off&&+pl[mine].seat===+srSeat())?mine:SR_SLOTS.find(k=>!pl[k]&&!used.includes(k));
+        if(!slot)return lmsg(playing?'這一局已經開始了，等下一局再加入':'這個房間已經有 4 個人了');
+        const row=meRow();
+        if(!await SN.tx(`rooms/${pin}/players/${slot}`,cur=>{
+          if(!cur)return row;
+          if(slot===mine&&cur.off&&+cur.seat===+row.seat)return {...cur,...row,off:null}
+        }))continue}
       Object.assign(G,{pin,slot,ver:room.meta.ver||1,st:room.state,players:{...pl,[slot]:meRow()},pos:room.pos||{},created:room.meta.created||0,arm:'',rec:'',ovHide:room.state&&room.state.phase==='end'?`sr${pin}_${room.meta.created||0}_${room.state.g||0}`:''});
       lmsg('');listen();onState();return}
     lmsg('人太多了，請再試一次')}catch(e){lmsg('連不上網路，請再試一次')}}
@@ -248,6 +264,11 @@ function raceBegin(st){
   el('raceError').hidden=true;itemControls(!!RACE.items);
   clock=peak=falls=walk=camera=cameraX=tagStage=shockLock=0;recDone=false;warned=false;lastTick=0;facing=1;runBest=myBest();recM=0;recAt=0;
   checkpoint=path[0];segmentCache.clear();chunkWindow='';refreshSegments(0);for(const p of path)p.born=null;
+  const last=G.pos[G.slot];
+  if(last?.g===st.g&&last.m>0){
+    peak=last.m*10;RACE.pkT=+last.k||0;refreshSegments(peak);
+    for(const p of nearby)if(p.y<=peak&&p.y>checkpoint.y&&['save','beacon','p601'].includes(p.type))checkpoint=p;
+  }
   place();mode='count';clearInput();updateHud();musicSync();
   /* 開跑時間已經過了（例如重新整理後回來）：直接開始 */
   raceTick();
@@ -265,7 +286,30 @@ function raceTick(){if(!RACE)return;const now=raceNow();
     if(left<=0)raceTimeUp()}
   pushPos(false);paintLive();checkEnd();watchSilent()}
 function raceTimeUp(){if(!RACE||RACE.fin)return;RACE.fin=true;mode='fin';clearInput();itemControls(false);SFX.whistle();record(true);countShow('時間到！');musicSync();
-  const m=meters(peak);if(G.st&&G.st.phase==='play')SN.update(`rooms/${G.pin}/state/fin`,{[G.slot]:{m,k:RACE.pkT||0}}).catch(()=>{});pushPos(true)}
+  const m=meters(peak);if(G.st&&G.st.phase==='play'){
+    submitFinish(RACE,m)
+  }pushPos(true)}
+async function submitFinish(round,m){
+  const {pin,slot,created}=G,{g,pkT}=round,base='rooms/'+pin;
+  const active=()=>RACE===round&&!G.leaving&&G.pin===pin&&G.created===created&&G.slot===slot&&G.st?.phase==='play'&&G.st.g===g;
+  while(active()){
+    try{
+      const [meta,p]=await Promise.all([SN.get(base+'/meta'),SN.get(base+'/players/'+slot)]);
+      if(!meta||!p)throw Error('等待房間與座位');
+      if(meta.game!=='sr'||meta.created!==created||p.id!==srId)return;
+      let done=false;
+      const ok=await SN.tx(base+'/state',s=>{
+        if(!s){done=false;return}
+        const i=String(s?.order||'').split(',').indexOf(slot);
+        done=!active()||s?.phase!=='play'||s.g!==g||i<0||(+p.seat||0)!==(+String(s.seats||'').split(',')[i]||0)||!!s.fin?.[slot];
+        if(done)return;
+        return {...s,fin:{...s.fin,[slot]:{m,k:pkT||0}}}
+      });
+      if(ok||done)return
+    }catch(e){/* 連線恢復後仍送同一份成績 */}
+    await new Promise(resolve=>setTimeout(resolve,500))
+  }
+}
 function petFrame(st,vx0,vy0,wk){return st?(Math.abs(vx0)>9?Math.floor(wk/58*4):0):vy0>26?4:5}
 function pushPos(force){if(!RACE||RACE.itemError||G.leaving||!G.pin||myIdx()<0)return;const now=Date.now();if(!force&&now-RACE.lastPush<250)return;RACE.lastPush=now;RACE.n++;
   const round=RACE,pos={g:round.g,x:Math.round(x),y:Math.round(y),f:facing,a:petFrame(standing,vx,vy,walk),m:meters(peak),k:round.pkT||0,n:round.n};
@@ -281,19 +325,21 @@ function pushPos(force){if(!RACE||RACE.itemError||G.leaving||!G.pin||myIdx()<0)r
     }
   })}
 
-// Only the affected player can clear its own temporary mark; room transaction
-// checks the same round, membership and server-side position atomically.
+// 先讀自己的位置與身分，交易只更新同局的離線記號。
 async function recoverSilent(round,pos){
   const pin=G.pin,slot=G.slot,mark=deadMap()[slot];
   if(RACE!==round||G.leaving||round.recovering||!deadGrace(mark,round.g,raceNow())||pos.n<=(+mark.n||0))return;
   round.recovering=true;
   try{
-    const ok=await SN.tx(`rooms/${pin}`,cur=>{
-      const st=cur?.state,d=st?.dead?.[slot],p=cur?.pos?.[slot];
-      if(RACE!==round||G.leaving||G.pin!==pin||cur?.meta?.created!==G.created||cur.meta.game!=='sr'||st?.phase!=='play'||st.g!==round.g||cur.players?.[slot]?.id!==srId||
+    const base='rooms/'+pin;
+    const [meta,player,p]=await Promise.all([SN.get(base+'/meta'),SN.get(base+'/players/'+slot),SN.get(base+'/pos/'+slot)]);
+    if(meta?.created!==G.created||meta?.game!=='sr'||player?.id!==srId)return;
+    const ok=await SN.tx(base+'/state',st=>{
+      const d=st?.dead?.[slot];
+      if(RACE!==round||G.leaving||G.pin!==pin||st?.phase!=='play'||st.g!==round.g||
         !deadGrace(d,round.g,raceNow())||seqOf(p,round.g)<pos.n||seqOf(p,round.g)<=(+d.n||0))return;
       const dead={...st.dead};delete dead[slot];
-      return {...cur,state:{...st,dead:Object.keys(dead).length?dead:null,t:Date.now()}};
+      return {...st,dead:Object.keys(dead).length?dead:null,t:Date.now()};
     });
     if(ok&&RACE===round&&!G.leaving){round.recovered=true;try{sessionStorage.setItem('sr_recovered',gameKey())}catch(e){}}
   }catch(e){}finally{round.recovering=false;if(RACE===round&&G.st?.phase==='end')onState()}
@@ -332,9 +378,8 @@ function checkEnd(){const st=G.st;if(!st||st.phase!=='play'||!RACE||RACE.g!==st.
   const key=gameKey();if(G.endSent===key)return;G.endSent=key;
   if(alone&&!RACE.fin&&al[0]===G.slot)raceTimeUp();
   const D=JSON.stringify(st.dead||{}),R=places().map(p=>p.k);
-  SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==st.g||JSON.stringify(cur.dead||{})!==D)return;return {...cur,phase:'end',winner:R[0],rank:R.join(','),t:Date.now()}}).then(ok=>{if(!ok&&G.endSent===key)G.endSent=''}).catch(()=>{G.endSent=''})}
-/* 20 秒未傳位置，間隔至少 3 秒再檢查；交易在整個既有房間內
-   原子核對 pos.n，避免較新的位置已寫入卻仍被判離開。 */
+  SN.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==st.g||JSON.stringify(cur.dead||{})!==D||JSON.stringify(cur.fin||{})!==JSON.stringify(fin))return;return {...cur,phase:'end',winner:R[0],rank:R.join(','),t:Date.now()}}).then(ok=>{if(!ok&&G.endSent===key)G.endSent=''}).catch(()=>{G.endSent=''})}
+/* 先讀伺服器位置，交易時再檢查監聽到的最新序號。 */
 function watchSilent(){const st=G.st,round=RACE;if(!st||st.phase!=='play'||!round||round.g!==st.g||G.leaving)return;const now=Date.now(),rn=raceNow();if(rn<round.start+3000)return;
   const ord=order(),D=deadMap(),al=ord.filter(k=>!(k in D)),since=now-(rn-round.start);
   const fresh=k=>k===G.slot||now-(G.lastSeen[k]||since)<SR_SILENT,meAlive=al.includes(G.slot),watcher=meAlive&&al.filter(fresh)[0]===G.slot;
@@ -343,10 +388,14 @@ function watchSilent(){const st=G.st,round=RACE;if(!st||st.phase!=='play'||!roun
     const first=round.suspect[k];if(!first||first.n!==n){round.suspect[k]={n,at:now};continue}
     if(now-first.at<SR_CONFIRM||round.marking[k])continue;round.marking[k]=true;
     const pin=G.pin,g=st.g;
-    SN.tx(`rooms/${pin}`,cur=>{
-      const state=cur?.state;if(RACE!==round||G.pin!==pin||cur?.meta?.created!==G.created||cur.meta.game!=='sr'||state?.phase!=='play'||state.g!==g||state.dead?.[k]!=null||
-        seqOf(cur.pos?.[k],g)!==n)return;
-      return {...cur,state:{...state,dead:{...(state.dead||{}),[k]:{at:raceNow(),n,g}},t:Date.now()}};
+    const base='rooms/'+pin;
+    Promise.all([SN.get(base+'/meta'),SN.get(base+'/pos/'+k)]).then(([meta,pos])=>{
+      if(meta?.created!==G.created||meta?.game!=='sr'||seqOf(pos,g)!==n)return;
+      return SN.tx(base+'/state',state=>{
+        if(RACE!==round||G.leaving||G.pin!==pin||state?.phase!=='play'||state.g!==g||state.dead?.[k]!=null||
+          state.fin?.[k]||seqOf(G.pos[k],g)!==n)return;
+        return {...state,dead:{...(state.dead||{}),[k]:{at:raceNow(),n,g}},t:Date.now()};
+      })
     }).catch(()=>{}).finally(()=>{delete round.marking[k];delete round.suspect[k]});
   }}
 /* ═════════════ 戰績、遊戲券 ═════════════ */
@@ -362,8 +411,11 @@ function raceRecord(force){const st=G.st,me=myIdx();if(!srIn()||me<0||!st)return
   const suffix=hasItems?'・道具賽':'';
   const label=force===0?'中途離開':`${ord.length}人${hasItems?'':'競速'}第${place0}名・${meters(peak)}m`;
   let fresh=true;try{fresh=P.xqResult({k,o,w,r:label.slice(0,20-suffix.length)+suffix,n:0,g:'sr'})!==false}catch(e){}
-  if(fresh&&!w&&!srTest()&&!(force!==0&&recoveredRound()))try{P.useTicket('sr',k)}catch(e){}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
-  try{if(P.xqPending)P.xqPending(null)}catch(e){}sendTk()}
+  if(fresh&&!w&&!srTest()&&!(force!==0&&recoveredRound())){
+    if(P.chargeResult)P.chargeResult({k,g:'sr',charge:true}).then(()=>{if(G.rec===k&&!G.leaving)sendTk()});
+    else{P.xqPending?.({k,g:'sr',charge:true});Promise.resolve(P.useTicket('sr',k)).then(ok=>{if(G.rec===k){if(ok)P.xqPending?.(null);if(!G.leaving)sendTk()}}).catch(()=>{})}
+  }else if(fresh)P.xqPending?.(null);
+  sendTk()}
 function paintResult(){const st=G.st;if(!st||st.phase!=='end'||G.ovHide===gameKey()||!G.pin)return;
   const R=String(st.rank||'').split(',').filter(Boolean),ord=order(),seats=seatsOf(),pets=petsOf(),D=deadMap(),pl=places();
   const rows=(R.length?R:pl.map(p=>p.k)).map((k,j)=>{const i=ord.indexOf(k),f=finMap()[k],m=f?+f.m||0:scoreOf(k).m,left=k in D;

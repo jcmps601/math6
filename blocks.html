@@ -302,7 +302,8 @@ function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255
 /* ═════════════ 狀態 ═════════════ */
 const G={mode:'',pin:'',slot:'',st:null,players:{},bd:{},created:0,un:[],arm:'',rec:'',ovHide:'',inv:new Set(),seenAtk:new Set(),lastSeen:{},bdSeen:{}};
 const order=()=>(G.st&&G.st.order?String(G.st.order).split(','):[]);
-const myIdx=()=>order().indexOf(G.slot);
+const myIdx=()=>{const i=order().indexOf(G.slot);
+  return i>=0&&inPlat()&&+String(G.st.seats||'').split(',')[i]!==+mySeat()?-1:i};
 const gameKey=()=>`bk${G.pin}_${G.created||0}_${(G.st&&G.st.g)||1}`;
 const plName=p=>p?(p.seat&&inPlat()&&P.seatName?P.seatName(p.seat):p.name||'同學'):'同學';
 // 寫回房間、畫布和 textContent 都用原文。只有 HTML 顯示用的讀取函式轉換一次。
@@ -385,7 +386,7 @@ function fly(toK){const im=IMG['bk-fx-attack'],a=$('#bwrap').getBoundingClientRe
   const f=document.createElement('img');f.className='fly';f.src=im.src;const x0=a.left+a.width/2-28,y0=a.top+a.height*.35-28,x1=b.left+b.width/2-28,y1=b.top+b.height/2-28;
   f.style.left=x0+'px';f.style.top=y0+'px';const ang=Math.atan2(y1-y0,x1-x0)*180/Math.PI;f.style.transform=`rotate(${ang}deg)`;document.body.appendChild(f);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transform=`translate(${x1-x0}px,${y1-y0}px) rotate(${ang}deg) scale(.7)`;f.style.opacity='.2'}));setTimeout(()=>f.remove(),650)}
-function sendAtk(n){const T=curTarget();if(!T)return;RT.target++;RT.fx.push({t:'shot',to:T.k,n,t0:tNow()});fly(T.k);
+function sendAtk(n){if(!RT||RT.dead||RT.mode==='net'&&G.slot in deadMap())return;const T=curTarget();if(!T)return;RT.target++;RT.fx.push({t:'shot',to:T.k,n,t0:tNow()});fly(T.k);
   if(RT.mode==='test'){const b=RT.bots[T.i];if(b&&!b.dead){b.h+=n;b.rows=Math.min(20,b.rows+n)}return}
   const key=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   Net.set(`rooms/${G.pin}/atk/${T.k}/${key}`,{n,g:G.st.g,f:G.slot}).catch(()=>{})}
@@ -505,8 +506,8 @@ function paintInfo(now){const P0=RT.P,el=RT.t0?(now-RT.t0)/1000:0,sp=Math.min(4,
     const m=$('#gmsg');m.innerHTML=now<RT.cdEnd?`<div class="big">${Math.ceil((RT.cdEnd-now)/1000)}</div><div class="mid">最快消完 40 排！</div>`:now-RT.t0<900?'<div class="big">開始！</div>':'';return}
   const myKO=RT.mode==='test'?RT.myKO:koBy(G.slot),n=RT.mode==='test'?RT.bots.length+1:order().length;
   $('#gstat').innerHTML=`KO<br><b>${myKO}</b><br>送出<br><b>${P0.sent}</b> 排`;
-  const left=Math.max(0,GAME_SEC-el);
-  $('#ginfo').innerHTML=`<img class="ico ii" src="img/game/game-clock.webp" alt=""> <b class="${left<=10&&RT.t0?'hurry':''}">${Math.floor(left/60)}:${String(Math.ceil(left%60)===60?0:Math.floor(left%60)).padStart(2,'0')}</b><br>速度 <b>${sp}</b><br>先 <b>${koWin(n)}</b> KO 贏`;
+  const left=Math.max(0,Math.ceil(GAME_SEC-el));
+  $('#ginfo').innerHTML=`<img class="ico ii" src="img/game/game-clock.webp" alt=""> <b class="${left<=10&&RT.t0?'hurry':''}">${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</b><br>速度 <b>${sp}</b><br>先 <b>${koWin(n)}</b> KO 贏`;
   const m=$('#gmsg');
   if(now<RT.cdEnd)m.innerHTML=`<div class="big">${Math.ceil((RT.cdEnd-now)/1000)}</div><div class="mid">${MODE==='swipe'?'左右拖＝移動<br>點一下＝旋轉<br>往下一劃＝落到底':'準備…'}</div>`;
   else if(RT.done&&G.st&&G.st.phase==='play'){m.innerHTML=`<div class="big"><img class="ico ii" src="img/game/game-clock.webp" alt=""></div><div class="mid">時間到！<br>等大家算分…</div>`}
@@ -561,11 +562,11 @@ let starting330=false;async function startSprint(){if(starting330)return;if(!has
   msg('');paintMe();if(MODE==='swipe')showTut();G.mode='sprint';G.st={g:1,order:''};startLocal((Math.random()*4294967296)>>>0,'sprint');show('game');layout()}
 function sprintDone(){if(!RT||RT.done)return;RT.done=true;RT.endAt=tNow();const ms=RT.endAt-RT.t0;sfx.win();
   const r=inPlat()&&P.bkSprint?P.bkSprint(ms):{best:false},sec=(ms/1000).toFixed(2);
-  setTimeout(()=>showOver({title:r.best?'🎉 新紀錄！':'⏱ 完成！',sub:`消完 40 排：${sec} 秒`+(r.best&&r.old?`（以前最快 ${(r.old/1000).toFixed(2)} 秒）`:!r.best&&r.old?`（最佳 ${(r.old/1000).toFixed(2)} 秒）`:''),list:'',tk:'',test:true,win:r.best}),700)}
+  RT.overTimer=setTimeout(()=>showOver({title:r.best?'🎉 新紀錄！':'⏱ 完成！',sub:`消完 40 排：${sec} 秒`+(r.best&&r.old?`（以前最快 ${(r.old/1000).toFixed(2)} 秒）`:!r.best&&r.old?`（最佳 ${(r.old/1000).toFixed(2)} 秒）`:''),list:'',tk:'',test:true,win:r.best}),700)}
 function sprintFail(){if(!RT||RT.done)return;RT.done=true;RT.endAt=tNow();
-  setTimeout(()=>showOver({title:'方塊堆滿了！',sub:`這次消了 ${RT.P.lines} 排，再挑戰一次吧`,list:'',tk:'',test:true}),700)}
+  RT.overTimer=setTimeout(()=>showOver({title:'方塊堆滿了！',sub:`這次消了 ${RT.P.lines} 排，再挑戰一次吧`,list:'',tk:'',test:true}),700)}
 $('#bSprint').onclick=()=>startSprint();
-function startTest(n){if(MODE==='swipe')showTut();G.mode='test';G.st={g:1,order:''};const seed=(Math.random()*4294967296)>>>0;startLocal(seed,'test');
+function startTest(n){if(inPlat()&&!isTestMe())return;if(MODE==='swipe')showTut();G.mode='test';G.st={g:1,order:''};const seed=(Math.random()*4294967296)>>>0;startLocal(seed,'test');
   RT.myKO=0;RT.bots=[...Array(n)].map((_,i)=>({rows:2+i,h:0,hole:i*3%7,next:tNow()+CD_MS+3000+i*1500,grow:tNow()+CD_MS+3000,dead:false,kos:0}));show('game');layout()}
 $('#bTest').onclick=()=>{if(isTestMe()||!inPlat())$('#testBox').classList.add('on')};
 $('#testX').onclick=()=>$('#testBox').classList.remove('on');
@@ -580,6 +581,7 @@ function onState(){const st=G.st;if(!st)return;
   if(st.phase==='play'){watchMatch(G.mode==='net');armPlay();
     if(!RT||RT.g!==st.g){G.starRes=null;G.bd={};G.lastSeen={};G.bdSeen={};startLocal(+st.seed>>>0,'net');RT.g=st.g;show('game');layout();$('#over').classList.remove('on')}
     else if(!$('#game').classList.contains('on')){show('game');raf=requestAnimationFrame(loop);layout()}
+    if(G.slot in deadMap())RT.dead=true;
     checkEnd();paintLeave();return}
   /* 結束 */
   armLobby();if(RT&&RT.g===st.g){RT.done=true}paintLeave();record();
@@ -622,9 +624,12 @@ function record(force){const st=G.st,me=myIdx();if(!inPlat()||me<0||!st)return;c
   G.rec=k;const w=place===1?1:0,pl=places(),seats=String(st.seats||'').split(',').map(Number),ord=order();
   const oK=w?(pl[1]&&pl[1].k):(pl[0]&&pl[0].k),o=oK?seats[ord.indexOf(oK)]||0:0;
   const fresh=P.xqResult({k,o,w,r:(force===0?'中途離開':`${ord.length}人方塊對戰第${place}名`).slice(0,20),n:RT&&RT.g===st.g?RT.P.pieces:0,g:'bk'})!==false;
-  if(fresh&&w===0&&!isTestMe())payTicket(k);   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
-  G.starRes=P.bkStar?{d:starDelta(place,ord.length,G.slot),...(P.bkStar(starDelta(place,ord.length,G.slot))||{})}:null;
-  if(P.xqPending)P.xqPending(null);sendTk();paintRec()}
+  if(fresh&&w===0&&!isTestMe()){
+    if(P.chargeResult)P.chargeResult({k,g:'bk',charge:true}).then(()=>{if(G.rec===k&&!G.leaving)sendTk()});
+    else{P.xqPending?.({k,g:'bk',charge:true});Promise.resolve(payTicket(k)).then(ok=>{if(G.rec===k){if(ok)P.xqPending?.(null);if(!G.leaving)sendTk()}}).catch(()=>{})}
+  }else if(fresh)P.xqPending?.(null);
+  G.starRes=fresh&&P.bkStar?{d:starDelta(place,ord.length,G.slot),...(P.bkStar(starDelta(place,ord.length,G.slot))||{})}:null;
+  sendTk();paintRec()}
 
 /* ═════════════ 斷線、離開 ═════════════ */
 function armLobby(){if(G.mode!=='net'||G.arm==='lobby'||!G.slot)return;G.arm='lobby';const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);Net.onDiscRm(p);
@@ -653,7 +658,7 @@ function sendTk(){if(G.mode!=='net'||!G.pin||!G.slot)return;const t=hasTicket();
 window.__xqBusy=()=>G.mode==='net'&&!!G.st&&G.st.phase==='play'&&myIdx()>=0&&!!RT&&!RT.dead;
 window.__xqQuit=()=>leave();
 async function leave(){watchMatch(false);$('#over').classList.remove('on');closePick();
-  if(G.mode==='test'||G.mode==='sprint'){RT=null;G.mode='';show('home');paintBrd();return}
+  if(G.mode==='test'||G.mode==='sprint'){clearTimeout(RT?.overTimer);RT=null;G.mode='';show('home');paintBrd();return}
   if(G.mode==='net'&&G.pin){G.leaving=true;const st=G.st,me=myIdx();
     if(st&&st.phase==='play'&&me>=0&&!(G.slot in deadMap())){record(0);try{await stUpd(st.g,{['dead/'+G.slot]:TS(),t:Date.now()})}catch(e){}}
     else if(st&&st.phase==='play'&&me>=0&&G.slot in deadMap()){record(0)}
@@ -672,7 +677,7 @@ const isRdy=k=>{const p=G.players[k];return !!p&&!p.off&&p.tk!==false&&p.rdy===n
 /* 房間的狀態：一行短句＋狀態圖（等人、準備好了、重新連線、同學離開）；可不可以開始照 startBlock() 的實際結果 */
 const MPI=(n,c)=>`<img class="mpi${c?' '+c:''}" src="img/ui/mp-${n}.webp" alt="" draggable="false">`;
 function lobbyLine(st,host,mr,why,n,hsName){let ic='waiting',t;
-  if(st.phase==='play')t='這一局已經開始了，等他們玩完，下一局再一起玩';
+  if(st.phase==='play')t='這一局已經開始了，等下一局再一起玩';
   else if(!hasTicket()){ic='';t='🎟️ 遊戲券不足，先完成練習才能準備。'}
   else if(!why){ic='ready';t=host?'大家都準備好了，按「開始！」':`大家都準備好了，等房主（${hsName}）開始。`}
   else if(/至少/.test(why))t=`目前 ${n} 人，${why}，可以邀請同學。`;
@@ -742,10 +747,18 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return msg('房號是 4 個數�
       if(room.meta.game!=='bk')return msg('這個房號是別的遊戲，請到那個遊戲加入');
       if(room.meta.ver>ROOM_VER)return msg('這個房間是新版開的：請重新整理網頁拿到新版，再加入');
       if((room.meta.ver||1)<ROOM_VER)return msg('這個房間是舊版開的：請開房的同學重新整理網頁，再開一次房間');
-      const pl=room.players||{};let slot=SLOTS.find(k=>pl[k]&&pl[k].id===myId);
-      if(!slot){slot=SLOTS.find(k=>!pl[k]);if(!slot)return msg('這個房間已經有 4 個人了');
-        await Net.set(`rooms/${pin}/players/${slot}`,{id:myId,name,seat:mySeat(),tk:hasTicket(),hs:myHS()});
-        await new Promise(r=>setTimeout(r,350));const chk=await Net.get(`rooms/${pin}/players/${slot}`);if(!chk||chk.id!==myId)continue}   // 同時有人搶到同一個位置：換下一個
+      const pl=room.players||{},playing=room.state?.phase==='play';
+      const used=playing?String(room.state.order||'').split(','):[];
+      const mine=mySeat()?used[String(room.state?.seats||'').split(',').map(Number).indexOf(+mySeat())]:null;
+      let slot=SLOTS.find(k=>pl[k]?.id===myId&&(!mySeat()||+pl[k].seat===+mySeat()));
+      if(!slot){
+        slot=mine&&(!pl[mine]||pl[mine].off&&+pl[mine].seat===+mySeat())?mine:SLOTS.find(k=>!pl[k]&&!used.includes(k));
+        if(!slot)return msg(playing?'這一局已經開始了，等下一局再加入':'這個房間已經有 4 個人了');
+        const row={id:myId,name,seat:mySeat(),tk:hasTicket(),hs:myHS()};
+        if(!await Net.tx(`rooms/${pin}/players/${slot}`,cur=>{
+          if(!cur)return row;
+          if(slot===mine&&cur.off&&+cur.seat===+row.seat)return {...cur,...row,off:null}
+        }))continue}
       Object.assign(G,{mode:'net',pin,slot,st:room.state,players:{...pl,[slot]:{id:myId,name,seat:mySeat()}},created:room.meta.created||0,arm:'',rec:'',ovHide:room.state&&room.state.phase==='end'?`bk${pin}_${room.meta.created||0}_${room.state.g||1}`:''});
       msg('');listen();onState();return}
     msg('人太多了，請再試一次')}catch(e){msg('連不上網路，請再試一次')}}

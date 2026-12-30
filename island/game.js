@@ -3,6 +3,10 @@ const $=id=>document.getElementById(id), view=$('view'),overlay=$('overlay');
 let noticeTimer,warning='';
 function say(text='',ms=1900){
   clearTimeout(noticeTimer);$('notice').textContent=text||warning;
+  if(!text&&warning.startsWith('另一頁')&&!room.active){
+    const btn=document.createElement('button');btn.textContent='改存這一頁';btn.style.pointerEvents='auto';
+    btn.onclick=()=>save(true);$('notice').append(btn);
+  }
   if(text)noticeTimer=setTimeout(()=>say(),ms);
 }
 const p=new T.Vector3(),scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,140);
@@ -15,10 +19,13 @@ try{
   first=localStorage.getItem('island-trial401')===null;
   color=world.load(localStorage);
 }catch{writable=false;warning='讀不到存檔，先保留原作品。這次的變化不會儲存。';say()}
-function save(){
+function save(replace=false){
   clearTimeout(saveTimer);saveTimer=null;
   if(!writable||room.active)return;
-  try{world.save(localStorage,color)}
+  try{
+    if(world.save(localStorage,color,replace===true)===false){warning='另一頁的作品已保留，這一頁還沒存好。';say()}
+    else if(warning.startsWith('另一頁')){warning='';say()}
+  }
   catch{warning='存檔空間不足或無法使用，這次的變化可能會消失。';say()}
 }
 function queueSave(){if(room.active)return;clearTimeout(saveTimer);saveTimer=setTimeout(save,300)}
@@ -349,7 +356,7 @@ function select(type,quiet=false){
   try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
   $('rotate').disabled=!list[type].dir;
   shownRot=rotation();
-  $('tray').replaceChildren(...recent.map((t,i)=>{
+  $('tray').textContent='';$('tray').append(...recent.map((t,i)=>{
     const btn=document.createElement('button');btn.append(cubeIcon(t,i?0:shownRot),list[t].name);
     btn.setAttribute('aria-pressed',!i);btn.onclick=()=>select(t);return btn;
   }));
@@ -435,7 +442,7 @@ function panel(title,msg,actions){
   if(overlay.hidden&&title!=='靈感卡')fx('open');
   placement.hideCard();clearInput();overlay.className='';overlay.hidden=false;
   document.querySelector('h2').textContent=title;
-  $('message').textContent=msg;$('actions').replaceChildren();
+  $('message').textContent=msg;$('actions').textContent='';
   for(const [label,fn,cls=''] of actions){
     const btn=document.createElement('button');btn.textContent=label;btn.className=cls;
     btn.onclick=fn;$('actions').append(btn);
@@ -506,8 +513,9 @@ let prev=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
   let dt=Math.min(.08,(now-prev)/1000);prev=now;
-  if(lost||document.hidden||controls.editing)return;
+  if(lost||document.hidden)return;
   room.tick(now,dt);
+  if(controls.editing)return;
   if(overlay.hidden)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
   const t=now*.001;
   pose(t);audioFX.update(world,p);

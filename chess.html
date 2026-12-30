@@ -277,7 +277,7 @@ function localNet(){
   const L=new Set(),fire=()=>{const d=read();L.forEach(l=>l.cb(getP(d,l.p)??null))};
   addEventListener('storage',e=>{if(e.key===KEY)fire()});
   const write=f=>{const d=read();f(d);localStorage.setItem(KEY,JSON.stringify(d));fire()};
-  return {mode:'local',get:async p=>getP(read(),p)??null,set:async(p,v)=>write(d=>setP(d,p,v)),
+  return {mode:'local',tx:async(p,fn)=>{let ok=false;write(d=>{const v=fn(getP(d,p));if(v!==undefined){setP(d,p,v);ok=true}});return ok},get:async p=>getP(read(),p)??null,set:async(p,v)=>write(d=>setP(d,p,v)),
     update:async(p,v)=>write(d=>{for(const k in v)setP(d,p+'/'+k,v[k])}),remove:async p=>write(d=>setP(d,p,null)),
     on:(p,cb)=>{const l={p,cb};L.add(l);setTimeout(()=>cb(getP(read(),p)??null));return ()=>L.delete(l)},
     onDisc:()=>{},onDiscRm:()=>{},cancelDisc:()=>{},conn:cb=>{cb(true);return ()=>{}}};
@@ -289,7 +289,8 @@ const netReady=(async()=>{
     await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),10000);
     await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),10000);
     const app=firebase.apps.find(a=>a.name==='xq')||firebase.initializeApp(FIREBASE_CONFIG,'xq'),db=app.database();
-    Net={mode:'firebase',get:async p=>(await timeout(db.ref(p).get(),8000)).val(),set:(p,v)=>db.ref(p).set(v),update:(p,v)=>db.ref(p).update(v),remove:p=>db.ref(p).remove(),
+    Net={mode:'firebase',tx:async(p,fn)=>{const ref=db.ref(p),hold=()=>{};ref.on('value',hold);
+      try{await timeout(ref.get(),8000);return (await ref.transaction(fn,undefined,false)).committed}finally{ref.off('value',hold)}},get:async p=>(await timeout(db.ref(p).get(),8000)).val(),set:(p,v)=>db.ref(p).set(v),update:(p,v)=>db.ref(p).update(v),remove:p=>db.ref(p).remove(),
       on:(p,cb)=>{const r=db.ref(p),h=s=>cb(s.val());r.on('value',h);return ()=>r.off('value',h)},
       /* 斷線(關掉、上一頁、平板睡著)時,雲端自動幫我寫「我離線了」的時間 */
       onDisc:p=>{try{db.ref(p).onDisconnect().set({'.sv':'timestamp'})}catch(e){}},
@@ -503,9 +504,12 @@ async function onState(){
 function record(win,reason,n){if(G.mode!=='net'||!inPlat()||!P.xqResult||!G.st)return;if(G.st.phase==='end'&&(!G.st.winner||G.st.winner==='none'))return;   // 還不知道誰贏就先不記
   const opp=G.players[XQ.other(G.me)];const k=`${gPre()}${G.pin}_${G.created||0}_${G.st.g||1}`;if(G.rec===k)return;G.rec=k;
   const fresh=P.xqResult({k,o:opp&&opp.seat||0,w:win,r:reason||'',n:n||0,g:G.type})!==false;
-  if(fresh&&win===false&&G.charged!==k){G.charged=k;payTicket(k)}   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）   // 連線對戰:輸的人才扣 1 張券(贏的、和局不扣)
+  if(fresh&&win===false&&!P.isTest?.()){
+    if(P.chargeResult)P.chargeResult({k,g:'xq',charge:true}).then(()=>{if(G.rec===k&&!G.leaving)sendTk()});
+    else{P.xqPending?.({k,g:'xq',charge:true});Promise.resolve(payTicket(k)).then(ok=>{if(G.rec===k){if(ok)P.xqPending?.(null);if(!G.leaving)sendTk()}}).catch(()=>{})}
+  }else if(fresh)P.xqPending?.(null);
   sendTk();
-  if(P.xqPending)P.xqPending(null);paintRec()}
+  paintRec()}
 async function paintRec(){const e=$('#rec');if(!e)return;if(!inPlat()||!P.xqStats){e.textContent='';return}
   try{const s=await P.xqStats(G.type);e.innerHTML=s.n?`我的${GNAME[G.type]}戰績：<b>${escH(s.w)}</b> 勝 ${escH(s.l)} 敗${s.d?` ${escH(s.d)} 和`:''}（共 ${escH(s.n)} 局）`:`還沒有下過${GNAME[G.type]}對戰，快邀請同學吧！`}catch(x){}}
 
@@ -522,7 +526,15 @@ function guard(st){
   if(playing&&G.armed!==gameKey()&&!st.moves&&!hasTicket()){Net.update(`rooms/${G.pin}/state`,{phase:'end',winner:'none',reason:`${inPlat()&&P.seatName?P.seatName(P.seat()):'對手'}的遊戲券用完了，這局不算`,t:Date.now()}).catch(()=>{});return}
   if(playing&&G.armed!==gameKey()){G.armed=gameKey();sendTk();
     const p=`rooms/${G.pin}/players/${G.me}/off`;Net.set(p,null).catch(()=>{});Net.onDisc(p);
-    if(!G.unConn){G.unConn=Net.conn(on=>{if(on&&G.mode==='net'&&G.st&&G.st.phase==='play'){Net.set(`rooms/${G.pin}/players/${G.me}/off`,null).catch(()=>{});Net.onDisc(`rooms/${G.pin}/players/${G.me}/off`)}})}
+    if(!G.unConn){G.unConn=Net.conn(async on=>{
+      const {pin,me}=G;
+      if(!on||G.mode!=='net'||!pin||!me)return;
+      const path=`rooms/${pin}/players/${me}`;
+      const player=await Net.get(path).catch(()=>null);
+      if(player?.id!==myId||G.pin!==pin||G.me!==me||G.leaving)return;
+      G.hereOn='';armHere();
+      if(G.st?.phase==='play'){Net.set(path+'/off',null).catch(()=>{});Net.onDisc(path+'/off')}
+    })}
     if(inPlat()&&P.xqPending){const opp=G.players[XQ.other(G.me)];P.xqPending({k:gameKey(),pin:G.pin,me:G.me,o:opp&&opp.seat||0,g:G.type,t:Date.now()})}}
   if(st.phase==='end'&&G.armed){Net.cancelDisc(`rooms/${G.pin}/players/${G.me}/off`);G.armed='';clearTimeout(G.offT);G.offT=0}
   watchOpp()}
@@ -600,7 +612,13 @@ function listen(){G.un.forEach(f=>f());G.un=[
       else if($('#wait').classList.contains('on')){uninvite();G.un.forEach(f=>f());G.un=[];G.mode='';show('home');msg('網路斷了一下，房間關掉了，請重新建立房間')}return}
     G.st=v;if(v.phase==='play'&&$('#wait').classList.contains('on')){uninvite();startGame()}else paintLobby();if($('#game').classList.contains('on'))onState()}),   // 房主按了開始:進遊戲
   Net.on(`rooms/${G.pin}/live`,v=>{if(G.type==='pd')TKV.setLive(v)}),
-  Net.on(`rooms/${G.pin}/players`,v=>{G.players=v||{};const mine=Object.keys(G.players).find(k=>G.players[k]&&G.players[k].id===myId);if(mine&&mine!==G.me){G.me=mine;G.flip=G.me==='b';drawGrid()}if($('#game').classList.contains('on')){render();if(G.st)guard(G.st);if($('#over').classList.contains('on'))paintAgain()}armHere();paintLobby()}),
+  Net.on(`rooms/${G.pin}/players`,v=>{G.players=v||{};const mine=Object.keys(G.players).find(k=>G.players[k]&&G.players[k].id===myId);// 舊版有可能在交易成功後直接寫入同一格。只退出本機，不移除對方的位置。
+    if(!mine&&G.players[G.me]&&G.st?.phase!=='play'){
+      G.un.forEach(f=>f());G.un=[];
+      Net.cancelDisc(`rooms/${G.pin}/players/${G.me}/off`);
+      Object.assign(G,{mode:'',hereOn:'',roomRm:false});show('home');msg('剛剛有人先加入了');return
+    }
+    if(mine&&mine!==G.me){G.me=mine;G.flip=G.me==='b';drawGrid()}if($('#game').classList.contains('on')){render();if(G.st)guard(G.st);if($('#over').classList.contains('on'))paintAgain()}armHere();paintLobby()}),
   Net.on(`rooms/${G.pin}/here`,v=>{G.here=v||{};paintLobby()})]}
 function startGame(){G.flip=G.me==='b';G.lastLen=-1;drawGrid();show('game');onState()}
 async function needName(){if(!hasTicket()){msg(NO_TK);return null}let n=myName();if(!n)n=askName();if(!n){msg('先輸入名字');return null}return n}
@@ -629,8 +647,14 @@ $('#bJoin').onclick=async()=>{const pin=$('#pinIn').value.trim();if(!/^\d{4}$/.t
     const pl=room.players||{};
     if(pl.b&&pl.b.id!==myId&&pl.r&&pl.r.id!==myId)return msg('這個房間已經有兩個人了');
     const me=pl.r&&pl.r.id===myId?'r':pl.b&&pl.b.id===myId?'b':!pl.r?'r':'b',member=!!pl[me];
+    if(!member){if(room.state?.phase==='play')return msg('剛剛有人先加入了');const p={id:myId,name,seat:mySeat(),lv:1,tk:hasTicket(),...(G.type==='pd'?{skin:pdLook()}:{})};
+      if(!await Net.tx(`rooms/${pin}`,cur=>{
+        if(!cur?.meta||cur.meta.created!==room.meta.created||cur.meta.game!==room.meta.game||
+          cur.state?.phase==='play'||cur.state?.g!==room.state.g||cur.players?.[me])return;
+        return {...cur,players:{...cur.players,[me]:p}}
+      }))return msg('剛剛有人先加入了');
+      pl[me]=p}
     Object.assign(G,{mode:'net',pin,me,st:room.state,players:pl,here:room.here||{},hereOn:'',roomRm:false,hostId:room.meta.host||'',created:room.meta.created||0,paid:member?(room.state.g||1):0});   /* 斷線回來同一局不用再付 */
-    if(!member){const p={id:myId,name,seat:mySeat(),lv:1,tk:hasTicket(),...(G.type==='pd'?{skin:pdLook()}:{})};await Net.set(`rooms/${pin}/players/${me}`,p);G.players={...pl,[me]:p}}   // 進房間就好，等兩個人都準備、房主按開始
     msg('');listen();if(member&&room.state.phase==='play')startGame();else showLobby();
   }catch(e){msg('連不上網路，請再試一次')}};
 $('#pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').onclick()});
@@ -641,14 +665,14 @@ $('#bResign').onclick=async()=>{if(!G.st||G.st.phase!=='play')return;
   const loser=G.mode==='solo'?(G.type==='pd'?PSIDE[G.R.turn]:G.R.turn):G.me;if(!confirm(G.mode==='solo'?`${loser==='r'?'紅方':'黑方'}要認輸嗎？`:'確定要認輸嗎？'))return;
   const lc=G.type==='aq'?(G.R.col&&G.R.col[loser])||loser:loser;const upd={phase:'end',winner:XQ.other(loser),reason:(G.type==='pd'?sideName(loser):lc==='r'?'紅方':'黑方')+'認輸',t:Date.now()};
   if(G.mode==='solo'){G.st={...G.st,...upd};onState()}else{try{await Net.update(`rooms/${G.pin}/state`,upd)}catch(e){}}};
-async function leave(){$('#over').classList.remove('on');uninvite();clearTimeout(G.offT);G.offT=0;if(G.armed&&G.pin){Net.cancelDisc(`rooms/${G.pin}/players/${G.me}/off`);G.armed=''}
+async function leave(){G.leaving=true;$('#over').classList.remove('on');uninvite();clearTimeout(G.offT);G.offT=0;if(G.armed&&G.pin){Net.cancelDisc(`rooms/${G.pin}/players/${G.me}/off`);G.armed=''}
   if(G.mode==='net'){if(G.st&&G.st.phase==='play'){const len=(G.st.moves||'').split(',').filter(Boolean).length;record(false,'中途離開',len)}G.un.forEach(f=>f());G.un=[];
     try{if(G.st&&G.st.phase==='play')await Net.update(`rooms/${G.pin}/state`,{phase:'end',winner:XQ.other(G.me),reason:sideName(G.me)+'離開了',t:Date.now()});
       Net.cancelDisc(`rooms/${G.pin}`);Net.cancelDisc(`rooms/${G.pin}/here/${myId}`);   // 取消「斷線就刪」:以後別人用到同一個房號才不會被刪
       await Net.remove(`rooms/${G.pin}/players/${G.me}`);await Net.remove(`rooms/${G.pin}/here/${myId}`);
       const [pl,h]=await Promise.all([Net.get(`rooms/${G.pin}/players`),Net.get(`rooms/${G.pin}/here`)]);
       if(!pl||!Object.values(pl).some(x=>x&&(x.lv?(h||{})[x.id]:!x.off)))await Net.remove(`rooms/${G.pin}`)/* 沒有人還在房間(或對方已經斷線)就刪掉房間 */}catch(e){}}
-  Object.assign(G,{mode:'',hereOn:'',roomRm:false});show('home');paintMe()}
+  Object.assign(G,{mode:'',hereOn:'',roomRm:false,leaving:false});show('home');paintMe()}
 $('#bLeave').onclick=()=>{if(G.st&&G.st.phase==='play'&&G.mode==='net'&&!confirm('現在離開算認輸，確定嗎？'))return;leave()};
 $('#bOut').onclick=leave;
 /* 結束畫面的「回房間」：回房間按準備，房主再按開始（軍棋、暗棋每局紅黑交換） */

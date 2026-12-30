@@ -11,7 +11,7 @@ function recap(S){
  for(let [d,n] of days){n=num(n);months[+d.slice(5,7)-1]+=n;if(n>peak){peak=n;best=+d.slice(5,7)+' 月 '+ +d.slice(8)+' 日'}
  let t=Date.parse(d);streak=t-prev===86400000?streak+1:1;longest=Math.max(longest,streak);prev=t}
  const total=months.reduce((a,b)=>a+b,0),titles=LK_TT.filter(([id])=>S.look?.ach?.[id]).length;
- const fixed=num(S.pet?.ach?.wb),fish=S.demoFish??lkAq('fishDex'),stars=Object.values(S.run296?.stars||{}).slice(0,33).reduce((n,v)=>n+Math.min(3,num(v)),0);
+ const fixed=num(S.pet?.ach?.wb),fish=S.demoFish??lkAq('fishDex'),stars=Object.values(window.Run296?.merge?.({stars:S.run296?.stars}).stars||S.run296?.stars||{}).reduce((n,v)=>n+Math.min(3,num(v)),0);
  const records=[['答題',num(S.total),'題'],['第一次就答對',Math.min(num(S.first),num(S.total)),'題'],['錯題訂正',fixed,'次'],['解鎖稱號',titles,'個'],['農場等級',S.farm?FARM.lvOf(S.farm.xp||0).lv:0,'級'],['釣魚圖鑑',fish,'種'],['節奏跳躍',stars,'顆星'],['跑酷最遠',num(S.run296?.distance),'公尺']];
  const note=longest>=5?['持之以恆的旅人','連續 '+longest+' 天回來練習，這份耐心就是你的超能力。']:fixed?['勇敢的解題家','每一次回頭訂正，你都把曾經的難題變成自己的本領。']:total?['好奇的探險家','你留下了 '+fmt(total)+' 次嘗試。下一道難題，說不定就是下一個驚喜。']:['準備出發的小星星','從第一題開始，為新的一年留下一道光。'];
  return {days:days.length,total,months,best,peak,longest,records,note}

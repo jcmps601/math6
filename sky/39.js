@@ -22,14 +22,16 @@ level.customHazards=level.landingFX=true;
 level.finishFX=()=>burst(player.x,player.y,'#92fff6',45,345);
 
 function enter(t,mode,y,flip=false){
- gate(t,mode,330);warp(t,520,y);level.portals.at(-2).flip=flip
+ gate(t,mode,330);warp(t,520,y);level.portals[level.portals.length-2].flip=flip
 }
 function blade(t,w,y,z,lane=0){
  // Move both edges together so the visible blade retains its thickness.
  const clearance=t<8?32:t>=26&&t<32?48:t>=73&&t<81?39:0;
  const offset=Math.sign(y-z)*clearance;
  y+=offset;z+=offset;
- hit(t-w/2,t+w/2,Math.min(y,z),Math.max(y,z),{art:1+scenes.findLastIndex(([a])=>a<=t),down:y>z,lane})
+ let art=scenes.length;
+ while(art&&scenes[art-1][0]>t)art--;
+ hit(t-w/2,t+w/2,Math.min(y,z),Math.max(y,z),{art,down:y>z,lane})
 }
 tap([0.5,0.720833],[1.5,0.25],[2,0.420833],[2.875,0.2375],[3.25,0.833333],[4.625,0.3125],[5.125,0.225],[5.75,0.679167],[6.875,0.325],[7.5,0.270833]);
 enter(8,'wave',355);
@@ -44,7 +46,7 @@ tap(20.375,21.0625,21.375,[21.8125,0.25],22.625,23.125,23.5,[24.375,0.1875],[24.
 warp(23,296,541);
 enter(26,'ship',237);gate(26,'mini',160,{center:true});
 tap([26.25,0.7],[27.25,0.275],[27.625,0.5125],[28.375,0.1125],[28.75,0.3375],[29.375,0.3875],[30,0.1375],[30.25,0.2625],[30.875,0.5125],[31.625,0.295833]);
-warp(29,272,514);level.portals.at(-2).flip=true;
+warp(29,272,514);level.portals[level.portals.length-2].flip=true;
 gate(32,'big',136,{center:true});enter(32,'spider',124);
 bed(32,35,105,220);roof(32,35,572,419);bed(35,37.999,220,77);roof(35,37.999,419,538);
 const shutters=[32.125,32.625,33,33.9375,34.5,35.125,35.875,36.375,36.875,37.625];
@@ -55,8 +57,8 @@ const upper=[38.5,39.25,39.6875,40.1875,40.5,41,41.4375,41.8125,42.25,42.8125,43
 const bottom=[39,39.5,39.875,40.625,41.0625,41.4375,41.875,42.375,42.875,43.25,43.625];
 tap(...upper.map((t,i)=>[t,[0.1875,0.3125,0.25,0.1875,0.3125,0.1875,0.075,0.125,0.125,0.075,0.1875,0.1875][i]]));
 
-bed(38.85,43.999,374,374,'root25',1);track.beds.at(-1).lane=1;
-roof(38.85,43.999,303,303,1);track.beds.at(-1).lane=2;
+bed(38.85,43.999,374,374,'root25',1);track.beds[track.beds.length-1].lane=1;
+roof(38.85,43.999,303,303,1);track.beds[track.beds.length-1].lane=2;
 bed(38.85,43.999,85);roof(38.85,43.999,615);
 enter(44,'ufo',363);
 tap([44.375,0.1875],44.875,[45.375,0.1875],[45.75,0.1875],[46.125,0.1875],[46.875,0.125],[47.125,0.1875],[47.75,0.1875],[48.125,0.125],48.5625,[49.375,0.125],[49.625,0.1875]);
@@ -158,9 +160,9 @@ shield(56.625,57.875,1,102,[408,444,480,516,480,444,408,444,480,516,480]);
 shield(58.25,59.125,1,102,[373,423,473,524,574,624,660,624]);
 shield(59.75,61.625,1,102,[517,552,588,624,588,552,517,481,517,552,588,624,660,696,660,624]);
 shield(68.5,69.125,1,102,[252,293,333,293,252,211]);
-shield(69.5,70.125,-1,102,[596,555,596,637,677,637]);storms.at(-1).twin=true;
+shield(69.5,70.125,-1,102,[596,555,596,637,677,637]);storms[storms.length-1].twin=true;
 shield(70.625,71.125,1,102,[374,333,293,252,211]);
-shield(71.5,72.25,-1,102,[515,474,515,555,596,637,677]);storms.at(-1).twin=true;
+shield(71.5,72.25,-1,102,[515,474,515,555,596,637,677]);storms[storms.length-1].twin=true;
 blade(56.375,0.1,0,227);blade(56.375,0.1,1020,447);
 blade(57,0.1,0,406);blade(57,0.1,1020,626);
 blade(57.5,0.1,0,334);blade(57.5,0.1,1020,554);
@@ -170,14 +172,14 @@ blade(59.625,0.1,0,371);blade(59.625,0.1,1020,591);
 blade(60.25,0.1,0,478);blade(60.25,0.1,1020,698);
 blade(61.375,0.1,0,586);blade(61.375,0.1,1020,806);
 blade(61.75,0.1,0,550);blade(61.75,0.1,1020,770);
-blade(68.25,0.1,0,61);blade(68.25,.1,848,787);track.haz.at(-1).twin=true;blade(68.25,.1,430,281);
-blade(68.75,0.1,0,223);blade(68.75,.1,848,625);track.haz.at(-1).twin=true;
-blade(69.25,0.1,0,61);blade(69.25,.1,848,787);track.haz.at(-1).twin=true;blade(69.25,.1,430,281);
+blade(68.25,0.1,0,61);blade(68.25,.1,848,787);track.haz[track.haz.length-1].twin=true;blade(68.25,.1,430,281);
+blade(68.75,0.1,0,223);blade(68.75,.1,848,625);track.haz[track.haz.length-1].twin=true;
+blade(69.25,0.1,0,61);blade(69.25,.1,848,787);track.haz[track.haz.length-1].twin=true;blade(69.25,.1,430,281);
 blade(70,0.1,0,61);blade(70,0.1,430,281);
-blade(70.625,0.1,0,264);blade(70.625,.1,848,584);track.haz.at(-1).twin=true;
-blade(71.125,0.1,0,101);blade(71.125,.1,848,747);track.haz.at(-1).twin=true;blade(71.125,.1,430,321);
-blade(71.625,0.1,0,264);blade(71.625,.1,848,584);track.haz.at(-1).twin=true;
-blade(72.25,0.1,0,61);blade(72.25,.1,848,787);track.haz.at(-1).twin=true;blade(72.25,.1,430,281);
+blade(70.625,0.1,0,264);blade(70.625,.1,848,584);track.haz[track.haz.length-1].twin=true;
+blade(71.125,0.1,0,101);blade(71.125,.1,848,747);track.haz[track.haz.length-1].twin=true;blade(71.125,.1,430,321);
+blade(71.625,0.1,0,264);blade(71.625,.1,848,584);track.haz[track.haz.length-1].twin=true;
+blade(72.25,0.1,0,61);blade(72.25,.1,848,787);track.haz[track.haz.length-1].twin=true;blade(72.25,.1,430,281);
 shield(2,3.25,1,122,[328,336,379,427,426,391,349,307,314,306,269]);
 shield(5.25,7,-1,158,[464,457,421,379,337,344,386,434,483,533,532,497,455,413,420]);
 shield(9.25,11,1,145,[399,355,399,443,487,531,531,487,443,399,443,487,443,399,443]);

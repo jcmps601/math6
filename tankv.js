@@ -1161,7 +1161,7 @@
       const signature=JSON.stringify([roundKey,winners]);
       if(group.dataset.looks!==signature){
         const moving=!bridge?.gameReducedMotion?.()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-        group.replaceChildren(...winners.map(([id,name])=>TankLooks.makeVictory(id,name,moving)));
+        group.textContent='';group.append(...winners.map(([id,name])=>TankLooks.makeVictory(id,name,moving)));
         group.dataset.looks=signature;
       }
     }

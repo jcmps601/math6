@@ -113,7 +113,7 @@ header{display:flex;align-items:center;gap:1rem}
 @keyframes ndg{50%{transform:translateX(22px)}}
 .popin{animation:pop .4s;transform-box:fill-box;transform-origin:center}
 /* 平板橫向：目錄縮成圖示 */
-@media (max-width:1200px) and (orientation:landscape){
+@media (max-width:1200px) and (orientation:landscape), (any-pointer:coarse) and (max-width:1400px) and (orientation:landscape){
   body{grid-template-columns:4.4rem 1fr}
   aside{padding:.6rem .35rem;align-items:stretch}
   .unit,.grp h4 .lt,.grp h4 .gc,.grp h4 .ar,.it .tx,.prog .bar{display:none}
@@ -163,6 +163,13 @@ header{display:flex;align-items:center;gap:1rem}
   .slot{height:1.95em;min-width:2.9em}
   #pad button{height:max(3.4rem,58px);font-size:2rem}
   .pn button{padding:.75rem;font-size:1.45rem}
+}
+.eq .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;font-size:.8em;line-height:1.1}
+.eq .frac span:first-child{border-bottom:2px solid currentColor}
+@media(max-width:480px){
+  .tbl>div,.tbl .cc{padding-inline:.1rem}
+  .tbl .slot{min-width:2.5em;padding-inline:.12em}
+  .tbl .chk{padding-inline:.3rem;white-space:nowrap}
 }
 </style>
 </head>
@@ -873,6 +880,7 @@ function renderRows(){const pg=PAGES[cur],st=state[cur];rows.innerHTML='';let tb
     let si=0;const cells=[];
     row.parts.forEach(p=>{let el;
       if(typeof p==='string'){el=document.createElement('span');el.className='t';el.textContent=p;
+        if(p.startsWith('1/4 圓')){el.innerHTML='<span class="frac"><span>1</span><span>4</span></span>';el.append(p.slice(3))}
         if(p==='圓周長')el.classList.add('c');if(p==='直徑')el.classList.add('d')}
       else if(p.fx){el=document.createElement('span');el.className='slot fx';el.textContent=p.fx}
       else{const k=si++;el=document.createElement('span');el.className='slot'+(p.c?' ch':'');el.dataset.ri=ri;el.dataset.si=k;

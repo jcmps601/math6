@@ -26,7 +26,7 @@ function lens(t,y,r=65,lane=0){
 }
 function ray(circuit,a,e,y,z=y,up=false,lane=0){
  bed(a,e,y,z,up?'vault':'root25',1);
- Object.assign(track.beds.at(-1),{circuit,lane})
+ Object.assign(track.beds[track.beds.length-1],{circuit,lane})
 }
 level.interact=t=>{
  for(const b of timedBeams){
@@ -76,7 +76,7 @@ ray(low,8.63,9.84,146,146,false,2);
 tap(8.125,9.25,10,10.375,11.75,12.625,13.625);
 ray(high,9.62,10.15,480,480,false,1);
 trap(9.625,.145,330,447,'saw',0,1);
-orb(10.375,612);level.orbs.at(-1).lane=1;
+orb(10.375,612);level.orbs[level.orbs.length-1].lane=1;
 ray(high,10.83,11.9,585,585,false,1);
 trap(10.62,.46,345,515,'coil',0,1);
 ray(high,12.09,12.78,521,521,false,1);
@@ -148,7 +148,7 @@ roof(44.57,45.49,411,365);roof(47.48,48.27,542,484);
 gate(50,'cube',250);gate(50.125,'mini',255);
 bed(50,50.97,236);tap(50.8125,51.625,52,53.75,54.5,55.375);
 bed(51.13,51.77,298);teeth(51.09,236,42);orb(52,406);
-ray(lens(52.25,535,108),52.45,53.25,485);track.beds.at(-1).off=52.875;
+ray(lens(52.25,535,108),52.45,53.25,485);track.beds[track.beds.length-1].off=52.875;
 trap(52.34,.56,180,340,'coil');
 
 bed(53.31,53.89,68);bed(54.03,54.62,148);bed(54.82,55.53,204);
@@ -160,7 +160,7 @@ gate(58.625,'teleport',310,{destX:X(58.625)+132,destY:215});
 gate(58.625,'teleportExit',215,{x:X(58.625)+132});
 ray(lens(56.625,235,84),56.81,57.62,174,330);
 ray(lens(58.875,159,77),59.01,59.74,116,237);
-ray(lens(60.375,281,91),60.65,61.49,218,160);track.beds.at(-1).off=61.1875;
+ray(lens(60.375,281,91),60.65,61.49,218,160);track.beds[track.beds.length-1].off=61.1875;
 // Thread diagonal gaps, then ride the returning image of the beam.
 for(const [t,y,z,w] of [[56.53,358,459,.38],[57.17,63,240,.61],[57.97,473,639,.38],[58.25,49,274,.4],[59,370,615,.42],[59.62,30,173,.53],[60.12,402,553,.49],[60.5,0,159,.42],[61.17,328,439,.37],[61.75,0,117,.33]])
  trap(t,w,y,z,'mirror',17);

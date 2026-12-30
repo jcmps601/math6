@@ -18,7 +18,7 @@ function inviteList(box,P,{inside,send,sent,allowed=()=>true}){
   const pending=new Set()
   function draw(){
     const top=grid.scrollTop
-    grid.replaceChildren()
+    grid.textContent=''
     for(const i of P.seats()){
       if(+i===+P.seat()||!allowed(i))continue
       const b=document.createElement('button'),label=document.createElement('span')

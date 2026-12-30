@@ -220,7 +220,7 @@ function revealH(g){
  ritual.innerHTML='<small>神話 · '+g.kind+'　／　'+(g.ready&&!preview.test?'已解鎖':'模擬解鎖')+'</small>'+orbitH(g.art,true)+'<strong>'+g.name+'</strong>'+(g.ready&&!preview.test?'已加入收藏，返回商店即可換上':'試看效果，不會領取或更換裝備')+'<section><button>關閉</button><button>重播</button><button>試穿</button></section>';
  const [close,replay,fit]=ritual.querySelectorAll('button');close.onclick=()=>ritual.close();replay.onclick=()=>{revealH(g);ritual.querySelectorAll('button')[1].focus()};fit.onclick=()=>{ritual.close();fitH()};if(!ritual.open)ritual.showModal()
 }
-ritual.onclose=()=>ritual.replaceChildren();
+ritual.onclose=()=>ritual.textContent='';
 function drawH(){
  const items=goals[tab],count=items.filter(g=>g.ready).length;
  for(const el of [hall,ritual]){el.style.setProperty('--gem',themes[tab][1]);el.style.setProperty('--ink',themes[tab][2])}

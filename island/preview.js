@@ -86,7 +86,7 @@ function createPlacement(scene,terrain){
       ctx.setTransform(1,0,0,1,0,0);ctx.translate(117,116);
       ctx.rotate([4.085,1.95,.944,-1.19][rot]);
       ctx.drawImage(canvas,-24,-24,48,48);
-      card.replaceChildren(icon,list[type].name);
+      card.textContent='';card.append(icon,list[type].name);
       Object.assign(card.style,{width:side+'px',height:h+'px',left:spot.x+'px',top:spot.y+'px',fontSize:side<100?'14px':'17px'});
       void card.offsetWidth;
       card.hidden=false;timer=setTimeout(hideCard,1200);return;

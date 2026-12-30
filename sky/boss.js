@@ -33,14 +33,14 @@ function attack(type,time,q,y,props={}){
 }
 function deck(a,e,y,z=y,opt={}){
  bed(a,e,y,z,opt.top?'vault':'root25',1);
- return Object.assign(track.beds.at(-1),opt)
+ return Object.assign(track.beds[track.beds.length-1],opt)
 }
 function change(t,type,y){
  gate(t,type,226);warp(t,380,y)
 }
 function wall(a,e,y,z,opt={}){
  hit(a,e,Math.min(y,z),Math.max(y,z),{grade:(opt.slope||0)*(e-a)/(X(e)-X(a)),art:'shard',down:z<y,...opt});
- return track.haz.at(-1)
+ return track.haz[track.haz.length-1]
 }
 const height=(o,t)=>o.y+(o.z-o.y)*(t-o.a)/(o.e-o.a);
 const active=(o,t)=>(!o.pull||t<o.pull)&&(!o.need||player.damage>=o.need)&&(!o.build||t>=o.build)&&(!o.lane||!player.lane||player.lane===o.lane);
@@ -79,7 +79,7 @@ function stones(a,e,notes,ys,style){
   else if(style!=='rip'||i%2)wall(edge+(q===8.375?.065:.02),land-.018,Math.min(y,z)-48,Math.min(y,z)+(style==='small'?10:31));
   start=land
  });
- deck(start,e,ys.at(-1),ys.at(-1),{style})
+ deck(start,e,ys[ys.length-1],ys[ys.length-1],{style})
 }
 stones(-1,8,[1.125,1.75,2.375,3.5,4.125,4.75,5.5,6.125,6.875,7.625],[80,146,195,104,172,214,120,172,192,117,166],'rip');
 change(8,'robot',114);
@@ -109,6 +109,9 @@ const meteor=t=>t>=98&&t<105;
 level.modeLabel=()=>meteor(totalTime)?'流星':player.dual?'雙擺護鎖':'';
 level.meteor=meteor;
 function flight(a,e,y,mode,notes){
+ function tempoAt(t){
+  for(let j=tempo.length-1;j>=0;j--)if(tempo[j][0]<=t)return tempo[j][1];
+ }
  change(a,mode,y);
  for(const [q,d] of notes)tap([q,d]);
  // Each jaw pair is an actual inclined aperture. The tips use the
@@ -119,7 +122,7 @@ function flight(a,e,y,mode,notes){
   const t=a+k/240;
   if(notes[i+1]?.[0]<=t)i++;
   const [q,d]=notes[i],up=t>=q&&t<q+d;
-  v=mode==='wave'?(up?1:-1)*.62*420*tempo.findLast(([s])=>s<=t)[1]:
+  v=mode==='wave'?(up?1:-1)*.62*420*tempoAt(t):
     meteor(t)?diveVelocity(v,up,dt):glide31(Object.assign(ship,{vy:v}),up,dt);
   h+=v/240;
   if(a>=98){

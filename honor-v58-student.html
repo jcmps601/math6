@@ -3057,7 +3057,7 @@ async function runGacha(whoSeat){
   const still=reduceMotion();
   const position=(x,y)=>'translate('+x+'px,'+y+'px) translate(-50%,-50%)';
   cap.className='gcap';cap.style.transition='none';
-  outlet.hidden=true;prize.replaceChildren();
+  outlet.hidden=true;prize.textContent='';
 
   // 玻璃裡只看得到原本的扭蛋，搖完才從實際出口掉下來。
   document.body.classList.add('churn');
@@ -3092,7 +3092,7 @@ async function runGacha(whoSeat){
     await wait(500);
   }
   const label=document.createElement('span');
-  label.textContent=target.it.label;prize.replaceChildren(label);
+  label.textContent=target.it.label;prize.textContent='';prize.append(label);
   cap.classList.add('open');
   await wait(still?60:420);
   gRefill();landOn(target,whoSeat);
@@ -7190,7 +7190,7 @@ function paintStudentHistory(){
   const showType=$('#v58-prize-filter').value;
   const filtered=showType?prizes.filter(r=>prizeStatus(r)===showType):prizes;
   const prizeList=$('#v58-prize-list');
-  prizeList.replaceChildren();
+  prizeList.textContent='';
   for(const record of filtered.slice(0,studentPrizeLimit)){
     const date=studentTime(record.drawnAt)||record.dateText||record.date;
     const redeemed=studentTime(record.redeemedAt||record.doneAt)||record.doneDate;
@@ -7205,7 +7205,7 @@ function paintStudentHistory(){
   $('#v58-more-prizes').hidden=filtered.length<=studentPrizeLimit;
 
   const list=$('#v58-student-history');
-  list.replaceChildren();
+  list.textContent='';
   for(const event of pupil.activity.slice(0,studentHistoryLimit)) addStudentRow(list,activityView(event));
   $('#v58-history-empty').hidden=pupil.activity.length>0;
   $('#v58-more-history').hidden=pupil.activity.length<=studentHistoryLimit;

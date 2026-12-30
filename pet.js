@@ -802,8 +802,56 @@
     d[k]=(d[k]||0)+n;
     applyCounters(p,al);
   }
+  const petOf = (p, sp) => p.st === 'pet' && p.sp === sp ? p : p.box?.[sp];
+  function restoreColors(p) {
+    if (!p?.cl?.s) return p;
+    for (const sp of [p.sp, ...Object.keys(p.box || {})]) {
+      const pet = petOf(p, sp);
+      if (!pet || !sp) continue;
+      for (let i = 1; i < XS.length; i++) {
+        if (p.cl.s['shop_xo_' + sp + '_' + i] >= XS[i].p) (pet.xo ||= {})[i] = 1;
+      }
+    }
+    return p;
+  }
+  // 舊版一次只能有一顆普通蛋。用當時已收集的初始種類識別這一輪，合併前固定下來。
+  const starterOwned = (p, k) => p.dex?.[k] || petOf(p, k);
+  function tagEggs(p) {
+    if (!p?.eggs) return;
+    const eggs = eggList(p.eggs);
+    let n = 0;
+    for (const e of eggs) if (e.t === 0 && !e.sp && !e.eid) {
+      const sources = SP_KEYS.filter(k => petOf(p,k)?.e18);
+      const id = sources.length === 1 ? 'lv18_' + sources[0] : '';
+      e.eid = id && !p.eggDone?.[id] && !eggs.some(x => x.eid === id)
+        ? id : 'old_' + STARTERS.filter(k => starterOwned(p,k)).join('_') + '_' + n++;
+    }
+    if (p.eggDone && eggs.some(e => e.t === 0 && p.eggDone[e.eid])) {
+      p.eggs = eggs.filter(e => e.t !== 0 || !p.eggDone[e.eid]);
+    }
+  }
+  function mergeNormalEggs(p, other) {
+    tagEggs(p); tagEggs(other);
+    const done = {...p.eggDone, ...other.eggDone};
+    const pending = new Map();
+    for (const [src, peer] of [[p,other],[other,p]]) {
+      for (const e of eggList(src.eggs)) {
+        if (e.t !== 0 || !e.eid) continue;
+        // 舊版孵蛋不寫收據。只有對方也領過這份獎、蛋已不在且多了初始寵物才視為孵過。
+        const sources = String(e.eid).startsWith('lv18_') ? [e.eid.slice(5)] :
+          SP_KEYS.filter(k => petOf(src,k)?.e18);
+        if (sources.length && sources.every(k => petOf(peer,k)?.e18) &&
+            !eggList(peer.eggs).some(x => x.t === 0) &&
+            STARTERS.some(k => starterOwned(peer,k) && !starterOwned(src,k))) done[e.eid] = 1;
+        if (!pending.has(e.eid) || e.ex > pending.get(e.eid).ex) pending.set(e.eid,e);
+      }
+    }
+    if (Object.keys(done).length) p.eggDone = done;
+    for (const key of Object.keys(done)) pending.delete(key);
+    return pending;
+  }
   function mergePet(a, b) {
-    if (!a) return guardianCompact(b); if (!b) return guardianCompact(a);
+    if (!a || !b) { tagEggs(a || b); return restoreColors(guardianCompact(a || b)); }
     guardianJoyPrune(a);guardianJoyPrune(b);
     const xa = a.xl, xb = b.xl;
     /* 兩份不是同一隻（pb 建立時間不同）：通常是新平板、清過資料，雲端還沒讀回來就先開了一份空的。
@@ -819,14 +867,30 @@
     /* 兩台裝置都有動過：買過的東西兩邊合起來；造型（帽子、眼鏡、房間、顏色）看哪一邊最後換的，
        不然在 A 台換的造型，會被 B 台比較新的整份資料蓋回去（看起來像「換了沒變」） */
     const un = k => { if (other[k] && typeof other[k] === 'object') pick[k] = Object.assign({}, other[k], pick[k] || {}); };
-    ['own', 'rooms', 'xo', 'dex', 'got', 'fo'].forEach(un);
+    const pending = mergeNormalEggs(pick, other);
+    ['own', 'rooms', 'dex', 'got', 'fo'].forEach(un);
     if ((other.fzu || 0) > (pick.fzu || 0)) { pick.fz = other.fz; pick.fzu = other.fzu; }   // 房間擺設：看哪一台最後擺的
     if ((other.fau || 0) > (pick.fau || 0)) { pick.fa = other.fa; pick.fau = other.fau; }   // 擺設的大小、位置：看哪一台最後調的
     const counters=mergeCounters(pick,other);
     const ach = Object.assign({}, other.ach || {}, pick.ach || {}); for (const k in other.ach || {}) if (typeof other.ach[k] === 'number' && typeof ach[k] === 'number') ach[k] = Math.max(ach[k], other.ach[k]); pick.ach = ach; applyCounters(pick,counters);
     /* 另一台孵出來的寵物、拿到的蛋不能被蓋掉（不然圖鑑有、寵物屋卻沒有；或任務達成了蛋卻不見） */
     const box = Object.assign({}, pick.box || {}); for (const k in other.box || {}) if (!box[k] && k !== pick.sp) box[k] = other.box[k]; if (other.sp && other.st === 'pet' && other.sp !== pick.sp && !box[other.sp] && pick.st === 'pet') { const o = {}; PF.forEach(k => { if (other[k] !== undefined) o[k] = other[k]; }); box[other.sp] = o; } pick.box = box;
-    const eg = eggList(pick.eggs); eggList(other.eggs).forEach(e => { if (e && e.sp && !eg.some(x => x.sp === e.sp) && !(pick.dex || {})[e.sp] && pick.sp !== e.sp && !box[e.sp]) eg.push(e); }); pick.eggs = eg;
+    for (const sp of [pick.sp, ...Object.keys(box)]) {
+      const dest = petOf(pick,sp), src = petOf(other,sp);
+      if (!dest || !src) continue;
+      for (const i in src.xo || {}) if (src.xo[i]) (dest.xo ||= {})[i] = src.xo[i];
+      if (src.e18) dest.e18 = 1;
+    }
+    const eg = [];
+    for (const e of eggList(pick.eggs)) {
+      if (e.t !== 0 || !e.eid) eg.push(e);
+      else if (pending.has(e.eid)) { eg.push(pending.get(e.eid)); pending.delete(e.eid); }
+    }
+    for (const e of eggList(other.eggs)) {
+      if (e.t === 0 && pending.has(e.eid)) { eg.push(pending.get(e.eid)); pending.delete(e.eid); }
+      else if (e.sp && !eg.some(x => x.sp === e.sp) && !(pick.dex || {})[e.sp] && pick.sp !== e.sp && !box[e.sp]) eg.push(e);
+    }
+    pick.eggs = eg;
     if ((other.lu || 0) > (pick.lu || 0) && other.sp === pick.sp && other.st === pick.st) { LOOK.forEach(k => { pick[k] = other[k]; }); pick.lu = other.lu; }
     /* 2026-11-26 帶哪一隻在身邊：看哪一台最後「換寵物」（su）。以前看整份資料誰比較新，另一台還帶著舊寵物、只是有在練習，就會把剛換的寵物換回去 */
     if ((other.su || 0) > (pick.su || 0) && other.st === 'pet' && pick.st === 'pet' && other.sp && other.sp !== pick.sp && pick.box && pick.box[other.sp]) {
@@ -839,7 +903,7 @@
     if(pick.agj||other.agj){const receipts={...pick.agj};for(const [d,x] of Object.entries(other.agj||{})){if(!x||receipts[d])continue;receipts[d]=x;if(pick.st==='pet'&&pick.sp===x.sp&&(+x.t||0)>(pick.jt||0)){pick.joy=Math.min(100,(pick.joy||0)+(+x.n||0));pick.jt=x.t}}pick.agj=receipts}
     guardianCompact(pick);if(pick.xl)xpFix(pick);pick.coin=coinOf(pick);
     mergeCrystals(pick, other);
-    return pick;
+    return restoreColors(pick);
   }
   function P() {
     if (!sum) return null;
@@ -857,7 +921,8 @@
       if (n) { coinAdd(p, n); p.refund2 = n; } p.u = Date.now();
     }
     p.box = p.box || {}; if(!Array.isArray(p.eggs)||p.eggs.some(e=>e==null))p.eggs=eggList(p.eggs); p.dex = p.dex || {}; p.got = p.got || {}; p.ach = p.ach || {}; p.own = p.own || {}; p.rooms = p.rooms || {};
-    return p;
+    tagEggs(p);
+    return restoreColors(p);
   }
   /* 舊版的寵物換到新版：等級不會掉（照新版同一個等級換算經驗），以前買的顏色退錢 */
   function migrate(p) {
@@ -1043,7 +1108,7 @@
     const lv = lvOf(p.xp || 0).lv;
     if (lv >= EVO[1] && !p.e18) {
       p.e18 = 1; const left = STARTERS.filter(k => !p.dex[k] && !p.eggs.some(e => e.t === 0));
-      if (left.length) { p.eggs.push({ t: 0, ex: 0 }); got.push('🥚 養到最終進化，得到一顆普通蛋！'); } else { coinAdd(p, 100); got.push('🎁 養到最終進化，得到 🪙100！'); }
+      if (left.length) { p.eggs.push({ t: 0, ex: 0, eid: 'lv18_' + p.sp }); got.push('🥚 養到最終進化，得到一顆普通蛋！'); } else { coinAdd(p, 100); got.push('🎁 養到最終進化，得到 🪙100！'); }
     }
     if (lv >= MAXLV && !p.e30) {
       p.e30 = 1; const left = SP_KEYS.filter(k => SPECIES[k].r === 1 && !SPECIES[k].taskOnly && !p.dex[k] && !p.got[k]);
@@ -1709,20 +1774,39 @@
     p.su = Date.now();
     save(p); toast(`🐾 ${nameOf(p)}來陪你了！`); render();
   }
+  function eggChanged() { closeModal(); toast('蛋籃或寵物已更新，請再確認一次'); render(); }
+  function takeEgg(p, expected) {
+    const e = p?.eggs[0];
+    if (!e || p.st !== 'pet' || e.t !== expected.t || e.sp !== expected.sp ||
+        e.eid !== expected.eid || !((e.ex || 0) >= EGG_NEED[e.t | 0])) return false;
+    if (e.eid) {
+      if (p.eggDone?.[e.eid]) return false;
+      (p.eggDone ||= {})[e.eid] = 1;
+    }
+    p.eggs.shift();
+    return true;
+  }
   function eggTap(i) {
     const p = P(), e = p.eggs[i]; if (!e) return;
     if (i) { toast('🥚 一次孵一顆，等前面的蛋孵完喔'); return; }
     if ((e.ex || 0) < EGG_NEED[e.t | 0]) { toast(`🥚 再答對一些題目，蛋就會孵化（${Math.round((e.ex || 0) / EGG_NEED[e.t | 0] * 100)}%）`); return; }
     const fl = el('div', 'pflash'); document.body.appendChild(fl); setTimeout(() => fl.remove(), 900); tone2(500, .1); setTimeout(() => tone2(700, .12), 200);
-    if (e.t === 0 || !e.sp) pickSpecies(sp => newPet(sp, 0));
-    else { const S = SPECIES[e.sp], m = modal(`<div class="pmh">🎉 ${EGG_N[e.t]}裂開了！</div><div class="pnow vis">${petArt({ sp: e.sp, lv: 1, mood: 'happy' })}</div><div class="pmh2">是<b>${S.n}</b>！<small>${TIER[S.r]}寵物・${S.f.join(' → ')}</small></div><button class="go" id="pok">幫牠取名字 ▶</button>`); try { confetti(140); sfx.win(); } catch (x) { } tap(m.querySelector('#pok'), () => newPet(e.sp, 0)); }
+    const expected = {...e};
+    if (e.t === 0 || !e.sp) pickSpecies(sp => newPet(sp, expected), expected);
+    else { const S = SPECIES[e.sp], m = modal(`<div class="pmh">🎉 ${EGG_N[e.t]}裂開了！</div><div class="pnow vis">${petArt({ sp: e.sp, lv: 1, mood: 'happy' })}</div><div class="pmh2">是<b>${S.n}</b>！<small>${TIER[S.r]}寵物・${S.f.join(' → ')}</small></div><button class="go" id="pok">幫牠取名字 ▶</button>`); try { confetti(140); sfx.win(); } catch (x) { } tap(m.querySelector('#pok'), () => newPet(expected.sp, expected)); }
   }
   /* 從蛋籃孵出來的新寵物：先取名字，再問要不要帶在身邊 */
-  function newPet(sp, i) {
+  function newPet(sp, expected) {
     pickName(sp, async nm => {
-      const p = P(); p.eggs.splice(i, 1); p.dex[sp] = 1; p.box[sp] = { nm, xp: 0, h: '', g: '', k: '', b: '', x: 0, xo: {} };
+      const p = P();
+      if (!p || petOf(p,sp) || (!TST() && p.dex[sp]) || !takeEgg(p,expected)) return eggChanged();
+      p.dex[sp] = 1; p.box[sp] = { nm, xp: 0, h: '', g: '', k: '', b: '', x: 0, xo: {} };
       save(p); closeModal(); toast(`🐣 歡迎 ${NAMES[nm]}！`); try { sfx.win(); confetti(100); } catch (e) { }
-      if (await ask(`<div class="paskp">${petArt({ sp, lv: 1, mood: 'happy' })}</div>要換 ${NAMES[nm]} 帶在身邊嗎？<small>帶在身邊的寵物才會升級；${nameOf(p)}可以隨時換回來</small>`, '帶牠！', '等一下')) { delete p.box[sp]; p.box[p.sp] = pick(p); PF.forEach(k => delete p[k]); Object.assign(p, { nm, xp: 0, h: '', g: '', k: '', b: '', x: 0, xo: {} }); p.sp = sp; p.su = Date.now(); save(p); }
+      if (await ask(`<div class="paskp">${petArt({ sp, lv: 1, mood: 'happy' })}</div>要換 ${NAMES[nm]} 帶在身邊嗎？<small>帶在身邊的寵物才會升級；${nameOf(p)}可以隨時換回來</small>`, '帶牠！', '等一下')) {
+        if (p !== P() || p.sp === sp || !p.box[sp]) return render();
+        const next = p.box[sp]; delete p.box[sp]; p.box[p.sp] = pick(p);
+        PF.forEach(k => delete p[k]); Object.assign(p, next); p.sp = sp; p.su = Date.now(); save(p);
+      }
       tab = 'house'; render();
     });
   }
@@ -1785,23 +1869,25 @@
     const S = T.querySelector('select'); if (S) S.onchange = () => { p.sp = S.value; p.su = Date.now(); p.dex = p.dex || {}; p.dex[S.value] = 1; delete p.evo; go(); };
   }
   function hatch() {
-    const w = document.getElementById('ppet'); if (!w || hatch.busy) return; hatch.busy = 1;
+    const w = document.getElementById('ppet'); if (!w || hatch.busy) return; hatch.busy = 1; const birth = P().pb;
     w.classList.add('shake'); tone2(400, .1); setTimeout(() => tone2(500, .1), 300); setTimeout(() => tone2(650, .1), 600);
     setTimeout(() => {
       hatch.busy = 0; const f = el('div', 'pflash'); document.body.appendChild(f); setTimeout(() => f.remove(), 900);
-      pickSpecies(sp => pickName(sp, nm => { const p = P(); p.sp = sp; p.nm = nm; p.st = 'pet'; p.xp = 0; p.dex[sp] = 1; setFull(p, 80); setJoy(p, 80); try { sfx.win(); confetti(120); } catch (e) { } toast(`🐣 歡迎 ${NAMES[nm]}！以後要一起努力喔！`); save(p); closeModal(); render(); }));
+      pickSpecies(sp => pickName(sp, nm => { const p = P();
+        if (!p || p.st !== 'egg' || p.pb !== birth || !(p.ex >= EGG_NEED[0]) || p.box[sp] || p.dex[sp]) return eggChanged();
+        p.sp = sp; p.nm = nm; p.st = 'pet'; p.xp = 0; p.dex[sp] = 1; setFull(p, 80); setJoy(p, 80); try { sfx.win(); confetti(120); } catch (e) { } toast(`🐣 歡迎 ${NAMES[nm]}！以後要一起努力喔！`); save(p); closeModal(); render(); }));
     }, 1300);
   }
   function modal(html) { closeModal(); mod = el('div', 'netDialog pmod', `<div class="pmc">${html}</div>`); document.body.appendChild(mod); return mod; }
   function closeModal() { if (mod) mod.remove(); mod = null; }
   /* 選初始寵物（還沒有的才能選） */
-  function pickSpecies(cb) {
+  function pickSpecies(cb, expected) {
     /* 一般：還沒養過的初始寵物；測試帳號：20 種裡現在沒在養的都能選（換寵物、送蛋測試用） */
     const p = P(), own = k => k === p.sp || (p.box || {})[k];
     let list = TST() ? SP_KEYS.filter(k => !own(k)) : STARTERS.filter(k => !p.dex[k]);
     if (!list.length) {   // 初始寵物都養過了（稀有、傳說要用稀有蛋、傳說蛋孵）：這顆蛋換成金幣，不會卡住
       const m = modal(`<div class="pmh">🎉 蛋裂開了！</div><div class="pmh2">初始寵物你都養過了！<br>這顆蛋變成 🪙100 金幣</div><button class="go" id="pok">收下 🪙100</button>`);
-      tap(m.querySelector('#pok'), () => { p.eggs.splice(0, 1); coinAdd(p, 100); save(p); closeModal(); render(); }); return;
+      tap(m.querySelector('#pok'), () => { const p = P(); if (!expected || !takeEgg(p,expected)) return eggChanged(); coinAdd(p, 100); save(p); closeModal(); render(); }); return;
     }
     const m = modal(`<div class="pmh">🎉 蛋裂開了！你想要哪一隻寵物？</div><div class="pspg">${list.map(k => `<button data-s="${k}">${petArt({ sp: k, lv: 1, mood: 'happy' })}<b>${SPECIES[k].n}</b><small>${SPECIES[k].f.join('→')}</small></button>`).join('')}</div>`);
     m.querySelectorAll('[data-s]').forEach(b => tap(b, () => cb(b.dataset.s)));

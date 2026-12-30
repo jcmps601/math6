@@ -60,7 +60,7 @@ function obstacle(t,w,y,h,art,twin=false,lane=0){
  hit(t-w/2,t+w/2,Math.min(y,y+h),Math.max(y,y+h),{down:h<0,art,twin,lane})
 }
 function island(a,e,y,z=y,lane=0){
- bed(a,e,y,z);if(lane)Object.assign(track.beds.at(-1),{fold:1,lane})
+ bed(a,e,y,z);if(lane)Object.assign(track.beds[track.beds.length-1],{fold:1,lane})
 }
 // The first two notes teach opposite switches before the split steps.
 function orbit(a,e,notes,mini=false){
@@ -130,7 +130,7 @@ for(const lane of [1,2]){
   obstacle(k+.242,.088,ys[i],38,'shell',false,lane)
  })
 }
-orb(32.875,501);level.orbs.at(-1).lane=1;
+orb(32.875,501);level.orbs[level.orbs.length-1].lane=1;
 change(34,'robot',109);gate(34.125,'dual',393);
 bed(34,40.999,90);
 for(const [i,q] of [34.5,35.25,36.375,37.25,38,39.25,40.375].entries()){

@@ -99,7 +99,7 @@ window.mountRunPK=function(B,game){
    result.hidden=!place;
    if(place)result.textContent=place!==1?'你跑了 '+s.meters[me]+' 公尺，第 '+place+' 名！':
      s.winner.includes(',')?'你和同學並列第 1 名！':s.dead?.[me]?'你跑得最遠，第 1 名！':'你跑到最後，第 1 名！';
-   $('pkRows').replaceChildren();
+   $('pkRows').textContent='';
    const order=end?ids(s).sort((a,b)=>s.rank[a]-s.rank[b]):[];
    for(const i of new Set([...order,...people(s)])){
      const p=s.players?.[i],row=document.createElement('div');
@@ -215,7 +215,7 @@ window.mountRunPK=function(B,game){
  function strip(){
    const rows=$('pkStrip'),order=ids(s).sort((a,b)=>meters(b)-meters(a));
    function meters(i){return s.dead?.[i]?.m??(i===me?game.position().m:pos[i]?.g===s.g?pos[i].m:0)}
-   rows.replaceChildren();
+   rows.textContent='';
    for(const i of order){
      const el=document.createElement('b'),m=document.createElement('span');
      el.className=s.dead?.[i]?'out':i===me?'mine':'';
@@ -310,7 +310,8 @@ window.mountRunPK=function(B,game){
    if(!room){stop();game.menu(true);return}
    const ref=room,created=s.created,m=confirmed(),t=now();
    try{
-     if(B.connected())await tx(v=>{
+     if(!B.connected()){fail();return}
+     const left=await tx(v=>{
        if(!v.players?.[me])return;
        if(v.phase==='play'){
          B.out(v,me,loss?.at??t,loss?.m??m,loss?.quit??true,t);
@@ -320,8 +321,15 @@ window.mountRunPK=function(B,game){
          delete v.players[me]
        }
        return v
-     })
+     }).catch(()=>false)
+     if(!left){
+       const current=(await ref.child('state').get()).val();
+       if(room!==ref)return;
+       if(!B.connected()){fail();return}
+       if(current?.created===created&&current.players?.[me]&&!current.players[me].left){fail();return}
+     }
    }catch{fail();return}
+   if(room!==ref)return;
    stop();game.menu(true);B.recover();
    if(B.connected())await B.clean(ref,created,true).catch(()=>{})
  }
@@ -342,7 +350,7 @@ window.mountRunPK=function(B,game){
    panel.querySelector('.card').classList.toggle('choosing',show)
    list.hidden=$('pkRefresh').hidden=!show
    $('pkInvite').textContent=show?'收起':'邀同學'
-   if(!show){picker=null;list.replaceChildren();return}
+   if(!show){picker=null;list.textContent='';return}
    const current=room
    picker=inviteList(list,P,{sent:invited,allowed:B.canInvite,
      inside:i=>!!s&&people(s).includes('p'+i),

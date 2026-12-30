@@ -24,7 +24,7 @@ const U=map21,X=t=>110+V*U(t),key=(t,h=.067)=>q21.push([t,h]),floor=(a,e,y,z=y,k
  whale=(...p)=>{for(let j=1;j<p.length;j++){const [a,h]=p[j-1],[e,z]=p[j];floor(a,e,h,z,'whale')}};
 def.parts=['鯨背上的日出','倒懸星殿','風眼','崩落群島','分光雲洞','逆瀑追鯨','星環斷層','碎石風暴','歸航'];
 tips3.push('越過雙鰭，騎上噴泉','順著發光的石面換邊','穿過正在閉合的島群','碎晶一踩就會掉落','穿過兩道雲中裂縫','跟著瀑頂往上飛','沿著島底翻轉重力','從落石之間衝出去','回到鯨背');
-for(let t of [0,9.8,19.54,28.44,40.9,48.41,55.64,62.37,71.3])b.gems.push({x:X(t),mode:'cube',gdir:1,speedF:events21.filter(e=>e[0]<=t).at(-1)[1],beat:t*def.bpm/60,taken:false});
+for(let t of [0,9.8,19.54,28.44,40.9,48.41,55.64,62.37,71.3])b.gems.push({x:X(t),mode:'cube',gdir:1,speedF:events21.filter(e=>e[0]<=t).pop()[1],beat:t*def.bpm/60,taken:false});
 b.finishX=X(75);
 for(let [t,v] of events21.slice(1))b.portals.push({x:X(t),type:'speed',value:v,cy:t===36.93?452:65});
 whale([-2,0],[0,0],[.5,140],[.97,54],[1.13,54]);jump(.98,54);whale([1.4,137],[1.9,137]);jump(1.76,137,62);
@@ -43,7 +43,7 @@ for(let [q,y,z,e] of [[16.19,311,227,17.14],[17,227,325,17.94],[17.8,325,244,18.
  key(q);cap(q+.21,q+.38,y-52);gem(q+.29,y-146);roof(q+.422,e,z)}
 door(18.6,'normal',184);floor(18.76,20.94,0);
 door(20.23,'ship');for(let [q,d,h,r,l] of [[20.56,.46,66,21.64,160],[22.08,.58,125,23.13,225],[23.57,.51,90,24.78,141]]){
- key(q,d);fin(q+.49,q+.61,h-25,'closing');cap(r,r+.16,l);track.haz.at(-1).closing=true;gem(q+.53,h+72);gem(r,r===23.13?117:25)}
+ key(q,d);fin(q+.49,q+.61,h-25,'closing');cap(r,r+.16,l);track.haz[track.haz.length-1].closing=true;gem(q+.53,h+72);gem(r,r===23.13?117:25)}
 floor(20.94,25.88,0);door(25.28,'cube');jump(25.76,0);floor(26.18,26.92,77);jump(26.78,77,56);floor(27.24,27.62,133);floor(27.62,28.26,133,0);floor(28.26,29.36,0);
 door(28.94,'robot');let y=0;
 for(let [q,z,d,e] of [[29.22,115,.39,30.24],[30.13,62,.063,30.91],[30.78,178,.38,31.81],[31.7,276,.38,32.69],[32.56,205,.067,33.35],[33.22,320,.38,34.32],[34.19,428,.38,35.14],[35.03,373,.067,35.83],[35.68,481,.38,36.96]]){
@@ -52,9 +52,9 @@ for(let [q,z,d,e] of [[29.22,115,.39,30.24],[30.13,62,.063,30.91],[30.78,178,.38
 door(36.54,'cube',512);floor(36.91,37.37,380,380,'shard');floor(37.48,38.36,0);
 jump(38.21,0);floor(38.62,39.13,78);jump(39,78);floor(39.44,39.8,152);floor(39.8,40.64,152,0);floor(40.64,49.42,0);
 door(41.21,'wave');for(let [q,d] of [[41.52,.72],[43.18,.47],[44.36,.84],[46.28,.44],[47.38,.40]]){
- key(q,d);fin(q+d-.045,q+d+.045,(d-.22)*V*.62);track.haz.at(-1).wing=.34;
+ key(q,d);fin(q+d-.045,q+d+.045,(d-.22)*V*.62);track.haz[track.haz.length-1].wing=.34;
  if(q===44.36){rock(U(44.05),U(44.5),121,202,'prism21');for(let j=0;j<5;j++)gem(44.1+j*.146,19+V*.62*(1.42-Math.abs(j*.146-.5)))}
- else{cap(q-.19,q-.08,110);track.haz.at(-1).wing=.29;}
+ else{cap(q-.19,q-.08,110);track.haz[track.haz.length-1].wing=.29;}
  for(let f of [.5,1,1.53])gem(q+d*f,19+(f<=1?f:2-f)*V*.62*d)}
 door(48.27,'cube');door(48.9,'ufo');
 for(let [q,h] of [[49.2,35],[49.6,92],[50.01,151],[50.42,207],[52.27,92],[52.67,147],[53.08,209],[53.49,269]]){
@@ -67,7 +67,7 @@ for(let [i,[q,z]] of [[58.32,399],[59.04,39],[59.86,298],[60.56,0]].entries()){
  gem(q+.58,z+(i%2?19:-19))}
 door(61.36,'cube');door(62.91,'ship');
 for(let [q,d,h,r,c] of [[63.19,.45,67,64.13,139],[64.47,.64,161,65.68,171],[66.02,.41,55,66.94,134],[67.27,.56,114,68.38,152],[68.74,.7,141,70,187]]){
- key(q,d);fin(q+.54,q+.65,h-28,'closing');cap(r,r+.16,c);track.haz.at(-1).closing=true;gem(q+.56,q===66.02?169:q===67.27?199:q===68.74?192:h+69);gem(r+.09,r===70?102:r===68.38?47:29)}
+ key(q,d);fin(q+.54,q+.65,h-28,'closing');cap(r,r+.16,c);track.haz[track.haz.length-1].closing=true;gem(q+.56,q===66.02?169:q===67.27?199:q===68.74?192:h+69);gem(r+.09,r===70?102:r===68.38?47:29)}
 floor(63.48,72.25,0);door(70.48,'cube');jump(72.09,0);whale([72.51,86],[73.1,86]);jet(72.88,86);fin(73.13,73.33,196,'fall');whale([73.54,242],[73.94,242],[74.52,150],[76,150]);
 q21.sort((a,b)=>a[0]-b[0]);b.portals.sort((a,b)=>a.x-b.x)
 }
@@ -107,7 +107,7 @@ for(let [j,q] of [50.13,50.86,51.61,52.8,53.57,54.29,55.29,56.12,56.84,57.59,58.
  let high=[0,2,3,5,7,8,10].includes(j);
  for(let top of [false,true]){
  let main=top===high,k=main?0:(j%2?.072:-.056),h=main?70:27;
- danger(q+.225+k,q+.383+k,top?396-h:h,top);track.haz.at(-1).chord=top;coin(q+.305+k,top?250:146)
+ danger(q+.225+k,q+.383+k,top?396-h:h,top);track.haz[track.haz.length-1].chord=top;coin(q+.305+k,top?250:146)
  }}
 gate(59.04,'dualOff',95);ledge(59.31,65.38,0);gate(59.65,'swing',85);
 for(let [q,d] of [[60.04,.72],[61.9,.94],[64.06,.55]]){
@@ -2422,7 +2422,7 @@ function step(s,qs,heights,bot=false,end=9){
  bed(a,t+.122,y,y,'lace');if(s!==36||i!==4)coin(t+(low?.18:.30),y+(low?85:bot?162:147));
  if(low){rock(t+.035,t+.35,y+138,995,'tunnel');rock(t+.162,t+.24,-220,y+24)}
  else if(i%3===1||i===0){waves.push([t+.303,y+36,0])}
- else {rock(t+.21,t+.37,-150,y+51);if(s>=27)track.haz.at(-1).needle31=true}
+ else {rock(t+.21,t+.37,-150,y+51);if(s>=27)track.haz[track.haz.length-1].needle31=true}
  a=t+(low?.31:bot?.465:.424);y=z;
  }
  bed(a,s+end,y,y,'lace');if(bot)gate(s+end-.14,'cube',65)
@@ -2435,7 +2435,7 @@ function pair(s,qs,e){
  for(let i=0;i<=qs.length;i++){
  let y=path[i],a=i===qs.length?s+e:s+qs[i],roof=396+y;
  bed(start,a+(i===qs.length?0:.122),y,y,'mirrorBase');
- bed(start,a+(i===qs.length?0:.122),roof,roof,'vault');track.beds.at(-1).twin31=true;
+ bed(start,a+(i===qs.length?0:.122),roof,roof,'vault');track.beds[track.beds.length-1].twin31=true;
  if(i===qs.length)break;
  K.push([a,.067]);let top=(i+(s===57?1:0))%2;
  waves.push([a+.30,y+(top?356:40),top]);if(i%3===2||s===57&&i%3===0)waves.push([a+(s===57?.40:.31),y+(top?40:356),1-top]);
@@ -2479,7 +2479,7 @@ function jaws(s,e,notes){
  wing(a,q+.119,y,'lace');K.push([q,hold]);
  const end=q+(small?.32:.49);
  if(small){net(q+.075,q+.32,y+142);rock(q+.17,q+.242,-190,y+26);coin(q+.19,y+78)}
- else {rock(q+.26,q+.39,-190,y+76);track.haz.at(-1).needle31=true;coin(q+.32,y+185);waves.push([q+.41,y+52,0])}
+ else {rock(q+.26,q+.39,-190,y+76);track.haz[track.haz.length-1].needle31=true;coin(q+.32,y+185);waves.push([q+.41,y+52,0])}
  y=h;a=end
  }wing(a,e,y,'ridge');gate(e-.12,'cube',60)
 }
@@ -2490,7 +2490,7 @@ bed(36,36.17,0);bed(36.16,36.63,164);bed(36.63,37.31,164,0,'ridge');duel(37.31,[
 // One touch controls both. Blue spider below, pink reflected spider above.
 function duet(s,e,times,mixed){
  const roof=mixed?436:396,inside=mixed?268:238;
- gate(s+.12,'dual',70);b.portals.at(-1).silkPair=mixed?'relay':'mirror';
+ gate(s+.12,'dual',70);b.portals[b.portals.length-1].silkPair=mixed?'relay':'mirror';
  if(!mixed)gate(s+.39,'spider',129);
  bed(s,e,roof,roof,'silkRoof');bed(s+.29,e-.25,inside,inside,'silkRail');
  if(!mixed){bed(s,e,0,0,'root25');bed(s+.34,e-.29,158,158,'vault')}
@@ -2531,7 +2531,7 @@ eclipse(49,57,'ball',[.69,1.61,2.38,3.52,4.46,5.24,6.37,7.18],333);
 duet(57,65,[.73,1.61,2.49,3.41,4.2,5.12,6.04,7.13],true);
 // Wing beats pull the membranes shut. Clear the ridge, then dive below the hanging fangs.
 function breath(a,e,h,top){
- rock(a,e,top?h:-170,top?990:h,top?'tunnel':'rock');track.haz.at(-1).closing=true
+ rock(a,e,top?h:-170,top?990:h,top?'tunnel':'rock');track.haz[track.haz.length-1].closing=true
 }
 bed(65,75,0);bed(65,75,396,396,'vault');gate(65.13,'ship',75);
 for(let [a,d] of [[65.64,.79],[67.35,.54],[72.08,.56],[73.4,.78]]){
@@ -2583,7 +2583,7 @@ for(const [x,msg] of [[.12,'看振翅避開月刃，從低網下穿過'],[9.1,'�
 // Use existing gates. Paired tempo stretches cancel at the next checkpoint.
 function tempo(start,slow,fast,end){
  const spans=[[start,slow,.8],[slow,fast,1.2],[fast,end,1]];
- for(const [a,e,f] of spans){gate(a,'speed',84);b.portals.at(-1).value=f}
+ for(const [a,e,f] of spans){gate(a,'speed',84);b.portals[b.portals.length-1].value=f}
  function clock(x){return x+spans.reduce((v,[a,e,f])=>v+Math.max(0,Math.min(x,e)-a)*(1/f-1),0)}
  for(let k of K)if(k[0]>=start&&k[0]<end){const t=k[0];k[1]=clock(t+k[1])-clock(t);k[0]=clock(t)}
 }
@@ -2591,8 +2591,8 @@ tempo(20.4,23.6,28.4,29);
 tempo(40.6,43.8,48.6,49);
 tempo(95.4,98.6,103.4,104);
 function warp(q,y,to,flip){
- gate(q,'teleport',y);Object.assign(b.portals.at(-1),{destX:X(q),destY:to,flip});
- gate(q,'teleportExit',to+(flip?-38:38));b.portals.at(-1).landing31=flip?-1:1
+ gate(q,'teleport',y);Object.assign(b.portals[b.portals.length-1],{destX:X(q),destY:to,flip});
+ gate(q,'teleportExit',to+(flip?-38:38));b.portals[b.portals.length-1].landing31=flip?-1:1
 }
 warp(36.16,53,183,false);warp(104.25,59,356,true);warp(106.21,323,19,false);
 gate(104.02,'mirror',100);gate(111.76,'mirrorOff',119);
@@ -2764,7 +2764,7 @@ raft(34.77,36.82,29,235);hop(35.35,87,61);hop(36.08,160,58);
 red(36.92,37.09,294);bed(37.22,37.83,125,125,'high');red(37.94,38.14,180);
 bed(38.3,38.55,52);bed(38.55,39.07,52,0);bed(39.07,40.23,0);
 for(let i=b.coins.length-1;i>=0;i--)if(b.coins[i].x>=X(39.35)&&b.coins[i].x<X(49.2))b.coins.splice(i,1);
-gate(39.94,'ship',86);b.portals.at(-1).sub=true;
+gate(39.94,'ship',86);b.portals[b.portals.length-1].sub=true;
 bed(40.23,50.12,0);cap(40.04,48.84,342);
 for(let [q,r,h] of [[40.65,41.02,170],[42.36,42.63,172],[43.73,43.89,146],[45.61,45.98,135],[47.39,47.58,129]]){red(q,r,h);coin((q+r)/2,q===47.39?308:323)}
 for(let [q,r,h] of [[41.58,41.87,157],[43.13,43.26,217],[44.6,44.92,159],[46.62,46.79,162],[48.27,48.58,151]]){down(q,r,h);coin((q+r)/2,q===43.13?115:19)}
@@ -2818,7 +2818,7 @@ const cap=(l,r,y)=>bed(l,r,y,y,'vault'), floor=(l,r,y=0)=>bed(l,r,y,y,'basalt');
 const shot=(q,y,d=1)=>{arc(q,y);moon(q+.29,y+55*d,d<0,.162)};
 const bead=(q,h)=>b.orb(X(q)/T,h/T,'yellow');
 const pad=(q,y,big)=>b.pads.push({x:X(q)+17,y,dir:1,type:big?'yellow':'pink',power:big?1250:840,cool:0});
-const iris=(q,y,h,w=.16)=>{moon(q,y-h,false,w);track.haz.at(-1).iris=1;moon(q,y+h,true,w);track.haz.at(-1).iris=-1;coin(q,q===42.12?93:q===47.57?88:y)};
+const iris=(q,y,h,w=.16)=>{moon(q,y-h,false,w);track.haz[track.haz.length-1].iris=1;moon(q,y+h,true,w);track.haz[track.haz.length-1].iris=-1;coin(q,q===42.12?93:q===47.57?88:y)};
 gate(20.72,'ball',75);
 for(let [i,[q,h]] of [[21.13,310],[21.91,65],[22.56,408],[23.36,148],[24.13,504],[24.95,63],[25.91,279],[26.54,0]].entries()){
  let up=i%2===0;
@@ -2919,7 +2919,7 @@ for(const list of [track.beds,track.haz])for(const o of list.slice()){
 for(let o of [...b.coins,...b.pads,...b.portals,...b.orbs]){
  for(let p of [[o,'x'],[o.hi25,0],[o.lo25,0]])if(p[0]&&p[0][p[1]]>=X(10.3))p[0][p[1]]+=V*(p[0][p[1]]>=X(20.38)?40:20)
 }
-for(const a of track.marks)if(a[0]>20)a[0]+=50;
+for(const a of track.marks)if(a[0]>20)a[0]+=40;
 def.parts=['樹冠與林底','花苞接力','巨木裂隙','懸根樹洞','螢花盪索','折枝逃生','第二次岔路','花瀑歸巢'];
 tips3.splice(0,tips3.length,'空中接黃球到樹冠，略過就走林底','碰到花蕊，下一片葉子才會舒展','機器人短跳鑽根，長按翻越樹樁','蜘蛛能貼住青色樹根的兩面','波浪沿螢火穿過交錯的尖藤','枯葉踩過就會下沉','跳上高枝，或沿斜根滑向林底','順著花瀑連續往上跳');
 b.finishX=X(80);b.gems.length=0;
@@ -3066,8 +3066,8 @@ let s=0,lane='',start=0,style=({24:'basalt',25:'root25',26:'iron',28:'ice',30:'c
 function key(q,d=.067){if(lane!='low')K.push([s+q,d]);if(lane!='high')L.push([s+q,d])}
 function base(a,e,y,z=y,k=style){bed(s+a,s+e,y,z,k,lane)}
 function hit(a,e,h,up=false){rock(s+a,s+e,up?h:-100,up?1300:h,N===24?up?'waning':'waxing':up?'tunnel':N===26?'slag':N===30?'vent':'rock',lane)}
-function gold(q,h){coin(s+q,h);if(lane)b.coins.at(-1).branch=lane}
-function door(q,k,h=72){gate(s+q,k,h);if(N===29&&lane)b.portals.at(-1).rail29=lane}
+function gold(q,h){coin(s+q,h);if(lane)b.coins[b.coins.length-1].branch=lane}
+function door(q,k,h=72){gate(s+q,k,h);if(N===29&&lane)b.portals[b.portals.length-1].rail29=lane}
 function cam(q,y){if(!lane)track.cam.push([s+q,y])}
 function steps(times,ys,bot=false,end=10,y=0,a=0){
 if(bot)door(.18,'robot');
@@ -3099,15 +3099,15 @@ function canopy(){
  base(6.14,6.59,65);base(7.93,8.54,128);key(8.4);gold(8.73,276);hit(8.62,8.76,196);base(8.9,10,0);cam(8.45,128);cam(9.25,0)
 }
 function sluice(){
- base(0,10,0);base(.26,9.65,396,396,'vault');door(.28,'ship',119);b.portals.at(-1).sub=true;
+ base(0,10,0);base(.26,9.65,396,396,'vault');door(.28,'ship',119);b.portals[b.portals.length-1].sub=true;
  for(const [q,d] of [[1,.53],[2.35,.66],[3.87,.49],[5.18,.71],[6.82,.5],[8.17,.64]]){
  key(q,d);hit(q-.19,q+.05,154);hit(q+d+.02,q+d+.18,320,true);gold(q-.1,d<.6?286:372);gold(q+d+.11,d===.53?185:d===.49?217:d===.5?202:d===.71?37:70)}
  door(9.42,'cube',308)
 }
 function glide(pairs){
  base(0,10,0);door(.25,'wave');for(let [q,d] of pairs){key(q,d);
- hit(q+d-.054,q+d+.054,Math.round(V*.62*(d-.23)));track.haz.at(-1).wing=.31;
- hit(q-.21,q-.09,121,true);track.haz.at(-1).wing=.30;
+ hit(q+d-.054,q+d+.054,Math.round(V*.62*(d-.23)));track.haz[track.haz.length-1].wing=.31;
+ hit(q-.21,q-.09,121,true);track.haz[track.haz.length-1].wing=.30;
  gold(q+d/2,19+V*.31*d);gold(q+d,19+V*.62*d);gold(q+d*1.54,19+V*.28*d)}
  door(9.72,'cube')
 }
@@ -3129,7 +3129,7 @@ function tide(qs,seed){base(0,10,0);base(0,10,396,396,'vault');door(.23,'dual');
  qs.forEach((q,i)=>{key(q);let high=(i+seed)%3===0,peak=61+seed*3;
  for(let j=0;j<2;j++){
  const tall=j===+high,shift=tall?.022:i%2?.06:-.042;
- hit(q+.205+shift,q+.395+shift,tall?peak:32);const o=track.haz.at(-1);o.tide=true;
+ hit(q+.205+shift,q+.395+shift,tall?peak:32);const o=track.haz[track.haz.length-1];o.tide=true;
  if(j){o.y=396-o.z;o.z=396;o.kind='tunnel';o.top=true}
  gold(q+.31+shift,j?251:145)}
  });door(9.77,'dualOff')
@@ -3175,14 +3175,14 @@ sluice,
 30:[()=>steps([.67,1.42,2.17,2.94,3.7,4.46,5.21,6.1,6.85,7.61,8.39,9.14],[83,156,45,129,211,93,168,58,124,192,82,0]),
 ()=>invert([.68,1.42,2.24,3.12,3.89,4.72,5.54,6.3,7.02,7.77,8.55,9.23],[260,49,312,77,368,59,281,21,285,37,252,0]),
 ()=>glide([[.67,.51],[1.91,.49],[3.13,.62],[4.57,.51],[5.84,.58],[7.2,.43],[8.27,.62]]),
-()=>{steps([.66,1.39,2.15,2.91,3.68,4.43,5.21,5.99,6.73,7.5,8.26,9.05],[79,158,216,100,168,64,132,216,109,185,82,0]); for(let i=0;i<12;i++){let o=track.beds.at(-1-i);o.kind='detach';o.a+=.002*i}}]
+()=>{steps([.66,1.39,2.15,2.91,3.68,4.43,5.21,5.99,6.73,7.5,8.26,9.05],[79,158,216,100,168,64,132,216,109,185,82,0]); for(let i=0;i<12;i++){let o=track.beds[track.beds.length-1-i];o.kind='detach';o.a+=.002*i}}]
 };
 // Extra set pieces use the same units, gravity, jump strengths and collision code.
 function spring(q,h,big=true){
  b.pads.push({x:X(s+q)+17,y:h,dir:1,type:big?'yellow':'pink',power:big?1250:840,cool:0});
  for(let d of big?[.17,.34,.51]:[.19,.37])gold(q+d,h+19+(big?1250:840)*d-1400*d*d)
 }
-function air(q,y,color='yellow'){key(q);b.orb(X(s+q)/T,y/T,color);if(lane&&N===29)b.orbs.at(-1).rail29=lane}
+function air(q,y,color='yellow'){key(q);b.orb(X(s+q)/T,y/T,color);if(lane&&N===29)b.orbs[b.orbs.length-1].rail29=lane}
 function leap(q,y){key(q);hit(q+.213,q+.38,y+52);gold(q+.28,y+149)}
 function cave(q,y){hit(q+.05,q+.36,y+136,true);hit(q+.16,q+.24,y+27);key(q);gold(q+.2,y+88)}
 function ridge(q,y){key(q,.4);hit(q+.305,q+.44,y+76);gold(q+.31,y+168)}
@@ -3204,7 +3204,7 @@ function overfall(){
  hit(3.56,3.86,127,true);base(3.97,9.77,396,396,'vault');door(4.03,'dual');
  for(let [i,q] of [4.43,5.16,5.94,6.88,7.61,8.33,9.08].entries()){
  key(q);for(let j=0;j<2;j++){let tall=(i%2===j),a=q+(tall?.232:.163),h=tall?74:29;
- hit(a,a+.18,h);let o=track.haz.at(-1);o.tide=true;if(j){o.y=396-h;o.z=396;o.kind='tunnel';o.top=true}gold(q+.29,j?250:146)}
+ hit(a,a+.18,h);let o=track.haz[track.haz.length-1];o.tide=true;if(j){o.y=396-h;o.z=396;o.kind='tunnel';o.top=true}gold(q+.29,j?250:146)}
  }door(9.79,'dualOff');cam(1.7,78);cam(2.57,264);cam(3.68,0)
 }
 function iceFall(){
@@ -3264,7 +3264,7 @@ if(N===28){
  cave(3.53,161);base(3.64,4.5,161);ridge(4.37,161);base(4.84,5.49,274);base(5.49,6.35,274,0);base(6.35,7.64,0);
  hit(6.28,6.48,155,true);cave(6.79,0);ridge(7.5,0);base(7.99,8.69,114);ridge(8.56,114);base(9.07,10,0);door(9.84,'cube');
  for(let a of [[.8,0],[1.7,208],[2.57,280],[3.42,160],[4.4,160],[5.36,272],[6.41,0],[8.2,100],[9.7,0]])cam(...a)};
- acts[N][6]=()=>{glide([[.76,.43],[1.82,.72],[3.53,.5]]);track.beds.at(-1).e=s+5.46;b.portals.at(-1).x=X(s+4.81);leap(5.32,0);crack(5.74,6.23,76);leap(6.11,76);crack(6.55,7.02,143);leap(6.88,143);air(7.19,291);hit(7.48,7.62,357);base(7.74,8.31,339);base(8.31,9.82,339,0);base(9.82,10,0);cam(5,0);cam(6.8,152);cam(7.94,334);cam(9.8,0)};
+ acts[N][6]=()=>{glide([[.76,.43],[1.82,.72],[3.53,.5]]);track.beds[track.beds.length-1].e=s+5.46;b.portals[b.portals.length-1].x=X(s+4.81);leap(5.32,0);crack(5.74,6.23,76);leap(6.11,76);crack(6.55,7.02,143);leap(6.88,143);air(7.19,291);hit(7.48,7.62,357);base(7.74,8.31,339);base(8.31,9.82,339,0);base(9.82,10,0);cam(5,0);cam(6.8,152);cam(7.94,334);cam(9.8,0)};
  acts[N][7]=()=>{base(0,1.05,0);leap(.89,0);air(1.2,148);hit(1.48,1.57,203);base(1.71,2.29,205);spring(2.16,205);
  hit(2.4,2.68,372);base(2.76,3.25,403);base(3.25,4.12,403,212);base(4.12,4.67,212);hit(4.06,4.23,339,true);leap(4.53,212);
  crack(5,5.47,128);leap(5.34,128);crack(5.79,6.27,59);leap(6.15,59);base(6.57,7.08,142);spring(6.96,142);
@@ -3277,8 +3277,8 @@ if(N===29){
  if(i===1||i===3){
  base(1.99,i===3?5.98:10,0);door(2.05,'wave');
  for(let [q,d] of (i===1?[[2.43,.68],[4,.45],[5.18,.81],[7.07,.54],[8.35,.49]]:[[2.46,.44],[3.59,.8],])){
- key(q,d);hit(q+d-.052,q+d+.052,Math.round(V*.62*(d-.245)));track.haz.at(-1).wing=.31;
- hit(q-.21,q-.09,121,true);track.haz.at(-1).wing=.3;
+ key(q,d);hit(q+d-.052,q+d+.052,Math.round(V*.62*(d-.245)));track.haz[track.haz.length-1].wing=.31;
+ hit(q-.21,q-.09,121,true);track.haz[track.haz.length-1].wing=.3;
  for(let u of [.34,.66,1,1.49])gold(q+u*d,19+V*.62*d*Math.min(u,2-u))
  }if(i===3){door(5.4,'cube');leap(5.84,0);air(6.15,148);hit(6.41,6.59,227);base(6.68,7.4,209);leap(7.25,209);base(7.7,8.27,83);leap(8.13,83);air(8.44,233);hit(8.71,8.86,305);base(8.96,9.32,287);base(9.32,10,287,0)}else door(9.68,'cube')
  }else{
@@ -3301,7 +3301,7 @@ if(N===29){
  door(9.8,'cube')}
 }
 if(N===30){
- function carriage(a,e,y,type){base(a,e,y,y,type?'detach':'car');let o=track.beds.at(-1);o.express=type}
+ function carriage(a,e,y,type){base(a,e,y,y,type?'detach':'car');let o=track.beds[track.beds.length-1];o.express=type}
  acts[N][0]=()=>{
  carriage(0,1.14,0,0);leap(.99,0);carriage(1.42,2,75,1);leap(1.87,75);air(2.18,223);
  hit(2.42,2.62,300);carriage(2.73,3.49,283,0);leap(3.35,283);carriage(3.86,4.36,162,1);leap(4.23,162);
@@ -3323,15 +3323,15 @@ if(N===30){
 if(N===27){
  acts[N][3]=()=>{base(0,10,0);base(.21,9.77,396,396,'vault');door(.24,'dual');
  for(let [i,q] of [.74,1.5,2.92,4.56,5.32,6.14,7.61,9.04].entries()){
- key(q);let top=[0,1,1,0,1,0,0,1][i];hit(q+.223,q+.408,62);let o=track.haz.at(-1);o.tide=true;
+ key(q);let top=[0,1,1,0,1,0,0,1][i];hit(q+.223,q+.408,62);let o=track.haz[track.haz.length-1];o.tide=true;
  if(top){o.y=334;o.z=396;o.top=true;o.kind='tunnel'}gold(q+.3,top?250:146);gold(q+.41,top?263:135);
  if([1,2,5,6].includes(i)){rock(s+q+.81,s+q+1.04,105,291,'prism21');gold(q+.93,19)}
  }door(9.75,'dualOff')};
- acts[N][6]=()=>{base(0,10,0);base(.26,5.53,396,396,'vault');door(.28,'ship',119);b.portals.at(-1).sub=true;
+ acts[N][6]=()=>{base(0,10,0);base(.26,5.53,396,396,'vault');door(.28,'ship',119);b.portals[b.portals.length-1].sub=true;
  for(let [q,d] of [[1,.53],[2.35,.66],[3.87,.49]]){
  key(q,d);hit(q-.19,q+.05,154);hit(q+d+.02,q+d+.18,320,true);gold(q-.1,d<.6?286:372);gold(q+d+.11,d===.53?185:d===.49?217:70)}
  door(5.28,'cube',191);base(6.12,9.78,396,396,'vault');door(6.22,'dual');
- for(let [i,q] of [6.61,7.38,8.99].entries()){key(q);hit(q+.19,q+.41,65);let o=track.haz.at(-1);o.tide=true;
+ for(let [i,q] of [6.61,7.38,8.99].entries()){key(q);hit(q+.19,q+.41,65);let o=track.haz[track.haz.length-1];o.tide=true;
  if(i!==1){o.top=true;o.y=331;o.z=396;o.kind='tunnel'}gold(q+.31,147);gold(q+.31,249)}
  rock(s+8.16,s+8.51,115,281,'prism21');door(9.84,'dualOff')}
 }
@@ -3346,7 +3346,7 @@ if(N===26){
  key(8.29);key(8.66);hit(8.5,8.59,68);base(8.61,10,0);hit(9.13,9.53,101,true);gold(8.5,167);gold(9.3,19);door(9.8,'cube');
  for(let a of [[2.21,0],[3.31,180],[4.56,345],[5,342],[6.09,168],[6.87,186],[7.77,0]])cam(...a)
  };
- acts[N][4]=()=>{base(0,10,0);base(.22,9.68,396,396,'vault');door(.26,'wave');b.portals.at(-1).flux=true;
+ acts[N][4]=()=>{base(0,10,0);base(.22,9.68,396,396,'vault');door(.26,'wave');b.portals[b.portals.length-1].flux=true;
  for(let [q,d] of [[.77,1.08],[2.82,.61],[4.33,1.46],[6.48,.72],[8.02,.87]]){
  key(q,d);hit(q+.48,q+d+.045,230);gold(q+.56,377);if(d>.86)gold(q+d,377);
  hit(q+d+.49,Math.min(9.6,q+d+.62),173,true);gold(q+d+.57,19)}
@@ -3357,14 +3357,14 @@ if(N===27){
  base(0,.9,0);spring(.76,0);hit(1.02,1.21,137);base(1.42,1.91,156);leap(1.8,156);base(2.22,2.94,231);base(2.94,3.65,231,0);base(3.65,4.28,0);hit(3.61,3.89,123,true);
  leap(4.15,0);base(4.59,5.01,68);leap(4.89,68);base(5.34,5.89,134);spring(5.74,134);
  hit(6,6.23,292);base(6.42,6.94,192);base(6.94,7.54,192,0);base(7.54,10,0);hit(7.5,7.86,130,true);
- for(let q of [8.09,9.13]){leap(q,0);track.haz.at(-1).tide=true}
+ for(let q of [8.09,9.13]){leap(q,0);track.haz[track.haz.length-1].tide=true}
  };
  acts[N][6]=()=>{
  base(0,10,0);base(.42,4.94,300,300,'vault');door(.34,'flip',100);
  for(let q of [1.15,1.92,3.35,4.16]){key(q);hit(q+.244,q+.398,244,true);gold(q+.3,152)}
  hit(2.8,3.1,159);gold(2.93,281);door(4.94,'normal',242);hit(5.55,5.85,149,true);
  base(6.12,9.78,396,396,'vault');door(6.22,'dual');
- for(let [i,q] of [6.61,7.38,8.99].entries()){key(q);hit(q+.19,q+.41,65);let o=track.haz.at(-1);o.tide=true;
+ for(let [i,q] of [6.61,7.38,8.99].entries()){key(q);hit(q+.19,q+.41,65);let o=track.haz[track.haz.length-1];o.tide=true;
  if(i!==1){o.top=true;o.y=331;o.z=396;o.kind='tunnel'}gold(q+.31,147);gold(q+.31,249)}
  rock(s+8.16,s+8.51,115,281,'prism21');door(9.84,'dualOff')
  }
@@ -3396,9 +3396,9 @@ if(N===30){
 if(N===27){
  acts[N][5]=()=>{
  base(0,1,0);leap(.87,0);base(1.3,3.24,64,253,'raft');
- for(let q of [1.71,2.48]){let y=64+(q-1.3)*97;leap(q,y);track.haz.at(-1).tide=true}
+ for(let q of [1.71,2.48]){let y=64+(q-1.3)*97;leap(q,y);track.haz[track.haz.length-1].tide=true}
  base(3.24,4.68,253,0);base(4.68,5.35,0);hit(4.62,4.98,119,true);leap(5.21,0);
- base(5.63,7.19,77,227,'raft');leap(6.09,121);track.haz.at(-1).tide=true;
+ base(5.63,7.19,77,227,'raft');leap(6.09,121);track.haz[track.haz.length-1].tide=true;
  leap(7.06,214);base(7.56,8.19,109);leap(8.06,109);base(8.52,10,0);hit(9.06,9.22,60);key(8.82);gold(9.12,144);
  }
 }
@@ -3683,7 +3683,7 @@ function buildLevel(idx) {
   function vent(h=1.45,space=8,top=false){
     const w=1.12;
     b.block(b.cx,top?9-h:0,w,h);
-    Object.assign(b.solids.at(-1),{vent:true,top});
+    Object.assign(b.solids[b.solids.length-1],{vent:true,top});
     b.coin(b.cx+.56,top?9-h-1.25:h+1.25);b.flat(space);
   }
   function tunnel(type,ys,dx,gap){
@@ -3693,7 +3693,7 @@ function buildLevel(idx) {
       const w=i%3===1?1.75:1;
       for(const k of [0,1]){
         const h=(k?9-y:y)-gap/2;
-        if(h>.05){b.block(b.cx,k?9-h:0,w,h);Object.assign(b.solids.at(-1),{jaw:k,cy:y});}
+        if(h>.05){b.block(b.cx,k?9-h:0,w,h);Object.assign(b.solids[b.solids.length-1],{jaw:k,cy:y});}
       }
       b.coin(b.cx+w*.5,y); b.flat(dx+(i%3===0?1:0));
     });
@@ -3708,9 +3708,9 @@ function buildLevel(idx) {
     const x=b.cx;
     heights.forEach((h,i)=>{
       const u=x+2.8+i*step;
-      b.block(u,h-.74,3.75,.74);Object.assign(b.solids.at(-1),{raft:true,drop:3.2});
+      b.block(u,h-.74,3.75,.74);Object.assign(b.solids[b.solids.length-1],{raft:true,drop:3.2});
       b.coin(u+1.55,h+.72);b.coin(u+5.4,h+3);
-      if(jet&&i%2===1&&i<heights.length-1){b.block(u+4.9,0,1.05,h+1.18);b.solids.at(-1).vent=true}
+      if(jet&&i%2===1&&i<heights.length-1){b.block(u+4.9,0,1.05,h+1.18);b.solids[b.solids.length-1].vent=true}
     });
     b.flat(Math.ceil(step*heights.length+.3));
     (b.rivers15||=[]).push([x*T,b.cx*T]);b.flat(7);
@@ -3736,7 +3736,7 @@ function buildLevel(idx) {
     b.orb(x+2.65,3.15,'yellow');
     for(let i=0;i<4;i++){
       const u=x+6.45+i*7.5;
-      b.block(u,5.13,4.55,.48);b.solids.at(-1).bonus=true;
+      b.block(u,5.13,4.55,.48);b.solids[b.solids.length-1].bonus=true;
       b.coinLine(u+.65,6.32,3,1.48);
     }
     const first=b.coins.length;bridge([1.3,1.3,1.3,1.3,1.3],7.5); b.coins.splice(first+1,8);
@@ -3771,7 +3771,7 @@ function buildLevel(idx) {
       const skew=b.skew||0;
       const grid=def.isle===12?4:16;
       b.cx=2.5+skew+Math.ceil((b.cx-2.5-skew-1e-7)/grid)*grid;
-      def.parts.push(name);b.gem();b.gems.at(-1).beat=(b.cx-4.5-2.5-skew)/4;b.flat(def.parts.length<=2?3.5:1);fn();b.flat(1)
+      def.parts.push(name);b.gem();b.gems[b.gems.length-1].beat=(b.cx-4.5-2.5-skew)/4;b.flat(def.parts.length<=2?3.5:1);fn();b.flat(1)
     }
     function ridge(ys,step=6){
       for(let i=1;i<ys.length;i++){
@@ -3781,7 +3781,7 @@ function buildLevel(idx) {
     }
     function shelf(h,w,roof=false,fire=false){
       b.block(b.cx,roof?9-h:0,w,h);
-      Object.assign(b.solids.at(-1),{cliff11:true,roof11:roof,blast321:fire});
+      Object.assign(b.solids[b.solids.length-1],{cliff11:true,roof11:roof,blast321:fire});
     }
     function ledges(heights,space=6){
       for(const h of heights){shelf(h,space-.8);b.coin(b.cx+1.8,h+.85);b.flat(space)}
@@ -3829,7 +3829,7 @@ function buildLevel(idx) {
       }
       function lift(hs){
         for(const h of hs){
-          shelf(h,4.5);b.solids.at(-1).lift11=1.15;
+          shelf(h,4.5);b.solids[b.solids.length-1].lift11=1.15;
           b.coin(b.cx+3,h+1.6);b.flat(6.5)
         }
         b.flat(6)
@@ -3845,12 +3845,12 @@ function buildLevel(idx) {
       }
       function drift(type,seq,step=8,width=4.6){
         const x=b.cx;b.portal(type==='sub'?'ship':type==='flux'?'wave':type,null,3);
-        b.portals.at(-1)[type]=true;b.flat(8);
+        b.portals[b.portals.length-1][type]=true;b.flat(8);
         seq.forEach((v,i)=>{
           const y=Math.abs(v),span=step*(i%2?.54:.33);
           for(let top of [0,1]){
             const h=(top?9-y:y)-width/2;
-            if(h>.05){shelf(h,span,!!top);if(type==='flux')b.solids.at(-1).coil=true}
+            if(h>.05){shelf(h,span,!!top);if(type==='flux')b.solids[b.solids.length-1].coil=true}
           }
           if(type==='sub'&&v<0)b.currents.push({x:(b.cx+span)*T,w:(step-span)*T,force:y>4?-1350:1350});
           b.coin(b.cx+span*.4,y);b.flat(step)
@@ -3879,7 +3879,7 @@ function buildLevel(idx) {
       function glass(seq){
         for(const v of seq){
           if(v>0){shelf(v,2.4);b.coin(b.cx+1,v+1.25)}
-          else {shelf(-v,2.4);b.solids.at(-1).ghost=true;shelf(7.1,2.4,true);b.coin(b.cx+1,.7)}
+          else {shelf(-v,2.4);b.solids[b.solids.length-1].ghost=true;shelf(7.1,2.4,true);b.coin(b.cx+1,.7)}
           b.flat(8)
         }
       }
@@ -3990,7 +3990,7 @@ break;}
       part('逆焰分流',()=>{flight('ship',[3,5,6.6,4,2,3,5],6,4.2,true);
         const x=b.cx;b.portal('ship',null,2);b.sign(x,7,'飛越上層收集金幣或從下方穿越');b.flat(9);
         for(const h of [3.55,4.15,3.4,3.8]){
-          b.block(b.cx,h,6,1.45);b.solids.at(-1).bonus=true;
+          b.block(b.cx,h,6,1.45);b.solids[b.solids.length-1].bonus=true;
           b.coinLine(b.cx+.8,h+3.1,3,1.85);b.flat(7)
         }
         b.flat(3);b.portal('cube');b.ceilSegs.push([x*T,b.cx*T]);b.flat(6)});
@@ -6906,7 +6906,7 @@ function buildFx298(){
  const api=window.RunShop298,v=api?.inventory(),box=document.getElementById('fx298');
  if(!v||!box)return;
  document.getElementById('money298').textContent=(v.trial?'試用':'節奏')+'金幣 '+v.money;
- box.replaceChildren();
+ box.textContent='';
  v.names.forEach((name,i)=>{
   const owns=!i||v.o[i],btn=document.createElement('button');
   btn.className='skin-btn'+(v.fx.id===i?' equipped':'');
@@ -7063,6 +7063,7 @@ function showTicketMessage(msg) {
   document.getElementById('ticket-msg').classList.add('on');
 }
 function requestStart(kind, idx) {
+  if(offer333)return;
   if(kind==='level'&&(!Number.isInteger(idx)||!LEVEL_DATA[idx]||!isUnlocked(idx)))return showToast('前一關跑到 50% 就能解鎖！');
   if (ticketPending) return;
   if(!held322&&until317&&!endless&&Date.now()>=until317&&['playing','paused','dead'].includes(state)){tick317();return}
@@ -7102,7 +7103,7 @@ function applyProgress(data) {
     if (!Array.isArray(src)) return;
     for (var i = 0; i < 22; i++) {
       var v = Number(src[i]);
-      if (isFinite(v)) dst[i] = Math.max(0, Math.min(max, Math.floor(v)));
+      if (isFinite(v)) dst[i] = Math.max(dst[i], Math.min(max, Math.floor(v)));
     }
   }
   numArr(data.stars, earnedStars, 3);
@@ -7110,10 +7111,10 @@ function applyProgress(data) {
   numArr(data.unlockPct, unlockPct, 100);
   numArr(data.bestCoins, bestCoins, 9999);
   if (Array.isArray(data.cleared))
-    for (var i = 0; i < 22; i++) cleared[i] = !!data.cleared[i];
-  if (isFinite(Number(data.bestEndless))) bestEndless = Math.max(0, Math.floor(Number(data.bestEndless)));
+    for (var i = 0; i < 22; i++) cleared[i] = cleared[i] || !!data.cleared[i];
+  if (isFinite(Number(data.bestEndless))) bestEndless = Math.max(bestEndless, Math.floor(Number(data.bestEndless)));
   if (isFinite(Number(data.totalCoins))) {
-    const synced354 = Math.max(0, Math.floor(Number(data.totalCoins)));
+    const synced354 = Math.max(totalCoins, Math.floor(Number(data.totalCoins)));
     walletStart354 += synced354-totalCoins; // 同步差額不算本局拾取
     totalCoins = synced354;
   }
@@ -7224,7 +7225,7 @@ function baseCamY() {
  if(N3===25){const t=(player.x-110)/level.def.speed;return groveCamera()+(W>H?viewH()*.24*(smooth21(43.25,44.03,t)-smooth21(44.5,45.57,t)):0)}if(N3===21)return horizonWhale();if(N3===22)return bellCam();const track=window.dreamTrack,rt=(player.x-110)/level.def.speed;
  if(N3===31){
 const band=(a,b)=>smooth21(a-.58,a,rt)-smooth21(b,b+.48,rt);
-return -viewH()*(W>H?.245:.35)+(W>H?38*(band(40,48.9)+band(57,64.9))+48*(band(29,35.65)+band(95,103.7))+93*band(117,125)+62*band(126,129.3):0)}if(N3===27&&([0,2,3,5,6,7].includes(Math.floor(rt/10)))){const v=Math.min(1,(rt%10)/.32,(10-rt%10)/.32);return -viewH()*(W<H?.39:.31)*(1-v)-Math.max(0,viewH()-396)*.35*v;}if(track.cam&&rt>=track.cam[0][0]&&rt<track.cam.at(-1)[0]){
+return -viewH()*(W>H?.245:.35)+(W>H?38*(band(40,48.9)+band(57,64.9))+48*(band(29,35.65)+band(95,103.7))+93*band(117,125)+62*band(126,129.3):0)}if(N3===27&&([0,2,3,5,6,7].includes(Math.floor(rt/10)))){const v=Math.min(1,(rt%10)/.32,(10-rt%10)/.32);return -viewH()*(W<H?.39:.31)*(1-v)-Math.max(0,viewH()-396)*.35*v;}if(track.cam&&rt>=track.cam[0][0]&&rt<track.cam[track.cam.length-1][0]){
  const i=track.cam.findIndex(v=>v[0]>rt),[a,h]=track.cam[i-1],[e,z]=track.cam[i],m=(rt-a)/(e-a);
  return h+(z-h)*m*m*(3-2*m)-viewH()*(W<H?.39:.31)}
  const t=track.cam&&rt>=70.38?rt-50:rt,points=N3===21?[[0,0],[0.9,69],[2.28,222],[3.22,45],[4,234],[5,0],[6.4,0],[7.7,66],[8.8,101],[9.75,0],[10.8,0],[11.88,98],[12.83,431],[13.3,430],[13.94,310],[14.74,369],[15.6,197],[16,0],[16.7,0],[17.9,103],[19.2,50],[21,142],[22,142],[22.66,0],[23.9,0],[25,110],[25.88,20],[26.8,172],[27.36,172],[28,0],[29,0],[30.63,88],[31.53,115],[32.6,37],[33.4,0],[39.9,0],[40.9,56],[42.21,170],[43.74,282],[44.4,277],[45.53,0],[46.88,0],[48.96,250],[49.88,445],[50.98,80],[51.6,0],[59.19,0],[60.09,94],[61.19,288],[62.06,520],[63,246],[63.67,275],[64.34,180],[65,94],[70,94]]:N3===26?[[0,0],[1,80],[2.2,210],[3.46,53],[4.1,119],[4.95,269],[5.65,192],[6.6,84],[7.5,141],[8.34,0],[10.5,0],[11.25,0],[12.1,127],[13.36,315],[14.4,198],[15.36,198],[15.97,43],[17,172],[17.8,0],[19.35,0],[19.95,105],[20.38,0],[21.34,0],[22.9,154],[23.6,303],[24.49,303],[25.17,105],[26.29,222],[27.19,118],[28.32,242],[29.2,0],[32,0]]:N3===25?[[0,0],[1,80],[1.86,154],[2.26,198],...(player.bank3==='low'?[[2.62,22],[3.33,57],[4.15,141],[5.25,32],[6.3,109],[7.03,180],[7.73,10],[8.7,100]]:[[2.83,381],[4.21,454],[5.12,585],[6.16,340],[7.07,405],[7.9,216],[8.62,95]]),[9.48,0],[10.56,0],[11.32,47],[12,75],[13.5,111],[14.5,136],[15.36,157],[16.46,119],[17.46,31],[18.6,0],[20.4,0],[21.23,161],...(player.bank3==='low'?[[22,18],[23,92],[24.21,18],[25.55,159],[26.46,57]]:[[22.1,249],[23.46,335],[24.5,561],[25.54,303],[26.34,160]]),[27.3,79],[27.99,261],[28.35,286],[29.12,481],[29.55,451],[30.2,260]]:N3===24?[[0,0],[.9,140],[2,68],[3.45,0],[4.4,184],[5.38,38],[6.52,290],[7.5,114],[8.6,200],[10,0],[11,0],[12.3,170],[13.23,76],[14.22,310],[15.09,167],[16,348],[17,0],[17.7,0],[19.15,157],[20.1,0],[21,29],[22,45],[23,95],[24.5,166],[25.45,55],[26.8,0],[28.89,154],[29.9,0],[31,92],[34.8,92],[35.6,138],[36.45,214],[37.36,438],[37.72,432],[38.4,232],[39.7,0],[40.63,0],[41.42,182],[42.12,35],[43.09,235],[44.29,0],[45.19,191],[46.07,0],[46.9,146],[47.56,10],[48.53,224],[49.5,0],[50.73,0],[51.64,175],[52.82,292],[53.46,302],[54.13,125],[55.07,353],[56.05,192],[56.96,377],[57.94,188],[59.61,0],[60.95,64],[62.3,67],[63.81,0],[64.99,222],[65.86,12],[66.72,218],[67.66,0],[68.92,78],[69.89,0],[70.77,0],[71.74,244],[73.14,0],[74.37,203],[75.2,44],[76.25,279],[77.22,43],[78.43,357],[81,370]]:N3===22?[[0,0],[1.72,141],[2.5,86],[4,205],[4.65,130],[5.52,481],[6.84,504],[7.87,221],[9.33,91],[10,0],[10.98,0],[11.5,122],[12.63,95],[13.69,161],[14.8,110],[16.7,60],[18.29,198],[19.15,175],[19.75,0],[21,0],[21.82,26],[22.54,178],[23.6,140],[24.12,95],[24.87,271],[25.9,230],[26.71,380],[27.5,369],[28.3,435],[29.27,560],[30.55,0],[31.35,0],[33.16,170],[34.55,130],[36.12,208],[36.93,54],[37.9,54],[39.3,120],[40.27,0],[41.41,0],[42.8,110],[43.7,175],[44.95,295],[45.9,660],[46.57,650],[47.33,554],[48.2,410],[49.19,0],[50.4,0],[51.68,71],[53.4,140],[54.36,92],[55,0],[56,0],[56.55,89],[57.45,283],[58.28,322],[59.15,213],[59.91,289],[60.72,498],[61.989999999999995,531],[62.68,461],[63.6,823],[64.76,898],[68,898]]:N3===23?[[0,0],[1.1,50],[2.92,251],[3.7,100],[4.6,190],[6.24,345],[7.06,155],[7.8,4],[9,95],[10.27,0],
@@ -7411,7 +7412,7 @@ function lostLife296(){
   const txt=(id,t)=>document.getElementById(id).textContent=t;
   document.getElementById('complete-stars').style.display='none';
   txt('complete-title',until317?'5 分鐘到了！':'這局結束了！');
-  txt('complete-sub',label321(levelIdx)+' '+level.def.name+' ・ 本局最遠 '+Math.floor(bestRun296)+'%'+(until317?' ・ 本次已結算':' ・ 剩餘 0 條命'));
+  txt('complete-sub',label321(levelIdx)+' '+level.def.name+' ・ 本局最遠 '+Math.max(0,Math.min(100,Math.floor(Math.max(bestRun296,runPct))))+'%'+(until317?' ・ 本次已結算':' ・ 剩餘 0 條命'));
   txt('k-attempts','嘗試次數');txt('st-attempts',attempts);
   txt('k-jumps','跳躍次數');txt('st-jumps',jumps);
   txt('k-coins','收集金幣');txt('st-coins',runCoins);
@@ -8822,7 +8823,7 @@ function hasBoss325(i){return !!cleared[i]||earnedStars[i]>0}
 function armorRow325(box){
  let row=document.getElementById('trophy325');
  if(!row){row=document.createElement('div');row.id='trophy325';box.after(row)}
- row.replaceChildren();
+ row.textContent='';
  for(const [idx,title,code] of [[10,'機械巨龍裝甲',1],[21,'時核星冠',2]]){
   const item=document.createElement('button'),unlocked=hasBoss325(idx),active=code===1?wear317:crown325;
   item.type='button';item.id=code===1?'armor321':'crown325';item.disabled=!unlocked;
@@ -8843,7 +8844,7 @@ function armorRow325(box){
 }
 
 function buildCards() {return;
-  const nav=document.getElementById('chapters');nav.replaceChildren();
+  const nav=document.getElementById('chapters');nav.textContent='';
   for(let c=0;c<2;c++){
     const tab=document.createElement('button'),start=c*11;
     tab.innerHTML=(c?'第二章 · 11～20':'第一章 · 1～10')+'<small>闖關 '+earnedStars.slice(start,start+10).reduce((n,x)=>n+x,0)+'/30 ・ 魔王 '+earnedStars[start+10]+'/3</small>';
@@ -8989,7 +8990,7 @@ window.addEventListener('keydown', function (e) {
   } else if (e.code === 'Escape' || e.code === 'KeyP') {
     if (state === 'playing') pauseGame();
     else if (state === 'paused') resumeGame();
-  } else if (e.code === 'KeyR') {
+  } else if (e.code === 'KeyR' && !e.repeat) {
     if (state === 'playing' || state === 'paused') requestStart(endless ? 'endless' : 'level', levelIdx);
   }
 });
@@ -8999,7 +9000,7 @@ window.addEventListener('keyup', function (e) {
     keyHolding = false; syncHolding();
   }
 });
-window.addEventListener('pagehide',pauseGame);
+window.addEventListener('pagehide',e=>{if(!e.persisted&&!runReported){holdClock323();reportGameEnd(false,0)}else pauseGame()});
 document.addEventListener('study-pause',()=>{if(state==='playing'||state==='dead')pauseGame()});
 document.addEventListener('visibilitychange', function () {
   if (document.hidden && (state === 'playing' || state === 'dead')) pauseGame();
@@ -9078,7 +9079,7 @@ if(!parent.bind353){
 parent.bind353(window,N3,name3);
 load353();
 document.getElementById('playD').onclick=()=>{initAudio();requestStart('level',12)};
-document.getElementById('return353').onclick=()=>{if(!ticketPending)exit353()};
+document.getElementById('return353').onclick=()=>{exit353()};
 const pass353=parent.JieZouTicketStatus();
 document.getElementById('info353').textContent=(pass353.heldMs?'剩餘 '+Math.ceil(pass353.heldMs/1000)+' 秒':'1 張遊戲券玩 5 分鐘')+'　·　'+(N3===31?'第三星需重生 5 次內或收集 90% 金幣':'第三星需重生 3 次內或收集 90% 金幣');
 refreshTicketPill();

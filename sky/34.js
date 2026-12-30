@@ -128,7 +128,7 @@ gate(80,'cube',380);bed(80,80.625,165);tap(80.5,80.875);
 orb(80.875,318);bed(81.5,82.8,247);
 for(const o of track.beds)if(o.a>=27&&o.a<32.8)Object.assign(o,{fold:1,lane:1});
 for(const o of level.orbs)if(o.x>X(27)&&o.x<X(33))o.lane=1;
-function reef(a,e,y,z=y){bed(a,e,y,z,'root25',1);track.beds.at(-1).lane=2}
+function reef(a,e,y,z=y){bed(a,e,y,z,'root25',1);track.beds[track.beds.length-1].lane=2}
 reef(27.1,27.51,143);reef(27.79,28.32,211);reef(28.32,28.64,211,90);
 reef(28.94,29.469,165);reef(29.79,30.235,219);reef(30.62,31.356,104);reef(31.63,32.211,168);reef(32.58,32.85,133);
 const lower=[...keys.filter(k=>k[0]<26),...[27.375,28.5,29.375,30.125,31.25,32.125].map(t=>[t,.075]),...keys.filter(k=>k[0]>=33)];
@@ -256,7 +256,7 @@ for(const [at,r,y,z,art] of [
 }
 for(const [t,y,h] of [[27.55,585,-89],[38.38,530,-145],[29.55,501,38],[30.44,485,54],[31.46,488,95],[46.92,465,-72],[47.77,370,-39],[49.43,316,-45],[50.28,388,-68],[64.04,110,60],[65,191,84],[66.01,310,43],[66.82,288,72],[67.82,365,40],[68.93,320,40],[80.81,165,83]])teeth(t,y,h);
 for(const [t,y] of [[27.68,144],[28.79,92],[29.7,165],[30.44,150],[31.53,104],[32.42,168]]){
- teeth(t,y,40);track.haz.at(-1).lane=2
+ teeth(t,y,40);track.haz[track.haz.length-1].lane=2
 }
 level.pads.push({x:X(81.75)+17,y:247,dir:1,power:810,type:'yellow',cool:0});
 for(const [t,y,lane] of [
@@ -360,7 +360,7 @@ function ocean(t){
   ctx.restore()
  }
  if(t>=pop){
-  const o=seas.at(-1),u=calm.matches?1:t-pop;
+  const o=seas[seas.length-1],u=calm.matches?1:t-pop;
   if(u<.9){
    ctx.save();ctx.globalAlpha=1-u/.9;
    for(let j=0;j<32;j++){

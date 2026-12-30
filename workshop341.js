@@ -331,7 +331,7 @@ function repaint(msg=''){stopAction();
  el('Buy').textContent=on?'卸下':owned?'換上':bag.costs[i].toLocaleString()+' 枚・購買';
  el('Tip').textContent=msg||(slot==='hat'&&(wear317||crown325||window.moon383||window.core392)?'換上配件會收起魔王造型':on?'已裝備，進關卡就看得到':owned?'已收藏，隨時可以換上':'免費試穿，購買後自動換上');
  kind.hidden=tab!==1;if(tab===1)kind.value=bag.slots[selected];
- const scroll=grid.scrollTop;grid.replaceChildren();
+ const scroll=grid.scrollTop;grid.textContent='';
  el('Tabs').querySelectorAll('button').forEach((node,n)=>{node.setAttribute('aria-pressed',n===tab);node.onclick=()=>{if(busy)return;if(n===2&&!bag.owned.length){el('Tip').textContent='還沒有收藏，先選一件喜歡的商品吧！';return}tab=n;selected=n===2?bag.owned[0]:n*8;grid.scrollTop=0;repaint()}});
  merch.map((_,n)=>n).sort((a,b)=>tab===1?bag.costs[a]-bag.costs[b]:a-b).forEach(n=>{const [title,,tier,img]=merch[n];
   if(tab===2?!bag.owned.includes(n):tab===0?n>=8:bag.slots[n]!==kind.value)return;

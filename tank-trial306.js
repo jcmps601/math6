@@ -21,7 +21,7 @@
      地圖「b4」（2026-11-21 起）：右邊一整塊平台（x ≥ 1020，炸不壞），魔王每一回合先走到新的位置再攻擊（普通走 60～150、困難走 120～260、地獄走 150～300），
      玩家不能一直用同一個角度、力道；舊的「b3」房間照當時規則（魔王站著不動）。 */
 (function (root) {
-  const VER = 14, RUINS_VER = 9;                              // 房間版本：不一樣的平板不能一起玩（算出來會不一樣）。3＝拿掉鑽地彈、築牆彈；4＝加了一起打王；5＝魔王會移動；6＝地獄魔王（隕石）；7＝魔王的頭也打得到、頭是弱點；8＝魔王的新技能（b5 地圖）、可以 1 個人打；12＝打王改版；13＝坦克競技場（a1 地圖：同時秘密出招＋抽卡）＋打王召喚小怪／隊友連擊；14＝打王新規則改由地圖代別 b6 明確標記（連攜／最終型態／召喚只在 b6 生效，舊 b5 房照 v11 規則重播、血量不差 5）。舊版平板加入新房間會被擋下提示重新整理，舊房間照舊規則重播
+  const VER = 15, RUINS_VER = 9;                              // 房間版本：不一樣的平板不能一起玩（算出來會不一樣）。3＝拿掉鑽地彈、築牆彈；4＝加了一起打王；5＝魔王會移動；6＝地獄魔王（隕石）；7＝魔王的頭也打得到、頭是弱點；8＝魔王的新技能（b5 地圖）、可以 1 個人打；12＝打王改版；13＝坦克競技場（a1 地圖：同時秘密出招＋抽卡）＋打王召喚小怪／隊友連擊；14＝打王新規則改由地圖代別 b6 明確標記（連攜／最終型態／召喚只在 b6 生效，舊 b5 房照 v11 規則重播、血量不差 5）。舊版平板加入新房間會被擋下提示重新整理，舊房間照舊規則重播
   const HP = 100, FUEL = 180, SUB = 3, STEP = 4, VOID = 900;
   const GRAV = 0.18, WK = 0.0035, VK = 0.17;
   /* 場地：重力倍數、風倍數、坑的倍數、岩漿高度、浮島空隙、雪地會滑 */
@@ -370,6 +370,7 @@
       if (ch) { if (!alive(S, S.turn)) S.turn = nextAlive(S, S.turn); check(S, before, true); }
     };
     if (S.arena) { S.arenaPending = [...Array(n).keys()].filter(i => alive(S, i)); S.turn = S.arenaPending[0] ?? 0; }
+    let roundAlive;
     const arenaPruneOut = () => {   // 本回合待出招的人退出：從名單移除；剩下的人都已出招＝回合照常結算（不卡住）
       if (!S.arena) return;
       S.arenaPending = S.arenaPending.filter(i => !S.T[i].out);
@@ -383,8 +384,9 @@
       if (S.arena) {
         /* 同時結算：同回合每位回合開始時活著的人各一步，順序固定（玩家編號）；本回合先被打倒的人這一發照樣算（秘密出招時他還活著） */
         if (!S.arenaPending.includes(m.i)) { m.skip = true; S.last = m; continue; }
+        if (!S.arenaSubmitted) roundAlive = S.T.map((_, j) => alive(S, j));
         S._deferCheck = S.arenaPending.length > 1;   // 回合還沒結算完不判勝負（同歸於盡要等全部打完）
-        applyMove(S, m); S.arenaSubmitted++;
+        applyMove(S, m, roundAlive); S.arenaSubmitted++;
         S.arenaPending = S.arenaPending.filter(j => j !== m.i && !S.T[j].out);
         if (!S.arenaPending.length) { S.arenaRound++; S.arenaSubmitted = 0; S.arenaPending = [...Array(n).keys()].filter(i => alive(S, i)); S._deferCheck = false; check(S, S.T.map((_, i) => alive(S, i))); }   // 回合數用完在這裡判（applyMove 當下 arenaRound 還沒 +1）
         S.turn = S.arenaPending[0] ?? S.turn;
@@ -399,7 +401,7 @@
     S.wind = Math.round(windRaw(S.seed, S.arena ? S.arenaRound : S.a) * sp.wind);   // 競技場：同一回合全員同一個風
     return S;
   }
-  function applyMove(S, m) {
+  function applyMove(S, m, roundAlive) {
     const i = m.i, me = S.T[i], g = S.g, before = S.T.map((_, j) => alive(S, j)), L = S.legacy, isB = !!S.boss && i === S.bi;
     const xPrev = me.x;
     if (isB) { S.shield = false; S.bt++; if (S.bm && isFinite(m.x)) S.bossX = clamp(Math.round(m.x), BOSS_X0, BOSS_X1); m.x = S.bossX; if (!m.pass && m.w === 'G') { S.shield = true; S.ev.push({ k: 'guard' }); } S.burn = null; }   // b4：魔王先走到新位置；燒著的地面熄掉
@@ -473,7 +475,7 @@
     }
     S.a++; S.last = m; S.turn = nextAlive(S, i);
     if (!L && S.a % 4 === 0) dropCrate(S);
-    check(S, before);
+    check(S, roundAlive || before);
   }
   /* 結束了沒：只剩一隊（或一個人）、全部倒下、回合用完 */
   function check(S, before, byOut) {
@@ -779,8 +781,15 @@
       let o = unpackOrder(orders && orders[i]) || (orders && orders[i] && isFinite(orders[i].x) ? orders[i] : null);
       if (!o || o.pass || !isFinite(o.x)) { norm[i] = { x: S.T[i].x, a: 45, p: 60, w: 'n', pass: true }; continue; }
       let x = clamp(Math.round(o.x), 24, S.W - 24);
-      x = clamp(x, S.T[i].x - 150, S.T[i].x + 150);   // 移動上限（約一回合油量）；開不過去/空隙就留在原地
-      if (isVoid(S.g, x) || !canDrive(S, i, S.T[i].x, x) && Math.abs(x - S.T[i].x) > 70) x = S.T[i].x;
+      // 按住方向鍵每次移動兩格，逐步檢查坡度、障礙和油量。
+      const target = x;
+      x = S.T[i].x;
+      let fuel = FUEL;
+      while (x !== target) {
+        const to = x + clamp(target - x, -2, 2), cost = driveCost(S, x, to);
+        if (fuel < 6 || fuel < cost || !canDrive(S, i, x, to)) break;
+        x = to; fuel -= cost;
+      }
       let w = CARDS[o.w] ? o.w : 'n', note = '';
       const hand = arenaDraft(S, i).map(d => d.w);   // 同回合相同種子重建手牌驗證：不在手上的卡不能用
       if (o.v != null && o.v !== ARENA_PACKET_V) { w = 'n'; note = '封包版本不同，改用普通卡'; }

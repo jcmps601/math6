@@ -1310,7 +1310,7 @@ function sawProfile(pts){
  const dx=Math.min(9,(right-left)*.39),dy=Math.min(9,(bottom-top)*.39);
  const lengths=[0];
  for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+Math.hypot(pts[i][0]-xs[i-1],pts[i][1]-ys[i-1]));
- const length=lengths.at(-1),count=Math.max(3,Math.round(length/16));
+ const length=lengths[lengths.length-1],count=Math.max(3,Math.round(length/16));
  let j=1;
  function sample(q){
   while(j<pts.length-1&&lengths[j]<q)j++;
@@ -1539,7 +1539,7 @@ function draw(){
  if(level.paths){
   ctx.save();ctx.setTransform(world);ctx.setLineDash([9,13]);
   for(const path of level.paths){
-   if(t>path.at(-2)||path[0]>t+viewW()/250)continue;
+   if(t>path[path.length-2]||path[0]>t+viewW()/250)continue;
    ctx.beginPath();
    for(let j=0;j<path.length;j+=2)ctx.lineTo(X(path[j]),path[j+1]);
    ctx.strokeStyle='#b6faff96';ctx.lineWidth=3;ctx.stroke()
@@ -1807,6 +1807,9 @@ function overlay(title,copy,action){
 // The sky engine counts respawns from zero. Platform attempts start at one.
 var until317=0,held322=0,runReported=true,offer333=null;
 let pending391=false,best391=0,wallet391=0;
+addEventListener('pagehide',e=>{
+ if(official&&!e.persisted&&!runReported){holdClock323();report391(false)}
+})
 function report391(won){
  if(runReported)return;
  runReported=true;
@@ -1815,10 +1818,10 @@ function report391(won){
  const progress=won?100:Math.max(best391,Math.floor(runPct));
  const snapshot={stars:{[i]:stars},bestPct:{[i]:progress},unlockPct:{[i]:progress},
    bestCoins:{[i]:won?runCoins:0},totalCoins:wallet391+totalCoins};
- JieZouOnGameEnd({game:'jie-zou-tiao-yue',mode:'level',levelIndex:i,levelName:book.get(stage),
+ try{JieZouOnGameEnd({game:'jie-zou-tiao-yue',mode:'level',levelIndex:i,levelName:book.get(stage),
    cleared:won,progress,stars,lives:offer333?0:3,distance:Math.floor(player.x/T),coins:runCoins,coinTotal,earned354:totalCoins,
    picked324:won?'':level.coins.map(c=>c.banked||c.paid391?'1':'0').join(''),
-   attempts:attempts+1,jumps,timeSec:Math.round(totalTime),practice:false,snapshot});
+   attempts:attempts+1,jumps,timeSec:Math.round(totalTime),practice:false,snapshot})}catch{}
  return stars
 }
 function tick317(){
@@ -1875,7 +1878,7 @@ $('#pause').onclick=pause;
 $('#back').insertAdjacentHTML('beforebegin','<button class="big-btn pause-only" id="restart"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1 0 6M4 3v7h7" fill="none" stroke="currentColor" stroke-width="3"/></svg> 重新開始這一關</button><button class="big-btn gray pause-only" id="pauseSound"></button>');
 function soundLabel(){
  const icon=$(soundOn?'#sound .on svg':'#sound .off svg');
- $('#pauseSound').replaceChildren(icon.cloneNode(true),soundOn?' 音樂音效：開':' 音樂音效：關');
+ $('#pauseSound').textContent='';$('#pauseSound').append(icon.cloneNode(true),soundOn?' 音樂音效：開':' 音樂音效：關');
  $('#pauseSound').setAttribute('aria-pressed',String(soundOn))
 }
 soundLabel();
@@ -1907,7 +1910,7 @@ async function play(restart){
  $('main').hidden=true;$('header').hidden=false;$('header').inert=false;canvas.focus();
 };
 function exit353(next=0){
- if(pending391)return;
+ if(pending391&&offer333)return;
  musicStop();
  if(!official)return parent.leaveDream326(window);
  if(!runReported){holdClock323();report391(false)}
@@ -1984,14 +1987,14 @@ for(const p of level.portals){
  document.title=title+' · 天穹計畫';
  $('small').textContent='第四章　天穹計畫　／　'+label401;
  $('h1').textContent=book.get(stage);
- $('p').replaceChildren(intro,document.createElement('br'),(stage==='boss'?'約 150':duration)+' 秒　·　試玩不列入紀錄'+(level.restartRates?'　光圈縮完出發，踩亮邊、躲紅齒。'+(stage==='boss'?'':'連點時，白條碰藍線就按。'):''));
+ $('p').textContent='';$('p').append(intro,document.createElement('br'),(stage==='boss'?'約 150':duration)+' 秒　·　試玩不列入紀錄'+(level.restartRates?'　光圈縮完出發，踩亮邊、躲紅齒。'+(stage==='boss'?'':'連點時，白條碰藍線就按。'):''));
  if(official){
   const info=JieZouTicketStatus();
   $('#cards').hidden=true;
   $('#hud-info').insertAdjacentHTML('beforeend','<span class="chip" id="timer317" hidden></span>');
   $('#sound').setAttribute('aria-pressed',String(soundOn));
   const pass=info.message||(info.heldMs?'剩餘 '+Math.ceil(info.heldMs/1000)+' 秒':info.cost+' 張券玩 5 分鐘');
-  $('p').replaceChildren(intro,document.createElement('br'),pass+'　·　收集 60% 金幣拿一星',document.createElement('br'),'挑戰星：重生 '+(stage==='boss'?5:3)+' 次內或收集 90% 金幣');
+  $('p').textContent='';$('p').append(intro,document.createElement('br'),pass+'　·　收集 60% 金幣拿一星',document.createElement('br'),'挑戰星：重生 '+(stage==='boss'?5:3)+' 次內或收集 90% 金幣');
  }
  const visit=lv=>official?exit353(slot391+1):location.replace('?lv='+lv);
  if(!official)for(const [lv,name] of book){
@@ -2021,7 +2024,7 @@ $('main').hidden=true;
 if(allowed391()){
  const script=document.createElement('script');
  script.src='sky/'+stage+'.js';
- script.onload=boot;
+ script.onload=()=>{try{boot()}catch{script.onerror()}};
  script.onerror=()=>{$('main').hidden=false;$('h1').textContent='關卡載入失敗';$('p').textContent='';$('#go').textContent='重新載入';$('#go').onclick=()=>location.reload()};
  document.head.append(script)
 }

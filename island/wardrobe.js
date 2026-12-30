@@ -189,6 +189,18 @@ function dress(a,items){
 function createWardrobe(){
   let storageKey='',items=cleanOutfit(),preview,modal,scene3,cam,gl
   let state=null,generation=0,queue=Promise.resolve(),refresh,notice
+  function makeDialog(){
+    const el=document.createElement('dialog')
+    if(el.showModal)return el
+    const shade=document.createElement('div')
+    shade.className='islandShade';shade.hidden=true;shade.append(el);document.body.append(shade)
+    el.showModal=()=>{shade.hidden=false;el.open=true;el.setAttribute('open','')}
+    el.close=()=>{
+      if(!el.open)return
+      shade.hidden=true;el.open=false;el.removeAttribute('open');el.dispatchEvent(new Event('close'))
+    }
+    return el
+  }
   function close(){modal?.close();notice?.close()}
   function clear(){generation++;state=null;close();storageKey='';items=cleanOutfit();dress(avatar,items)}
   function load(seat){
@@ -221,10 +233,10 @@ function createWardrobe(){
   function announce(ids){
     if(!ids.length)return
     if(!notice){
-      notice=document.createElement('dialog');notice.id='islandGift'
-      document.body.append(notice)
+      notice=makeDialog();notice.id='islandGift'
+      if(!notice.parentNode)document.body.append(notice)
     }
-    notice.replaceChildren()
+    notice.textContent=''
     for(const text of ['得到新造型！',ids.map(id=>outfitNames[id]).join('、')]){
       const el=document.createElement('p');el.textContent=text;notice.append(el)
     }
@@ -281,13 +293,13 @@ function createWardrobe(){
     if(epoch!==generation||modal?.open)return
     if(notice?.open){notice.addEventListener('close',()=>{if(epoch===generation)open()},{once:true});return}
     if(!modal){
-      modal=document.createElement('dialog');modal.id='fitting'
-      document.body.append(modal)
+      modal=makeDialog();modal.id='fitting'
+      if(!modal.parentNode)document.body.append(modal)
       studio()
     }
     let draft=items.slice(),slot=0,angle=.32,x
     preview.setColor(color)
-    modal.replaceChildren()
+    modal.textContent=''
     function add(tag,parent=modal,text=''){
       const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
     }
@@ -323,18 +335,18 @@ function createWardrobe(){
       const price=state.prices?.[id]||0,balance=state.coins
       const buying=price&&!state.own.includes(id)
       description.textContent=!id?'這個位置先空著':progress(id)
-      actions.replaceChildren()
+      actions.textContent=''
       if(buying&&price>balance)description.textContent+=' · 還差 '+(price-balance)+' 金幣'
       if(buying&&!school.wallet()?.online)description.textContent+=' · 連線後才能購買'
       const btn=button(actions,buying?'購買':locked?'有未擁有的造型':'穿上',async()=>{
         if(busy)return
         if(buying){
           description.textContent='花 '+price+' 金幣，買完剩 '+(balance-price)+' 金幣'
-          actions.replaceChildren()
+          actions.textContent=''
           button(actions,'取消',controls)
           button(actions,'確認購買',async()=>{
             if(busy)return
-            busy=true;actions.replaceChildren();description.textContent='確認中…'
+            busy=true;actions.textContent='';description.textContent='確認中…'
             let failure
             try{
               const done=await school.buy(id,balance)
@@ -369,7 +381,7 @@ function createWardrobe(){
       title.textContent=outfitNames[draft[slot]]+(draft[slot]?'':'這一件')
       dress(preview,draft)
       Array.from(tabs.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===slot))
-      choices.replaceChildren()
+      choices.textContent=''
       for(const id of [...outfitSlots[slot],0]){
         const b=button(choices,'',()=>{draft[slot]=id;update()})
         if(id&&!thumbnails.has(id)){
@@ -387,7 +399,7 @@ function createWardrobe(){
     stage.onpointerdown=e=>{x=e.clientX;stage.setPointerCapture(e.pointerId)}
     stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){angle+=(e.clientX-x)*.021;x=e.clientX;draw()}}
     modal.showModal();update()
-    const observer=new ResizeObserver(draw);observer.observe(stage);modal.onclose=()=>{clearInterval(timer);observer.disconnect();refresh=null}
+    const observer=new ResizeObserver(draw);observer.observe(stage);modal.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();refresh=null},{once:true})
   }
   return {load,clear,open,sync,close,current:()=>items}
 }

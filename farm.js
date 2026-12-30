@@ -450,7 +450,7 @@
       const known=new Set();for(const L of [A,B])if(common(L)){for(const id of Object.keys(L.e||{}))known.add(id);for(const r of retiredUnion(L.z,L.ret))known.add(r[0])}
       const born=id=>{const m=String(id).match(/:(\d+):\d+$/);return m?+m[1]:0};
       const allowed=id=>known.has(id)||born(id)>n0(q[0]);
-      e=Object.fromEntries(Object.entries(e).filter(([id])=>allowed(id)));d=Object.fromEntries(Object.entries(d).filter(([id])=>Object.hasOwn(e,id)));z=z.filter(r=>allowed(r[0]))
+      e=Object.fromEntries(Object.entries(e).filter(([id])=>allowed(id)));d=Object.fromEntries(Object.entries(d).filter(([id])=>Object.prototype.hasOwnProperty.call(e,id)));z=z.filter(r=>allowed(r[0]))
     }return {e,d,z,q}
   }
   function selfDev(L){const raw=fDev(),matches=id=>id===raw||id.startsWith(raw+':'),live=Object.keys(L.e||{}).filter(matches).sort((a,b)=>n0(L.d?.[b])-n0(L.d?.[a])||lex(b,a));if(live.length)return live[0];
@@ -583,9 +583,9 @@
   const guardAllF=f=>maxMap(readGuard(f.rl?.ga),f.aqg?.f);
   function guardSplit(f,all,prefix=f.rl.gp||{}){
     const p=mergeGuardPrefix(prefix,null),current=guardianFert(all),live={};
-    for(const [k,n] of Object.entries(all).sort((a,b)=>(gdIndex(a[0])??Infinity)-(gdIndex(b[0])??Infinity))){const i=gdIndex(k);if(i==null){if(Object.hasOwn(current,k))live[k]=n;continue}
+    for(const [k,n] of Object.entries(all).sort((a,b)=>(gdIndex(a[0])??Infinity)-(gdIndex(b[0])??Infinity))){const i=gdIndex(k);if(i==null){if(Object.prototype.hasOwnProperty.call(current,k))live[k]=n;continue}
       const kind=guardKeyKind(i),old=p[kind];if(old&&i<=n0(old[0]))continue;
-      if(Object.hasOwn(current,k))live[k]=n;
+      if(Object.prototype.hasOwnProperty.call(current,k))live[k]=n;
       else p[kind]=[i,n0(old?.[1])+n0(n)]
     }
     f.aqg||={};f.aqg.f=live;if(Object.keys(p).length)f.rl.gp=p;else delete f.rl.gp;delete f.rl.ga;
@@ -859,7 +859,7 @@
     const account=user,ready=waitForFarm();
     if(ready){
       const marker=el('div','ld','讀取農場中…');
-      C.replaceChildren(marker);
+      C.textContent='';C.append(marker);
       await ready;
       if(user!==account||firstFarm?.ready!==ready||!marker.isConnected||marker.parentNode!==C)return
     }
@@ -898,7 +898,7 @@
   function switchZone(area) {
     if (!zones[area] || area === activeZone || lvOf(F().xp).lv < zones[area].level) return;
     const old = document.getElementById('ffx');
-    if (old) old.replaceChildren();
+    if (old) old.textContent='';
     if(WK)WK.busy(0);
     activeZone = area;
     curK = -1;
@@ -938,7 +938,7 @@
     paintSum(preview); paintBarState();
     const door=document.getElementById('skyShow');
     if(door){
-      if(activeZone!==3||lvOf(F().xp).lv<160)door.replaceChildren();
+      if(activeZone!==3||lvOf(F().xp).lv<160)door.textContent='';
       else{
         const g=gardenView(F());
         const html=`<button class="skyDoor"><img src="${rareArt(3)}" alt=""><span><b>天空育種室</b><small>種子 ${g.available}</small> <small>幼苗 ${g.buds}</small> <small>星核 ${g.cores}</small></span>${rareNames.map((name,i)=>rareFound(g,i)?`<img src="${rareArt(i)}" alt="${name}">`:'').join('')}</button>`;
@@ -1014,18 +1014,19 @@
     if (S.empty) { e.innerHTML = '<div class="fsh">空的田</div><div class="fss">選一種種子種下去吧！</div><div class="fact"><button class="fgo" id="fdo">🌱 種菜</button></div>'; tap(e.querySelector('#fdo'), () => seedModal(k)); return; }
     const tier=S.ripe?quality(k,P.t):0;
     const chips = [tier?`<i style="color:${variants[tier].ink};background:${variants[tier].bg}">${variants[tier].name} ×${variants[tier].price/10}</i>`:'',S.ripe ? '<i class="ok">✨ 可以收成</i>' : `<i>⏰ 還要 ${mmss(S.left)}</i>`, S.thirsty ? '<i class="wt">💧 口渴了</i>' : '', `<i>已澆 ${P.w || 0}/${S.C.w} 次</i>`, S.weed ? '<i class="bd">🌿 有雜草</i>' : '', S.bug ? '<i class="bd">🐛 有蟲</i>' : ''].join('');
-    const acts = [S.bug ? ['bug', '🐛 捉蟲'] : null, S.weed ? ['weed', '🌿 拔草'] : null, S.ripe ? ['har', '🧺 收成'] : null, S.thirsty ? ['wat', `💧 澆水（用 1 滴，現在有 ${f.water || 0} 滴）`] : null, !S.ripe && !P.fz && (f.fert || 0) > 0 ? ['fer', `🧴 施肥：時間減半（用 1 包，現在有 ${f.fert || 0} 包）`] : null].filter(Boolean);
+    const acts = [S.bug ? ['bug', '🐛 捉蟲'] : null, S.weed ? ['weed', '🌿 拔草'] : null, S.ripe ? ['har', '🧺 收成'] : null, S.thirsty ? ['wat', `💧 澆水（用 1 滴，現在有 ${f.water || 0} 滴）`] : null, S.left > 0 && !P.fz && (f.fert || 0) > 0 ? ['fer', `🧴 施肥：時間減半（用 1 包，現在有 ${f.fert || 0} 包）`] : null].filter(Boolean);
     e.innerHTML = `<div class="fsel2">${cropImg(P.c, S.stage, 'fsci')}<div><div class="fsh">${S.C.n}</div><div class="fchips">${chips}</div><div class="fss">預計收成 ${S.yieldN} 個${P.s ? `（被同學摘走 ${P.s} 個）` : ''}</div></div></div>
       ${acts.length ? `<div class="fact">${acts.map(([a, t], n) => `<button class="${n ? 'fgo2' : 'fgo'}" data-a="${a}">${t}</button>`).join('')}</div>` : ''}`;
-    e.querySelectorAll('[data-a]').forEach(b => tap(b, () => { const a = b.dataset.a; if (a === 'fer') return fertilize(k); if (a === 'wat') return water(k); if (a === 'har') return harvest(k); tapPlot(k); }));
+    e.querySelectorAll('[data-a]').forEach(b => tap(b, () => { const a = b.dataset.a; if (a === 'fer') return fertilize(k); if (a === 'wat') return water(k); if (a === 'har') return harvest(k); tapPlot(k, a); }));
   }
-  function tapPlot(k) {if(!availableOnline())return false;
+  function tapPlot(k, action) {if(!availableOnline())return false;
     curK = k; const f = F();
     if (k >= plotsFor(lvOf(f.xp).lv)) { info(k); snd(300); return; }
     if (night()) { info(k); const e = document.getElementById('finfo'); if (e) e.innerHTML = '🌙 農場在休息，明天早上 6 點以後再來照顧'; return; }
     const P = f.p[k], S = stat(P);
+    if (action && !S[action]) return info(k);
     if (S.empty) return seedModal(k);
-    if (S.bug) { P.b = 2; addXp(1); addCoin(1); fx(k, '🐛 捉到了！🪙+1'); snd(700); save(); paint(); return info(k); }
+    if (S.bug && action !== 'weed') { P.b = 2; addXp(1); addCoin(1); fx(k, '🐛 捉到了！🪙+1'); snd(700); save(); paint(); return info(k); }
     if (S.weed) { P.g = 2; addXp(1); addCoin(1); fx(k, '🌿 拔掉了！🪙+1'); snd(650); save(); paint(); return info(k); }
     if (S.ripe) return harvest(k);
     if (S.thirsty) return water(k);
@@ -1102,7 +1103,7 @@
   }
   // Firebase may serialize numeric-key maps as sparse arrays with null holes.
   function normRows(x){return Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([k,r])=>/^(0|[1-9]\d*)$/.test(k)&&+k<MAXP&&Array.isArray(r)&&typeof r[0]==='string'&&Number.isFinite(r[1])).map(([k,r])=>[k,[r[0],r[1]]]))}
-  function normEggRow(f){if(Object.hasOwn(f,'eggRow')){const rows=normRows(f.eggRow);if(Object.keys(rows).length)f.eggRow=rows;else delete f.eggRow}return f}
+  function normEggRow(f){if(Object.prototype.hasOwnProperty.call(f,'eggRow')){const rows=normRows(f.eggRow);if(Object.keys(rows).length)f.eggRow=rows;else delete f.eggRow}return f}
   function harvestFirefly(f, k) {
     if (sum?.egg?.firefly || k >= MAIN_PLOTS) return false;
     const row = Math.floor(k / COLS) * COLS, lv = lvOf(f.xp).lv;
@@ -1162,7 +1163,7 @@
   /* 全部施肥：還沒施過、還沒成熟的田都施一次；肥料不夠時先施「還要等最久」的（省最多時間） */
   async function fertAll() {if(!availableOnline())return false;
     const e = document.getElementById('finfo'); if (night()) { if (e) e.innerHTML = '🌙 晚上農場休息，明天早上 6 點以後再施肥'; return; }
-    const f = F(), ks = []; for (let k = 0; k < plotsFor(lvOf(f.xp).lv); k++) { const P = f.p[k], S = stat(P); if (!S.empty && !S.ripe && !P.fz) ks.push([k, S.left]); }
+    const f = F(), ks = []; for (let k = 0; k < plotsFor(lvOf(f.xp).lv); k++) { const P = f.p[k], S = stat(P); if (!S.empty && S.left > 0 && !P.fz) ks.push([k, S.left]); }
     if (!ks.length) { if (e) e.innerHTML = '🧴 現在沒有可以施肥的田（沒種東西、已經成熟，或這一輪施過了）'; return; }
     if ((f.fert || 0) < 1) { if (e) e.innerHTML = '🧴 肥料用完了！一輪 10 題答對 8 題，就送 1 包肥料'; return; }
     ks.sort((a, b) => b[1] - a[1]); let n = 0;
@@ -1177,7 +1178,7 @@
   }
   function feedPlot(f,k){
     const P=f.p[k],S=stat(P);
-    if(night()||!plotOpen(k,lvOf(f.xp).lv)||S.empty||S.ripe||P.fz||!resChange(f,'f',-1))return false;
+    if(night()||!plotOpen(k,lvOf(f.xp).lv)||S.empty||!S.left||P.fz||!resChange(f,'f',-1))return false;
     P.f=(P.f||0)+Math.round(S.left/2);P.fz=1;addXp(1);return true;
   }
   async function fertilize(k){
@@ -1437,9 +1438,9 @@
   function takeStock(store, items) {
     for (const [id, n] of items) { const left = (store[id] || 0) - n; if (left > 0) store[id] = left; else delete store[id]; }
   }
-  function deliverOrder(id,stage=false) {
+  function deliverOrder(id,stage,shown) {
     const f = F(), lv = lvOf(f.xp).lv, order = weekOrders(lv).find(o => o.id === id);
-    if (lv < 30 || !order || f.orders?.[id] || !stockHas(f, order.items)) return false;
+    if (lv < 30 || !order || JSON.stringify(order) !== shown || f.orders?.[id] || !stockHas(f, order.items)) return false;
     for(const [c,n] of order.items)stockChange(f,c,-n);
     (f.orders ||= {})[id] = { type: order.type, at: Date.now() };
     addXp(order.reward, 'order_' + id);
@@ -1449,7 +1450,8 @@
   function orderModal(y0) {
     const f = F(), lv = lvOf(f.xp).lv;
     if (lv < 30) return;
-    const m = modal(`<div class="pmh">${newIcon('order')} 穀倉訂單</div>${lv>=120?'<button class="fgo" id="estateOrders">查看進階訂單</button>':''}<p>每週一更新。從倉庫交貨，可獲得農場經驗。</p><div class="f100-cards">${weekOrders(lv).map((order, i) => {
+    const orders = weekOrders(lv), shown = new Map(orders.map(o => [o.id, JSON.stringify(o)]));
+    const m = modal(`<div class="pmh">${newIcon('order')} 穀倉訂單</div>${lv>=120?'<button class="fgo" id="estateOrders">查看進階訂單</button>':''}<p>每週一更新。從倉庫交貨，可獲得農場經驗。</p><div class="f100-cards">${orders.map((order, i) => {
       const done = f.orders?.[order.id];
       return `<article><b>${order.type >= 4 ? '跨區訂單' : '穀倉訂單 ' + (i + 1)}</b><div class="fstl">${order.items.map(([id, n]) => `<span>${produceImg(id)}${CROPS[id].n} ${f.store[id] || 0} / ${n}</span>`).join('')}</div><small>農場經驗 +${order.reward}</small><button class="fgo" data-order="${order.id}" ${done || !stockHas(f, order.items) ? 'disabled' : ''}>${done ? newIcon('delivered') + '已交貨' : '交貨'}</button></article>`;
     }).join('')}</div><button class="pmx">關閉</button>`);
@@ -1458,7 +1460,11 @@
     const extra=m.querySelector('#estateOrders');if(extra)tap(extra,()=>{if(m.isConnected){m.remove();estateModal('orders')}});
     m.querySelectorAll('[data-order]:not([disabled])').forEach(b => tap(b, async () => {
       if (!m.isConnected) return;
-      const ok = await trade(()=>deliverOrder(b.dataset.order,true));if(!m.isConnected||!ok)return;save();paint();paintStore();
+      const id = b.dataset.order, expected = shown.get(id);
+      const ok = await trade(()=>deliverOrder(id,true,expected));
+      if(!m.isConnected)return;
+      if(!ok && JSON.stringify(weekOrders(lvOf(F().xp).lv).find(o=>o.id===id))===expected)return;
+      if(ok){save();paint();paintStore()}
       const y = keepAt(m); m.remove(); orderModal(y);
       toast(ok ? '交貨完成，已收到農場經驗！' : '訂單或倉庫已更新，請確認數量');
     }));
@@ -1812,7 +1818,7 @@
   }
   function missingPicks388(x,all){
     return Object.entries(x?.out||{}).filter(([id,a])=>a.a==='s'&&!x.paid?.[id]&&
-      Object.hasOwn(CROPS,a.c)&&!all[a.to]?.io367?.ack?.[id])
+      Object.prototype.hasOwnProperty.call(CROPS,a.c)&&!all[a.to]?.io367?.ack?.[id])
   }
   function reserve367(f,a,afterCommit){
     const x=book367(f),slot=a.to+'_'+a.k+'_'+a.a+(a.a==='w'?a.w:'');
@@ -1840,7 +1846,7 @@
       for(const id of Object.keys(x.ack))if(id.startsWith(n+'_')&&!r.out?.[id]){delete x.ack[id];relevant=true}
       for(const [id,a] of Object.entries(r.out||{})){
         if(a?.to!==me||x.ack[id]||!Number.isInteger(a.k)||a.k<0||a.k>=MAXP||
-          !Number.isSafeInteger(a.pt)||!Object.hasOwn(CROPS,a.c)||!['s','b','g','w'].includes(a.a)||
+          !Number.isSafeInteger(a.pt)||!Object.prototype.hasOwnProperty.call(CROPS,a.c)||!['s','b','g','w'].includes(a.a)||
           id!==[n,me,a.k,a.a,a.pt].join('_')+(a.a==='w'&&a.w?'_'+a.w:''))continue;
         const p=f.p[a.k],ok=plotOpen(a.k,lvOf(f.xp).lv)&&possible367(p,a,f.sm&&row.sm);
         relevant=true;x.ack[id]=ok?1:2;
@@ -2014,7 +2020,7 @@
     }
     for(const {from,id,a} of index.get(s)||[]){
       if(!allowed367(from,s)||owner?.io367?.ack?.[id]||!Number.isInteger(a.k)||a.k<0||a.k>=MAXP||
-        !Number.isSafeInteger(a.pt)||!Object.hasOwn(CROPS,a.c)||!['s','b','g','w'].includes(a.a)||
+        !Number.isSafeInteger(a.pt)||!Object.prototype.hasOwnProperty.call(CROPS,a.c)||!['s','b','g','w'].includes(a.a)||
         id!==[from,s,a.k,a.a,a.pt].join('_')+(a.a==='w'&&a.w?'_'+a.w:''))continue;
       apply(a,farm.sm&&all[from].sm)
     }
@@ -2595,7 +2601,7 @@
     const choice=stealChoice(current);setStealChoice(restored,{...choice,smv:choice.smv||stealTime(now)});
     restored.expandedPlots={...backup?.expandedPlots};
     restored.p=Array.from({length:MAXP},(_,k)=>{
-      const absent=k>=MAIN_PLOTS&&!Object.hasOwn(backup?.p||{},k);
+      const absent=k>=MAIN_PLOTS&&!Object.prototype.hasOwnProperty.call(backup?.p||{},k);
       if(absent&&current?.expandedPlots?.[k])restored.expandedPlots[k]=1;
       return cloneF((absent?current?.p?.[k]:backup?.p?.[k])||0)
     });
@@ -2666,9 +2672,9 @@
       if(choices.length)M.helpMode=choices[0];else delete M.helpMode;
     }
     if(L.ph||R.ph){const a=L.ph||{},b=R.ph||{};M.ph=(a.d||'')>(b.d||'')?a:(b.d||'')>(a.d||'')?b:{d:a.d||b.d||'',n:Math.max(n0(a.n),n0(b.n))}}
-    if(L.hd||R.hd){M.hd=[L.hd||'',R.hd||''].sort().at(-1);for(const k of ['hc','tk'])M[k]=Math.max(L.hd===M.hd?n0(L[k]):0,R.hd===M.hd?n0(R[k]):0)}
+    if(L.hd||R.hd){M.hd=[L.hd||'',R.hd||''].sort().pop();for(const k of ['hc','tk'])M[k]=Math.max(L.hd===M.hd?n0(L[k]):0,R.hd===M.hd?n0(R[k]):0)}
     if(M.io367?.days?.[M.hd])M.tk=n0(M.io367.days[M.hd].s);
-    if(L.uh||R.uh)M.uh=[L.uh||'',R.uh||''].sort().at(-1);
+    if(L.uh||R.uh)M.uh=[L.uh||'',R.uh||''].sort().pop();
     if(L.eggRow||R.eggRow||L.eggRowId||R.eggRowId){const a=n0(L.eggRowId),b=n0(R.eggRowId);M.eggRowId=Math.max(a,b);const l=normRows(L.eggRow),r=normRows(R.eggRow),rows=a>b?l:b>a?r:Object.fromEntries([...new Set([...Object.keys(l),...Object.keys(r)])].sort().map(k=>{const x=l[k],y=r[k];return [k,!x?y:!y?x:stableF(x)>=stableF(y)?x:y]}));M.eggRow=Object.fromEntries(Object.entries(normRows(rows)).filter(([k,r])=>M.p[k]?.c===r[0]&&M.p[k]?.t===r[1]));if(!Object.keys(M.eggRow).length)delete M.eggRow}
     M.b=Math.min(n0(L.b)||Infinity,n0(R.b)||Infinity);if(!Number.isFinite(M.b))M.b=0;
     const logs=new Map();for(const x of [...(L.log||[]),...(R.log||[])])logs.set(stableF(x),x);M.log=[...logs.values()].sort((a,b)=>n0(b.t)-n0(a.t)||lex(stableF(a),stableF(b))).slice(0,20);

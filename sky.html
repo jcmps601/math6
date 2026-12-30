@@ -127,6 +127,12 @@ body.racing .rlive{display:grid}
 .rlive em{font-style:normal;font-weight:900;color:#ffd486;width:1em;text-align:center}.rlive img,.rlive i{width:24px;height:24px;object-fit:contain}
 .rlive span{font-variant-numeric:tabular-nums;color:#ffe2a6;font-weight:800}
 body.racing #pause,body.racing #end,body.racing #rank{display:none!important}
+@media(max-width:480px){
+ .chips{flex-shrink:0;white-space:nowrap}
+ .rt{max-width:38%}
+ .btns button{padding-inline:6px}
+ .top .message{top:calc(100% + 6px)}
+}
 </style>
 <script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><link rel="stylesheet" href="winter290.css"><script src="winter290.js"></script></head>
 <body>
@@ -140,9 +146,9 @@ body.racing #pause,body.racing #end,body.racing #rank{display:none!important}
     </div>
     <div id="itemStatus" class="itemStatus" aria-label="道具效果倒數" hidden></div><div class="where"><span id="stage">第 1 段 · 林冠步道</span>　<span id="best">最佳 0 m</span><br><span id="objective"></span></div></div>
     <div class="rt"><div class="btns"><button id="mus" class="mus" aria-label="關掉音樂"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5a3 3 0 1 1-2-2.83V5l11-2v11.5a3 3 0 1 1-2-2.83V7.4L9 8.9z"/><path class="sl" d="M3 3l18 18" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="rank"><img src="img/ui/sky-gold.webp" alt=""><span class="rk">排行榜</span></button><button id="pause" hidden>暫停</button><button id="end" hidden>結算</button></div><ol class="rlive" id="rlive" aria-label="現在的名次"></ol></div>
+    <div class="message" id="message" role="status" hidden></div>
   </div>
   <div id="raceError" role="alert" hidden></div>
-  <div class="message" id="message" role="status" hidden></div>
   <div class="count" id="count" hidden></div>
   <nav class="controls" aria-label="攀登操作">
     <button type="button" id="moveStick" data-action="stick" aria-label="移動搖桿，向左或向右拖曳"><i class="stick-knob" aria-hidden="true"></i><span>移動搖桿</span></button>
@@ -154,7 +160,7 @@ body.racing #pause,body.racing #end,body.racing #rank{display:none!important}
   </nav>
   <div class="keyhint">方向鍵移動・空白鍵跳躍・空中再按一次二段跳<span id="itemKeyHint" hidden>・E 或 Shift 使用道具</span></div>
   <div class="veil" id="veil">
-    <div class="card"><p class="tag" id="tag">601 挑戰樂園</p><h2 id="title">你能爬多高？</h2><p id="detail">一張遊戲券玩 5 分鐘，時間到就結算。5 分鐘內掉下去，可以馬上再挑戰。</p><p class="help" id="controlHelp">左手拖搖桿向左或向右，右手按跳躍。空中再按一次可以二段跳。看到預警線，先在平台等一下再跳。</p><p id="ticketLine" class="ticket-line"></p><button id="start" class="primary">開始</button><button id="raceBtn" class="racebtn">找同學連線競速<small>2～4 人・只有第一名不用券</small></button><button id="kopen" class="kbtn">按鍵設定（大小、位置）</button></div>
+    <div class="card"><p class="tag" id="tag">601 挑戰樂園</p><h2 id="title">你能爬多高？</h2><p id="detail">一張遊戲券玩 5 分鐘，時間到就結算。5 分鐘內掉下去，可以馬上再挑戰。</p><p class="help" id="controlHelp">左手拖搖桿向左或向右，右手按跳躍。空中再按一次可以二段跳。看到預警線，先在平台等一下再跳。</p><p id="ticketLine" class="ticket-line"></p><button id="start" class="primary">開始</button><button id="raceBtn" class="racebtn">找同學連線競速<small>2～4 人・只有第一名不用券</small></button><div id="raceRetry" hidden>競速載入失敗，請檢查連線。<button class="kbtn" onclick="location.reload()">重新載入</button></div><button id="kopen" class="kbtn">按鍵設定（大小、位置）</button></div>
   </div>
 </section>
 <div class="kset" id="kset" hidden><h3>按鍵設定</h3><p>選擇移動方式和大小。用手指拖拉控制鍵可調整位置。</p>
@@ -183,4 +189,4 @@ body.racing #pause,body.racing #end,body.racing #rank{display:none!important}
   <div id="lRes" hidden><p class="tag" id="rSub"></p><h2 id="rTitle"></h2><ol class="rres" id="rList"></ol><p id="rItems" hidden></p><p class="ticket-line" id="rTk"></p><p class="lwait" id="rNext"></p>
     <div class="lrow"><button class="primary" id="rAgain">再玩一局</button><button id="rRoom">回到房間</button><button id="rOut">離開</button></div></div>
 </div></div>
-<script src="sky.js?v=245"></script><script src="sky-items.js?v=245"></script><script src="skyrace.js?v=245"></script></body></html>
+<script src="sky.js?v=245"></script><script src="sky-items.js?v=245"></script><script src="skyrace.js?v=245" onerror="document.getElementById('raceBtn').disabled=true;document.getElementById('raceRetry').hidden=false"></script></body></html>

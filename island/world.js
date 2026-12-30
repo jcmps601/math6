@@ -159,7 +159,7 @@ function createIsland(player, changed=()=>{},visual=null) {
       to:Math.min(H,Math.max(...op.changes.map(([i])=>coords(i).y))+2)});return true;
   }
   function undo(){
-    if(!applyEdit(history.at(-1),undefined,false))return false;
+    if(!applyEdit(history[history.length-1],undefined,false))return false;
     history.pop();return true;
   }
   function reset(){cells.set(base);history.length=0}
@@ -237,13 +237,26 @@ function createIsland(player, changed=()=>{},visual=null) {
       for(let i=plane;i<volume;i++)cells[migrate(i)]=tmp[i];
     }else cells.set(tmp);history.length=0;
   }
-  function save(storage,color){
+  let loaded=null,asked=false,conflict;
+  function save(storage,color,replace=false){
     const bytes=pack();let str='';
     for(let i=0;i<bytes.length;i+=4096)str+=String.fromCharCode(...bytes.subarray(i,i+4096));
-    storage.setItem(key,JSON.stringify({version:3,color,data:btoa(str)}));
+    const next=JSON.stringify({version:3,color,data:btoa(str)});
+    const current=storage.getItem(key);
+    if(current!==loaded&&current!==next){
+      const accepted=replace&&conflict===current;
+      conflict=current;
+      if(!accepted){
+        if(asked)return false;
+        asked=true;
+        if(!globalThis.confirm?.('另一頁已存了新作品。要用這一頁的作品蓋過它嗎？按取消會保留另一頁的作品。'))return false;
+      }
+      if(storage.getItem(key)!==current)return false;
+    }
+    storage.setItem(key,next);loaded=next;return true;
   }
   function load(storage){
-    const str=storage.getItem(key);if(str===null)return 0;
+    const str=loaded=storage.getItem(key);if(str===null)return 0;
     const {color,blocks,version,data}=JSON.parse(str);
     check(Number.isInteger(color)&&color>=0&&color<6);
     if(version===2||version===3){

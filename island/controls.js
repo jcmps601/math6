@@ -185,7 +185,8 @@ function createControls(){
     }
     select('stick');fold(false);$('tune').focus();
   }
-  function exit(commit){
+  function exit(commit,forced=false){
+    if(!draft)return;
     if(commit){
       if(conflicts())return;
       saved=draft;
@@ -193,7 +194,7 @@ function createControls(){
       catch{say('這次調整只會保留到關閉網頁。')}
     }
     draft=null;grab=null;$('adjust').hidden=true;document.body.classList.remove('arranging');
-    resize();clearInput();closePanel();dirty=true;
+    resize();clearInput();if(!forced)closePanel();dirty=true;
   }
   function place(id,x,y){
     const r=rects[id],c=current().items[id];
@@ -266,5 +267,5 @@ function createControls(){
   $('restore').onclick=()=>{draft=empty();resize();select('stick');fold(true)};
   toolbar('discard',()=>exit(false));toolbar('finish',()=>exit(true));
   addEventListener('keydown',e=>{if(draft&&e.key==='Escape')exit(false)});
-  return {open,resize,get editing(){return !!draft},get sensitivity(){return (current()?.speed??100)/100}};
+  return {open,resize,cancel:()=>exit(false,true),get editing(){return !!draft},get sensitivity(){return (current()?.speed??100)/100}};
 }

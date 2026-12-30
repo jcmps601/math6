@@ -91,9 +91,9 @@ piers.forEach((y,i)=>{
   const next=i===17?39:leaps[i+1]-.14, tip=y+(i%2?-103:94);
   surface(a,e,y,i%2,'wedge',tip);
   surface(e,next,tip,i%2,'wedge',piers[i+2]??540);
-  const slope=track.beds.at(-1);
+  const slope=track.beds[track.beds.length-1];
   teeth(e+.05,tip,i%2?-42:42,.1);
-  track.haz.at(-1).grade=(slope.z-tip)/(X(next)-X(e));
+  track.haz[track.haz.length-1].grade=(slope.z-tip)/(X(next)-X(e));
   return
  }
  surface(a,e,y,i%2,i<10?'rock':'wedge');
@@ -106,7 +106,7 @@ for(const [q,y] of [[32.75,82],[33.625,462],[34.75,82],[35.625,462]]){
  const up=y===462;dangerAt(q,'fan',up?y-68:y-42,up?y+42:y+48,.105)
 }
 dangerAt(34,'fan',300,440,.3);
-gate(35.875,'mirrorOff',325);gate(35.875,'spider',215);roof(35.87,36.12,366);warp(35.875,148,347);level.portals.at(-2).flip=true;
+gate(35.875,'mirrorOff',325);gate(35.875,'spider',215);roof(35.87,36.12,366);warp(35.875,148,347);level.portals[level.portals.length-2].flip=true;
 gate(39.25,'ball',155);
 // Opposite shores split at the nose of a two-sided crystal reef.
 surface(39,42.55,102,0,'bridge',0,2100);
@@ -243,7 +243,7 @@ function panel(o,t,world){
  for(let i=0,n=o.radius?32:1;i<=n;i++){
   const a=o.a+(o.e-o.a)*i/n;pts.push(X(a),height(o,a))
  }
- const y=pts[1],z=pts.at(-1),mid=(l+r)/2,ink='#14142f';
+ const y=pts[1],z=pts[pts.length-1],mid=(l+r)/2,ink='#14142f';
  function box(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
  if(!k||k==='station'||k==='wedge'||k==='ice'){
   const end=up?1200:-440;

@@ -28,7 +28,7 @@ function itemControls(active){
   delete itemButton.dataset.icon;
   el('itemKeyHint').hidden=!active;
   if(active){itemSheet||=loadImage(itemSheetPath);itemIcon(itemButtonIcon,'empty');}
-  if(!active){itemStatus.hidden=true;itemStatus.replaceChildren();}
+  if(!active){itemStatus.hidden=true;itemStatus.textContent='';}
   kApply();
 }
 function itemRead(key){
@@ -174,7 +174,7 @@ function itemHUD(){
   const active=Object.entries(it.fx).filter(([,v])=>v.end>clock);
   const signature=active.map(([id,v])=>id+(id==='th'&&clock<v.start?'w':'')+(v.charges||'')).join(',');
   if(it.hud!==signature||itemStatus.hidden&&active.length){
-    it.hud=signature;itemStatus.replaceChildren();
+    it.hud=signature;itemStatus.textContent='';
     for(const [id,v] of active){
       const display=id==='glide'?'fe':id==='th'&&clock<v.start?'warn':id;
       const icon=document.createElement('i'),ring=document.createElement('span');

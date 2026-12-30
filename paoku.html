@@ -1836,7 +1836,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     return v
    }
    function display(msg=''){
-    dirty=true;const rack=$('rackPK'),old=rack.scrollTop;rack.replaceChildren();thumbs=[];
+    dirty=true;const rack=$('rackPK'),old=rack.scrollTop;rack.textContent='';thumbs=[];
     $('fund').textContent=(data.trial?'試用':'跑酷')+' '+data.money.toLocaleString()+' 枚';
     [...$('navPK').children].forEach((o,j)=>o.classList.toggle('on',j===tab));
     items[tab].forEach((name,j)=>{
@@ -1934,7 +1934,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
    $('msg298').textContent=msg||(suits?name:'收集跑步拖尾');
    $('action298').textContent=suits?(owned?'換上服裝':v.price[i]+' 枚購買'):'轉一次 '+v.draw+' 枚';
    $('odds298').textContent=suits?'選一套試穿，下一局穿上新衣服':'稀有 2 款各 5%・一般 10 款各 9%・重複退 '+v.refund+' 枚';
-   const grid=$('rack298');grid.replaceChildren();
+   const grid=$('rack298');grid.textContent='';
    (suits?v.names:v.trails).forEach((n,j)=>{
     const unlocked=!j||(suits?v.o:v.d)[j],b=document.createElement('button');
     b.className=j===i?'chosen':'';
@@ -4676,24 +4676,28 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
   function makeQuiz() {
     var kind = pick(['ratioSimplify', 'ratioFind', 'ratioValue', 'circumference', 'circleArea', 'scale', 'ratioShare']);
-    var q, ans, wrongs = [];
+    var q, ans, explanation, wrongs = [];
     if (kind === 'ratioSimplify') {
       var a = randi(2, 9), b = randi(2, 9), k = randi(2, 6);
       if (a === b) b += 1;
       var g = gcd(a, b); a /= g; b /= g;
       q = '把 ' + (a * k) + ' : ' + (b * k) + ' 化成最簡單整數比，是多少？';
       ans = a + ' : ' + b;
+      explanation = '前項和後項都除以 ' + k + '，得到 ' + ans + '。';
       wrongs = [(a * k) + ' : ' + b, a + ' : ' + (b * k), b + ' : ' + a];
     } else if (kind === 'ratioFind') {
       var x = randi(2, 7), y = randi(3, 9), m = randi(3, 8);
       if (x === y) y += 2;
       q = '甲、乙兩數的比是 ' + x + ' : ' + y + '，甲數是 ' + (x * m) + '，乙數是多少？';
       ans = fmt(y * m);
+      explanation = '每份是 ' + x*m + ' ÷ ' + x + ' ＝ ' + m + '，乙有 ' + y + ' 份，共 ' + ans + '。';
       wrongs = [fmt(y * m + x), fmt(x * m + y - x), fmt(y * (m + 1))];
     } else if (kind === 'ratioValue') {
       var p = randi(2, 8), qq = pick([2, 4, 5, 8, 10]);
+      if ((100 * p) % qq) qq = 4;
       q = p + ' : ' + qq + ' 的比值是多少？';
       ans = fmt(p / qq);
+      explanation = '比值是前項除以後項，' + p + ' ÷ ' + qq + ' ＝ ' + ans + '。';
       wrongs = [fmt(qq / p), fmt(p / qq + 0.5), fmt((p + 1) / qq)];
     } else if (kind === 'circumference') {
       var r = pick([2, 3, 4, 5, 6, 8, 10]);
@@ -4706,16 +4710,19 @@ body:has(#mechCue.on) #powerPop.show{display:none}
         ans = fmt(r * 2 * 3.14);
         wrongs = [fmt(r * 3.14), fmt(r * 2 * 3.14 * 2), fmt(r * r * 3.14)];
       }
+      explanation = '圓周長是直徑乘圓周率，' + 2*r + ' × 3.14 ＝ ' + ans + ' 公分。';
     } else if (kind === 'circleArea') {
       var r2 = pick([2, 3, 4, 5, 10]);
       q = '半徑 ' + r2 + ' 公分的圓，面積是多少平方公分？（圓周率用 3.14 計算）';
       ans = fmt(r2 * r2 * 3.14);
+      explanation = '圓面積是半徑 × 半徑 × 圓周率，' + r2 + ' × ' + r2 + ' × 3.14 ＝ ' + ans + ' 平方公分。';
       wrongs = [fmt(2 * r2 * 3.14), fmt(r2 * 3.14), fmt(r2 * r2 * 3.14 + 12.56)];
     } else if (kind === 'scale') {
       var sc = pick([1000, 2000, 5000, 10000]);
       var cm = randi(3, 9);
       q = '地圖比例尺是 1 : ' + sc + '，圖上 ' + cm + ' 公分，實際距離是多少公尺？';
       ans = fmt(cm * sc / 100);
+      explanation = '先算實際公分數，再換成公尺，' + cm + ' × ' + sc + ' ÷ 100 ＝ ' + ans + ' 公尺。';
       wrongs = [fmt(cm * sc / 1000), fmt(cm * sc / 10), fmt(cm * sc / 100 + cm * 10)];
     } else {
       var u = randi(2, 6), v = randi(3, 8), per = pick([10, 20, 25, 50]);
@@ -4723,6 +4730,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       var total = (u + v) * per;
       q = '把 ' + total + ' 元依照 ' + u + ' : ' + v + ' 分給甲和乙，甲分到多少元？';
       ans = fmt(u * per);
+      explanation = '共 ' + (u+v) + ' 份，每份 ' + per + ' 元，甲分到 ' + u + ' × ' + per + ' ＝ ' + ans + ' 元。';
       wrongs = [fmt(v * per), fmt(total / 2), fmt(u * per + per)];
     }
     var choices = [ans];
@@ -4738,7 +4746,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       var j = Math.floor(Math.random() * (i + 1));
       var tmp = choices[i]; choices[i] = choices[j]; choices[j] = tmp;
     }
-    return { q: q, ans: ans, choices: choices };
+    return { q: q, ans: ans, choices: choices, explanation: explanation };
   }
 
   function normalizeQuestion(raw) {
@@ -4749,8 +4757,8 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     opts = opts.slice(0, 4).map(function (o) { return String(o); });
     var idx = raw.answerIndex;
     if (idx == null && raw.answer != null) idx = opts.indexOf(String(raw.answer));
-    idx = Number(idx);
-    if (!(idx >= 0 && idx < opts.length)) return null;
+    if (typeof idx === 'string' && idx.trim()) idx = Number(idx);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= opts.length) return null;
     return {
       question: String(q), options: opts, answerIndex: idx,
       explanation: raw.explanation ? String(raw.explanation) : '',
@@ -4761,7 +4769,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   function builtinQuestion() {
     var m = makeQuiz();
     return normalizeQuestion({
-      question: m.q, options: m.choices, answer: m.ans,
+      question: m.q, options: m.choices, answer: m.ans, explanation: m.explanation,
       subject: '數學', unit: '六年級'
     });
   }
@@ -4794,6 +4802,21 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     }).catch(function () { return builtinQuestion(); });
   }
 
+  function quizText(el, text) {
+    el.textContent = '';
+    String(text).split(/(\d+\/\d+)/).forEach(function (part, i) {
+      if (!(i % 2)) return el.append(part);
+      var fraction = document.createElement('span');
+      fraction.style.cssText = 'display:inline-grid;vertical-align:middle;text-align:center;line-height:1.1';
+      part.split('/').forEach(function (n, j) {
+        var row = document.createElement('span');
+        if (j) row.style.borderTop = '1px solid';
+        row.textContent = n;
+        fraction.append(row);
+      });
+      el.append(fraction);
+    });
+  }
   function showQuiz() {
     save351(true);state = 'quiz';
     musicSetMode('quiz'); // 音樂降下來，專心答題
@@ -4823,7 +4846,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       quizAnswer = quiz.options[quiz.answerIndex];
       quizAnswerIndex = quiz.answerIndex;
       quizExplanation = quiz.explanation;
-      $('quizQ').textContent = quiz.question;
+      quizText($('quizQ'), quiz.question);
       $('quizSubject').textContent =
         [quiz.subject, quiz.unit].filter(Boolean).join('・');
       var grid = $('choiceGrid');
@@ -4831,7 +4854,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       quiz.options.forEach(function (c, idx) {
         var btn = document.createElement('button');
         btn.className = 'choiceBtn';
-        btn.textContent = c;
+        quizText(btn, c);
         btn.dataset.idx = idx;
         btn.addEventListener('click', function () { answerQuiz(idx, btn); });
         grid.appendChild(btn);
@@ -4857,8 +4880,8 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       questionsCorrect++;
       revivesUsed++;
       $('quizFeedback').style.color = '#2e7d42';
-      $('quizFeedback').textContent = '答對了！復活繼續跑！' +
-        (quizExplanation ? '（' + quizExplanation + '）' : '');
+      quizText($('quizFeedback'), '答對了！復活繼續跑！' +
+        (quizExplanation ? '（' + quizExplanation + '）' : ''));
       revivesLeft--;
       $('reviveLeft').textContent = '×' + revivesLeft;
       setTimeout(function () {
@@ -4868,8 +4891,8 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     } else {
       sfx.wrong();
       $('quizFeedback').style.color = '#b23a2e';
-      $('quizFeedback').textContent = '可惜，正確答案是 ' + quizAnswer +
-        (quizExplanation ? '。' + quizExplanation : '');
+      quizText($('quizFeedback'), '可惜，正確答案是 ' + quizAnswer +
+        (quizExplanation ? '。' + quizExplanation : ''));
       setTimeout(function () {
         $('quizOverlay').classList.remove('show');
         gameOver();
@@ -4992,8 +5015,8 @@ body:has(#mechCue.on) #powerPop.show{display:none}
       }
     }
     var isBest = d > best.dist;
-    if (isBest) { best.dist = d; best.score = score; }
-    else if (score > best.score) best.score = score;
+    if (isBest) best.dist = d;
+    if (score > best.score) best.score = score;
     $('overDist').textContent = d;
     $('overCoins').textContent = coinCount;
     $('overScore').textContent = score;
@@ -5263,7 +5286,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
 
   // 遊戲券介面：見檔案上方「平台串接介面」註解。沒注入 = 免費玩。
   function normalizeTicket(raw) {
-    if (raw == null) return { ok: true };
+    if (raw == null) return { ok: false, message: '沒有收到驗券結果，請再試一次。' };
     if (typeof raw === 'boolean') return { ok: raw };
     if (typeof raw === 'number') return { ok: raw > 0, tickets: raw };
     return {
@@ -5307,19 +5330,32 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     return Promise.resolve(raw).then(normalizeTicket)
       .catch(function () { return { ok: false, message: '遊戲券檢查失敗，請稍後再試' }; });
   }
+  var startAttempt = 0, reservedUntil = 0;
   function startGame() {
     if(race||state==='room')return;
     ensureAudio();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (ticketChecking) return;
+    if (reservedUntil > Date.now()) { reservedUntil = 0; beginRun(); return; }
+    var attempt = ++startAttempt;
     ticketChecking = true;
     checkTicket().then(function (res) {
       ticketChecking = false;
+      if (attempt !== startAttempt) {
+        if (res.ok) {
+          if (!window.RunSave351?.reserve?.()) reservedUntil = Date.now() + 300000;
+          $('ticketLine').textContent = '已保留這次遊戲，5 分鐘內按開始不用再扣券。';
+        }
+        return;
+      }
       var txt = ticketText(res);
       if (txt) $('ticketLine').textContent = txt;
       if (!res.ok) {
         sfx.wrong();
-        toast(res.message || '遊戲券不足！');
+        var reason = res.message || '遊戲券確認失敗，請稍後再試。';
+        if ($('pauseOverlay').classList.contains('show')) $('pauseOverlay').querySelector('.sub').textContent = reason;
+        else if ($('overOverlay').classList.contains('show')) $('overTitle').textContent = reason;
+        else $('ticketLine').textContent = reason;
         return;
       }
       beginRun();
@@ -5356,7 +5392,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     if(!window.RunSave351||endReported||distance<1||(!force&&runDuration-saved351<5))return;
     saved351=runDuration;
     try{
-      const ok=window.RunSave351.save({distance:Math.floor(distance),score,coins:coinCount,revivesUsed,questionsCorrect,questionsAnswered});
+      const ok=window.RunSave351.save({distance:Math.floor(distance),score,bonusScore:Math.floor(bonusScore),coins:coinCount,revivesUsed,questionsCorrect,questionsAnswered});
       if(ok===false&&!failed351){failed351=true;diag351('storage');toast('儲存空間不足，這局可能無法找回',3000)}
     }catch{if(!failed351){failed351=true;diag351('storage')}}
   }
@@ -5403,6 +5439,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     }
   }
   function goHome() {
+    startAttempt++;
     window.RunSave351?.discard();
     $('pauseOverlay').classList.remove('show');
     $('overOverlay').classList.remove('show');
@@ -5546,7 +5583,7 @@ window.addEventListener('resize',()=>{
     var best = null, bestTta = 1e9;
     for (var i = 0; i < obstacles.length; i++) {
       var o = obstacles[i];
-      if (!o.mech || o.done) continue;
+      if (!o.mech || (o.done && !(o.mech === 'fake' && o.mesh.visible))) continue;
       var front = o.z + o.len / 2;
       if (front > 1) continue;
       var tta = -front / speed;
@@ -5804,8 +5841,8 @@ window.addEventListener('resize',()=>{
         questionsAnswered++;
         sfx.wrong();
         $('quizFeedback').style.color = '#b23a2e';
-        $('quizFeedback').textContent = '時間到！正確答案是 ' + quizAnswer +
-          (quizExplanation ? '。' + quizExplanation : '');
+        quizText($('quizFeedback'), '時間到！正確答案是 ' + quizAnswer +
+          (quizExplanation ? '。' + quizExplanation : ''));
         markQuizButtons(null);
         setTimeout(function () {
           $('quizOverlay').classList.remove('show');
@@ -6140,6 +6177,7 @@ window.addEventListener('resize',()=>{
       coinCount -= deducted;
       shake = Math.max(shake, 0.28);
       sfx.fake();
+      score = Math.floor(distance) + coinCount * 10 + Math.floor(bonusScore);
       save351(true);toast(deducted > 0 ? '假金幣！本局金幣 -' + deducted : '假金幣！沒有金幣可扣', 1500);
       updateHUD();
       return;

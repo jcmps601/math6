@@ -478,6 +478,7 @@ document.addEventListener('keydown',e=>{if($('#end').classList.contains('on'))re
 /* ================= 顯示一題 ================= */
 const hl=s=>s.replace(/(\d+(?:\.\d+)?)/g,'<span class="num">$1</span>');
 function show(){const q=round.qs[cur];$('#box').style.display='';$('#fbx').style.display='';val='';fv={w:'',n:'',d:''};act='n';tries=0;solved=false;hintK=0;
+  ['bw','bn','bd'].forEach(id=>$('#'+id).classList.remove('ok'));
   $('#qno').textContent=`第 ${cur+1} 題`;const ut=$('#utag');ut.textContent=UNITS[q.u].short;ut.style.color=UCOL[q.u];
   $('#q').innerHTML=hl(q.text);
   const svg=$('#fig');svg.innerHTML='';if(q.fig){svg.style.display='';F[q.fig[0]](svg,q.fig[1]);$('#bigc').style.display='none'}else{svg.style.display='none';$('#bigc').style.display='';$('#bigc').innerHTML=q.big||''}
@@ -548,8 +549,13 @@ function finish(q,ok){solved=true;$('#hint').disabled=true;$('#hint').classList.
   setTimeout(()=>{const s=$('#steps').lastElementChild;if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'})},50)}
 function nextQ(){if(!solved)return;$('#box').style.display='';$('#fbx').style.display='';if(cur<N-1){cur++;show()}else end()}
 function end(){const r=round.res,first=r.filter(x=>x==='ok').length,all=r.filter(x=>x==='ok'||x==='ok2').length;
-  if(first>best[lvl]){best[lvl]=first;try{localStorage.setItem('rv14_best',JSON.stringify(best))}catch(e){}}
-  $('#endt').textContent=`${UNITS[lvl].mix?'綜合複習':UNITS[lvl].sub}　完成！`;$('#ends').textContent=first>=9?'⭐⭐⭐':first>=7?'⭐⭐':first>=5?'⭐':'💪';
+  best[lvl]=Math.max(first,best[lvl]);
+  try{
+    const saved=JSON.parse(localStorage.getItem('rv14_best'))||[];
+    saved.forEach((v,i)=>best[i]=Math.max(best[i]||0,v||0));
+    localStorage.setItem('rv14_best',JSON.stringify(best))
+  }catch(e){}
+  $('#endt').textContent=`${UNITS[lvl].mix?'綜合複習':UNITS[lvl].sub}　完成！`;$('#ends').innerHTML=first>=5?'<img src="img/ui/rw-star.webp" alt="星" style="height:1em">'.repeat(first>=9?3:first>=7?2:1):'<img src="img/ui/ic-thumbs-up.webp" alt="加油" style="height:1em">';
   $('#endn').textContent=`${first} / ${N}`;$('#endsub').textContent=`一次就答對 ${first} 題，全部答對 ${all} 題`;
   const Bx=$('#endb');Bx.innerHTML='';const mb=(t,fn,c)=>{const b=document.createElement('button');b.textContent=t;if(c)b.className=c;b.addEventListener('pointerdown',e=>{e.preventDefault();$('#end').classList.remove('on');fn()});Bx.appendChild(b)};
   mb('再練一回',()=>newRound());if(lvl<4)mb(`${UNITS[lvl+1].name.replace('★ ','')} ▶`,()=>{lvl++;newRound()},'go');

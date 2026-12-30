@@ -459,7 +459,7 @@
   }
   function startTurn(quiet) {
     const s0 = actor();
-    const tk = key + '|' + shownN + '|' + s0 + '|' + (shown.arena ? shown.arenaRound + ':' + (arenaLocked() ? 1 : 0) : ''); if (turnKey === tk) return; turnKey = tk; turnAt = performance.now(); if (shown.arena && host.arenaElapsed) { const el = host.arenaElapsed(); if (el >= 0) turnAt -= Math.max(0, Math.min(50000, el)); } else if (shown.arena && host.arenaRoundAt) { const ra = host.arenaRoundAt(); if (ra) turnAt -= Math.max(0, Math.min(50000, Date.now() - ra)); } timeoutSent = ''; pendingFire = false;   // 截止從房間時間推算，重連不重開 50 秒
+    const tk = key + '|' + shownN + '|' + s0 + '|' + (shown.arena ? shown.arenaRound + ':' + (arenaLocked() ? 1 : 0) : ''); if (turnKey === tk) return; turnKey = tk; turnAt = performance.now(); pauseAt = null; pausedMs = 0; if (shown.arena && host.arenaElapsed) { const el = host.arenaElapsed(); if (el >= 0) turnAt -= Math.max(0, Math.min(50000, el)); } else if (shown.arena && host.arenaRoundAt) { const ra = host.arenaRoundAt(); if (ra) turnAt -= Math.max(0, Math.min(50000, Date.now() - ra)); } timeoutSent = ''; pendingFire = false;   // 截止從房間時間推算，重連不重開 50 秒
     const s = s0; drive = { i: s, x: shown.T[s].x, fuel: fuelMax() }; live = null;
     if (shown.arena) {
       const sent=host.lockedOrder?.();
@@ -473,10 +473,16 @@
   }
   function setLive(v) { if (!v || anim || !shown || shown.arena || v.n !== shownN || v.s !== shown.turn || host.canAct()) return; live = v; }   // 競技場秘密出招：不顯示別人的瞄準
   const busy = () => !!anim || queue.length > 0 || pendingFire;
-  const turnAge = () => busy() || !shown || shown.over ? 0 : performance.now() - turnAt;
+  const turnAge = (raw = false) => busy() || !shown || shown.over ? 0 : raw ? performance.now() - turnAt + pausedMs : (pauseAt ?? performance.now()) - turnAt;
+  let pauseAt = null, pausedMs = 0;
+  function pauseTurn(on) {
+    if (on) pauseAt ??= performance.now();
+    else if (pauseAt != null) { const elapsed = performance.now() - pauseAt; pausedMs += elapsed; turnAt += elapsed; pauseAt = null; }
+    return pausedMs;
+  }
   /* 第五輪唯一剩餘時間：競技場一律由 host.arenaElapsed() 推算（與 party 代補同一計算）；
      未校時/待補正（elapsed<0）回 null＝正在同步，畫面不倒數、本人不判逾時。非競技場才用本機 turnAt。 */
-  const turnLeftMs = () => { if (shown && shown.arena && host.arenaElapsed) { const el = host.arenaElapsed(); return el < 0 ? null : 50000 - el; } return turnMs() - (performance.now() - turnAt); };
+  const turnLeftMs = () => { if (shown && shown.arena && host.arenaElapsed) { const el = host.arenaElapsed(); return el < 0 ? null : 50000 - el; } return turnMs() - ((pauseAt ?? performance.now()) - turnAt); };
 
   /* ───────── 一步一步播動畫 ───────── */
   function next() {
@@ -1170,7 +1176,7 @@
         if(isBoss(i)&&!shown.over)chip.append(' · 弱點 ×'+(TK.WEAK+.3*(upg().weak||0)).toFixed(1));
         row.append(chip);
       });
-      hud.replaceChildren(row);
+      hud.textContent='';hud.append(row);
       if(shown.boss&&!shown.over){
         const nx=TK.bossNext(shown),note=document.createElement('div');
         note.textContent='魔王下一招：'+(nx?nx.name+'｜'+nx.tip:'看到警告區就開走')+(shown.combo>=2?' · 連擊 ×'+shown.combo:'')+(hazard?'｜'+hazard:'');
@@ -1422,7 +1428,7 @@
       const signature=JSON.stringify([roundKey,winners]);
       if(group.dataset.looks!==signature){
         const moving=!bridge?.gameReducedMotion?.()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-        group.replaceChildren(...winners.map(([id,name])=>TankLooks.makeVictory(id,name,moving)));
+        group.textContent='';group.append(...winners.map(([id,name])=>TankLooks.makeVictory(id,name,moving)));
         group.dataset.looks=signature;
       }
     }
@@ -1432,7 +1438,7 @@
         tank && !tank.out && tank.hp > 0 && tank.hp <= tank.max * .1 &&
         bridge?.tankLastEgg?.(window)) title.textContent += ' · 找到彩蛋！';
   }
-  root.TKV = { winDecoration, packLook, loadoutSkin, mount, start, stop, update, setLive, busy, fit, unlock, turnAge, shown: () => shown, statsHTML, wIcon, SKINS, SKIN_N, bodyName, _age: ms => { turnAt -= ms; }, _tick: n => { for (let k = 0; k < n && running; k++) frame(tPrev + 1000 / 60); }, _left: () => turnLeftMs(), _dbg: () => ({ shownN, queue: queue.length, anim: anim && anim.ph, aim, drive, V, pendingFire }) };
+  root.TKV = { winDecoration, packLook, loadoutSkin, mount, start, stop, update, setLive, busy, fit, unlock, turnAge, pauseTurn, shown: () => shown, statsHTML, wIcon, SKINS, SKIN_N, bodyName, _age: ms => { turnAt -= ms; }, _tick: n => { for (let k = 0; k < n && running; k++) frame(tPrev + 1000 / 60); }, _left: () => turnLeftMs(), _dbg: () => ({ shownN, queue: queue.length, anim: anim && anim.ph, aim, drive, V, pendingFire }) };
 })(window);
 // 收藏隨平台帳號合併，每局一筆，換裝只寫有變動的欄位。
 window.TrialVault=(()=>{

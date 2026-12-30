@@ -20,7 +20,7 @@ function islandRoom(){
     return {server,pass,room}
   }
   const badge=$('roomStatus'),friends=new Map(),owners=new Map()
-  const busy='小島現在很忙，可能用完今天的連線次數了。可以先自己玩，晚點再試。'
+  const busy='小島暫時連不上，請檢查網路。可以先自己玩，晚點再試。'
   const denied='只能拆自己蓋的。島主可以開放夥伴互相拆。'
   const errors={4001:'通行碼不對，請再試一次。',4004:'找不到這個房號，請再看一次。',4006:'這間已經有六個人了。',4007:'這台裝置在另一頁進房了。',4029:'動作太快了，等一分鐘再試。'}
   function load(k){try{return localStorage.getItem('island-room-'+k)||''}catch{return ''}}
@@ -169,7 +169,7 @@ function islandRoom(){
   }
   badge.onclick=panelRoom
   function leave(silent=false){
-    wardrobe.clear();school?.reset();permission(false);renewed=false
+    controls.cancel();wardrobe.clear();school?.reset();permission(false);renewed=false
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
     for(const s of probes)s.close()
     probes.clear()
@@ -191,7 +191,7 @@ function islandRoom(){
       clearTimeout(timeout)
       if(socket!==s)return
       socket=null;ready=false;clearTimeout(watch);s.close()
-      school?.pause()
+      controls.cancel();school?.pause()
       if(school&&k===4001&&!renewed){
         renewed=true
         const v=round
@@ -204,7 +204,7 @@ function islandRoom(){
       if(!solo)return lobby(errors[k]||busy)
       status()
       if([4001,4004,4007].includes(k)){leave();return lobby(errors[k])}
-      say(errors[k]||'連線中斷，計時已暫停。正在找回小島，今天的用量可能已滿。',6000)
+      say(errors[k]||'連線中斷，計時已暫停。正在找回小島。',6000)
       retry=setTimeout(()=>connect(code),k===4029?60000:Math.min(30000,1000*2**attempt++))
     }
     s.onclose=e=>disconnect(e.code)
@@ -224,6 +224,7 @@ function islandRoom(){
       const m=JSON.parse(e.data)
       if(m.kind==='time'||m.kind==='manage'){school?.message(m);return}
       if(m.kind==='gift'){wardrobe.sync();return}
+      if(m.kind==='end'&&m.released&&school)return school.release(code)
       if(m.kind==='end')return disconnect(m.code)
       if(m.kind==='permission'){permission(m.visitor);say(visitor?'現在是參觀中，可以點門開關。':'你是夥伴了，可以一起蓋！',5000);if(!overlay.hidden&&school?.allowed())panelRoom()}
       if(m.kind==='rules'){shared=m.shared;status()}
@@ -341,7 +342,7 @@ function islandRoom(){
         f.root.add(f.shadow)
         const canvas=document.createElement('canvas');canvas.width=256;canvas.height=80
         const ctx=canvas.getContext('2d')
-        ctx.fillStyle='#143752df';ctx.beginPath();ctx.roundRect(2,2,252,76,38);ctx.fill()
+        ctx.fillStyle='#143752df';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(2,2,252,76,38);else ctx.rect(2,2,252,76);ctx.fill()
         ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 44px system-ui';ctx.fillText(typeof name==="string"?name:names[name],128,55)
         const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
         const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,depthTest:false}))
