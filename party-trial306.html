@@ -102,7 +102,7 @@ button{font-family:inherit;cursor:pointer}
 .rk.me{outline:3px solid #f59f00}
 .row{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}
 #bRe{display:inline-flex;align-items:center;gap:.35rem}#bRe[hidden]{display:none}.rmi{width:1.6em;height:1.6em;margin:-.3em 0}#ovNext{line-height:1.5;margin-top:.3rem}#ovNext .no{color:#c92a2a}
-/* 邀請測試帳號、同一台平板 */
+/* 邀請同學、同一台平板 */
 #pickList{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));grid-auto-rows:3.3rem;gap:.45rem;margin:.3rem 0 .6rem}
 #pickList button{height:3.3rem;border:3px solid #e9d5ae;background:#fff;border-radius:14px;font-size:1.15rem;font-weight:900;color:#aaa;padding:.3rem .2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pickList button.on{border-color:#2f9e44;background:#ebfbee;color:#2b8a3e}
@@ -160,12 +160,13 @@ button{font-family:inherit;cursor:pointer}
 .mpi{width:1.45em;height:1.45em;vertical-align:-.4em;margin-right:.15em}#lwait{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:3.6rem}#lwait .mpi.big{width:3.2rem;height:3.2rem;margin:0;flex:none}
 
 
-/* v4 手機版面：上方縮短、開始按鈕固定一屏內 */
+/* 手機版面 */
+#msg:empty,#lmsg:empty{display:none}
 #home,#lobby{gap:.55rem;padding:.6rem;justify-content:flex-start}
 #home>:first-child,#lobby>:first-child{margin-top:0}
 .logo{font-size:clamp(1.5rem,min(6vw,5vh),2.4rem)}
 .note{line-height:1.35;padding:.4rem .7rem}
-#home .menu,#lobby .menu{position:sticky;bottom:0;z-index:5;background:linear-gradient(transparent,#f6dfb3 18%);padding:.5rem 0 .2rem;width:min(26rem,100%)}
+#home .menu,#lobby .menu{position:static;background:linear-gradient(transparent,#f6dfb3 18%);padding:.5rem 0 .2rem;width:min(26rem,100%)}
 #lobby .menu .btn{width:100%}
 .pinrow{font-size:1.05rem}#pinBig{font-size:clamp(1.8rem,8vw,2.6rem)}
 .slot{min-height:3rem;padding:.35rem .6rem}.slot i{width:2rem;height:2rem}
@@ -179,7 +180,7 @@ button{font-family:inherit;cursor:pointer}
  .ov .box .row{position:sticky;bottom:-.9rem;background:#fffaf0;padding:.5rem 0 .2rem;z-index:2}
 }
 @media (min-width:820px){#pdCtl .pdw button b{font-size:16px}#pdCtl .pdw button small{font-size:16px}#pdCtl .pdw button em{font-size:16px}}
-@media (max-width:560px){#hNote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bosses button img{width:2.6rem;height:2.6rem}.sites button{min-height:2.4rem}.menu{gap:.5rem}.btn{padding:.55rem 1rem}}
+@media (max-width:560px){.bosses button img{width:2.6rem;height:2.6rem}.sites button{min-height:2.4rem}.menu{gap:.5rem}.btn{padding:.55rem 1rem}}
 
 /* 第五輪短橫向：大廳分開可捲內容與操作區（左右欄），操作鍵不疊魔王選項；設定選項可換行不貼裁切邊 */
 #lobbyMain,#lobbyActs{display:contents}
@@ -196,6 +197,40 @@ button{font-family:inherit;cursor:pointer}
  .ov{padding:.5rem}.ov .box{max-width:min(56rem,calc(100vw - 1rem));padding:.7rem .9rem}
  #arenaBox .nbtn button{padding:.35rem .6rem;font-size:1.05rem;min-height:2.75rem}
 }
+
+#tut .tutb{overflow:auto;max-height:94dvh;justify-content:flex-start;padding:12px;gap:8px}
+#tut .tutb>*{flex-shrink:0}
+#tut .tu{min-width:0}
+#tut .tu img{width:min(90px,16vh)}
+#tut .btn{min-height:44px}
+#upgCd{font-size:16px}
+.sitebox summary{cursor:pointer;margin:0;line-height:1.6}
+.sitebox[open] summary{margin-bottom:6px}
+#lobbyActs{overflow:auto}
+@media(max-width:560px){#bossTip{font-size:14px}#lobby .logo{font-size:20px!important}#lobby #bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}#lobby #bosses button{display:flex;flex-direction:column;gap:1px;min-width:0;padding:3px;font-size:14px}}
+
+@media(max-width:560px){
+ #lobbyMain{display:flex;flex:1 1 0;flex-direction:column;align-items:center;overflow:auto;width:100%;gap:6px;padding:3px}
+ #lobbyMain>*{flex:none;max-width:100%}
+ #lobbyActs{display:block;width:100%}
+ #lobbyActs .menu{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0;background:none}
+ #lobbyActs .btn{font-size:16px;padding:4px;min-height:44px}
+ #lobbyActs #lmsg,#lobbyActs #lwait{font-size:14px;margin:4px 0}
+ #lobbyMain #slots{order:-1;width:100%}
+ #lobbyMain .logo,#lobbyMain .pinrow{order:-2}
+ #modes button{font-size:14px;padding:6px}
+ #slots .slot{gap:4px;padding:4px}
+ #slots .slot small{font-size:13px}
+ #bossTip{line-height:1.45}
+}
+@media(max-height:450px) and (min-width:720px){
+ #over .box{width:min(94vw,850px);gap:4px}
+ #over #ovT{font-size:24px}
+ #over #ovList .rk{padding:2px 6px}
+ #over #ovSt>div{font-size:14px!important}
+ #over #ovNext,#over #ovN,#over #ovCoin{font-size:15px}
+}
+@media(max-height:450px){#tut .tu img{width:46px}#tut .tu{padding:5px}#tut .tu span{font-size:14px}}
 </style><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script></head><body>
 
 <section class="scr on" id="home">
@@ -206,14 +241,14 @@ button{font-family:inherit;cursor:pointer}
   <div class="menu">
     <button class="btn" id="bNew"><img class="ti" src="img/ui/ic-room-create.webp" alt="" draggable="false">建立房間</button>
     <div class="join"><input id="pinIn" inputmode="numeric" maxlength="4" placeholder="房號"><button class="btn b" id="bJoin"><img class="ti" src="img/ui/ic-room-join.webp" alt="" draggable="false">加入</button></div>
-    <button class="btn" id="bInv" hidden><img class="ti" src="img/ui/vs-inv.webp" alt="" draggable="false">邀請測試帳號一起玩</button>
+    <button class="btn" id="bInv" hidden><img class="ti" src="img/ui/vs-inv.webp" alt="" draggable="false">邀請同學一起玩</button>
     <button class="btn g" id="bTut"><img class="ti" src="img/ui/pr-hint.webp" alt="" draggable="false">怎麼玩？</button>
     <button class="btn g gar" id="bGarage" hidden><img class="ti" src="img/game/tank-ui-garage-v2.webp" alt="" draggable="false">坦克車庫<small id="mySkin"></small></button>
-    <button class="btn" id="bArenaLocal"> 本地競技場（1v1／2–4 人・同裝置真人秘密出招）</button>
-    <button class="btn" id="bBossAI" hidden> 測試專用：單人＋2 台 AI 隊友（只有測試帳號看得到）</button>
-    <button class="btn g" id="bModeToggle"> 切換到「一起打王」</button>
-    <button class="btn g" id="bTest" hidden> 測試模式：單機、自選造型（只有測試帳號看得到）</button>
-    <button class="btn g" id="bSolo" hidden style="display:none"> 同一台平板輪流打（2～4 人）</button><!-- 學生喜歡各自用自己的平板：拿掉同一台輪流打 -->
+    <button class="btn" id="bArenaLocal" hidden>本地競技場（1v1／2–4 人・同裝置真人秘密出招）</button>
+    <button class="btn" id="bBossAI" hidden>測試專用：單人＋2 台 AI 隊友（只有測試帳號看得到）</button>
+    <button class="btn g" id="bModeToggle" hidden>切換到「一起打王」</button>
+    <button class="btn g" id="bTest" hidden>測試模式：單機、自選造型（只有測試帳號看得到）</button>
+    <button class="btn g" id="bSolo" hidden style="display:none">同一台平板輪流打（2～4 人）</button><!-- 學生喜歡各自用自己的平板：拿掉同一台輪流打 -->
   </div>
   <div id="msg"></div>
   <div id="rec"></div>
@@ -226,15 +261,16 @@ button{font-family:inherit;cursor:pointer}
   <div class="pinrow">房號<div id="pinBig">----</div></div>
   <div class="modes" id="modes"><button data-m="arena"><img class="ti" src="img/ui/vs-pd.webp" alt="">競技場各自為戰</button><button data-m="team"><img class="ti" src="img/ui/vs-inv.webp" alt="">競技場 2 對 2</button><button data-m="boss" id="mBoss" hidden><img class="ti" src="img/ui/vs-boss.webp" alt="">一起打王</button></div>
   <div id="bossBox" hidden><div class="bosses" id="bosses"></div><div id="bossTip"></div></div>
-  <div class="sitebox"><div class="sitet">場地<small id="siteTip"></small></div><div class="sites" id="sites"></div></div>
+  <details class="sitebox"><summary class="sitet">場地<small id="siteTip"></small></summary><div class="sites" id="sites"></div></details>
   <div id="slots"></div>
-  <div id="lwait"></div>
+
   </div>
   <div id="lobbyActs">
+  <div id="lwait"></div>
   <div class="menu">
-    <button class="btn b" id="bReady"> 我準備好了</button>
-    <button class="btn" id="bStart">開始！</button>
-    <button class="btn b" id="bInv2" hidden><img class="ti" src="img/ui/vs-inv.webp" alt="" draggable="false">邀請測試帳號</button>
+    <button class="btn b" id="bReady">我準備好了</button>
+    <button class="btn" id="bStart"><img class="ti" src="img/ui/mp-ready.webp" alt="">開始！</button>
+    <button class="btn b" id="bInv2" hidden><img class="ti" src="img/ui/vs-inv.webp" alt="" draggable="false">邀請同學</button>
     <button class="btn g" id="bLLeave">離開房間</button>
   </div>
   <div id="lmsg"></div>
@@ -248,22 +284,27 @@ button{font-family:inherit;cursor:pointer}
 </section>
 
 <div class="ov" id="over"><div class="box"><div id="ovT"></div><div class="s" id="ovS"></div><div id="ovList"></div><div id="ovSt"></div><div id="ovCoin"></div><div class="s" id="ovN"></div><div class="s" id="ovNext" aria-live="polite"></div>
-  <div class="row"><button class="btn" id="bRe" hidden><img class="rmi" src="img/ui/ic-rematch.webp" alt=""><span>再玩一局</span></button><button class="btn g" id="bBack">回房間</button><button class="btn" id="bAgain" hidden> 再玩一次</button><button class="btn g" id="bOut">回大廳</button></div></div></div>
+  <div class="row"><button class="btn" id="bRe" hidden><img class="rmi" src="img/ui/ic-rematch.webp" alt=""><span>再玩一局</span></button><button class="btn g" id="bBack">回房間</button><button class="btn" id="bAgain" hidden>再玩一次</button><button class="btn g" id="bOut">回大廳</button></div></div></div>
 
 <div class="ov" id="tut"><div class="box tutb"><div class="t">競技場三步驟</div>
   <div class="tuts">
-    <div class="tu"><img src="img/ui/tutorial-tank-angle.webp" alt=""><b><i>1</i>抽卡＋移動</b><span>每回合抽 3 張武器卡選 1 張（普通／三連／散花／彈跳／傳送／治療／超級），先開車移動躲開對手預判。</span></div>
-    <div class="tu"><img src="img/ui/tutorial-tank-power.webp" alt=""><b><i>2</i>秘密瞄準</b><span>調角度、力道（按 ▲▼、−／＋ 或在畫面上拖），別人看不到你的出招。記得看風向！</span></div>
-    <div class="tu"><img src="img/ui/tutorial-tank-fire.webp" alt=""><b><i>3</i>鎖定同時結算</b><span>按「鎖定出招」後等全員鎖定，所有人同時移動＋齊射。先被打倒的人這一發照樣算！</span></div>
+    <div class="tu"><img src="img/ui/tutorial-tank-angle.webp" alt=""><b><i>1</i>抽卡＋移動</b><span>每回合抽 3 張卡。選 1 張武器卡，再開到想停的位置。</span></div>
+    <div class="tu"><img src="img/ui/tutorial-tank-power.webp" alt=""><b><i>2</i>秘密瞄準</b><span>看風向，調好角度和力道，50 秒內按「鎖定出招」。</span></div>
+    <div class="tu"><img src="img/ui/tutorial-tank-fire.webp" alt=""><b><i>3</i>鎖定同時結算</b><span>大家都鎖定就一起移動、開砲！就算先被打倒，這一發也算。</span></div>
+  </div>
+  <div class="tuts boss-guide" style="display:none">
+    <div class="tu"><img src="img/ui/tutorial-tank-angle.webp" alt=""><b><i>1</i>一起瞄準</b><span>2 到 4 人合作，也能單人挑戰（每天最多 2 場）。輪到你時，先移動坦克，看風向，調好角度和力道，再按「發射」打魔王。</span></div>
+    <div class="tu"><img src="img/ui/vs-boss.webp" alt=""><b><i>2</i>躲開攻擊</b><span>魔王會移動、開砲，每輪都要重新瞄準。看到地上的警告範圍，快開出去，下一輪會有大招！</span></div>
+    <div class="tu"><img src="img/ui/rw-ticket.webp" alt=""><b><i>3</i>一起分勝負</b><span>10 輪內打倒魔王就贏。全隊倒下，或 10 輪結束魔王還在，就輸了。每人每局用 1 張遊戲券，贏、輸或中途離開都會扣。</span></div>
   </div>
   <div class="row"><button class="btn" id="tutGo">開始玩</button><button class="btn g" id="tutLater">稍後再看</button></div></div></div>
-<div class="ov" id="pick"><div class="box"><div class="t" id="pickT"><img class="ti" src="img/ui/vs-inv.webp" alt="" style="width:1.5em;height:1.5em;vertical-align:-.35em">邀請測試帳號來玩坦克競技場</div>
-  <div class="s">另一個測試帳號在線上時，按一下就能邀請。</div><div id="pickList"></div><button class="btn g" id="pickX">好了</button></div></div>
+<div class="ov" id="pick"><div class="box"><div class="t" id="pickT"><img class="ti" src="img/ui/vs-inv.webp" alt="" style="width:1.5em;height:1.5em;vertical-align:-.35em">邀請同學來玩坦克競技場</div>
+  <div class="s">選一位在線上的同學。</div><div id="pickList"></div><button class="btn g" id="pickX">好了</button></div></div>
 
 <div class="ov" id="testBox"><div class="box"><div class="t"> 測試模式（單機）</div>
   <div class="s">同一台平板輪流操作每一台坦克，不用遊戲券、不記戰績</div>
   <div class="s">幾台坦克？</div><div class="nbtn" id="testN"><button data-n="2">2 台</button><button data-n="3">3 台</button><button data-n="4">4 台</button></div>
-  <div class="modes" id="testM" style="margin:0 auto"><button data-m="arena"> 競技場</button><button data-m="team"> 競技場2對2</button><button data-m="ffa"> 舊各自為戰</button><button data-m="boss"> 一起打王</button></div>
+  <div class="modes" id="testM" style="margin:0 auto"><button data-m="arena">競技場</button><button data-m="team">競技場2對2</button><button data-m="ffa">舊各自為戰</button><button data-m="boss">一起打王</button></div>
   <div class="s" id="testBossRow" hidden>魔王 <select id="testBoss" class="tsel"></select>（台數＝玩家坦克數；AI 開啟時其他台是 AI 隊友齊射，測試專用）</div>
   <div class="s">AI 對手（測試專用；學生版不用 AI。關閉＝輪流操作）</div><div class="nbtn" id="testAI"><button data-ai="0">關閉</button><button data-ai="1">簡單</button><button data-ai="2">普通</button><button data-ai="3">困難</button></div>
   <div class="s">場地</div><select id="testSite" class="tsel"></select>
@@ -274,22 +315,22 @@ button{font-family:inherit;cursor:pointer}
   <div class="bosses" id="bossAiList" style="margin:.6rem 0"></div>
   <div class="row"><button class="btn g" id="bossAiX">取消</button></div></div></div>
 <div class="ov" id="arenaBox"><div class="box"><div class="t"> 坦克競技場（本地）</div>
-  <div class="s">每回合抽 3 張武器卡選 1 張，秘密選移動＋角度＋力道＋卡牌，鎖定後全員同時結算。<br>同裝置真人輪流秘密出招，試玩免券、不記戰績。車庫造型照常使用。</div>
+  <div class="s">每回合抽 3 張武器卡選 1 張，秘密選移動＋角度＋力道＋卡牌，鎖定後全員同時結算。<br>同裝置真人輪流秘密出招，免券、不記戰績。車庫造型照常使用。</div>
   <div class="s">幾台坦克？（2 台＝1v1）</div><div class="nbtn" id="arenaN"><button data-n="2">2 台・1v1</button><button data-n="3">3 台</button><button data-n="4">4 台</button></div>
-  <div class="modes" id="arenaM" style="margin:0 auto"><button data-m="arena"> 各自為戰</button><button data-m="team"> 2 對 2（4 台）</button></div>
+  <div class="modes" id="arenaM" style="margin:0 auto"><button data-m="arena">各自為戰</button><button data-m="team">2 對 2（4 台）</button></div>
   <div class="s" id="arenaOppT">對手</div><div class="nbtn" id="arenaOpp"><button data-o="1" hidden>AI 簡單</button><button data-o="2" hidden>AI 普通</button><button data-o="3" hidden>AI 困難</button><button data-o="secret">同裝置秘密出招</button></div>
   <div class="s">場地</div><select id="arenaSite" class="tsel"></select>
   <div class="row"><button class="btn" id="arenaGo">開始競技場！</button><button class="btn g" id="arenaX">取消</button></div></div></div>
 <div class="ov" id="passBox"><div class="box"><div class="t" id="passT"> 秘密出招</div>
   <div class="s" id="passS">把平板交給下一位，按下面按鈕才會顯示他的手牌。</div>
   <div class="row"><button class="btn" id="passGo">我是下一位，開始出招</button></div></div></div>
-<div class="ov" id="upgBox"><div class="box"><div class="t" id="upgT"> 強化三選一</div>
+<div class="ov" id="upgBox"><div class="box"><div class="t" id="upgT">強化三選一</div>
   <div class="s" id="upgS">選一個強化，用到這一局結束（只有你自己生效）</div>
   <div class="upggrid" id="upgGrid"></div>
   <div class="s" id="upgCd"></div></div></div>
 <div class="ov" id="soloBox"><div class="box"><div class="t">同一台平板輪流打</div>
   <div class="s">幾個人一起玩？</div><div class="nbtn" id="soloN"><button data-n="2">2 人</button><button data-n="3">3 人</button><button data-n="4">4 人</button></div>
-  <div class="modes" id="soloM" style="margin:0 auto"><button data-m="ffa"> 各自為戰</button><button data-m="team"> 2 對 2</button></div>
+  <div class="modes" id="soloM" style="margin:0 auto"><button data-m="ffa">各自為戰</button><button data-m="team">2 對 2</button></div>
   <div class="s" id="soloTip"></div>
   <div class="row"><button class="btn" id="soloGo">開始！</button><button class="btn g" id="soloX">取消</button></div></div></div>
 
@@ -297,8 +338,9 @@ button{font-family:inherit;cursor:pointer}
 <script>
 (()=>{
  const api=window.parent!==window&&window.parent.__learn601;
- if(!api?.tankTrial306?.(window)){
-   document.body.textContent='請由測試帳號的挑戰樂園進入戰車試玩。';return;
+ const trial=!!api?.tankTrial306?.(window);
+ if(!trial&&!api?.tankOpen?.(window)){
+   document.body.textContent='請從挑戰樂園進入遊戲。';return;
  }
  const seat306=Number(api.seat());
  const other306=197-seat306;
@@ -316,15 +358,15 @@ button{font-family:inherit;cursor:pointer}
    競技場（原雙人對轟＋多人混戰合併）：1v1 或 2～4 人（2 對 2 要 4 人），每回合抽 3 張武器卡選 1，
    秘密選移動/角度/力道/卡牌鎖定，全員鎖定後同時結算。本地：同裝置真人輪流秘密出招（AI 只留測試帳號，學生不用 AI，老師 2026-12-20 決定）；
    多人 Firebase 只同步回合出招小包 rooms/房號/orders/{局}_{回合}/p{編號}＝{v:1,move,angle,power,card,pass,t}，
-   全員到齊由第一位在線玩家用 TK.arenaResolve 結算，棋譜一步格式與舊版相同。一起打王保留獨立入口（?boss=1）。
+   全員到齊後由在線玩家用 TK.arenaResolve 結算，交易只接受一次，棋譜一步格式與舊版相同。一起打王保留獨立入口（?boss=1）。
    2～4 台平板連線一起打（rooms/房號，跟軍棋、大砲對轟同一個 Firebase）：
    ・建立房間的人先進來，其他人輸入房號（或在平台按「接受邀請」）加入，最多 4 個人。
    ・房間裡排最前面的人是房主，可以選「各自為戰」或「2 對 2」（要剛好 4 人），按開始。
    ・state.order＝這一局有誰（玩家 0～3 對應 p0～p3 哪個位置）；沒有遊戲券、離線的人這局先在旁邊看。
    ・輪到誰，誰的平板算好砲彈結果寫進棋譜，其他人照著播。
    ・有人離線：20 秒沒回來就出局（state.out）。按「離開」也是出局，算輸。
-   ・在平台裡：輸的人不扣券；贏的人有金幣獎勵（每天前 3 場），戰績記在 learn/xq（g:'pm'）。
-   ・同一台平板輪流打：一局用 1 張券，不記戰績。
+   ・在平台裡：輸的人用 1 張券，贏或平手不用，戰績記在 learn/xq（g:'pm'）。
+   ・同一台平板輪流打只供測試帳號使用。
    ・一起打王（state.mode＝'boss'，2026-11）：1～4 人一起打魔王（state.boss：rock 普通、thunder 困難、hell 地獄＝打贏過困難才解鎖）。魔王是最後一台（不在 order 裡）。
      輪到魔王時，房間裡第一個在線上、還活著的人用 TK.bossMove 算好魔王這一發、寫進棋譜（大家算出來都一樣）。
      每個人都用 1 張遊戲券（贏輸都扣）；打贏有金幣（P.bossReward，每天前 3 場）。戰績記成 pb 開頭。 */
@@ -376,7 +418,7 @@ function armRoundFix(pin,g,moves,roundAt){pendingRoundFix={pin,g,moves:moves||''
 function takeoverRoundFix(pin,g,moves,roundAt){const f=pendingRoundFix;if(f&&f.pin===pin&&f.g===g&&f.moves===(moves||'')&&f.roundAt===roundAt&&!f.takeover)return tryRoundFix();   // 自己就是寫入者：照原補正
   pendingRoundFix={pin,g,moves:moves||'',roundAt,tries:0,takeover:true};return tryRoundFix()}
 const netReady=(async()=>{
-  if(Q.has('local'))Net=localNet();   // 本機房也走下面 onOffset 初始化：零偏移，srvOff 不再是 null（第五輪）
+  if(trial&&Q.has('local'))Net=localNet();   // 本機房也走下面 onOffset 初始化：零偏移，srvOff 不再是 null（第五輪）
   else try{
     await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),10000);
     await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),10000);
@@ -388,27 +430,34 @@ const netReady=(async()=>{
       onDiscRm:p=>{try{db.ref(p).onDisconnect().remove()}catch(e){}},cancelDisc:p=>{try{db.ref(p).onDisconnect().cancel()}catch(e){}},
       conn:cb=>{const r=db.ref('.info/connected'),h=s=>cb(!!s.val());r.on('value',h);return ()=>r.off('value',h)},
       onOffset:cb=>{const r=db.ref('.info/serverTimeOffset'),h=s=>cb(s.val());r.on('value',h);return ()=>r.off('value',h)}};   // Firebase 伺服器時間校時差：各平板倒數同截止
-  }catch(e){Net=localNet()}
+  }catch(e){if(!trial){msg('連線失敗，請重新進入遊戲');return Net={mode:'offline'}}Net=localNet()}
   try{Net.onOffset&&Net.onOffset(v=>{if(typeof v==='number'){srvOff=v;if(pendingRoundFix)pendingRoundFix.tries=0;tryRoundFix();try{if(G.mode==='net')arenaSync()}catch(e){}}})}catch(e){}
   return Net})();
 
 /* ---- 我是誰：在學習平台裡就用座號 ---- */
-const P=trialApi;
+const P=trial?trialApi:api;
 const inPlat=()=>!!(P&&P.useTicket&&P.seat&&P.seat());
 const isTestMe=()=>inPlat()&&((P.isTest&&P.isTest())||P.seat()===99);
-function myName(){const s=inPlat()&&P.seat();if(s)return P.seatName?P.seatName(s):s+' 號';return Q.get('name')||LS.get('xq_name','')||'測試玩家'}   // 測試玩家預填：程式本身不跳 prompt 擋人（改名字按鈕仍可手動改）
-const hasTicket=()=>!inPlat()||isTestMe()||(P.tickets()||0)>0;
-const payTicket=()=>!inPlat()||P.useTicket('xq');
+function myName(){const s=inPlat()&&P.seat();if(s)return trial?P.seatName(s):s+' 號';return Q.get('name')||LS.get('xq_name','')||'測試玩家'}   // 測試玩家預填：程式本身不跳 prompt 擋人（改名字按鈕仍可手動改）
+const hasTicket=()=>!G.paying330&&!G.unpaid&&(!inPlat()||isTestMe()||(P.tickets()||0)>0);
+const payTicket=order=>!inPlat()||P.useTicket('xq',order);
+async function chargeRound(k){
+  G.paying330=true;G.unpaid='';
+  P.xqPending?.({k,charge:true});
+  try{if(!await payTicket(k))G.unpaid=k}catch{G.unpaid=k}
+  finally{G.paying330=false}
+  if(G.unpaid)alert('扣券尚未確認，請回平台連線核對。')
+}
 const mySeat=()=>inPlat()?P.seat():0;
 /* 坦克造型：在平台裡用車庫買的，不在平台就用這台平板記的 */
 const mySkin=()=>{const s=inPlat()&&P.tankSkin?P.tankSkin():LS.get('tank_skin','forest');return TKV.SKINS.includes(s)?s:'forest'};
 const myLook=(ver=G.ver)=>TKV.packLook(mySkin(),P?.tankEffects?.(),ver);
 function paintSkin(){const b=$('#bGarage');b.hidden=!(inPlat()&&P.garage);$('#mySkin').textContent='　'+TKV.SKIN_N[mySkin()]}
-async function openGarage(){if(!(inPlat()&&P.garage))return;await P.garage();paintSkin();paintMe();
+async function openGarage(){if(!(inPlat()&&P.garage))return;await api.trialGarage(window);paintSkin();paintMe();
   if(G.mode==='net'&&G.pin&&G.slot&&G.players[G.slot])Net.update(`rooms/${G.pin}/players/${G.slot}`,{skin:myLook()}).catch(()=>{})}
-const NO_TK='要有 1 張遊戲券才能玩（輸不扣券，贏有金幣獎勵）。回平台練習 10 題答對 8 題就能拿到！';
+const NO_TK='要有 1 張遊戲券才能玩。回平台練習 10 題答對 8 題就能拿到！';
 function paintMe(){const n=myName();$('#me').innerHTML=(n?`我是 <b>${escN(n)}</b>`+(inPlat()?'':' <button id="bName">改名字</button>'):'<button id="bName">先輸入你的名字</button>')
-    +(inPlat()?`<div style="margin-top:.3rem"><img class="ti" src="img/ui/rw-ticket.webp" alt="">試玩免券</div>`:'');
+    +(inPlat()?`<div style="margin-top:.3rem"><img class="ti" src="img/ui/rw-ticket.webp" alt="">${trial?'試玩免券':'遊戲券 '+P.tickets()+' 張'}</div>`:'');
   const b=$('#bName');if(b)b.onclick=askName}
 function askName(){const v=(prompt('你的名字或座號：',LS.get('xq_name',''))||'').trim().slice(0,10);if(v){LS.set('xq_name',v);paintMe()}return v}
 async function paintRec(){const e=$('#rec');if(!inPlat()||!P.xqStats){e.textContent='';return}
@@ -429,21 +478,28 @@ const arenaElapsed=()=>{const ra=G.arena.roundAt;if(!ra)return -1;if(G.mode!=='n
 const arenaActorFn=()=>{if(G.mode==='net')return order().indexOf(G.slot);const o=G.solo&&G.solo.opt;if(o&&(o.secret||o.test&&!o.ai)&&isArenaSt())return G.arena.actor;return 0};
 const arenaLockedFn=()=>{const r=R();if(!r||!r.arena)return false;const a=arenaActorFn();if(G.mode==='net'){const key=`${G.st.g}_${r.arenaRound}`,pk=(G.arena.netOrders[key]||{});return !!pk['p'+a]||G.arena.sending===key}return G.arena.round===r.arenaRound&&G.arena.orders[a]!=null};
 const myIdx=()=>G.mode==='solo'?(isArenaSt()?arenaActorFn():(G.solo&&G.solo.opt&&(G.solo.opt.aiTeam||G.solo.opt.test&&G.solo.opt.ai&&G.st&&G.st.mode==='boss')?0:-1)):order().indexOf(G.slot);
-const R=()=>{const st=G.st;if(!st||!st.map)return null;return TK.replay(st.map,st.seed,st.moves||'',st.out,st.mode)};
+// 一次狀態更新內，多個控制項共用同一份唯讀棋譜。
+let replayState,replayResult;
+const R=()=>{
+  const st=G.st;if(!st?.map)return null;
+  if(replayState!==st){replayResult=TK.replay(st.map,st.seed,st.moves||'',st.out,st.mode);replayState=st}
+  return replayResult
+};
 const isBossSt=()=>!!G.st&&G.st.mode==='boss';
 const gameKey=()=>`${isBossSt()?'pb':'pm'}${G.pin}_${G.created||0}_${(G.st&&G.st.g)||1}`;   // 一起打王的戰績用 pb 開頭（平台分得出是合作）
 const BOSS_ON=()=>!inPlat()||isTestMe()||!!(P.bossOpen&&P.bossOpen());   // 一起打王還在測試：平台裡只有測試帳號看得到
 /* 大砲混戰、一起打王分開：從「一起打王」進來（?boss=1）或加入的房間是打王，整頁就是一起打王（標題、說明、戰績、房間只能打王） */
 const bossPage=()=>BOSS_ON()&&(G.st&&G.mode==='net'?G.st.mode==='boss':Q.has('boss'));
+const bossRule=()=>'每人每局用 1 張券。組隊每天前 3 勝有金幣，單人每天最多 2 場，金幣減半。'+(isTestMe()?'':'今天單人還能玩 '+soloLeft()+' 場。');
 function paintFlavor(){const b=bossPage(),k=(b?'b':'m')+(isTestMe()?'T':'S');if(paintFlavor.k===k)return;paintFlavor.k=k;
   const ic=b?'img/ui/vs-boss.webp':'img/ui/vs-pd.webp';
   $('#hLogo').innerHTML=`<img src="${ic}" alt="">${b?'一起打王':'坦克競技場'}`;$('#lLogo').innerHTML=`<img src="${ic}" alt="">${b?'一起打王房間':'坦克競技場房間'}`;
   document.title=b?'601 一起打王':'601 坦克競技場';
-  $('#hNote').innerHTML=b?'2～4 個人<b>合作</b>打魔王！輪到你：開車移動、調<b>角度</b>、<b>力道</b>，選砲彈發射。<br>隊友不會打到彼此，<b>補血彈</b>可以幫隊友補血。10 輪內打倒魔王就贏，魔王會<b>移動</b>，每次都要重新瞄準。看<b>技能預告條</b>準備對策，打<b>發光的頭部弱點</b>傷害更高；第 2/4/6/8 回合後有<b>強化三選一</b>。試玩不發金幣。注意<b>風向</b>！'
-    :'1v1 或 2～4 人<b>同時出招</b>！每回合抽 <b>3 張武器卡選 1 張</b>，秘密選<b>移動＋角度＋力道＋卡牌</b>鎖定，全員鎖定後同時移動＋齊射。<br><b>各自為戰</b>／<b>2 對 2</b>（4 人）都可以；本地同裝置真人秘密出招，找同學一起玩！注意<b>風向</b>與卡牌冷卻！';
-  $('#bBossAI').hidden=!b||!isTestMe();$('#bArenaLocal').hidden=b;$('#bModeToggle').hidden=inPlat()&&!isTestMe();$('#bModeToggle').innerHTML=b?'<img class="ti" src="img/ui/vs-pd.webp" alt="">切換到「坦克競技場」':'<img class="ti" src="img/ui/vs-boss.webp" alt="">切換到「一起打王」';$('#bTest').hidden=!isTestMe();paintMe();paintRec()}
+  $('#hNote').innerHTML=b?'1～4 人合作，10 輪內打倒魔王！看<b>下一招</b>躲攻擊，瞄準發光的頭。每兩輪選一次強化。<br>'+(trial?'試玩免券、不發金幣。':bossRule())
+    :'2～4 人同時出招，4 人可以玩 2 對 2。<br>每回合抽 3 張卡選 1 張，50 秒內鎖定。大家都鎖定就一起開砲！'+(trial?'':'<br>輸的人用 1 張券，中途離開算輸。贏或平手不用券。');
+  $('#bBossAI').hidden=!b||!isTestMe();$('#bArenaLocal').hidden=b||!isTestMe();$('#bModeToggle').hidden=inPlat()&&!isTestMe();$('#bModeToggle').innerHTML=b?'<img class="ti" src="img/ui/vs-pd.webp" alt="">切換到「坦克競技場」':'<img class="ti" src="img/ui/vs-boss.webp" alt="">切換到「一起打王」';$('#bTest').hidden=!isTestMe();paintMe();paintRec()}
 const tokCount=()=>((G.st&&G.st.moves)||'').split(',').filter(Boolean).length;
-const plName=p=>p?(p.seat&&inPlat()&&P.seatName?P.seatName(p.seat):p.name||'同學'):'同學';
+const plName=p=>p?(p.seat&&inPlat()&&P.seatName?(trial?P.seatName(p.seat):p.seat+' 號'):p.name||'同學'):'同學';
 // 寫回房間、畫布和 textContent 都用原文。只有 HTML 顯示用的讀取函式轉換一次。
 const plNameHTML=p=>escN(plName(p));
 /* 名字：開局時存在 state.names（有人中途離開也看得到他的名字） */
@@ -457,13 +513,14 @@ const pmHost={
   canAct:()=>{const st=G.st;if(!st||st.phase!=='play'||G.upgPending)return false;const r=TKV.shown();if(!r||r.over)return false;
     if(r.arena){const a=arenaActorFn();return a>=0&&!G.arena.passWait&&(r.arenaPending||[]).includes(a)&&TK.alive(r,a)&&!arenaLockedFn()}
     if(G.mode==='solo'){if(r.boss&&r.turn===r.bi)return false;return !(G.solo&&G.solo.opt&&(G.solo.opt.ai||G.solo.opt.aiTeam)&&r.turn!==0)}return myIdx()>=0&&r.turn===myIdx()},
+  lockedOrder:()=>G.mode==='net'?G.arena.netOrders[G.st.g+'_'+G.arena.round]?.['p'+myIdx()]:null,
   arenaActor:()=>arenaActorFn(), arenaLocked:()=>arenaLockedFn(), arenaLock:o=>arenaLock(o), arenaRoundAt:()=>G.arena.roundAt||0, arenaElapsed:()=>arenaElapsed(),
   solo:()=>G.mode==='solo', me:()=>myIdx(), names:()=>names(), skins:()=>String((G.st&&G.st.skins)||'').split('|'), reduced:()=>!!P?.gameReducedMotion?.()||matchMedia('(prefers-reduced-motion: reduce)').matches,
   upg:()=>{loadUpg();return (G.upg&&G.upg.counts)||{}}, aiTeam:()=>isAiTeamSolo(),
   send:tok=>sendMove(tok), live:v=>{if(G.mode==='net')Net.set(`rooms/${G.pin}/live`,v).catch(()=>{})}, idle:()=>onState()
 };
 let mounted=false;
-function showGame(){if(!mounted&&isArenaSt()&&Q.has('join'))LS.set('pm_tut',1);if(!mounted){TKV.mount({cv:$('#pdCv'),ctl:$('#pdCtl'),host:pmHost});mounted=true}
+function showGame(){if(!mounted){TKV.mount({cv:$('#pdCv'),ctl:$('#pdCtl'),host:pmHost});mounted=true}
   if(!$('#game').classList.contains('on')){show('game');TKV.start();requestAnimationFrame(()=>TKV.fit())}}
 const winterMusic=window.XMAS_GAMES?.music(()=>$('#game').classList.contains('on'));
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id!=='game'){TKV.stop();winterMusic?.stop()}else winterMusic?.start()}
@@ -474,28 +531,35 @@ async function sendMove(tok){const st=G.st;if(!st||st.phase!=='play')return fals
   if(isArenaSt()){const sn=G.mode==='net'?srvNow():null;upd.roundAt=sn??upd.t;upd.roundSrv=sn!=null?1:G.mode==='net'?2:0}   // 下一回合截止存伺服器時間；未校時標 2 待寫入者補正，不拿裝置時間當伺服器起點
   if(N.over){upd.phase='end';upd.winner=N.winner;upd.reason=N.reason}
   if(G.mode==='solo'){G.st={...st,...upd};onState();return true}
-  const old={...st},pin=G.pin;G.st={...st,...upd};TKV.update();
-  /* 只接在同一局、同一個局面後面：上一局晚到的發射不會寫進新的一局。回傳是否已確認送出。
-     第三輪：固定房號/局號/原棋譜；非同步回覆回來時若本機已收到更新的狀態（別台已結算），
-     不可把新狀態覆回舊回合——只在本機仍停在自己樂觀寫入的那一步時才退回。 */
-  const stillMine=()=>G.pin===pin&&G.st&&(G.st.g||0)===(st.g||0)&&(G.st.moves||'')===moves;
-  try{const ok=await Net.tx(`rooms/${pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==(st.g||0)||(cur.moves||'')!==(st.moves||''))return;return {...cur,...upd}});
-    if(!ok){if(stillMine()){G.st=old;TKV.unlock()}TKV.update();return false}if(upd.roundSrv===2)armRoundFix(pin,st.g||0,moves,upd.roundAt);return true}
-  catch(e){if(stillMine()){G.st=old;TKV.unlock();alert('連線失敗，這一發沒有送出，請再發射一次')}TKV.update();return false}}
+  // 同時出招、代打、離線判負可能競爭。只播放房間已接受的棋譜。
+  const pin=G.pin;
+  try{
+    const ok=await Net.tx(`rooms/${pin}/state`,cur=>{
+      if(!cur||cur.phase!=='play'||cur.g!==st.g||(cur.moves||'')!==(st.moves||''))return;
+      if(JSON.stringify(cur.out||{})!==JSON.stringify(st.out||{}))return;
+      return {...cur,...upd}
+    });
+    if(ok&&upd.roundSrv===2)armRoundFix(pin,st.g||0,moves,upd.roundAt);
+    if(ok)return true;
+  }catch{}
+  if(G.pin===pin&&G.st?.g===st.g&&G.st.moves===st.moves){TKV.unlock();TKV.update()}
+  return false
+}
 
 /* ═════════════ 收到更新 ═════════════ */
-function onState(){
+async function onState(){
   const st=G.st;if(!st)return;paintFlavor();
   if(G.mode==='net'&&!G.players[G.slot]&&G.st&&!G.leaving){/* 我不在房間名單裡了（斷線被移掉）：補回去 */ rejoinSelf()}
   if(st.phase==='wait'||(st.phase==='end'&&G.ovHide===gameKey())||!st.map||(G.mode==='net'&&myIdx()<0)){$('#over').classList.remove('on');hideUpg();armLobby();paintLobby();show('lobby');return}   // 沒參加這一局的人留在房間，不會被拉進去
-  showGame();
+  closePick();showGame();
   if(st.phase==='play'){armPlay();$('#over').classList.remove('on');TKV.update();
     const r=R();if(r&&r.over&&G.mode==='net')Net.update(`rooms/${G.pin}/state`,{phase:'end',winner:r.winner,reason:r.reason,t:Date.now()}).catch(()=>{});   // 有人離開後只剩一隊
-    if(G.mode==='solo'&&G.solo&&G.solo.paid!==st.g){if(payTicket())G.solo.paid=st.g;else{alert(NO_TK);return leave()}}
+    if(G.mode==='solo'&&G.solo&&G.solo.paid!==st.g){if(G.paying330)return;G.paying330=true;let paid;try{paid=await payTicket()}finally{G.paying330=false}
+    if(!G.st||G.mode!=='solo')return;if(paid)G.solo.paid=st.g;else{alert(NO_TK);return leave()}}
     paintLeave();checkUpg();arenaSync();return}
   /* 結束 */
   armLobby();TKV.update();paintLeave();hideUpg();
-  if(G.mode==='net')record();
+  if(G.mode==='net'){if(G.paying330)return;await record();if(!G.st||G.st.g!==st.g||G.st.phase!=='end'||G.leaving)return}
   // 收到終局先入帳，動畫播完再用同一個局號顯示收藏。中途離開、觀戰和未結束的棋譜由 award 排除。
   if(st.phase==='end'&&isBossSt()&&G.mode==='net'&&window.TrialVault)
     TrialVault.award(R(),gameKey(),myIdx(),document.createDocumentFragment());
@@ -509,23 +573,23 @@ function paintOver(){const st=G.st,r=R();if(!r)return;if(r.boss)return paintOver
   if(G.mode==='solo'||me<0){const W=(r.win||[]).map(i=>nm[i]).join('、');t.textContent=r.draw?'平手！':r.mode==='team'?((r.win||[])[0]%2?'藍隊勝利！':'紅隊勝利！'):`${W} 贏了！`;t.style.color=r.draw?'#7a5a32':'#c2410c'}
   else{t.textContent=res===1?'你贏了！':res===2?'平手！':'再接再厲！';t.style.color=res===1?'#c2410c':'#7a5a32'}
   TKV.winDecoration(t,P,r,me,G.mode==='net'&&res===1,st.reason,pmHost.skins(),nm,gameKey());
-  $('#ovS').textContent=(r.arena?' 競技場・':'')+(r.mode==='team'&&!r.draw?((r.win||[])[0]%2?'藍隊':'紅隊')+'勝・':'')+(st.reason||'');
+  $('#ovS').textContent=(r.arena?'競技場・':'')+(r.mode==='team'&&!r.draw?((r.win||[])[0]%2?'藍隊':'紅隊')+'勝・':'')+(st.reason||'');
   const L=$('#ovList');
   if(r.mode==='team'){L.innerHTML=[0,1].map(tm=>{const mem=[...Array(r.n).keys()].filter(i=>i%2===tm),won=(r.win||[]).includes(mem[0]);
       return `<div class="rk${mem.includes(me)?' me':''}"><em>${r.draw&&won?rankArt('ic-classmates'):won?rankArt('rw-trophy'):''}</em><i style="background:${col[tm]}"></i><span>${tm?'藍隊':'紅隊'}：${mem.map(i=>escN(nm[i])).join('、')}</span><small>${mem.map(i=>r.T[i].out?'離開':r.T[i].hp>0?r.T[i].hp+'血':'KO').join(' / ')}</small></div>`}).join('')}
   else L.innerHTML=TK.places(r).map(p=>`<div class="rk${p.i===me?' me':''}"><em>${p.place<=3?rankArt(['ic-medal-gold','rw-silver','rw-bronze'][p.place-1]):p.place}</em><i style="background:${col[p.i]}"></i><span>${escN(nm[p.i])}${p.i===me?'（我）':''}</span><small>${r.T[p.i].out?'離開了':r.T[p.i].hp>0?'剩 '+r.T[p.i].hp+' 血':'KO'}</small></div>`).join('');
   $('#ovSt').innerHTML=TKV.statsHTML(r,nm);
-  $('#ovN').textContent=G.mode==='net'&&res===1&&inPlat()&&!isTestMe()?(G.winCoin&&G.winCoin.c?` 贏方獎勵 +${G.winCoin.c} 金幣（今天第 ${G.winCoin.n} 場）`:G.winCoin&&G.winCoin.full?' 今天贏方獎勵已拿滿 3 場':''):G.mode==='net'&&res===0?'輸了不扣遊戲券，再接再厲！':'';
+  $('#ovN').textContent=G.mode==='net'&&res===0&&!isTestMe()?(G.unpaid?'扣券待確認':'這局用掉 1 張遊戲券'):'';
   $('#bBack').hidden=G.mode!=='net';$('#bAgain').hidden=G.mode!=='solo';paintNext();
   if(!$('#over').classList.contains('on')){$('#over').classList.add('on');if(res===1||(G.mode==='solo'))sfx.win()}}
 
-function paintOverBoss(r){const st=G.st,me=myIdx(),nm=names(),B=TK.BOSS[r.boss],win=TK.result(st.winner,0)===1,col=PALETTE('boss');
+function paintOverBoss(r){const st=G.st,me=myIdx(),nm=names(),B=TK.BOSS[r.boss],win=TK.result(st.winner,me>=0?me:0)===1,col=PALETTE('boss');
   const t=$('#ovT');TKV.winDecoration(t,P,r,me,false);t.innerHTML=win?`<img src="img/ui/boss-crown.webp" alt="" style="width:1.6em;height:1.6em;vertical-align:-.45em"> 打倒${B.n}了！`:`魔王贏了！再挑戰一次`;t.style.color=win?'#7c3aed':'#7a5a32';
   $('#ovS').textContent=win?`第 ${Math.min(r.per,r.bt+1)} 輪就打倒了，大家合作得很好！`:st.reason||'';
   $('#ovList').innerHTML=nm.map((n,i)=>`<div class="rk${i===me?' me':''}"><em></em><i style="background:${col[i]}"></i><span>${escN(n)}${i===me?'（我）':''}</span><small>${r.T[i].out?'離開了':r.T[i].hp>0?'剩 '+r.T[i].hp+' 血':'被打倒'}</small></div>`).join('');
   $('#ovSt').innerHTML=TKV.statsHTML(r,nm);
-  const c=G.coin;$('#ovCoin').innerHTML=me>=0&&win&&inPlat()?(c&&c.c?(c.solo?` +${c.c} 金幣（1 個人打王，今天第 ${c.n} 場）`:` 每人 +${c.c} 金幣（今天第 ${c.n} 場）`):c&&c.full?(c.solo?'今天 1 個人打王的金幣已經拿滿了（明天再來）':'今天打王的金幣已經拿滿 3 場了（明天再來）'):isTestMe()?' 測試帳號不發金幣':''):'';
-  $('#ovN').textContent=G.mode==='net'&&me>=0&&inPlat()&&!isTestMe()?' 用掉 1 張遊戲券':G.mode==='solo'?'本地同裝置：免券、不記戰績、不發金幣':'';
+  const c=G.coin;$('#ovCoin').innerHTML=me>=0&&win&&inPlat()?(c&&c.c?(c.solo?` +${c.c} 金幣（1 個人打王，今天第 ${c.n} 場）`:` +${c.c} 金幣（今天第 ${c.n} 場）`):c&&c.full?(c.solo?'今天 1 個人打王的金幣已經拿滿了（明天再來）':'今天打王的金幣已經拿滿 3 場了（明天再來）'):isTestMe()?'測試帳號不發金幣':''):'';
+  $('#ovN').textContent=G.mode==='net'&&me>=0&&inPlat()&&!isTestMe()?(G.unpaid?'扣券待確認':'用掉 1 張遊戲券'):G.mode==='solo'?'本地同裝置：免券、不記戰績、不發金幣':'';
   if(window.TrialVault&&st.phase==='end'&&(G.mode==='solo'||G.mode==='net')){
     const id=G.mode==='solo'?'solo_'+st.seed+'_'+st.g:gameKey();
     TrialVault.award(r,id,me,$('#ovCoin'));
@@ -538,9 +602,9 @@ function paintOverBoss(r){const st=G.st,me=myIdx(),nm=names(),B=TK.BOSS[r.boss],
 function paintNext(){const el=$('#ovNext'),b=$('#bRe'),st=G.st;
   if(G.mode!=='net'||!st||st.phase!=='end'||!G.players[G.slot]){el.textContent='';b.hidden=true;return}
   const pl=G.players,on=SLOTS.filter(k=>pl[k]&&!pl[k].off),rd=on.filter(isRdy),wait=on.filter(k=>!isRdy(k)),mr=isRdy(G.slot),can=hasTicket();
-  const rule='試玩免券、不發獎、不計戰績';
+  const rule=trial?'試玩免券、不發獎、不計戰績':isBossSt()?'每人每局用 1 張券':'輸的人用 1 張券，贏或平手不用';
   el.innerHTML=`下一局：已準備 ${rd.length}／${on.length} 人`+(wait.length?`（還沒準備：${wait.map(k=>plNameHTML(pl[k])+(pl[k].tk===false?'<span class="no">・沒有遊戲券</span>':'')).join('、')}）`:'')
-    +`<br>${rule}`+(on.length<2?'<br>現在不到 2 個人，可以等同學加入，或回大廳':'')+(!can&&!mr?'<br><span class="no"> 你沒有遊戲券，不能準備下一局</span>':'');
+    +`<br>${rule}`+(!isBossSt()&&on.length<2?'<br>現在不到 2 個人，可以等同學加入，或回大廳':'')+(!can&&!mr?'<br><span class="no"> 你沒有遊戲券，不能準備下一局</span>':'');
   b.hidden=false;b.disabled=mr||!can||!!G.reBusy;b.querySelector('span').textContent=mr?'已準備，等房主開始':'再玩一局'}
 $('#bRe').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot]||isRdy(G.slot)||G.reBusy)return;if(!hasTicket())return paintNext();
   G.reBusy=1;paintNext();
@@ -548,23 +612,23 @@ $('#bRe').onclick=async()=>{if(G.mode!=='net'||!G.players[G.slot]||isRdy(G.slot)
   catch(e){G.reBusy=0;paintNext();$('#ovNext').insertAdjacentHTML('beforeend','<br><span class="no">連線失敗，請再按一次</span>')}};
 
 /* 戰績、遊戲券：這局有我、結束了，就記一次 */
-function record(force){const st=G.st,me=myIdx();if(!inPlat()||me<0||!st||isTestMe())return;const k=gameKey();if(G.rec===k)return;
+async function record(force){const st=G.st,me=myIdx();if(!inPlat()||me<0||!st||trial)return;const k=gameKey();if(G.rec===k)return;
   if(isBossSt())return recordBoss(force);
   let w=force!=null?force:TK.result(st.winner,me);if(w==null)return;G.rec=k;
   const r=R(),nm=names(),ord=order(),seats=String(st.seats||'').split(',').map(Number);
   const winIdx=((r&&r.win)||[]).filter(i=>i!==me),o=(w===0&&winIdx.length?seats[winIdx[0]]:seats.find((s,i)=>i!==me&&s))||0;
   let reason=force===0?'中途離開':r&&r.mode==='team'?(w===1?'競技場2對2獲勝':w===2?'競技場2對2平手':'競技場2對2落敗'):w===2?`${ord.length}人競技場平手`:`${ord.length}人競技場第${(TK.places(r).find(p=>p.i===me)||{}).place||ord.length}名`;
   const fresh=P.xqResult({k,o,w,r:reason.slice(0,20),n:tokCount(),g:'pm'})!==false;
-  G.winCoin=null;if(fresh&&w===1&&!isTestMe()&&P.battleReward){try{G.winCoin=P.battleReward(k,'pm')}catch(e){}}   // 輸不扣券、贏方獎勵；保留首次記錄判斷（fresh）與測試帳號例外，父頁另有每日上限+冪等鍵
-  if(P.xqPending)P.xqPending(null);sendTk();paintRec()}
+  if(fresh&&w===0&&!isTestMe())await chargeRound(k);
+  if(!G.unpaid)P.xqPending?.(null);sendTk();paintRec()}
 
 /* 一起打王：每個人都用 1 張券；打贏有金幣（每天前 3 場） */
-function recordBoss(force){const st=G.st,me=myIdx(),k=gameKey();let w=force!=null?force:TK.result(st.winner,me);if(w==null)return;G.rec=k;
+async function recordBoss(force){const st=G.st,me=myIdx(),k=gameKey();let w=force!=null?force:TK.result(st.winner,me);if(w==null)return;G.rec=k;
   const r=R(),B=r&&r.boss?TK.BOSS[r.boss]:TK.BOSS.rock,seats=String(st.seats||'').split(',').map(Number),o=seats.find((s,i)=>i!==me&&s)||0;
   const fresh=P.xqResult({k,o,w:w===1?1:0,r:(force===0?'中途離開':w===1?`打倒${B.n}`:`輸給${B.n}`).slice(0,20),n:r?r.bt:0,g:'pb'})!==false;
-  if(fresh&&!isTestMe())payTicket();   // 2026-12-04 只有這一局「第一次記」才扣券：重新整理、重新進房間又記一次時不再扣（以前一起打王會被扣兩張）
-  G.coin=null;if(fresh&&w===1&&force==null&&!isTestMe()&&P.bossReward){try{G.coin=P.bossReward(r.boss,r.n===2)}catch(e){}}
-  if(P.xqPending)P.xqPending(null);sendTk();paintRec()}
+  if(fresh&&!isTestMe())await chargeRound(k);
+  G.coin=null;if(fresh&&!isTestMe()&&!G.unpaid&&w===1&&force==null&&P.bossReward){G.beat={...G.beat,[r.boss]:true};G.coin=P.bossReward(r.boss,r.n===2)}
+  if(!G.unpaid)P.xqPending?.(null);sendTk();paintRec()}
 /* 輪到魔王：第一個在線上、還活著的人幫魔王打（等動畫播完 1.2 秒；那個人斷線的話，其他人 8 秒後接手） */
 setInterval(()=>{const st=G.st;if(G.mode!=='net'||!st||st.phase!=='play'||st.mode!=='boss')return;const me=myIdx();if(me<0)return;
   const r=TKV.shown();if(!r||r.over||!r.boss||r.turn!==r.bi||TKV.busy())return;const n=tokCount(),age=TKV.turnAge();if(G.bossFor===n||age<1200)return;
@@ -598,13 +662,19 @@ function watchOff(){const st=G.st,box=$('#offMsg');
   if(G.outKey!==gameKey()){G.outKey=gameKey();G.outSeen={};Object.keys(st.out||{}).forEach(k=>G.outSeen[k]=0)}
   Object.keys(st.out||{}).forEach(k=>{if(G.outSeen[k]==null)G.outSeen[k]=now});
   Object.entries(G.outSeen).forEach(([k,t])=>{const i=+k.slice(1);if(t&&now-t<6000&&i!==myIdx())lines.push(`${MPI('teammate-left')}${nm[i]} 離開了這一局`)});
-  box.innerHTML=lines.join('<br>');
+  if(!lines.length&&G.upgNotice)box.textContent=G.upgNotice;else box.innerHTML=lines.join('<br>');
   /* 輪到的人一直沒動（平板放著沒關）：回合 30 秒＋寬限 15 秒，幫他「時間到」 */
   if(!r.arena&&watcher&&!TKV.busy()&&!r.over&&r.turn!==myIdx()&&TKV.turnAge()>TURN_MS+15000&&G.passFor!==tokCount()){G.passFor=tokCount();sendMove(TK.pass(r,r.turn,r.T[r.turn].x)).then(ok=>{if(!ok)G.passFor=-1})}}
-async function markOut(i){const st=G.st;if(!st||st.phase!=='play')return;const out={...(st.out||{}),['i'+i]:tokCount()};
-  const N=TK.replay(st.map,st.seed,st.moves||'',out,st.mode),upd={['out/i'+i]:tokCount(),t:Date.now()};
-  if(N.over){upd.phase='end';upd.winner=N.winner;upd.reason=N.reason}
-  try{await Net.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase!=='play'||(cur.g||0)!==(st.g||0))return;const n={...cur,out:{...(cur.out||{}),['i'+i]:tokCount()},t:upd.t};if(upd.phase){n.phase=upd.phase;n.winner=upd.winner;n.reason=upd.reason}return n})}catch(e){}}   // 只標記這一局
+async function markOut(i){
+  const st=G.st;if(st?.phase!=='play')return;
+  try{await Net.tx(`rooms/${G.pin}/state`,cur=>{
+    const k='i'+i;
+    if(cur?.phase!=='play'||cur.g!==st.g||cur.out?.[k]!=null)return;
+    const moves=cur.moves||'',out={...cur.out,[k]:moves.split(',').filter(Boolean).length};
+    const r=TK.replay(cur.map,cur.seed,moves,out,cur.mode);
+    return {...cur,out,t:srvNow()??Date.now(),...(r.over?{phase:'end',winner:r.winner,reason:r.reason}:{})}
+  })}catch{}
+}
 setInterval(()=>{if($('#game').classList.contains('on')){watchOff();watchRoundFix()}},500);
 /* 再來一局要有券：每個人把「我還有沒有券」寫在房間裡 */
 function sendTk(){if(G.mode!=='net'||!G.pin||!G.slot)return;const t=hasTicket();if(G.tkSent===G.pin+G.slot+t)return;G.tkSent=G.pin+G.slot+t;
@@ -614,12 +684,12 @@ window.__xqBusy=()=>G.mode==='net'&&!!G.st&&G.st.phase==='play'&&myIdx()>=0;
 window.__xqQuit=()=>leave();
 async function leave(){pendingRoundFix=null;if(roundFixTimer){clearTimeout(roundFixTimer);roundFixTimer=null}roundFixSeen={key:'',at:0};$('#over').classList.remove('on');closePick();hideUpg();G.upg=null;arenaReset();$('#arenaBox').classList.remove('on');
   if(G.mode==='net'&&G.pin){G.leaving=true;const st=G.st,me=myIdx();
-    if(st&&st.phase==='play'&&me>=0){record(0);await markOut(me)}
+    if(st&&st.phase==='play'&&me>=0){await Promise.all([record(0),markOut(me)])}
     G.un.forEach(f=>f());G.un=[];const p=`rooms/${G.pin}/players/${G.slot}`;Net.cancelDisc(p);
     try{await Net.remove(p);const pl=await Net.get(`rooms/${G.pin}/players`);if(!pl||!Object.values(pl).some(x=>x&&!x.off))await Net.remove(`rooms/${G.pin}`)}catch(e){}}
   Object.assign(G,{mode:'',pin:'',slot:'',st:null,players:{},arm:'',rec:'',leaving:false,offSince:{}});G.inv=new Set();
   $('#offMsg').innerHTML='';show('home');paintFlavor.k='';paintFlavor()}
-$('#bLeave').onclick=()=>{if(window.__xqBusy()&&!confirm(isBossSt()?'確定要離開這場試玩嗎？':R()&&R().mode==='team'?'現在離開算你輸（就算隊友最後贏了也一樣），確定嗎？':'現在離開算你輸，確定嗎？'))return;leave()};
+$('#bLeave').onclick=()=>{if(window.__xqBusy()&&!confirm(isBossSt()?'現在離開算輸，確定嗎？':R()&&R().mode==='team'?'現在離開算你輸（就算隊友最後贏了也一樣），確定嗎？':'現在離開算你輸，確定嗎？'))return;leave()};
 $('#bOut').onclick=leave;$('#bLLeave').onclick=leave;
 $('#bBack').onclick=()=>{G.ovHide=gameKey();$('#over').classList.remove('on');onState()};   // 只有自己回房間，別人還可以看結果
 $('#bAgain').onclick=()=>{$('#over').classList.remove('on');soloStart(G.solo.n,G.solo.m,G.solo.opt)};
@@ -639,38 +709,38 @@ function paintLobby(){const pl=G.players,st=G.st||{},host=isHost(),mode=st.mode=
   /* 一起打王：選魔王 */
   $('#bossBox').hidden=mode!=='boss';
   if(mode==='boss'){const bk=TK.BOSS[st.boss]&&(st.boss!=='yeti'||winterBoss())?st.boss:'rock';
-    $('#bosses').innerHTML=Object.entries(TK.BOSS).filter(([k])=>k!=='yeti'||winterBoss()).map(([k,B])=>{const lk=k!==bk&&bossLocked(k);return `<button data-b="${k}" class="${k===bk?'on':''}${lk?' lock':''}" ${host&&!lk?'':'disabled'}><img src="img/game/${k==='yeti'?'xmas-boss-yeti-idle':'boss-'+k}.webp" alt=""><span>${B.n}<small>${lk?`打贏${BOSS_LV[B.lock]}之後解鎖`:`${BOSS_LV[k]||''}・試玩免券`}</small></span></button>`}).join('');
+    $('#bosses').innerHTML=Object.entries(TK.BOSS).filter(([k])=>k!=='yeti'||winterBoss()).map(([k,B])=>{const lk=k!==bk&&bossLocked(k);return `<button data-b="${k}" class="${k===bk?'on':''}${lk?' lock':''}" ${host&&!lk?'':'disabled'}><img src="img/game/${k==='yeti'?'xmas-boss-yeti-idle':'boss-'+k}.webp" alt=""><span>${B.n}<small>${lk?`打贏${BOSS_LV[B.lock]}之後解鎖`:`${BOSS_LV[k]||''}`}</small></span></button>`}).join('');
     $('#bosses').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!isHost()||bossLocked(b.dataset.b)||b.dataset.b==="yeti"&&!winterBoss())return;Net.update(`rooms/${G.pin}/state`,{boss:b.dataset.b,t:Date.now()}).catch(()=>{})});
-    $('#bossTip').textContent=`大家一起打${TK.BOSS[bk].n}，${TK.BOSS[bk].rounds} 輪內打倒就贏！魔王每一回合都會移動，記得重新瞄準。打中魔王的頭（黃色準星）是弱點，傷害比較高。${BOSS_SK[bk]||''}魔王血條下有技能預告條（下一招＋對策），頭部發光處是弱點；血剩一半狂暴、剩 25% 最終型態（更準、移動更遠、打人更痛）。第 2/4/6/8 回合後每人選一個強化（只對自己生效）。看到地上出現警告範圍，就是下一輪的大招，趕快開走！隊友不會打到彼此，補血彈可以幫隊友補血。可以單人試玩，免券、不發獎。`}
+    $('#bossTip').textContent=`瞄準發光的頭，看到警告區就開走。${BOSS_SK[bk]||''}${trial?'試玩免券、不發獎。':'每人每局 1 張券。'+(soloLeft()<=2?'今天單人還能玩 '+soloLeft()+' 場。':'')}`}
   const hs=hostSlot(),n=SLOTS.filter(k=>pl[k]).length;
   $('#slots').innerHTML=SLOTS.map((k,i)=>{const p=pl[k];if(!p)return `<div class="slot empty">等同學加入…</div>`;
-    const ci=i,rd=isRdy(k);return `<div class="slot${k===G.slot?' me':''}${p.off?' off':''}${rd?' ok':''}"><i style="background:${col[ci]}">${mode==='team'?(i%2?'藍':'紅'):i+1}</i><img class="sk" src="img/game/${TKV.bodyName(TKV.loadoutSkin(p.skin)||'forest').replace('-body-','-preview-')}.webp" alt=""><div><b>${plNameHTML(p)}${k===G.slot?'（我）':''}</b><small>${k===hs?' 房主 ':''}${p.off?MPI('reconnecting')+'重新連線中':p.tk===false?' 沒有遊戲券':rd?'<span class="rd">'+MPI('ready')+'準備好了</span>':MPI('waiting')+'還沒準備'}</small></div></div>`}).join('');
+    const ci=i,rd=isRdy(k);return `<div class="slot${k===G.slot?' me':''}${p.off?' off':''}${rd?' ok':''}"><i style="background:${col[ci]}">${mode==='team'?(i%2?'藍':'紅'):i+1}</i><img class="sk" src="img/game/${TKV.bodyName(TKV.loadoutSkin(p.skin)||'forest').replace('-body-','-preview-')}.webp" alt=""><div><b>${plNameHTML(p)}${k===G.slot?'（我）':''}</b><small>${k===hs?'房主 ':''}${p.off?MPI('reconnecting')+'重新連線中':p.tk===false?'沒有遊戲券':rd?'<span class="rd">'+MPI('ready')+'準備好了</span>':MPI('waiting')+'還沒準備'}</small></div></div>`}).join('');
   const ready=SLOTS.filter(isRdy).length,why=startBlock(),mr=isRdy(G.slot);
   $('#bStart').hidden=!host;$('#bStart').disabled=!!why;
-  const rb=$('#bReady');rb.textContent=mr?'取消準備':' 我準備好了';rb.disabled=!mr&&(!hasTicket()||st.phase==='play');
+  const rb=$('#bReady');rb.innerHTML=mr?'取消準備':MPI('ready')+'我準備好了';rb.disabled=!mr&&(!hasTicket()||st.phase==='play');
   $('#lwait').innerHTML=lobbyLine(st,host,mr,why,SLOTS.filter(k=>pl[k]).length,plName(pl[hs]));
   $('#bInv2').hidden=!(inPlat()&&P.invite)||n>=4;
   const siteList=mode==='boss'?TK.BOSS_SITES:[...TK.sitesFor(G.ver),...(winterBoss()?['festive']:[])],site=st.site&&siteList.includes(st.site)?st.site:'random';   // 9 場地：8 場地＋聖誕雪原（冬季）
   $('#sites').innerHTML=['random',...siteList].map(k=>`<button data-s="${k}" class="${k===site?'on':''}" ${host?'':'disabled'}><i class="sw sw-${k}"></i>${k==='random'?'隨機':TK.SITES[k].n}</button>`).join('');
-  $('#siteTip').textContent=site==='random'?'　每一局隨機換場地':'　'+TK.SITES[site].tip;
+  $('#siteTip').textContent=site==='random'?'　隨機（點這裡看場地）':'　'+TK.SITES[site].n+'・'+TK.SITES[site].tip;
   $('#sites').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!isHost())return;LS.set('pm_site',b.dataset.s);Net.update(`rooms/${G.pin}/state`,{site:b.dataset.s,t:Date.now()}).catch(()=>{})});
-  if(!hasTicket())$('#lmsg').textContent=' 你的遊戲券用完了，不能按準備。回平台練習 10 題答對 8 題就能拿到！';}
+  if(!hasTicket())$('#lmsg').textContent='你的遊戲券用完了，不能按準備。回平台練習 10 題答對 8 題就能拿到！';}
 /* 一張券一局：每一局打完都先回房間，大家都按「我準備好了」，房主才能按開始（不會被別人拉進下一局）。
-   沒有遊戲券不能按準備；輸不扣券，贏有金幣獎勵。準備記在 players/我/rdy＝下一局是第幾局，開新局就自動失效。 */
+   沒有遊戲券不能按準備；輸的人用 1 張券，贏或平手不用。準備記在 players/我/rdy＝下一局是第幾局，開新局就自動失效。 */
 const nextG=()=>((G.st&&G.st.g)||0)+1;
 const isRdy=k=>{const p=G.players[k];return !!p&&!p.off&&p.tk!==false&&p.rdy===nextG()};
 /* 房間的狀態：一行短句＋狀態圖（等人、準備好了、重新連線、同學離開）；可不可以開始照 startBlock() 的實際結果 */
 const MPI=(n,c)=>`<img class="mpi${c?' '+c:''}" src="img/ui/mp-${n}.webp" alt="" draggable="false">`;
 function lobbyLine(st,host,mr,why,n,hsName){let ic='waiting',t;
   if(st.phase==='play')t='這一局已經開始了，等他們玩完，下一局再一起玩';
-  else if(!hasTicket()){ic='';t=' 遊戲券不足，先完成練習才能準備。'}
+  else if(!hasTicket()){ic='';t='遊戲券不足，先完成練習才能準備。'}
   else if(!why){ic='ready';t=host?'大家都準備好了，按「開始！」':`大家都準備好了，等房主（${hsName}）開始。`}
-  else if(/至少/.test(why))t=`目前 ${n} 人，${why}，可以邀請測試帳號。`;
+  else if(/至少/.test(why))t=`目前 ${n} 人，${why}，可以邀請同學。`;
   else if(!mr)t=host?'按「我準備好了」，大家都準備好就可以開始':'按「我準備好了」，等房主按開始';
   else if(!host){ic='ready';t=`你準備好了。${why}`}
   else t=why;
   return (ic?MPI(ic,'big'):'')+`<span>${escN(t)}</span>`}
-/* 2026-11-23：1 個人也可以打王，一天最多 2 場（平台記，跟多人分開）；打贏的金幣不減半 */
+/* 2026-11-23：1 個人也可以打王，一天最多 2 場（平台記，跟多人分開）；打贏的金幣減半 */
 const SOLO_DAY=2,soloLeft=()=>!inPlat()||isTestMe()?99:P.bossSoloLeft?P.bossSoloLeft():0;
 function startBlock(){const pl=G.players,mode=G.st&&G.st.mode==='team'?'team':G.st&&G.st.mode==='boss'?'boss':G.ver>=13?'arena':'ffa';if(G.st&&G.st.phase==='play')return '這一局還在打';
   const on=SLOTS.filter(k=>pl[k]&&!pl[k].off&&pl[k].tk!==false),rd=on.filter(isRdy);
@@ -691,7 +761,7 @@ $('#bStart').onclick=async()=>{if(!isHost())return;let pl;try{pl=await Net.get(`
   if(G.starting)return;G.starting=1;$('#bStart').disabled=true;const g0=(G.st&&G.st.g)||0;
   /* 只有房間還沒開打、局數還是剛剛看到的那一局才開：連點、兩台同時按都只會開一局 */
   try{const ok=await Net.tx(`rooms/${G.pin}/state`,cur=>{if(!cur||cur.phase==='play'||(cur.g||0)!==g0)return;const n={...cur,...upd};for(const k in n)if(n[k]===null)delete n[k];return n});
-    if(ok){if(upd.roundSrv===2)armRoundFix(G.pin,upd.g,'',upd.roundAt);Net.remove(`rooms/${G.pin}/live`).catch(()=>{});Net.remove(`rooms/${G.pin}/orders`).catch(()=>{});arenaReset();if(mode==='boss'&&ks.length===1&&inPlat()&&!isTestMe()&&P.bossSoloUse)P.bossSoloUse()}else lmsg('這一局已經開始了')}
+    if(ok){if(upd.roundSrv===2)armRoundFix(G.pin,upd.g,'',upd.roundAt);Net.remove(`rooms/${G.pin}/live`).catch(()=>{});if(mode==='boss'&&ks.length===1&&inPlat()&&!isTestMe()&&P.bossSoloUse)P.bossSoloUse()}else lmsg('這一局已經開始了')}
   catch(e){lmsg('連線失敗，請再按一次')}finally{G.starting=0;paintLobby()}};
 const lmsg=t=>{$('#lmsg').textContent=t||''};
 
@@ -699,7 +769,7 @@ const lmsg=t=>{$('#lmsg').textContent=t||''};
 const msg=t=>{$('#msg').textContent=t||''};
 function listen(){G.un.forEach(f=>f());G.un=[
   Net.on(`rooms/${G.pin}/state`,v=>{if(!v){if(G.mode==='net'&&!G.leaving){G.un.forEach(f=>f());G.un=[];G.mode='';show('home');msg('房間關掉了')}return}
-    const was=G.st&&G.st.phase;G.st=v;if(was==='wait'&&v.phase==='play')G.ovHide='';onState()}),
+    const was=G.st&&G.st.phase;if(G.st&&G.st.g!==v.g)arenaReset();G.st=v;if(was==='wait'&&v.phase==='play')G.ovHide='';onState()}),
   Net.on(`rooms/${G.pin}/live`,v=>TKV.setLive(v)),
   Net.on(`rooms/${G.pin}/orders`,v=>{G.arena.netOrders=v||{};arenaSync()}),   // 競技場出招小包（只同步 {move,angle,power,card}）
   Net.on(`rooms/${G.pin}/players`,v=>{const before=SLOTS.filter(k=>G.players[k]).length;G.players=v||{};if($('#over').classList.contains('on'))paintNext();const after=SLOTS.filter(k=>G.players[k]).length;
@@ -713,14 +783,14 @@ function listen(){G.un.forEach(f=>f());G.un=[
     rejoinSelf()})}
 async function needName(){if(!hasTicket()){msg(NO_TK);return null}return myName()||'測試玩家'}   // 不跳 prompt：沒名字就用測試玩家直接進
 async function sweepRooms(){if(Net.mode!=='firebase'||sweepRooms.done)return;sweepRooms.done=1;
-  try{const all=await Net.get('rooms')||{},now=Date.now();
-    for(const [p,r] of Object.entries(all)){if(!r||!r.meta||r.meta.game!=='pm')continue;
+  try{const all=await Net.get('rooms')||{},now=srvNow();if(now==null)return;
+    for(const [p,r] of Object.entries(all)){if(!r||!r.meta||r.meta.game!=='pm'||r.meta.ver!==TK.VER)continue;
       const t=Math.max(+(r.state&&r.state.t)||0,+r.meta.created||0),empty=!r.players;
       if(t&&(now-t>STALE_MS||(empty&&now-t>10*60*1000)))await Net.remove(`rooms/${p}`).catch(()=>{})}}catch(e){}}
-async function create(){const name=await needName();if(!name)return false;msg('建立中…');await netReady;
+async function create(){const name=await needName();if(!name)return false;msg('建立中…');await netReady;if(Net.mode==='offline')return msg('連線失敗，請重新進入遊戲');await sweepRooms();
   try{let pin='';for(let i=0;i<30&&!pin;i++){const p=String(1000+Math.random()*9000|0);if(!(await Net.get(`rooms/${p}/meta`)))pin=p}
     if(!pin){msg('房間滿了，等一下再試');return false}
-    const created=Date.now();
+    const created=srvNow()??Date.now();
     await Net.set(`rooms/${pin}`,{meta:{game:'pm',created,ver:TK.VER},state:{phase:'wait',mode:Q.has('boss')&&BOSS_ON()?'boss':'arena',boss:'rock',site:LS.get('pm_site','random'),g:0,t:created},players:{p0:{id:myId,name,seat:mySeat(),tk:hasTicket(),skin:myLook(TK.VER)}}});
     Object.assign(G,{mode:'net',pin,slot:'p0',st:null,players:{},created,ver:TK.VER,arm:'',rec:'',ovHide:''});msg('');listen();armLobby();return true
   }catch(e){msg('連不上網路，請檢查網路後再試一次');return false}}
@@ -729,14 +799,17 @@ async function join(pin){if(!/^\d{4}$/.test(pin))return msg('房號是 4 個數�
   try{for(let tries=0;tries<4;tries++){
       const room=await Net.get(`rooms/${pin}`);
       if(!room||!room.meta)return msg('找不到這個房間，看看房號對不對');
-      if(room.meta.ver!==TK.VER||Q.has('boss')!==(room.state?.mode==='boss'))return msg('請從相同的戰車試玩模式加入');
+      if(room.meta.ver!==TK.VER||Q.has('boss')!==(room.state?.mode==='boss'))return msg('房間版本或玩法不同，請從挑戰樂園重新建立相同玩法的房間。');
       if(room.meta.game!=='pm')return msg('這個房號是別的遊戲（軍棋、暗棋等），請到對應的遊戲加入');
-      if(room.meta.ver>TK.VER)return msg('這個房間是新版開的：請重新整理網頁拿到新版，再加入');   // 比我舊的房間照當時規則玩，可以進
       const pl=room.players||{};let slot=SLOTS.find(k=>pl[k]&&pl[k].id===myId);
-      if(!slot){slot=SLOTS.find(k=>!pl[k]);if(!slot)return msg('這個房間已經有 4 個人了');
-        await Net.set(`rooms/${pin}/players/${slot}`,{id:myId,name,seat:mySeat(),tk:hasTicket(),skin:myLook(room.meta.ver||0)});
+      if(!slot){
+        const playing=room.state?.phase==='play'?String(room.state.order||'').split(','):[];
+        slot=SLOTS.find(k=>!pl[k]&&!playing.includes(k));
+        if(!slot&&playing.length)return msg('這局已開始，請等下一局再加入。');if(!slot)return msg('這個房間已經有 4 個人了');
+        const player={id:myId,name,seat:mySeat(),tk:hasTicket(),skin:myLook(room.meta.ver||0)};
+        if(!await Net.tx(`rooms/${pin}/players/${slot}`,cur=>cur?undefined:player))continue;
         await new Promise(r=>setTimeout(r,350));const chk=await Net.get(`rooms/${pin}/players/${slot}`);if(!chk||chk.id!==myId)continue}   // 同時有人搶到同一個位置：換下一個
-      Object.assign(G,{mode:'net',pin,slot,ver:room.meta.ver||0,st:room.state,players:{...pl,[slot]:{id:myId,name,seat:mySeat()}},created:room.meta.created||0,arm:'',rec:'',ovHide:room.state&&room.state.phase==='end'?`pm${pin}_${room.meta.created||0}_${room.state.g||1}`:''});
+      Object.assign(G,{mode:'net',pin,slot,ver:room.meta.ver||0,st:room.state,players:{...pl,[slot]:{id:myId,name,seat:mySeat()}},created:room.meta.created||0,arm:'',rec:'',ovHide:room.state&&room.state.phase==='end'?`${room.state.mode==='boss'?'pb':'pm'}${pin}_${room.meta.created||0}_${room.state.g||1}`:''});
       msg('');listen();onState();return}
     msg('人太多了，請再試一次')}catch(e){msg('連不上網路，請再試一次')}}
 $('#bNew').onclick=async()=>{if(await create())onState()};
@@ -754,7 +827,7 @@ document.querySelectorAll('#soloM button').forEach(b=>b.onclick=()=>{if(b.disabl
 $('#bSolo').onclick=()=>{return;if(!hasTicket())return msg(NO_TK);paintSolo();$('#soloBox').classList.add('on')};
 $('#soloX').onclick=()=>$('#soloBox').classList.remove('on');
 $('#soloGo').onclick=()=>{$('#soloBox').classList.remove('on');soloStart(soloN,soloM)};
-function soloStart(n,m,opt){opt={...(opt||{})};if((opt.ai||opt.aiTeam)&&!isTestMe()){opt.ai=0;opt.aiTeam=0;opt.secret=m!=='boss'}/* 老師決定不用AI：學生只能真人，AI 只留測試帳號 */if(!opt.free&&!hasTicket()){show('home');return msg(NO_TK)}const site=opt.site&&TK.SITES[opt.site]?opt.site:undefined,ng=TK.newGame(n,m,{site,boss:opt.boss}),g=((G.st&&G.st.g)||0)+1;arenaReset();
+function soloStart(n,m,opt){if(!isTestMe())return;opt={...(opt||{})};if((opt.ai||opt.aiTeam)&&!isTestMe()){opt.ai=0;opt.aiTeam=0;opt.secret=m!=='boss'}/* 老師決定不用AI：學生只能真人，AI 只留測試帳號 */if(!opt.free&&!hasTicket()){show('home');return msg(NO_TK)}const site=opt.site&&TK.SITES[opt.site]?opt.site:undefined,ng=TK.newGame(n,m,{site,boss:opt.boss}),g=((G.st&&G.st.g)||0)+1;arenaReset();
   G.solo={n,m,opt,paid:opt.free?g:(G.solo&&G.solo.paid)||0};Object.assign(G,{mode:'solo',pin:'',slot:'',players:{}});G.upg=null;hideUpg();
   G.st={phase:'play',order:[...Array(n).keys()].map(i=>'s'+i).join(','),mode:ng.mode,map:ng.map,seed:ng.seed,moves:'',g,...(opt.skins?{skins:opt.skins.slice(0,n).join('|')}:{})};onState()}
 function bossAiStart(kind){if(!isTestMe())return;const mine=mySkin(),pool=TKV.SKINS.filter(k=>k!==mine),skins=[mine,pool[Math.floor(Math.random()*pool.length)]];skins.push(pool.filter(k=>k!==skins[1])[Math.floor(Math.random()*pool.length)]);
@@ -851,7 +924,7 @@ function paintUpg(){const u=G.upg,m=u.pending;$('#upgT').textContent=` 第 ${m} 
   $('#upgGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>chooseUpg(b.dataset.u))}
 function chooseUpg(id){loadUpg();if(!G.upg||!G.upg.pending||!UPG[id])return;
   G.upg.chosen[G.upg.pending]=id;recountUpg();saveUpg();hideUpg();
-  $('#offMsg').textContent=` 已選強化：${UPG[id].ic} ${UPG[id].n}`;setTimeout(()=>{if($('#offMsg').textContent.startsWith(''))$('#offMsg').textContent=''},3500);
+  G.upgNotice='已選強化：'+UPG[id].n;$('#offMsg').textContent=G.upgNotice;setTimeout(()=>{G.upgNotice='';if($('#offMsg').textContent.startsWith('已選強化：'))$('#offMsg').textContent=''},3500);
   TKV.update();checkUpg()}
 setInterval(()=>{if(!G.upgPending||!G.upg||!G.upg.pending)return;checkUpg();
   if($('#upgBox').classList.contains('on')&&G.upg.deadline){const left=Math.max(0,Math.ceil((G.upg.deadline-Date.now())/1000));
@@ -954,20 +1027,20 @@ function arenaResolveLocal(r){
 }
 async function arenaNetResolve(r){
   const st=G.st;if(G.mode!=='net'||!st||st.phase!=='play')return;
-  r=r||R();if(!r||!r.arena||r.over||TKV.busy())return;
-  const pin=G.pin,key=`${st.g}_${r.arenaRound}`,ord=order(),moves0=st.moves||'';
+  r=r||R();if(!r||!r.arena||r.over)return;
+  const pin=G.pin,key=`${st.g}_${r.arenaRound}`,moves0=st.moves||'';
   /* 第四輪：每次等待後、寫回前核對房號/局號/棋譜；同房再開、換房、同局多推進一輪時，舊回覆一律不寫回本機狀態 */
   const stale=()=>G.pin!==pin||!G.st||(G.st.g||0)!==(st.g||0)||(G.st.moves||'')!==moves0;
   let pk=G.arena.netOrders[key]||{};
   const need=(r.arenaPending||[]).filter(i=>!r.T[i].out);
-  const resolver=need.find(i=>G.players[ord[i]]&&!G.players[ord[i]].off);
-  if(resolver!==myIdx())return;
+  // 第一位鎖屏時其他裝置也能接手，狀態交易只接受同一份棋譜一次。
+  if(myIdx()<0||!need.length)return;
   let missing=need.filter(i=>!pk['p'+i]);
   if(missing.length){
     /* 第四輪校時：截止以伺服器時間判（roundSrv=1）；未校時不以裝置時鐘判全員逾時；
        舊房無 roundSrv 時兩時鐘都過 50 秒才補（保守不提早）。已鎖定者 transaction 只填空位、不覆蓋。 */
     const elapsed=arenaElapsed();   // G.arena.roundAt/roundSrv 已由 arenaSync 自房間狀態同步（含補正後）   // 第五輪：代補與畫布倒數/本人逾時共用 arenaElapsed 同一計算（未校時/待補正回 -1，不提前判逾時）
-    if(elapsed<=50000)return;
+    if(elapsed<50000)return;
     try{await Net.tx(`rooms/${pin}/orders/${key}`,cur=>{const n={...(cur||{})};let ch=false;missing.forEach(i=>{if(!n['p'+i]){n['p'+i]={v:1,move:Math.round(r.T[i].x),angle:45,power:60,card:'n',pass:1,t:srvNow()??Date.now()};ch=true}});return ch?n:undefined});
       if(stale())return;
       const snap=await Net.get(`rooms/${pin}/orders/${key}`);if(stale())return;
@@ -1038,24 +1111,24 @@ function paintArenaLocal(){
 document.querySelectorAll('#arenaN button').forEach(b=>b.onclick=()=>{arenaN=+b.dataset.n;paintArenaLocal()});
 document.querySelectorAll('#arenaM button').forEach(b=>b.onclick=()=>{if(!b.disabled){arenaM=b.dataset.m;paintArenaLocal()}});
 document.querySelectorAll('#arenaOpp button').forEach(b=>b.onclick=()=>{if(b.dataset.o!=='secret'&&!isTestMe())return;arenaOpp=b.dataset.o;paintArenaLocal()});
-$('#bArenaLocal').onclick=()=>{paintArenaLocal();$('#arenaBox').classList.add('on')};
+$('#bArenaLocal').onclick=()=>{if(!isTestMe())return;paintArenaLocal();$('#arenaBox').classList.add('on')};
 $('#arenaX').onclick=()=>$('#arenaBox').classList.remove('on');
 $('#arenaGo').onclick=()=>{$('#arenaBox').classList.remove('on');const v=$('#arenaSite').value;
   const mine=mySkin(),pool=TKV.SKINS.filter(k=>k!==mine).sort(()=>Math.random()-.5),skins=[mine,...pool.slice(0,arenaN-1)];
   soloStart(arenaN,arenaM,{site:v==='random'?'':v,skins,ai:isTestMe()&&arenaOpp!=='secret'?+arenaOpp:0,secret:!isTestMe()||arenaOpp==='secret'})};
 $('#bModeToggle').onclick=()=>{const u=new URL(location.href);if(Q.has('boss'))u.searchParams.delete('boss');else u.searchParams.set('boss','1');location.href=u.toString()};
 
-/* ═════════════ 邀請測試帳號（在學習平台裡） ═════════════ */
+/* ═════════════ 邀請同學（在學習平台裡） ═════════════ */
 /* 名單打開時每 5 秒更新一次：同學剛上線也看得到，不用關掉再開 */
 let pickT=0;
 async function openPick(again){clearTimeout(pickT);if(!inPlat()||!P.seats)return;if(again&&!$('#pick').classList.contains('on'))return;
-  const L=$('#pickList');{const im=$('#pickT img');$('#pickT').textContent=isBossSt()?'邀請測試帳號一起打王':'邀請測試帳號來玩坦克競技場';if(im)$('#pickT').prepend(im)}if(!again){L.innerHTML='讀取中…';$('#pick').classList.add('on')}
+  const L=$('#pickList');{const im=$('#pickT img');$('#pickT').textContent=bossPage()?'邀請同學一起打王':'邀請同學來玩坦克競技場';if(im)$('#pickT').prepend(im)}if(!again){L.innerHTML='讀取中…';$('#pick').classList.add('on')}
   let on={};try{on=await P.online()}catch(e){}
   if(again&&!$('#pick').classList.contains('on'))return;
   const inRoom=new Set(Object.values(G.players||{}).map(p=>p&&p.seat).filter(Boolean));
   L.innerHTML='';P.seats().filter(s=>s!==P.seat()&&!inRoom.has(s)).forEach(s=>{const b=document.createElement('button');const live=!!on[s];
     b.className=G.inv.has(s)?'sent':live?'on':'';b.textContent=P.seatName(s);b.disabled=!live||G.inv.has(s);b.title=live?'在線上':'不在線上';const cd=P.invCool(s);if(cd&&live&&!G.inv.has(s)){b.disabled=true;b.className='';b.textContent+='';b.dataset.cd=cd;b.title='剛邀請過，等一下才能再邀請'}
-    b.onclick=async()=>{b.disabled=true;try{await P.invite(s,G.pin,isBossSt()?'pb':'pm');G.inv.add(s);b.className='sent';lmsg(`已經邀請 ${P.seatName(s)}，等他按「接受」…`)}catch(e){b.disabled=false;lmsg(P.invErr(e))}};L.appendChild(b)});
+    b.onclick=async()=>{b.disabled=true;try{await P.invite(s,G.pin,bossPage()?'pb':'pm');G.inv.add(s);b.className='sent';lmsg(`已經邀請 ${P.seatName(s)}，等他按「接受」…`)}catch(e){b.disabled=false;lmsg(P.invErr(e))}};L.appendChild(b)});
   P.invNote(L);if(!L.children.length)L.textContent='現在沒有其他同學';pickT=setTimeout(()=>openPick(true),5000)}
 function closePick(){$('#pick').classList.remove('on')}
 $('#pickX').onclick=closePick;
@@ -1064,18 +1137,27 @@ $('#bInv').onclick=async()=>{if(await create()){onState();openPick()}};
 window.addEventListener('pagehide',()=>{if(G.inv.size&&inPlat()&&P.uninvite)G.inv.forEach(s=>P.uninvite(s))});
 
 /* ═════════════ 三步驟教學：第一次打開時跳出來（按「開始玩」才記住看過了）；隨時可以按「怎麼玩？」再看 ═════════════ */
-function tutShow(){$('#tut').classList.add('on')}
+function tutShow(){
+  const boss=bossPage(),m=$('#tut');
+  m.classList.toggle('boss-tut',boss);
+  m.querySelector('.t').textContent=boss?'一起打王怎麼玩？':'競技場三步驟';
+  m.querySelector('.tuts').style.display=boss?'none':'';
+  m.querySelector('.boss-guide').style.display=boss?'grid':'none';
+  if(boss)m.querySelector('.boss-guide .tu:last-child span').textContent='全隊倒下或 10 輪沒打倒魔王就輸了。'+(trial?'試玩免券。':'每人每局用 1 張券，贏、輸或中途離開都會扣。');
+  m.classList.add('on');m.querySelector('.tutb').scrollTop=0
+}
 $('#bTut').onclick=tutShow;
-$('#tutGo').onclick=()=>{LS.set('pm_tut',1);$('#tut').classList.remove('on')};
+$('#tutGo').onclick=()=>{if(!bossPage())LS.set('pm_tut',1);$('#tut').classList.remove('on')};
 $('#tutLater').onclick=()=>{LS.set('pm_tut',1);$('#tut').classList.remove('on')};
 document.querySelectorAll('.tu').forEach(t=>{const sp=t.querySelector('span');sp.dataset.t=t.querySelector('b').textContent.replace(/^\d/,m=>m+'. ')});
 
 /* ═════════════ 開始 ═════════════ */
+$('.sitebox').open=innerWidth>560&&innerHeight>720;
 paintSkin();if(inPlat()&&P.invite)$('#bInv').hidden=false;paintFlavor();
 $('#bGarage').onclick=openGarage;
 addEventListener('resize',()=>{if($('#game').classList.contains('on'))TKV.fit()});
 (async()=>{await netReady;
-  if(Net.mode==='local'){$('#mode').hidden=false;$('#mode').textContent=' 連不上雲端：現在是本機模式，只能在同一台電腦的不同分頁之間一起玩。'}
+  if(Net.mode==='local'){$('#mode').hidden=false;$('#mode').textContent='連不上雲端：現在是本機模式，只能在同一台電腦的不同分頁之間一起玩。'}
   if(Q.get('join')){$('#pinIn').value=Q.get('join');join(Q.get('join'))}
   else if(Q.has('pick')&&inPlat())$('#bInv').onclick();
   else if(!bossPage()&&!LS.get('pm_tut',0)&&$('#home').classList.contains('on'))tutShow()})();   // 只在首頁（還沒進房間、沒在打）時跳出來

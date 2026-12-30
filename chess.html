@@ -331,7 +331,7 @@ function setType(t){$('#xqRule').hidden=t!=='xq';G.type=t;LS.set('xq_type',t);do
   $('#logoT').textContent=t==='pd'?GNAME[t]:GNAME[t]+'對戰';$('#aqRule').hidden=t!=='aq';$('#pdRule').hidden=t!=='pd';$('#pdOpt').hidden=t!=='pd';if(t==='pd')paintPdOpt();document.title='601 '+$('#logoT').textContent;$('#pickG').textContent=GNAME[t];
   document.querySelectorAll('.logo span').forEach((s,i)=>s.textContent=t==='aq'?(i?'暗':'翻'):t==='pd'?(i?'轟':'砰'):(i?'將':'帥'));
   $('#bNew').innerHTML='<img class="ti" src="img/ui/ic-room-create.webp" alt="" draggable="false">'+(t==='pd'?'建立房間（我先打・紅隊）':'建立房間（我先下・紅方）');$('#bLocal').textContent=t==='pd'?'👥 同一台平板兩人輪流打':'👥 同一台平板兩人輪流下'}
-document.querySelectorAll('#types button,#pickT button').forEach(b=>b.onclick=()=>{if(G.mode)return;setType(b.dataset.t);paintRec()});
+document.querySelectorAll('#types button,#pickT button').forEach(b=>b.onclick=()=>{if(G.mode)return;if(b.dataset.t==='pd'&&P?.openDuel?.(window,$('#pick').classList.contains('on')))return;setType(b.dataset.t);paintRec()});
 const view=i=>{const c=i%9,r=(i/9)|0;return G.flip?[8-c,9-r]:[c,r]};
 function drawGrid(){
   $('#game').classList.toggle('pd',G.type==='pd');if(G.type==='pd')return pdShow();TKV.stop();
@@ -621,7 +621,9 @@ $('#bNew').onclick=async()=>{const name=await needName();if(!name)return;msg('�
 $('#bJoin').onclick=async()=>{const pin=$('#pinIn').value.trim();if(!/^\d{4}$/.test(pin))return msg('房號是 4 個數字');const name=await needName();if(!name)return;
   msg('加入中…');await netReady;
   try{const room=await Net.get(`rooms/${pin}`);
-    if(!room||!room.meta||!GNAME[room.meta.game])return msg('找不到這個房間，看看房號對不對');setType(room.meta.game);
+    if(!room||!room.meta||!GNAME[room.meta.game])return msg('找不到這個房間，看看房號對不對');
+    if(room.meta.game==='pd'&&P?.openDuel?.(window,false,pin))return;
+    setType(room.meta.game);
     if(room.meta.game==='pd'&&room.meta.ver>TK.VER)return msg('這個房間是新版開的：請重新整理網頁拿到新版，再加入');   // 比我舊的房間（v2、沒有版本的 v1）照當時規則玩，可以進
     G.site=room.meta.site||'';G.ver=room.meta.ver||0;
     const pl=room.players||{};
@@ -672,7 +674,7 @@ async function invite(s){$('#pick').classList.remove('on');await $('#bNew').oncl
   try{await P.invite(s,G.pin,G.type);G.inv=s;$('#waitNote').textContent=`已經邀請 ${P.seatName(s)}，等他按「接受」…`;$('#invMsg').textContent=''}catch(e){$('#invMsg').textContent=P.invErr(e)}
   G.un.push(Net.on(`rooms/${G.pin}/dec`,v=>{if(!v||!$('#wait').classList.contains('on'))return;G.inv=0;
     $('#invMsg').textContent=P.decText(v)}))}
-setType(G.type);paintMe();paintRec();
+setType(G.type==='pd'&&P?.openDuel?'xq':G.type);paintMe();paintRec();
 $('#bGarage').onclick=async()=>{if(!(inPlat()&&P.garage))return;await P.garage();paintPdOpt();paintMe()};if(inPlat()&&P.invite)$('#bInv').hidden=false;
 (async()=>{const q=new URLSearchParams(location.search);await netReady;
   if(q.get('join')){$('#pinIn').value=q.get('join');$('#bJoin').onclick()}

@@ -2995,7 +2995,7 @@ window.XMAS_EGG?.connect({
  markSeen:xmEggMarkSeen
 });
 
-// 98、99 試玩。每局一筆，裝備各欄保留時間，卸下也有時間。
+// 魔王收藏沿用試玩帳號的資料格式。每局一筆，裝備各欄保留時間，卸下也有時間。
 function relicMerge(...parts){
  const r={},w={},ok=k=>['rock','yeti','thunder','hell'].includes(k);
  for(const a of parts){
@@ -3011,8 +3011,9 @@ function relicMerge(...parts){
  return {r,w};
 }
 function relicSync(win,seat,patch){
- if(!window.__learn601.tankTrial306(win)||+user.seat!==seat||!sum||verForce||qVerHold)return null;
- const prev=relicMerge(sum.trialRelic),next=relicMerge(prev,patch);
+ if((!tankFrame(win)&&!window.__learn601.tankTrial306(win))||+user.seat!==seat||!sum||verForce||qVerHold)return null;
+ const prev=relicMerge(sum.trialRelic);if(!patch)return prev;
+ const next=relicMerge(prev,patch);
  if(JSON.stringify(prev)!==JSON.stringify(next)){sum.trialRelic=next;saveSum(true)}
  return relicMerge(next)
 }
@@ -5302,6 +5303,14 @@ function gBetter(g,a,b){if(!a)return false;if(!b)return true;const ta=tier(g,a),
 const gFmt=(g,v)=>{const G=gOf(g);if(g==='num')return `${(+v).toFixed(1)} 秒`;if(g==='cups')return `${v} / 5`;if(g==='hunt')return `${v} ★`;return `${v} ${G[3]}`};
 const dTxt=d=>`${GDIFF[d][1]} ${GDIFF[d][2]}`;
 /* 雙人合作過關：2026-11-16 老師覺得關卡 bug 太多，從平台拿掉（coop.html 還在，排行榜也不顯示） */
+const TANK_OPEN=false;
+function tankTool(g,pin='',pick=false){
+ const file=g==='pd'?'chess-trial306.html?g=pd':g==='pb'?'party-trial306.html?boss=1':'party-trial306.html';
+ return {...XQ_TOOL,tankOpen:true,n:GAMES[g].n,f:file+(pin||pick?(g==='pm'?'?':'&')+(pick?'pick=1':'join='+pin):'')};
+}
+function tankFrame(win){
+ return !!(TANK_OPEN&&user&&vt?.tankOpen&&vt.id==='xq'&&document.getElementById('vframe')?.contentWindow===win)
+}
 const BOSS_OPEN=true;   // 大砲混戰「一起打王」開放了沒（2026-11-20 開放）
 const BOSS_COIN_DAY=3;   // 一天前幾場打贏魔王有金幣（2～4 人）
 const BOSS_SOLO_DAY=2;   // 2026-11-23：一個人打王一天最多 2 場；打贏的金幣減半，跟多人的 3 場分開算
@@ -5347,9 +5356,9 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
   const xg=el('button','go xgar',`<img class="ico bi" src="img/game/tank-ui-garage-v2.webp" alt="" draggable="false">坦克車庫<small>${TANK_SKINS[tankSkin()].n}</small>`);tap(xg,()=>garage().then(()=>render()));
   const dn=invDnd(),xd=el('button','go xgar',dn>0?`🔕 暫停邀請中<small>剩 ${invMin(dn)} 分・按我打開</small>`:'🔔 接受邀請中<small>按我暫停 40 分</small>');tap(xd,()=>{const off=invDnd()>0;invSetDnd(!off);toast(off?'🔔 可以收到同學的邀請了':'🔕 接下來 40 分鐘不會收到邀請');render()});
   [xv,xb,xa,xp,xm,...(pbOK?[xb2]:[]),...(bkOK?[xk]:[]),...(drOK?[xr]:[]),...islandEntry(),xg,xd].forEach(b=>xw.appendChild(b));x.appendChild(xw);P.appendChild(x);
-  if(testEntrance && isTest(user.seat)){
+  if(!TANK_OPEN && testEntrance && isTest(user.seat)){
     const trial=el('section','cd');trial.id='tankTrial306';
-    trial.innerHTML='<div class="xi"><div class="t">戰車試玩</div><div class="s"><span>限測試帳號 98、99</span> · <span>免券、不發獎、不計戰績</span><br>可互邀或用房號加入。魔王碎片只存這台裝置。</div></div>';
+    trial.innerHTML='<div class="xi"><div class="t">戰車試玩</div><div class="s"><span>限測試帳號 98、99</span> · <span>免券、不發獎、不計戰績</span><br>可互邀或用房號加入。魔王碎片會隨帳號同步。</div></div>';
     const buttons=el('div','xbtns');
     for(const [label,path,icon] of [['大砲對轟','chess-trial306.html?g=pd','vs-pd'],['大砲混戰','party-trial306.html','vs-pd'],['一起打王','party-trial306.html?boss=1','vs-boss']]){
       const b=el('button','go xparty',ico(icon,'bi')+label);
@@ -5484,7 +5493,7 @@ async function xqHist(seat,board=false){const s=seat||(user&&user.seat);const m=
     const v=board?await boardData375(ROOT+'/xq').then(all=>all[s]||{},individual):await individual();for(const k in v)if(v[k])m[k]={...v[k],k}}}catch(e){}
   return Object.values(m).sort((a,b)=>b.t-a.t)}
 /* 雲端的對戰紀錄只收 xq、aq、pd、pm（資料庫規則），方塊對戰存成 pm、用紀錄代號開頭的 bk 認出來 */
-const xqG=x=>{const k=String(x.k||'');return k.startsWith('bk')?'bk':k.startsWith('dr')?'dr':k.startsWith('pb')?'pb':k.startsWith('sr')?'sr':GK(x.g)};   // 雲階競速也存成 pm、用 sr 開頭認
+const xqG=x=>{const k=String(x.k||'');return k.startsWith('bk')?'bk':k.startsWith('dr')?'dr':k.startsWith('pb')?'pb':k.startsWith('sr')?'sr':k.startsWith('pm')||/^(?:[234]人)?競技場/.test(x.r)?'pm':GK(x.g)};   // 雲階競速也存成 pm、用 sr 開頭認
    // 你畫我猜也存成 pm、用 dr 開頭認
 async function xqStats(type,seat,board=false){const H=(await xqHist(seat,board)).filter(x=>!type||xqG(x)===type);return {n:H.length,w:H.filter(x=>x.w===1).length,l:H.filter(x=>x.w===0).length,d:H.filter(x=>x.w===2).length,h:H}}
 async function onlineSeats(){const out={};try{if(db&&online){const v=(await timeout(db.ref(`${ROOT}/on`).get(),8000)).val()||{};const now=Date.now();
@@ -5527,6 +5536,11 @@ async function resolveXqPending(){const p=user&&LS.get(xqpKey(),null);if(!p||!p.
   if(chessBusy())return;   // 這一局還在下
   if(p.g==='sr'&&vt?.id===SKY_TOOL.id&&srJoinGrace?.pin===String(p.pin)&&Date.now()<srJoinGrace.until)return; // 正在重載同一房間，先不當成主動離開
   xqpBusy=true;try{
+    // 結算時重整，沿用同一局號核對扣券，不重記輸贏。
+    if(p.charge&&/^p[dmb]\d{4}_\d+_\d+$/.test(p.k)){
+      if(await window.__learn601.useTicket('xq',p.k)&&LS.get(xqpKey(),null)?.k===p.k)xqPending(null);
+      return
+    }
     let st=null,meta=null;if(db&&online){try{st=(await timeout(db.ref(`rooms/${p.pin}/state`).get(),8000)).val();meta=(await timeout(db.ref(`rooms/${p.pin}/meta`).get(),8000)).val()}catch(e){return}}else return;
     const gn=+String(p.k).split('_').pop()||1,pre=meta&&meta.game==='pm'&&st&&st.mode==='boss'?'pb':meta&&meta.game&&meta.game!=='xq'?meta.game:'',same=st&&meta&&p.k===`${pre}${p.pin}_${meta.created||0}_${st.g||1}`;
     let w=0,r='中途離開';
@@ -5536,8 +5550,11 @@ async function resolveXqPending(){const p=user&&LS.get(xqpKey(),null);if(!p||!p.
     else if(same&&st.phase==='play'&&(meta.game==='bk'||meta.game==='sr')){if(meta.game==='sr'){try{await timeout(db.ref(`rooms/${p.pin}/state`).transaction(cur=>{if(!cur||cur.phase!=='play'||cur.g!==st.g)return;return {...cur,dead:{...(cur.dead||{}),[p.me]:{at:srvNow(),g:st.g,quit:1}},t:Date.now()}},undefined,false),8000)}catch(e){}}else if(!(st.dead&&p.me in st.dead))try{await timeout(db.ref(`rooms/${p.pin}/state`).update({['dead/'+p.me]:firebase.database.ServerValue.TIMESTAMP,t:Date.now()}),8000)}catch(e){}}   // 方塊對戰：中途跑掉＝出局
     else if(same&&st.phase==='play'){try{await timeout(db.ref(`rooms/${p.pin}/state`).update(pm?{['out/i'+p.me]:meta.game==='dr'?(+st.tn||0):String(st.moves||'').split(',').filter(Boolean).length,t:Date.now()}:{phase:'end',winner:p.me==='r'?'b':'r',reason:'對手中途離開',t:Date.now()}),8000)}catch(e){}}
     if(p.g==='sr'&&p.item)r=r.slice(0,16)+'・道具賽';
-    const fresh=xqResult({k:p.k,o:p.o,w,r,n:0,g:p.g});xqPending(null);
+    const fresh=xqResult({k:p.k,o:p.o,w,r,n:0,g:p.g});
+    const recovering=TANK_OPEN&&fresh&&/^p[dmb]/.test(p.k)&&(w===0||p.g==='pb')&&!isTest(user.seat);
+    xqPending(recovering?{k:p.k,charge:true}:null);
     if(fresh&&(w===0||String(p.k).startsWith('pb'))&&!isTest(user.seat)){const had=await ticket330(1,undefined,p.k);if(!had)return;   // 一起打王：贏輸都用 1 張
+    if(recovering&&LS.get(xqpKey(),null)?.k===p.k)xqPending(null);
     saveSum(true);logPush({k:'g',game:'xq'});paintNavs();render();
       const boss=String(p.k).startsWith('pb');if(had)toast(boss?`${GAMES[GK(p.g)].i} 上一場一起打王${w===1?'打贏了':'結束了'}，用掉 1 張遊戲券`:`${GAMES[GK(p.g)].i} ${GAMES[GK(p.g)].n}上一局沒下完就離開，算輸，用掉 1 張遊戲券`)}
   }finally{xqpBusy=false}}
@@ -5553,7 +5570,7 @@ async function listenInv(){const generation=++trialInvGeneration;if(invRef&&invC
     const [f,x]=list[0],iv={f:+f,p:x.p,t:x.t,g:GK(x.g)};
     const why=chessBusy()?'busy':invGate(+f);if(why)return bounceInv(iv,why);   // 不跳出來，自動回覆（刪掉之後會再通知一次，換下一個邀請）
     invPop(+f);
-    if(testEntrance&&isTest(s)&&iv.f===197-Number(s)&&['pm','pd'].includes(iv.g)&&/^\d{4}$/.test(iv.p)){
+    if(!TANK_OPEN&&testEntrance&&isTest(s)&&iv.f===197-Number(s)&&['pm','pd'].includes(iv.g)&&/^\d{4}$/.test(iv.p)){
       invNow=iv;
       db.ref('rooms/'+iv.p+'/meta').get().then(async snap=>{
         const meta=snap.val();
@@ -5599,6 +5616,11 @@ function showInv(x){invNow=x;const b=invBox();b.querySelector('.xit').textConten
     b.querySelector('.xis').textContent='只限測試帳號，不扣券、不記戰績';
     b.querySelector('#invYes').textContent='接受';b.querySelector('#invDnd').textContent='這節課先不要邀請我'
   }
+  if(TANK_OPEN&&!x.co&&['pd','pm','pb'].includes(x.g)){
+    b.querySelector('.xit').textContent=x.f+' 號邀請你玩'+GAMES[x.g].n+'！';
+    b.querySelector('.xis').textContent='進房後按「準備好了」，等房主開始。'+(x.g==='pb'?'每人每局用 1 張券。':'輸的人用 1 張券，平手和贏的人不用。');
+    b.querySelector('#invYes').textContent='接受';b.querySelector('#invDnd').textContent='這節課先不要邀請我'
+  }
   b.classList.add('on');try{sfx.ok()}catch(e){}
   clearTimeout(showInv.t);showInv.t=setTimeout(()=>{if(invNow===x){hideInv();dropInv(x)}},Math.max(5000,INV_MS-(Date.now()-x.t)))}
 function hideInv(){invNow=null;const b=document.getElementById('xqinv');if(b)b.classList.remove('on')}
@@ -5613,13 +5635,13 @@ function acceptInv(){const x=invNow;if(!x)return;
   try{db.ref(`rooms/${x.p}/acc/${user.seat}`).set(Date.now())}catch(e){}invMuteSave(x.f,m=>{m.h=[];m.u=0});
   if($('#prac').classList.contains('on'))leavePractice();
   if(x.trial306){
-    if(!testEntrance||!user||!isTest(user.seat)||x.f!==197-Number(user.seat))return;
+    if(TANK_OPEN||!testEntrance||!user||!isTest(user.seat)||x.f!==197-Number(user.seat))return;
     const t={...XQ_TOOL,trial306:true,n:'試玩・'+GAMES[x.g].n,f:(x.g==='pd'?'chess-trial306.html?g=pd&':x.g==='pb'?'party-trial306.html?boss=1&':'party-trial306.html?')+'join='+x.p};
     if(vt){vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);return
   }
   if(x.g==='sr'){const t={...SKY_TOOL,f:'sky.html?join='+x.p};if(vt){vt=SKY_TOOL;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t);return}   // 雲階競速：開無盡雲階
-  const t={...XQ_TOOL,f:(x.co?'coop.html':x.g==='pm'?'party.html':x.g==='ps'?'sling.html':x.g==='bk'?'blocks.html':x.g==='dr'?'draw.html':x.g==='pb'?'party.html':'chess.html')+'?join='+x.p};
-  if(vt){vt=XQ_TOOL;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t)}
+  const t=TANK_OPEN&&!x.co&&['pd','pm','pb'].includes(x.g)?tankTool(x.g,x.p):{...XQ_TOOL,f:(x.co?'coop.html':x.g==='pm'?'party.html':x.g==='ps'?'sling.html':x.g==='bk'?'blocks.html':x.g==='dr'?'draw.html':x.g==='pb'?'party.html':'chess.html')+'?join='+x.p};
+  if(vt){vt=t;document.getElementById('vtitle').textContent=t.n;frameGo(t.f)}else openTool(t)}
 
 /* ===================== 坦克車庫（大砲對轟、大砲混戰的造型） =====================
    坦克造型只改外觀（能力、大小、射程都一樣），分基本、進階、史詩、傳說四級。用寵物金幣買（跟寵物、農場同一本帳），森林嫩葉免費。
@@ -6180,10 +6202,10 @@ function garage(trialWin){if(!needConnection())return Promise.resolve();if(econo
     const reset=box.querySelector('[data-reset]');if(reset&&!seasonal)tap(reset,()=>choose(section,def));
     box.querySelectorAll('[data-preview],[data-buy]').forEach(b=>tap(b,()=>preview(b.dataset.preview||b.dataset.buy)));
     tap(box.querySelector('.gx'),close);tap(box.querySelector('.shop-close'),close);
-    if(trialWin&&window.__learn601.tankTrial306(trialWin)){
+    if(trialWin&&(tankFrame(trialWin)||window.__learn601.tankTrial306(trialWin))){
       const b=el('button');b.className='gsection';b.textContent='碎片收藏';b.id='relicGarage';
       box.querySelector('.shop-close').before(b);
-      tap(b,()=>{if(owner===user&&window.__learn601.tankTrial306(trialWin)){close();trialWin.TrialVault.open()}});
+      tap(b,()=>{if(owner===user&&(tankFrame(trialWin)||window.__learn601.tankTrial306(trialWin))){close();trialWin.TrialVault.open()}});
     }
   }
   // Shared art coordinates from tankv: body socket, barrel pivot and relative scale.
@@ -6467,11 +6489,16 @@ window.__learn601={
     if(!window.__learn601.tankTrial306(win)||to!==197-Number(user.seat)||!['pd','pm','pb'].includes(g)||!/^\d{4}$/.test(pin))throw Error('trial');
     return sendInv(to,pin,g);
   },
-  relicSync,trialGarage:win=>window.__learn601.tankTrial306(win)&&garage(win),
+  relicSync,trialGarage:win=>(tankFrame(win)||window.__learn601.tankTrial306(win))&&garage(win),
   dragonTrial316:win=>!!(dragonAccess316()&&studyConnected()&&vt?.id==='dragon316'&&vt.f==='dragon-trial316.html'&&document.getElementById('vframe')?.contentWindow===win),
   tideJournal,
   tide352:win=>!!(tideAccess()&&vt?.id==='tide352'&&document.getElementById('vframe')?.contentWindow===win),
-  tankTrial306:win=>!!(testEntrance&&user&&isTest(user.seat)&&vt?.trial306&&document.getElementById('vframe')?.contentWindow===win),
+  tankOpen:tankFrame,
+  openDuel:TANK_OPEN?function(win,pick,pin){
+    if(!TANK_OPEN||!user||vt?.id!=='xq'||document.getElementById('vframe')?.contentWindow!==win)return false;
+    vt=tankTool('pd',pin,pick);document.getElementById('vtitle').textContent=vt.n;frameGo(vt.f);return true
+  }:null,
+  tankTrial306:win=>!!(!TANK_OPEN&&testEntrance&&user&&isTest(user.seat)&&vt?.trial306&&document.getElementById('vframe')?.contentWindow===win),
   xmasOn:()=>xmasOn(),
   seat:()=>user?user.seat:null,
   tickets:()=>tkN(),
@@ -6521,7 +6548,7 @@ window.__learn601={
   drawFrame:()=>lkGameLook('fx'),
   drawEgg:frame=>lkGameEgg(frame,['draw.html'],'drawall'),
   skyDoorEgg:frame=>lkGameEgg(frame,['sky.html'],'skydoor'),
-  tankLastEgg:frame=>lkGameEgg(frame,['chess.html','party.html'],'tanklast'),
+  tankLastEgg:frame=>lkGameEgg(frame,tankFrame(frame)?['chess-trial306.html','party-trial306.html']:['chess.html','party.html'],'tanklast'),
   gameLook:slot=>LK_FX_SLOTS.includes(slot)?lkGameLook(slot):'',
   gameReducedMotion:eggRM,gamePowerSave:()=>liteOn(),
   /* 你畫我猜：被檢舉作廢的題目記在自己的紀錄（老師後台「你畫我猜檢舉紀錄」看得到） */
@@ -6622,7 +6649,12 @@ let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElement
   }
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
-function openTool(t,from){if(t.id==='dragon316'&&!dragonAccess316()||t.id==='tide352'&&!tideAccess())return;if(gameFile(t.f)&&!needConnection())return;document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||t.id==='tide352'||moduleFailures.has('tank-look.js')&&/^(chess|party)\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);window.Run296?.chase367?.(t);
+function openTool(t,from){
+  if(TANK_OPEN&&t.id==='xq'){
+    const g={'chess.html?g=pd':'pd','party.html':'pm','party.html?boss=1':'pb'}[t.f];
+    if(g)t=tankTool(g)
+  }
+  if(t.id==='dragon316'&&!dragonAccess316()||t.id==='tide352'&&!tideAccess())return;if(gameFile(t.f)&&!needConnection())return;document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||t.id==='tide352'||moduleFailures.has('tank-look.js')&&/^(chess|party)(-trial306)?\.html/.test(t.f)))return failedModuleModal(t.n);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);window.Run296?.chase367?.(t);
   document.getElementById('viewer').classList.add('on');document.body.classList.add('vw');xmasVisualSync();history.pushState({v:1},'')}
 function fishExitReceipt(r){
  const old=document.getElementById('fish-exit-receipt');if(old)old.remove();

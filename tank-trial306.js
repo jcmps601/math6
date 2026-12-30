@@ -88,13 +88,12 @@
      parts＝被打中的範圍：幾個橢圓 [離魔王腳底中間往右, 往下, 橫半徑, 直半徑]（照魔王圖量的：身體、手、頭），最後一個是頭＝弱點（傷害 ×WEAK）
      err＝瞄準時故意偏多少度（越小越準）；M＝鎖定（只有地獄魔王有）：打一發＋畫紅圈，下一回合隕石砸紅圈
      b5 地圖（2026-11-23）改用 hp5、seq5、so（1 個人打的時候魔王血乘多少：困難、地獄所有攻擊都打你一個，打 8 折）（每一回合固定放什麼招，'-'＝放上一回合預告的大招）；地獄魔王血剩 30% 會預告一次末日隕石 */
-  /* 打王金幣（與 learn.html bossReward 同一張表，改一邊要改另一邊）：普通 rock 60、困難 thunder 120、地獄 hell 200、雪怪 yeti 120（困難級）。
-     雪怪舊落差：本表原寫 60、learn.html 原實發 30（未特判 yeti）；本次統一為 120，單人也不減半。 */
+  // 多人基準與平台 bossReward 一致，單人減半。實發以平台為準。
   const BOSS = {
-    yeti: { n: '雪怪聖誕王', hp: 205, w: 234, h: 192, err: 5, shot: 'R', shot3: 'Q', seq: ['A', 'Y', 'G'], rounds: 10, coin: 120, mv: [90, 190], hp5: 220, so: .8, seq5: ['A', 'Y', 'v', '-', 'A', 'Y', 'G', 'v', '-', 'A'], parts: [[0,-72,100,72],[-77,-86,43,53],[-8,-151,58,45]] },
-    rock: { n: '岩甲巨獸', hp: 135, w: 250, h: 170, err: 7, shot: 'R', shot3: 'Q', seq: ['A', 'A', 'Y', 'A', 'G'], rounds: 10, coin: 60, mv: [60, 150], hp5: 200, so: 1, seq5: ['A', 'W', 'e', '-', 'A', 'Y', 'G', 'A', 'e', '-'], parts: [[0, -82, 115, 78], [-108, -95, 55, 52]] },
-    thunder: { n: '雷霆機甲龍', hp: 195, w: 220, h: 190, err: 4, shot: 'Z', shot3: 'X', seq: ['A', 'Y', 'A', 'G', 'A', 'Y'], rounds: 10, coin: 120, mv: [120, 260], hp5: 210, so: .8, seq5: ['A', 'L', 'v', '-', 'A', 'G', 'L', 'v', '-', 'Y'], parts: [[0, -91, 101, 87], [-75, -87, 50, 60], [-95, -172, 60, 45]] },
-    hell: { n: '暗焰魔龍王', hp: 235, w: 230, h: 210, err: 2, shot: 'P', shot3: 'K', seq: ['A', 'Y', 'M', 'A', 'G', 'A', 'M'], rounds: 10, coin: 200, mv: [150, 300], hp5: 250, so: .8, seq5: ['B', 'A', 'M', '-', 'G', 'B', 'M', '-', 'A', 'B'], lock: 'thunder', parts: [[0, -101, 106, 97], [-55, -108, 60, 90], [-140, -143, 35, 55], [-85, -218, 50, 50]] }
+    yeti: { n: '雪怪聖誕王', hp: 205, w: 234, h: 192, err: 5, shot: 'R', shot3: 'Q', seq: ['A', 'Y', 'G'], rounds: 10, coin: 30, mv: [90, 190], hp5: 220, so: .8, seq5: ['A', 'Y', 'v', '-', 'A', 'Y', 'G', 'v', '-', 'A'], parts: [[0,-72,100,72],[-77,-86,43,53],[-8,-151,58,45]] },
+    rock: { n: '岩甲巨獸', hp: 135, w: 250, h: 170, err: 7, shot: 'R', shot3: 'Q', seq: ['A', 'A', 'Y', 'A', 'G'], rounds: 10, coin: 30, mv: [60, 150], hp5: 200, so: 1, seq5: ['A', 'W', 'e', '-', 'A', 'Y', 'G', 'A', 'e', '-'], parts: [[0, -82, 115, 78], [-108, -95, 55, 52]] },
+    thunder: { n: '雷霆機甲龍', hp: 195, w: 220, h: 190, err: 4, shot: 'Z', shot3: 'X', seq: ['A', 'Y', 'A', 'G', 'A', 'Y'], rounds: 10, coin: 60, mv: [120, 260], hp5: 210, so: .8, seq5: ['A', 'L', 'v', '-', 'A', 'G', 'L', 'v', '-', 'Y'], parts: [[0, -91, 101, 87], [-75, -87, 50, 60], [-95, -172, 60, 45]] },
+    hell: { n: '暗焰魔龍王', hp: 235, w: 230, h: 210, err: 2, shot: 'P', shot3: 'K', seq: ['A', 'Y', 'M', 'A', 'G', 'A', 'M'], rounds: 10, coin: 100, mv: [150, 300], hp5: 250, so: .8, seq5: ['B', 'A', 'M', '-', 'G', 'B', 'M', '-', 'A', 'B'], lock: 'thunder', parts: [[0, -101, 106, 97], [-55, -108, 60, 90], [-140, -143, 35, 55], [-85, -218, 50, 50]] }
   };
   const BOSS_SITES = ['grass', 'desert', 'snow', 'moon'], BOSS_FLAT = 150, BOSS_W = ['n', 't', 'b', 'c', 'h', 's'];
   const BOSS_P0 = 1020, BOSS_X0 = 1140, BOSS_X1 = 1400, PL_MAX = 860;   // b4：魔王的平台從 1020 開始；魔王在 1140～1400 走動；玩家站在 860 以左
@@ -625,7 +624,7 @@
     return { k: r.s.k, x: ex, y: ey, hit: r.hit >= 0 ? r.hit + 1 : 0, d };
   }
   /* 發射：算好結果，做成一步棋 */
-  function fire(S, x, a, p, w, opt) {
+  function fire(S, x, a, p, w, opt, paths) {
     const me = S.turn, g = Float64Array.from(S.g);
     a = Math.round(clamp(a, 0, 180)); p = Math.round(clamp(p, 10, 100));
     if (!WEAP[w] || left(S, me, w) + ((opt && opt.ammo) || 0) <= 0) w = 'n';   // 不能用的砲彈（用完了、這一版沒有）一律改成普通彈；opt.ammo＝強化補給給的額外發數（本機計算，棋譜照常記 used）
@@ -635,8 +634,14 @@
       for (let j = 0; j < S.n; j++) { if (j === S.bi || !alive(S, j)) continue; const t = S.T[j], dd = new Array(S.n).fill(0); dd[j] = Math.round((10 + 16 * clamp(1 - (bx - t.x - 300) / 800, 0, 1)) * (bossPhase(S) === 3 ? 1.15 : 1)); imp.push({ k: imp.length, x: Math.round(t.x), y: Math.round(gAt(g, t.x)), hit: 0, d: dd }); }
     }
     for (let it = 0; it < SUB * 1400 && F.sh.some(s => s.live); it++) {
+      // 預覽也走相同的碰撞、彈跳、分裂與地形變化。只有畫面要求時才收集軌跡。
+      if(paths&&it%SUB===0)for(const s of F.sh)if(s.live){
+        if(!paths.has(s))paths.set(s,[]);
+        paths.get(s).push([s.x,s.y]);
+      }
       for (const r of stepFlight(F)) {
         const e = resolveHit(F, r, opt); if (!e) continue; imp.push(e);
+        if(paths){if(!paths.has(r.s))paths.set(r.s,[]);paths.get(r.s).push([e.x,e.y])}
         for (const c of [...F.crates]) if (crateNear(S, g, c, e.x, e.y)) F.crates = F.crates.filter(z => z !== c);
       }
     }
