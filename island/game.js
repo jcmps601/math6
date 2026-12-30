@@ -393,8 +393,6 @@ function menu(group){
   $('message').append(tabs,grid);
 }
 $('more').onclick=()=>menu(list[selected].group);
-const ideas=['幫小狗蓋一間有小院子的家','蓋一座能走過去的彩虹橋','蓋一間會發光的夜市攤位','用冰和雪蓋一座有高塔的城堡','在海邊蓋一間看得到珊瑚的旅館','幫太空人蓋一座看星星的太空站','用氣球和旗子布置遊樂園入口','在樹上蓋一間秘密圖書館','開一間只賣甜甜圈的商店','蓋一座有噴泉的花園迷宮','幫小龍蓋一座有岩漿的山洞','在雲朵上蓋一間會飛的教室'];
-let lastIdea=-1;
 function islandMap(scale=6){
   const c=document.createElement('canvas');c.width=c.height=N*scale;
   const g=c.getContext('2d');
@@ -416,20 +414,7 @@ $('mapBtn').onclick=()=>{
   g.lineTo(0,9);g.lineTo(-15,15);g.closePath();g.strokeStyle='white';g.stroke();g.fillStyle='#fa531b';g.fill();
   $('message').prepend(c);
 };
-function inspire(){
-  fx('idea');
-  let i=Math.floor(Math.random()*(ideas.length-(lastIdea>=0)));
-  if(lastIdea>=0&&i>=lastIdea)i++;
-  lastIdea=i;
-  panel('靈感卡',ideas[i],[['換一張',inspire],['開始蓋',closePanel,'primary']]);
-  const icons=document.createElement('div');
-  icons.style.width='100%';
-  for(const t of [[39,44],[60,24],[54,56],[14,38],[19,46],[65,64],[61,57],[6,50],[67,54],[63,16],[15,21],[24,49]][i]){
-    const c=cubeIcon(t);c.style.width='72px';icons.append(c);
-  }
-  $('message').prepend(icons);
-}
-$('idea').onclick=inspire;
+$('idea').onclick=()=>{fx('idea');book.gallery()};
 $('put').onclick=()=>mode(false);$('cut').onclick=()=>mode(true);
 $('undo').onclick=()=>{
   if(!drift&&room.active)return room.undo();
@@ -444,8 +429,9 @@ onkeydown=e=>{
   else keys.add(k);
 };
 onkeyup=e=>keys.delete(e.code);
-function closePanel(){fx('close');overlay.hidden=true;if(first)save();first=false}
+function closePanel(){book.release();fx('close');overlay.hidden=true;book.position();if(first)save();first=false}
 function panel(title,msg,actions){
+  book.release();
   if(overlay.hidden&&title!=='靈感卡')fx('open');
   placement.hideCard();clearInput();overlay.className='';overlay.hidden=false;
   document.querySelector('h2').textContent=title;
@@ -487,8 +473,9 @@ function guide(i=0){
   panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
     ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('601 方塊島 · 更新說明','選「一起玩」就能和同學共蓋！點房號看規則或離開。島主和夥伴都可以挖原來的草地和樹。夥伴只能拆自己蓋的，除非島主開放互相拆。參觀時也可以點門開關。放之前可以看到半透明的樣子！黃箭頭指正面，按「旋轉」就能轉向。紅色虛線表示這裡放不下。按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！自己玩的作品存在這台裝置，多人作品會自動存好。',[
+$('info').onclick=()=>panel('601 方塊島 · 更新說明','選「一起玩」就能和同學共蓋！點房號看規則或離開。島主和夥伴都可以挖原來的草地和樹。夥伴只能拆自己蓋的，除非島主開放互相拆。參觀時也可以點門開關。放之前可以看到半透明的樣子！黃箭頭指正面，按「旋轉」就能轉向。紅色虛線表示這裡放不下。按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。打開「靈感」看成品，左右轉一轉，按「開始蓋」就能邊看小圖邊蓋！自己玩的作品存在這台裝置，多人作品會自動存好。',[
   ['調整按鈕',controls.open],['玩法',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
+const book=ideaBook();
 const wardrobe=createWardrobe();
 const room=islandRoom();room.title();
 function resize(){

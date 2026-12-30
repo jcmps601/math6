@@ -1,0 +1,45 @@
+﻿#overlay.ideaBook section{width:min(1180px,100%);height:min(850px,100%);display:flex;flex-direction:column;padding:16px;overflow:hidden}
+.ideaBook h2{display:flex;align-items:center;justify-content:space-between;line-height:1.2}
+.ideaBook #message{display:flex;flex-direction:column;min-height:0;flex:1;flex-wrap:nowrap;align-items:stretch}
+.ideaBook #actions:empty{display:none}
+.ideaBook nav{display:flex;gap:6px}
+.ideaBook button,.ideaBook #message button{border:0;border-radius:14px;background:#e7f0f4;box-shadow:none;min-height:40px;font-size:16px}
+.ideaBook #message nav button[aria-pressed=true],.ideaBook #actions button.primary{background:#107f71;color:white}
+.ideaBook #message nav button:last-child{margin-left:auto;background:#ffdb63}
+.ideasGrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
+.ideaBook #message .ideasGrid button{display:flex;flex-direction:column;gap:0;padding:0 0 7px;background:white;white-space:normal;overflow:visible;border:1px solid #d5e5e6}
+.ideasGrid img,.ideaView canvas,#ideaMini img{width:100%;aspect-ratio:4/3;background:radial-gradient(ellipse at 50% 70%,#fff7ce,#b6edff);display:block}
+.ideasGrid img{margin-bottom:6px;flex:none;border-radius:14px 14px 0 0}
+.ideasGrid small,.ideaView small{font-size:14px;color:#346876}
+#overlay.detail section{width:min(970px,100%);height:min(620px,100%)}
+#overlay.detail #message{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);grid-template-rows:minmax(0,1fr)}
+.ideaView{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center}
+#overlay .ideaView canvas{height:100%;object-fit:contain;touch-action:none;border-radius:18px;cursor:grab}
+.ideaInfo{overflow:auto;text-align:left;padding:6px}
+.ideaInfo strong{color:#107f71}
+.ideaInfo p{margin:5px 0 10px}
+.ideaInfo div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.ideaInfo span{display:flex;align-items:center;gap:3px;font-size:14px;white-space:nowrap}
+.ideaInfo canvas{width:34px;height:34px}
+#ideaMini{position:absolute;z-index:1}
+#ideaMini button:first-child{width:100%;padding:3px;overflow:hidden}
+#ideaMini img{border-radius:15px}
+#ideaMini button+button{position:absolute;right:-7px;top:-6px;border-radius:50%;min-width:32px;min-height:32px;padding:0;background:#183958;color:white;font-size:22px}
+body.arranging #ideaMini,#overlay:not([hidden])~#ideaMini{display:none}
+@media(max-width:1100px){.ideasGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:880px){.ideasGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:670px){
+ .ideasGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #overlay.ideaBook section{padding:10px}
+ .ideaBook nav{gap:3px}
+ .ideaBook #message nav button{font-size:14px;padding:0 6px;min-width:40px}
+ #overlay.detail #message{grid-template-columns:100%;grid-template-rows:minmax(0,1.35fr) minmax(0,1fr)}
+ .ideaInfo{font-size:15px}
+ .ideaBook #message .ideasGrid button{font-size:15px}
+}
+@media(max-height:480px){
+ #overlay.ideaBook section{padding:8px 14px}
+ .ideaBook h2{margin:0;font-size:19px}
+ .ideaBook #actions{margin-top:4px}
+ .ideaBook #message{gap:5px}
+}

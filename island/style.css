@@ -228,3 +228,11 @@ body.visiting :is(#dock,#undo,#modes,#rotationCard){display:none!important}
  #fitting button{min-height:40px}
 }
 #islandCrowd{position:absolute;left:50%;transform:translate(-50%,-50%);background:#143752ed;color:white;padding:6px 13px;border-radius:22px;font-size:14px;pointer-events:none}
+
+#fitting aside{min-width:0;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin;padding:2px 0 6px;scroll-snap-type:x proximity}
+#fitting aside,#fitting aside *{touch-action:pan-x}
+#fitting aside button{flex:0 0 calc((100% - 10px)/3);scroll-snap-align:start}
+#fitting aside button[aria-pressed=true]{background:#d6f4e7}
+#fitting[open]{grid-template-columns:minmax(0,1fr)}
+@media(min-width:650px){#fitting[open]{grid-template-columns:minmax(0,1.1fr) minmax(300px,1fr)}}
+@media(min-width:950px){#fitting aside button{flex-basis:calc((100% - 15px)/4)}}

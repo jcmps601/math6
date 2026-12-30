@@ -1,6 +1,6 @@
 'use strict'
-const outfitSlots=[[1,2,3],[4,5],[6,7,8],[9,10],[11,12]]
-const outfitNames=['脫下','雙芽盆栽','玉兔耳機','日出王冠','深海蛙鏡','莓果星鏡','晴空飛翼','夕陽蝶翼','小小火箭','檸檬雨衣','海灣水手','冰棒隊長','星光魔杖']
+const outfitSlots=[[1,2,3,13,14,15,16,17,18,19,20,21],[4,5,22,23,24,25],[6,7,8,26,27,28,29,30],[9,10,31,32,33,34,35,36],[11,12,37,38,39,40]]
+const outfitNames=['脫下','雙芽盆栽','玉兔耳機','日出王冠','深海蛙鏡','莓果星鏡','晴空飛翼','夕陽蝶翼','小小火箭','檸檬雨衣','海灣水手','冰棒隊長','星光魔杖','虎斑貓耳','鯊魚鰭','荷包蛋','法師尖帽','消防帽','棒球帽','聖誕帽','鹿角樹','杯麵頭','圓框眼鏡','海盜眼罩','八字鬍','閃電面紋','貓掌背包','恐龍背刺','潛水氣瓶','彩虹披風','太空衛星','黃蜂條紋','西瓜背心','企鵝禮服','太空裝','籃球球衣','森林吊帶','蘿蔔棒','網球拍','海王三叉戟','小紅傘']
 function cleanOutfit(items){
   return outfitSlots.map((ids,i)=>Array.isArray(items)&&ids.includes(items[i])?items[i]:0)
 }
@@ -44,8 +44,126 @@ function accessory(a,i){
   }
   if(i===8){box(B,0xffcf02,0,.03,0,.73,.56,.62);box(B,0xffae00,0,-.22,0,.88,.13,.65);box(B,gold,0,.28,0,.83,.13,.69)}
   if(i===9){box(B,cream,0,.04,0,.72,.55,.59);box(B,0x2359c5,0,-.18,0,.75,.11,.61);box(B,red,0,.02,.36,.15,.22,.07,.45);box(B,red,0,.12,.37,.14,.14,.08,.78)}
-  if(i>=10){box(R,i===10?0xc17a42:gold,.14,-.26,.09,.08,.85,.09,-.9)
+  if(i===10||i===11){box(R,i===10?0xc17a42:gold,.14,-.26,.09,.08,.85,.09,-.9)
   let x=.50,y=.025;if(i===10){box(R,ice,x,y,.09,.35,.54,.19,-.9);box(R,pink,x+.15,y+.12,.09,.36,.22,.2,-.9);box(R,cream,x+.06,y+.13,.20,.08,.09,.04,-.9)}else star(R,x+.04,y+.04,.09,1.3,gold)}
+
+  // All pieces of each accessory share a single joint and draw call.
+  const id=i+1,green=0x49bd58,blue=0x1567b3,plum=0x642b9c,orange=0xff7c19,white=0xffffff
+  const hat=(...v)=>box(C,...v),face=(...v)=>box(H,...v)
+  const shell=(...v)=>box(B,...v),tool=(...v)=>box(R,...v)
+  const pair=fn=>{fn(-1);fn(1)}
+  switch(id){
+    case 13:
+      pair(s=>{hat(ink,s*.33,.107,0,.35,.35,.24,.785);hat(pink,s*.33,.1,.13,.17,.18,.03,.785)})
+      break
+    case 14:
+      hat(blue,0,.03,0,.76,.11,.72)
+      for(let j=0;j<4;j++)hat(0x4298db,0,.13+j*.105,-j*.065,.17,.13,.59-.12*j)
+      break
+    case 15:
+      hat(white,0,.035,0,1,.095,.58);hat(white,0,.035,0,.72,.1,.84)
+      hat(gold,0,.17,0,.43,.2,.4);hat(0xffe568,0,.29,0,.29,.06,.28)
+      break
+    case 16:
+      hat(plum,0,0,0,1.29,.1,1.1)
+      for(let j=0;j<5;j++)hat(j===0?gold:plum,.012*j*j,.105+j*.105,0,.74-.12*j,.12,.74-.12*j)
+      hat(gold,.29,.595,0,.15,.15,.15,.78)
+      break
+    case 17:
+      hat(red,0,0,0,1.2,.11,1);hat(red,0,.16,0,.94,.27,.77)
+      hat(gold,0,.29,0,.12,.14,.84);hat(gold,0,.16,.42,.25,.25,.09,.785)
+      break
+    case 18:
+      hat(blue,0,.08,0,.97,.21,.81);hat(ice,0,-.005,.44,.96,.08,.49)
+      hat(white,0,.13,.405,.14,.14,.04,.78);hat(ice,0,.21,0,.14,.08,.14)
+      break
+    case 19:
+      hat(white,0,.025,0,1.06,.17,.91);hat(red,0,.2,0,.82,.22,.69)
+      hat(red,.13,.37,0,.6,.19,.52,-.28);hat(white,.48,.32,0,.24,.24,.25)
+      break
+    case 20:
+      pair(s=>{hat(0x965444,.26*s,.21,0,.11,.55,.14,-s*.38);hat(0x965444,.45*s,.29,0,.34,.105,.13,s*.31)
+        hat(0x965444,.57*s,.41,0,.10,.22,.13);hat(gold,.59*s,.55,0,.12,.12,.14,.7)})
+      break
+    case 21:
+      hat(red,0,.12,0,.69,.29,.59);hat(cream,0,.26,0,.78,.08,.69)
+      hat(gold,0,.33,0,.63,.1,.55);hat(cream,0,.1,.3,.42,.105,.04)
+      pair(s=>hat(ink,.13+s*.09,.46,0,.044,.4,.05,-.33+s*.15))
+      break
+    case 22:
+      face(ink,0,.03,.53,.18,.045,.04)
+      pair(s=>{for(let j=0;j<8;j++){
+        const t=j*Math.PI/4
+        face(ink,s*.20+.16*Math.sin(t),.023+.16*Math.cos(t),.53,.15,.045,.044,-t)
+      }})
+      break
+    case 23:
+      face(ink,0,.15,.525,.83,.06,.04,-.48);face(ink,.19,.02,.55,.28,.245,.06,.12)
+      face(cream,.19,.02,.59,.10,.10,.025,.785)
+      break
+    case 24:
+      pair(s=>{face(0x452935,s*.147,-.133,.531,.31,.086,.071,s*.18);face(0x452935,s*.327,-.088,.53,.12,.09,.07,s*.85)})
+      break
+    case 25:
+      pair(s=>{face(gold,s*.36,.095,.5,.075,.18,.052,-.52);face(orange,s*.36,.015,.51,.12,.055,.05)
+        face(gold,s*.36,-.05,.51,.064,.16,.051,-.5)})
+      break
+    case 26:
+      shell(0x974283,0,.01,-.43,.78,.73,.37)
+      shell(pink,0,-.055,-.64,.36,.25,.08)
+      for(let j=-1;j<=1;j++)shell(cream,j*.19,.16-Math.abs(j)*.05,-.64,.13,.14,.07)
+      pair(s=>shell(pink,.27*s,.38,-.48,.2,.2,.22,.785))
+      break
+    case 27:
+      shell(green,0,.1,-.43,.5,.82,.36)
+      for(let j=0;j<3;j++)shell(orange,0,.42-.31*j,-.69,.23,.28,.28,.785)
+      break
+    case 28:
+      shell(ink,0,.12,-.38,.89,.46,.28)
+      pair(s=>{shell(gold,s*.25,.14,-.58,.36,.89,.36);shell(ink,s*.25,.19,-.58,.38,.15,.38)
+        shell(ice,s*.25,.65,-.59,.14,.16,.15)})
+      break
+    case 29:
+      shell(ink,0,.28,-.4,.87,.12,.33)
+      ;[red,orange,gold,green,ice,plum].forEach((c,j)=>shell(c,0,.18-j*.11,-.52-j*.046,.79+j*.089,.122,.12))
+      break
+    case 30:
+      shell(ink,0,.22,-.46,.4,.45,.46);shell(ice,0,.22,-.73,.25,.25,.12)
+      shell(gold,0,.27,-.55,1.8,.1,.1)
+      pair(s=>{shell(blue,s*.8,.27,-.57,.8,.63,.12)
+        for(let j=-1;j<=1;j++)shell(ice,s*.8+j*.22,.27,-.64,.023,.62,.024)
+        shell(ice,s*.8,.27,-.64,.78,.025,.024)})
+      break
+    case 31:case 32:case 33:case 34:case 35:case 36:{
+      const c=[gold,red,ink,white,0xea3524,green][id-31]
+      shell(c,0,.035,0,.71,.55,.569)
+      const patch=(color,x,y,w,h,r=0)=>shell(color,x,y,.3,w,h,.023,r)
+      if(id===31)pair(s=>shell(ink,0,.03+s*.136,0,.72,.115,.59))
+      if(id===32){shell(green,0,-.18,0,.73,.13,.59);pair(s=>patch(ink,s*.18,.1,.064,.1,s*.38));patch(ink,0,-.02,.06,.09)}
+      if(id===33){patch(cream,0,.04,.39,.43);pair(s=>shell(red,s*.08,.18,.33,.15,.11,.06,s*.3))}
+      if(id===34){shell(blue,0,-.163,0,.73,.09,.59);patch(ink,0,.07,.48,.23);pair(s=>shell(s>0?red:ice,s*.12,.07,.33,.12,.11,.04))}
+      if(id===35){pair(s=>patch(white,s*.28,.03,.05,.52));patch(white,0,.17,.26,.065);patch(white,.033,0,.07,.34,-.39)}
+      if(id===36){pair(s=>{patch(0xb56d33,s*.21,.1,.095,.4);shell(gold,s*.21,.02,.325,.075,.075,.03)});patch(0xf4b951,0,-.11,.43,.14)}
+      break
+    }
+    case 37:case 38:case 39:case 40:{
+      tool(id===39?gold:ink,.14,-.26,.09,.07,.79,.08,-.9)
+      if(id===37){
+        tool(orange,.46,0,.09,.29,.52,.26,-.9)
+        pair(s=>tool(green,.72,.21+s*.074,.09,.29,.11,.12,.65+s*.55))
+      }
+      if(id===38){
+        for(let j=0;j<8;j++){const t=Math.PI*j/4;tool(green,.54+.24*Math.sin(t),.05+.24*Math.cos(t),.09,.22,.068,.08,-t)}
+        for(let j=-1;j<=1;j++){tool(white,.54+j*.09,.05,.09,.023,.43,.04);tool(white,.54,.05+j*.09,.09,.43,.023,.04)}
+      }
+      if(id===39){
+        tool(gold,.46,.015,.09,.51,.078,.085,0)
+        for(let j=-1;j<=1;j++)tool(gold,.46+j*.2,.13+(j===0?.043:0),.09,.072,j===0?.39:.29,.09)
+      }
+      if(id===40){tool(red,.59,.065,.09,.65,.115,.48);tool(white,.51,.16,.09,.47,.097,.43);tool(red,.51,.23,.09,.22,.065,.18)}
+      break
+    }
+  }
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
@@ -105,36 +223,44 @@ function createWardrobe(){
     stage.append(gl.domElement)
     add('small',stage,'試穿中　左右拖動轉一圈')
     const title=add('strong',panel)
+    button(panel,'更多款',()=>{
+      const end=choices.scrollLeft+choices.clientWidth>=choices.scrollWidth-2
+      choices.scrollTo({left:end?0:choices.scrollLeft+choices.clientWidth,behavior:'smooth'})
+    })
     button(panel,'回正面',()=>{angle=0;draw()})
     const choices=add('aside')
+    const thumbnails=new Map()
     function draw(){
       const w=stage.clientWidth,h=stage.clientHeight-30
       if(!w||h<=0)return
-      const half=Math.max(1.55,1.65*h/w)
+      const half=Math.max(1.64,1.67*h/w)
       cam.top=half;cam.bottom=-half;cam.right=half*w/h;cam.left=-cam.right;cam.updateProjectionMatrix()
       preview.root.rotation.y=angle
       gl.setSize(w*1.5,h*1.5,false);gl.render(scene3,cam)
     }
     function update(){
+      const offset=choices.scrollLeft
       title.textContent=outfitNames[draft[slot]]+(draft[slot]?'':'這一件')
       dress(preview,draft)
       Array.from(tabs.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===slot))
       choices.replaceChildren()
       for(const id of [...outfitSlots[slot],0]){
         const b=button(choices,'',()=>{draft[slot]=id;update()})
-        if(id){
+        if(id&&!thumbnails.has(id)){
           dress(preview,outfitSlots.map((_,j)=>j===slot?id:0))
           preview.root.rotation.y=slot===2?2.65:.25
           cam.left=-1.65;cam.right=1.65;cam.top=1.55;cam.bottom=-1.55;cam.updateProjectionMatrix()
           gl.setSize(144,136,false);gl.render(scene3,cam)
           const thumb=add('canvas',b);thumb.width=144;thumb.height=136
           thumb.getContext('2d').drawImage(gl.domElement,0,0)
-        }
+          thumbnails.set(id,thumb)
+        }else if(id)b.append(thumbnails.get(id))
         add('span',b,outfitNames[id]);b.setAttribute('aria-pressed',draft[slot]===id)
       }
+      choices.scrollLeft=offset
       dress(preview,draft);draw()
     }
-    ;['頭飾','臉部','背部','服裝','手拿'].forEach((label,j)=>button(tabs,label,()=>{slot=j;angle=j===2?2.65:.32;update()}))
+    ;['頭飾','臉部','背部','服裝','手拿'].forEach((label,j)=>button(tabs,label,()=>{slot=j;angle=j===2?2.65:.32;choices.scrollLeft=0;update();choices.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}))
     button(modal,'穿上',()=>{
       if(!room.trial())return modal.close()
       items=draft.slice();dress(avatar,items);room.wear(items)
