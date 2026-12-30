@@ -194,7 +194,7 @@ var GRAV = 2800, JUMP_V = 860, SHIP_ACC = 2350, SHIP_MAX = 450;
 var SHIP_LIFT = 1900, SHIP_RISE_MAX = 370;
 // Short alternating presses damp momentum. Sustained input returns to the original climb and dive.
 function glide31(p,held,h){
- if(p.sub)return shipVelocity(p.vy,p.gdir,held,h);
+ const scale=p.sub ? .6 : 1;
  if(p.glideDown!==held){
   if(p.glideDown)p.glideOn=p.glideAge;
   else if(held){
@@ -206,10 +206,14 @@ function glide31(p,held,h){
  }
  p.glideAge+=h;
  const w=1-smooth21(.105,.19,p.glideAge);
- const target=((held?1:-1)-(p.glideTrim||0))*p.gdir*204;
+ const target=((held?1:-1)-(p.glideTrim||0))*p.gdir*204*scale;
  const next=p.vy+(target-p.vy)*(1-Math.exp(-h*9));
- return next*w+shipVelocity(p.vy,p.gdir,held,h)*(1-w)
+ const targetV=next*w+shipVelocity(p.vy/scale,p.gdir,held,h)*scale*(1-w);
+ // Entering water preserves momentum. Brake to the submerged limit over several ticks.
+ return p.sub?p.vy+Math.max(-1410*h,Math.min(1410*h,targetV-p.vy)):targetV
 }
+// A sustained dive (distinct from the ground-launched meteor in chapter 3).
+function diveVelocity(v,on,h){return v+((on?-472:354)-v)*(1-Math.exp(-15*h))}
 function shipVelocity(vy, dir, held, dt) {
   var v = vy * dir;
   var a = held ? (v < 0 ? SHIP_ACC : SHIP_LIFT) : -SHIP_ACC;
@@ -377,11 +381,8 @@ function stepPhysics(dt) {
       pressTime = -9;
     }
     player.grounded = false;
-    if(player.sub){
-      const flow=level.currents.find(c=>player.x>=c.x&&player.x<c.x+c.w);
-      player.vy=Math.max(-480,Math.min(480,player.vy+((holding?-2850:2550)+(flow?.force||0))*h));
-    } else if (player.mode === 'ship') {
-      player.vy = level.coast?level.coast(player,holding,h):glide31(player,holding,h);
+    if (player.mode === 'ship') {
+      player.vy = level.meteor?.(totalTime)?diveVelocity(player.vy,holding,h):level.coast?level.coast(player,holding,h):glide31(player,holding,h);
     } else if (player.mode === 'wave') {
       var waveV = speed * 0.62 * player.gdir;
       if(level.def.score321)player.vy=holding?waveV:-waveV;else player.vy += ((holding ? waveV : -waveV) - player.vy) * Math.min(1, h * 26);
@@ -488,7 +489,7 @@ function stepPhysics(dt) {
 }
 function applyPortal(p) {
   if (p.type === 'teleportExit') return;
-  if(!level.coast)player.sub=!!p.sub;
+  if(!level.water&&!level.coast)player.sub=!!p.sub;
   player.flux=!!p.flux;
   if(!p.sharedSound)sfx.portal();
   burst(p.x, level.portalY?.(p)??gateY.get(p)??p.cy, '#ffffff', 14, 260);
@@ -827,13 +828,15 @@ function prepareLegs(){
  };
  gear.form(c,{mode:'spider',gdir:1},0,false)
 }
-function equipped(){
+function equipped(wetShip){
  if(player.mode==='spider'){
   if(!spiderBodies.size)prepareLegs();
   ctx.save();ctx.scale(1,player.gdir);
   const drawn=spiderWalk(ctx,elapsed,0);ctx.restore();if(drawn)return true
  }
- return trialLook349.gear?.form(ctx,player,elapsed,holding)
+ // The workshop uses sub to select a vehicle. Water here only affects motion.
+ const sprite=wetShip?{...player,sub:false}:player;
+ return trialLook349.gear?.form(ctx,sprite,elapsed,holding)
 }
 function spiderWalk(c,t,i){
  const parts=spiderBodies.get(i);
@@ -876,7 +879,9 @@ function drawPlayer(SX, SY) {
   if(player.mini||38*ps*SCALE<22){
     ctx.save();ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.strokeStyle="#091238";ctx.lineWidth=6/(SCALE*ps);ctx.stroke();ctx.strokeStyle="#fff986";ctx.lineWidth=3.5/(SCALE*ps);ctx.stroke();ctx.restore()
   }
-  if(equipped()){}else if(player.sub){
+  const wetShip=level.wetShip?.();
+  if(wetShip)level.waterWake();
+  if(equipped(wetShip)){}else if(player.sub&&!wetShip){
     ctx.rotate(-player.vy/1700);
     ctx.strokeStyle='#091b35';ctx.lineWidth=3;ctx.fillStyle='#f59723';ctx.fillRect(-22,-9,8,18);ctx.strokeRect(-22,-9,8,18);
     ctx.fillStyle='#ffd757';ctx.fillRect(-6,-17,10,9);ctx.strokeRect(-6,-17,10,9);
@@ -890,7 +895,7 @@ function drawPlayer(SX, SY) {
     if (holding && state === 'playing') {           // 火焰
       var fl = 16 + (calm.matches?.5:Math.random()) * 15;
       ctx.beginPath(); ctx.moveTo(-17, 6); ctx.lineTo(-17 - fl, 13); ctx.lineTo(-17, 19); ctx.closePath();
-      ctx.fillStyle = '#fb923c'; ctx.shadowColor = '#f97316'; ctx.shadowBlur = 15; ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = wetShip?'#bfffff':'#fb923c'; ctx.shadowColor = wetShip?'#2dd4ff':'#f97316'; ctx.shadowBlur = 15; ctx.fill(); ctx.shadowBlur = 0;
     }
     ctx.beginPath();                                 // 飛船身體
     ctx.moveTo(-21, 20); ctx.lineTo(24, 20); ctx.lineTo(13, 4); ctx.lineTo(-12, 4); ctx.closePath();
@@ -1561,7 +1566,7 @@ function draw(){
   if(!exited)level.portals.forEach(function (p) {
     if (p.x < camX - 80 || p.x > camX + vw + 80) return;
     if(p.type==='teleportExit')return; // destination already marked by gold ring
-    var st=portalStyle[p.type] || portalStyle.cube;
+    var st=p.type==='ship'&&level.meteor?.(p.t)?['#ff9840','\u661f']:portalStyle[p.type] || portalStyle.cube;
     if (p.type === 'speed' && p.value < 1) st = ['#38bdf8', '«'];
     if (p.type === 'speed' && p.value === 1) st = ['#4ade80', '='];
     var cxp = SX(p.x), cyp = SY(level.portalY?.(p)??gateY.get(p));
@@ -1688,10 +1693,11 @@ function draw(){
   // 角色拖尾光跡
   if (trail.length > 1 && state !== 'dead') {
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const submerged=level.wetShip?.();
     for (var tri = 1; tri < trail.length; tri++) {
       var tp0 = trail[tri - 1], tp1 = trail[tri];
       var tAlpha = tri / trail.length;
-      const fxPaint=fxId298===7?'hsl('+((elapsed*130+tri*12)%360)+',90%,68%)':paints298[fxId298];
+      const fxPaint=submerged?'#8beeff':fxId298===7?'hsl('+((elapsed*130+tri*12)%360)+',90%,68%)':paints298[fxId298];
       ctx.strokeStyle = player.dashing ? '#fbbf24' : fxPaint||cubeColor;
       ctx.globalAlpha = tAlpha * (player.mode === 'wave' || player.dashing ? 0.8 : 0.42);
       ctx.lineWidth = Math.max(1.5, (player.mode === 'wave' ? 13 : 9) * SCALE * tAlpha);
@@ -1699,10 +1705,10 @@ function draw(){
       if(stage==='boss'||tri%6===1||tri===trail.length-1){
         ctx.shadowColor = player.dashing ? '#fbbf24' : fxPaint||cubeColor; ctx.shadowBlur = 12 * tAlpha;
       }else ctx.shadowBlur=0;
-      ctx.beginPath(); ctx.moveTo(SX(tp0.x), SY(tp0.y)); ctx.lineTo(SX(tp1.x), SY(tp1.y)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(SX(submerged?player.x+(tp0.x-player.x)*.6:tp0.x), SY(tp0.y)); ctx.lineTo(SX(submerged?player.x+(tp1.x-player.x)*.6:tp1.x), SY(tp1.y)); ctx.stroke();
       if(fxId298&&!player.dashing&&tri%2===0){
         ctx.fillStyle=fxId298%2?'#fff':fxPaint;
-        const x=SX(tp1.x),y=SY(tp1.y)+Math.sin(tri+elapsed*9)*(4+fxId298)*SCALE,r=(2+fxId298*.25)*SCALE;
+        const x=SX(submerged?player.x+(tp1.x-player.x)*.6:tp1.x),y=SY(tp1.y)+Math.sin(tri+elapsed*(submerged?4:9))*(4+fxId298)*SCALE,r=(2+fxId298*.25)*SCALE;
         if(fxId298%3===1){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
         else if(fxId298%3===2){ctx.fillRect(x-r,y-.6*r,2*r,r);ctx.fillRect(x-.5*r,y-r,r,2*r)}
         else ctx.fillRect(x-r,y-r,2*r,2*r)
@@ -1745,6 +1751,12 @@ function draw(){
 // A short pair gets a moving beat marker one second before the first
 // note. The bottom strip is outside the track transform (also in mirror).
 function drawPickup(t){
+ const gate=level.meteor&&level.portals.find(p=>p.type==='ship'&&level.meteor(p.t)&&p.t>=t&&p.t<t+1.8);
+ if(gate){
+  ctx.save();ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+  ctx.fillStyle='#291736';ctx.fillRect(W/2-86,H-60,172,28);
+  ctx.fillStyle='#ffda84';ctx.fillText('\u6d41\u661f  \u6309\u4f4f\u4fef\u885d \u2193',W/2,H-40);ctx.restore()
+ }
  const beats=(player.lane===2||level.lowerCue?.(t))?lower:keys;
  const i=beats.findIndex(k=>k[0]>=t-.08);
  if(i<0||beats[i][0]>t+1.1)return;
