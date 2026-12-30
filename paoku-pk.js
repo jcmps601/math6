@@ -80,7 +80,99 @@ window.mountRunPK=function(B,game){
      const next=fn(v);if(next)next.t=now();return next
    },undefined,false)).committed
  };
+ // 每局獨立信箱。位置、名次和扣券都不在此交易範圍。
+ const prank=B.prank===true&&!!game.prank;
+ if(B.prank&&!prank){game.toast('請更新跑酷後再玩搗蛋箱');return}
+ let inbox=null;
+ if(prank){
+   const info=document.createElement('p');
+   info.textContent='搗蛋箱會隨機對一位同學放大幽靈、潑墨汁、顛倒左右或偷護盾。墨汁和顛倒各 3 秒。護盾擋得住前三招，中招後保護 10 秒。';
+   const icon=new Image();icon.width=40;icon.height=40;icon.alt='';icon.style.verticalAlign='middle';
+   icon.onerror=()=>icon.remove();icon.src='img/prank-box.webp';info.prepend(icon);
+   $('pkHome').append(info);
+ }
+ const noTarget='大家剛中過招，這次沒有發動';
+ function online(i){
+   return active&&s?.phase==='play'&&!s.close&&now()>=s.start&&!loss&&!document.hidden&&
+     B.connected()&&alive(s).includes(i)&&s.players[i]&&!s.players[i].off&&!s.players[i].left;
+ }
+ function retire(){
+   const box=inbox;if(!box)return;
+   inbox=null;box.unsubscribe();box.link.cancel().catch(()=>{});
+   box.ref.child('live').set(false).catch(()=>{});
+ }
+ function listenHits(){
+   if(!prank||inbox||!active||loss||s.close||s.dead?.[me]||document.hidden||!B.connected())return;
+   const root=room.child('hits/'+s.created+'_'+s.g),ref=root.child(me),link=ref.child('live').onDisconnect();
+   const box=inbox={root,ref,link,g:s.g,since:now(),values:{},seen:new Set(),unsubscribe:()=>{}};
+   const read=snap=>{
+     if(inbox!==box)return;
+     box.values=snap.val()||{};
+     for(const i in box.values){
+       const h=box.values[i].hit;
+       if(!h||h.g!==box.g||h.t<box.since||now()-h.t>4000)continue;
+       if(i===me&&!h.used&&online(me)&&!box.seen.has(h.id)){
+         box.seen.add(h.id);
+         game.prank.notice(+h.from.slice(1)+' 號對你丟了',h.kind,true);
+         setTimeout(()=>acceptHit(box,h).catch(fail),1000);
+       }
+       if(h.from===me&&h.result&&!h.paid&&online(me)&&!box.seen.has('pay'+h.id)){
+         box.seen.add('pay'+h.id);
+         reward(box,i,h).catch(fail);
+       }
+     }
+   };
+   root.on('value',read,fail);box.unsubscribe=()=>root.off('value',read);
+   link.set(false).then(()=>{
+     if(inbox===box)return ref.transaction(v=>({...v,g:box.g,live:true}),undefined,false)
+   }).catch(fail);
+ }
+ function validHit(box,h){
+   return inbox===box&&online(me)&&box.g===s.g&&now()-h.t<=4000
+ }
+ async function acceptHit(box,h){
+   if(!validHit(box,h))return;
+   const claimed=await box.ref.transaction(v=>{
+     if(validHit(box,h)&&v?.live&&v.g===h.g&&v.hit?.id===h.id&&!v.hit.used){
+       v.hit.used=true;return v
+     }
+   },undefined,false);
+   if(!claimed.committed||!validHit(box,h))return;
+   const result=game.prank.apply(h.kind);
+   await box.ref.transaction(v=>{
+     if(v?.hit?.id===h.id){v.hit.result=result;v.hit.done=now();return v}
+   },undefined,false)
+ }
+ async function reward(box,i,h){
+   const res=await box.root.child(i).transaction(v=>{
+     if(validHit(box,h)&&v?.hit?.id===h.id&&!v.hit.paid){v.hit.paid=true;return v}
+   },undefined,false);
+   if(res.committed&&validHit(box,h))game.prank.result(h.result);
+ }
+ async function throwBox(){
+   const box=inbox;
+   if(!box||!online(me))return;
+   const t=now(),kind=['ghost','ink','reverse','thief'][Math.floor(Math.random()*4)];
+   const hit={g:s.g,from:me,t,kind,id:me+'_'+t+'_'+game.position().tick};
+   const eligible=(i,v)=>i!==me&&online(i)&&v?.g===box.g&&v.live&&!(v.until>now())&&
+     pos[i]?.g===box.g&&now()-pos[i].t<3000;
+   const choices=alive(s).filter(i=>eligible(i,box.values[i]));
+   while(choices.length&&validHit(box,hit)){
+     const i=choices.splice(Math.floor(Math.random()*choices.length),1)[0];
+     const res=await box.root.child(i).transaction(v=>{
+       if(validHit(box,hit)&&eligible(i,v))return {...v,hit,until:now()+10000}
+     },undefined,false);
+     if(res.committed){
+       if(validHit(box,hit))game.prank.notice('你對 '+(+i.slice(1))+' 號丟了',kind);
+       return
+     }
+   }
+   if(validHit(box,hit))game.prank.notice(noTarget)
+ }
+
+
  function stop(){
+   retire();
    clearInterval(timer);listeners.splice(0).forEach(f=>f());
    if(room)room.child('state/players/'+me+'/off').onDisconnect().cancel().catch(()=>{});
    for(const i of invited)P.uninvite(i);
@@ -140,12 +232,16 @@ window.mountRunPK=function(B,game){
        if(!create){
          const meta=(await ref.child('meta').get()).val();
          if(meta?.game!=='pk'||!B.allowed())break;
-         if(meta.ver!==2)return msg('跑酷版本不同，請大家更新平台後再開房間。');
+         if(typeof meta.prank!=='boolean'||meta.ver!==(meta.prank?undefined:2))
+           return msg('跑酷版本不同，請大家更新平台後再開房間。');
+         if(meta.prank!==prank)return msg('這間房的玩法不同，請找相同玩法的同學開房。');
          expected=meta.created;hold=()=>{};
          ref.child('state').on('value',hold);
          try{await ref.child('state').get()}catch(e){ref.child('state').off('value',hold);throw e}
        }
-       const res=create?await ref.transaction(v=>v==null?{meta:{game:'pk',created,ver:2},state}:undefined,undefined,false):
+       // 舊頁面只接受 ver === 2。新版房間不宣告相容，舊頁面會顯示更新提示。
+       const meta=prank?{game:'pk',created,prank}:{game:'pk',created,prank,ver:2};
+       const res=create?await ref.transaction(v=>v==null?{meta,state}:undefined,undefined,false):
          await ref.child('state').transaction(v=>{
            if(!v||v.created!==expected||!waiting(v)||people(v).length>=4||v.players?.[me]&&!v.players[me].off)return;
            (v.players??={})[me]=p;return v
@@ -174,6 +270,7 @@ window.mountRunPK=function(B,game){
      stop();game.menu(true);game.toast('已離開房間');return
    }
    s=v;
+   if(s.phase!=='play'||s.close||s.dead?.[me])retire();
    if(waiting(s)){
      if(active||prepared){game.reset();game.menu(false);active=false;prepared=0;loss=null;live.hidden=true}
      if(s.phase==='end'&&reported===s.g)pay();
@@ -228,7 +325,7 @@ window.mountRunPK=function(B,game){
    if(!active||loss||s.dead?.[me])return;
    if(quit)m=confirmed();
 
-   loss={at,m,quit};game.watch();post()
+   retire();loss={at,m,quit};game.watch();post()
  }
  function confirmed(){return pos[me]?.g===s.g?pos[me].m:0}
  function timedOut(at){
@@ -246,7 +343,7 @@ window.mountRunPK=function(B,game){
    if(!B.allowed()){stop();return}
    const t=now();
    if(!B.connected()){
-     if(!offline)offline=t;
+     if(!offline){offline=t;retire()}
      if(t-offline>=20000)timedOut(offline);
      return
    }
@@ -254,6 +351,7 @@ window.mountRunPK=function(B,game){
      if(t-offline>=20000)timedOut(offline);
      offline=0;arm()
    }
+   if(prank)listenHits();
    if(active&&!document.hidden&&!loss&&!s.dead?.[me]&&t-lastSend>=190){
      lastSend=t;
      const {tick,...point}=game.position();
@@ -370,7 +468,8 @@ window.mountRunPK=function(B,game){
  document.addEventListener('visibilitychange',()=>{
    if(!room)return;
    if(document.hidden){
-     hidden=now();
+     hidden=now();retire();
+     if(prank)game.prank.clear();
      if(B.connected())room.child('state/players/'+me+'/off').set(B.stamp()).catch(fail)
    }else{
      if(hidden&&now()-hidden>=20000)timedOut(hidden);
@@ -379,7 +478,7 @@ window.mountRunPK=function(B,game){
  });
  document.addEventListener('game-release331',()=>{if(room)leave()});
  window.addEventListener('pagehide',()=>{if(room&&B.connected())room.child('state/players/'+me+'/off').set(B.stamp()).catch(()=>{})});
- game.bind({open,lose,frame(){
+ game.bind({open,lose,throwBox:()=>throwBox().catch(fail),frame(){
    if(!active)return null;
    const ms=Math.min(now(),s.cutoff??Infinity)-s.start;
    const count=ms<0&&!s.close?String(Math.min(3,Math.ceil(-ms/1000))):'';
@@ -388,3 +487,4 @@ window.mountRunPK=function(B,game){
  }});
  if(B.join){open();if(B.join!=='lobby')enter(false,B.join)}
 };
+window.mountRunPK.supportsPrank=true;

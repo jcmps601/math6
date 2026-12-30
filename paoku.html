@@ -354,6 +354,11 @@ body:has(.overlay.show:not(#menuOverlay)) :is(#toast,#powerPop){display:none}
  #ticketLine{font-size:14px;margin:3px 0}
 }
 </style>
+<style>
+#trickNote:not([hidden]){display:flex;align-items:center;gap:5px;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:17;pointer-events:none;white-space:nowrap;padding:4px 10px;font:bold clamp(14px,2.2vh,18px)/1.4 sans-serif;color:#fff5b8;background:#311850ee;border:2px solid #ffbd57;border-radius:18px}
+#trickNote img{width:28px;height:28px}
+@media(max-width:600px){#trickNote:not([hidden]){bottom:calc(105px + env(safe-area-inset-bottom))}}
+</style>
 </head>
 <body>
 <style>
@@ -3849,6 +3854,236 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   var doubleT = 0, slowT = 0, starT = 0, bootsT = 0, ghostT = 0, scoreT = 0;
   var featherCount = 0, powerupsCollected = 0;
   var hazardSpawnWait=0,guardWait=0, curse='', curseT=0, hazardWait=0;
+  // 搗蛋物件和原賽道分開管理，只有開放時才建立材質和載入圖片。
+  const prankMode=window.RunPK?.prank===true;
+  const tricks=prankMode?makeTricks():null;
+  function makeTricks(){
+    const names={ghost:'大幽靈',ink:'墨汁',reverse:'左右顛倒',thief:'小偷'};
+    const art=k=>'img/prank-'+k+'.webp';
+    const guide=document.querySelector('.guideItem [data-power-icon="prank"]');
+    const help='紅光亮起快換道！幽靈會擋路 4 秒，換一次跑道，跳、滑都躲不掉。';
+    guide.parentNode.querySelector('small').textContent=help;
+    POWER_DEFS.prank.effect=help;
+    const portrait=new Image();
+    portrait.onload=()=>{guide.textContent='';guide.append(portrait)};
+    portrait.style.cssText='width:100%;height:100%;object-fit:contain';
+    portrait.src=art('i-ghost');
+    document.querySelectorAll('[data-power-icon="prank"]').forEach(el=>el.title=help);
+    const note=document.createElement('div'),badge=document.createElement('img'),label=document.createElement('span');
+    note.id='trickNote';note.hidden=true;note.setAttribute('role','status');
+    badge.onerror=()=>badge.hidden=true;note.append(badge,label);document.body.append(note);
+    let noteEnd=0,inkEnd=0,reverseEnd=0,reverseWait=0,haunt=null,boxes=[];
+    let incomingUntil=0,outgoing=null;
+    const now=()=>window.RunPK.now();
+    function notice(text,k,incoming=false){
+      // 同時互丟時先讀到自己的預警，再顯示送給誰。
+      if(incoming)incomingUntil=now()+1000;
+      else if(k){
+        outgoing={text,k,until:now()+3500};
+        if(incomingUntil>now())return
+      }
+      label.textContent=text+(k?' '+names[k]+'！':'');
+      badge.hidden=!k;if(k)badge.src=art('i-'+k);
+      note.hidden=false;noteEnd=now()+1750;
+      if(k)tone({ghost:430,ink:235,reverse:760,thief:1050}[k],.24,'triangle',.064,k==='reverse'?300:580);
+    }
+    function sheet(key,w,h,color,mark){
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+      const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.beginPath();ctx.arc(64,64,62,0,7);ctx.fill();
+      ctx.fillStyle='white';ctx.font='bold 82px sans-serif';ctx.textAlign='center';ctx.fillText(mark,64,94);
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+      const mat=new THREE.SpriteMaterial({map:texture,toneMapped:false,fog:false,depthWrite:false});
+      const img=new Image();img.onload=()=>{texture.image=img;texture.needsUpdate=true};img.src=art(key);
+      const sprite=new THREE.Sprite(mat);sprite.scale.set(w,h,1);sprite.visible=false;scene.add(sprite);return sprite
+    }
+    const spirit=sheet('ghost',2.85,5.55,'#7237b5','!'),ink=sheet('ink',1,1,'#170f38','');
+    const gift=sheet('box',2.32,2.32,'#bb24b0','?');
+    function floorMark(color,opacity,w,d){
+      const shape=d>5?new THREE.PlaneGeometry(w,d):new THREE.CircleGeometry(1,32).scale(w/2,d/2,1);
+      const m=new THREE.Mesh(shape,new THREE.MeshBasicMaterial({
+        color,opacity,transparent:true,depthWrite:false,toneMapped:false}));
+      m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);return m
+    }
+    const warning=floorMark(0xff2941,.72,2.16,14),shadow=floorMark(0x270e56,.65,2.1,1.6);
+    const halo=floorMark(0xb26bff,.58,2.25,2.8);
+    function hideGhost(){spirit.visible=shadow.visible=halo.visible=warning.visible=false}
+    function clear(){
+      hideGhost();haunt=null;ink.visible=false;note.hidden=true;
+      if(reverseEnd&&curse!=='reverse')reverseControls(false);
+      incomingUntil=inkEnd=reverseEnd=reverseWait=0;outgoing=null;
+    }
+    function reset(){
+      clear();for(const b of boxes)scene.remove(b.sprite);boxes=[];
+    }
+    // 在已排好的兩排之間加入箱子，不抽原排的亂數，也不改原物件。
+    function row(r,at,gap,actual){
+      if(!r.boxRand){
+        r.boxRand=stream(r.seed,0x561234);r.boxAt=300+r.boxRand()*60
+      }
+      if(at<r.boxAt||gap<10)return;
+      const z=actual-at-5;
+      if(r.ahead.some(o=>Math.abs(o.at-at-5)<o.len/2+3))return;
+      const line=Math.floor(r.boxRand()*3),sprite=gift.clone();
+      sprite.visible=true;sprite.position.set(LANES[line],1.35,z);scene.add(sprite);
+      boxes.push({sprite,line,at:at+5});
+      r.boxAt+=250+r.boxRand()*100;
+    }
+    // 找出碰撞點前後各 0.42 秒都能直跑的車道（橫跨兩線需 0.30 秒）。
+    // 全幅、移動或時機型機關一律避開，不假設會跳、蹲或有護盾。
+    // 大石只從後方追擊，不佔車道。保留危險線及未來直跑時的耗損，
+    // 不把撿金幣的加距算進去，蹲下或逆風時每幀再核對。
+    function rockClear(eta){
+      return boulder.phase!=='chase'||(boulder.count>0&&
+        boulder.gap>6.5+boulder.drain*Math.min(eta,boulder.dur))
+    }
+    function exits(eta){
+      const v=curSpeed(),center=v*eta,margin=Math.max(3,v*.42);
+      if(!rockClear(eta)||center+margin>spawnHorizon())return [];
+      let open=[0,1,2];
+      for(const o of obstacles){
+        if(Math.abs(-o.z-center)>margin+o.len/2)continue;
+        if(o.type==='sign')continue;
+        if(o.type==='split')open=open.filter(i=>o.safeLanes.includes(i));
+        else if(o.type==='narrow'&&!o.shifting)open=open.filter(i=>i===o.bridgeLane);
+        else if(o.type==='laser'&&o.variant==='bars')open=open.filter(i=>i===o.freeLane);
+        else if(o.type==='gap'||o.mech)return [];
+        else open=open.filter(i=>i!==o.lane);
+      }
+      return open
+    }
+    function safeReverse(seconds){
+      // 顛倒不佔車道，也不增加大石追近速度，危險線內先等。
+      return rockClear(0)&&!haunt&&!obstacles.some(o=>!o.done&&
+        (MECH_LANE[o.type]||o.variant==='bars'||o.type==='block'&&o.lane===lane)&&
+        o.z<=o.len/2+1&&-o.z<=curSpeed()*seconds+o.len/2)
+    }
+    function startGhost(){
+      hideGhost();haunt={age:0,pass:0,wait:0,previous:-1,line:-1,next:-1};
+    }
+    function fallbackInk(){
+      inkEnd=now()+3000;notice('改成墨汁！');tone(235,.24,'triangle',.064,580)
+    }
+    function chooseLine(previous,eta){
+      const free=exits(eta);
+      // 分流後兩側不能橫越，兩邊橋面都留給已選好路的玩家。
+      const split=obstacles.find(o=>o.type==='split'&&
+        Math.abs(-o.z-curSpeed()*eta)<o.len/2+curSpeed()*.6);
+      return [lane,1,0,2].find(i=>i!==previous&&!split?.safeLanes.includes(i)&&free.some(j=>j!==i))??-1
+    }
+    function warnLine(i){
+      warning.visible=true;warning.position.set(LANES[i],.075,-7.5);
+      tone(360,.3,'sine',.06,180);
+    }
+    function ghostStep(dt){
+      const h=haunt;
+      if(!h)return;
+      if(h.line<0){
+        // 只在已生成的區間挑抵達點，高速時縮短接近時間。
+        const eta=clamp(spawnHorizon()/curSpeed()-.48,1.7,3);
+        h.line=chooseLine(h.previous,eta);
+        if(h.line<0||reverseEnd||curse==='reverse'){
+          h.line=-1;
+          if((h.wait+=dt)>5){haunt=null;fallbackInk()}
+          return
+        }
+        h.age=3-eta;h.warnUntil=h.age+.9;
+        warnLine(h.line);
+      }
+      h.age+=dt;
+      if(h.age<h.warnUntil)return;
+      const x=LANES[h.line],z=-10*(3-h.age)/(3-h.warnUntil);
+      if(h.age>=2&&!h.pass&&h.next<0&&h.age-dt<2){
+        h.next=chooseLine(h.line,3);
+        if(h.next>=0)warnLine(h.next)
+      }
+      warning.visible=h.next>=0;spirit.visible=shadow.visible=halo.visible=true;
+      spirit.position.set(x,2.83+(reducedMotion?0:.10*Math.sin(h.age*5)),z);
+      shadow.position.set(x,.06,z);halo.position.set(x,.045,z);
+      // 速度、風帶或新生成的機關可能改變預測。最後一秒逐幀核對。
+      if((h.age>=2||boulder.phase!=='idle')&&!exits(Math.max(0,3-h.age)).some(i=>i!==h.line)){
+        hideGhost();h.next=h.line=-1;h.age=0;
+        if((h.wait+=1)>=5){haunt=null;fallbackInk()}
+        return
+      }
+      if(h.age<3)return;
+      hideGhost();
+      if(Math.abs(playerX-x)<=1.125&&ghostT<=0&&invincible<=0){
+        haunt=null;crash({type:'prank',lane:h.line,z:0,len:1,mesh:spirit,done:false});return
+      }
+      if(h.pass++)haunt=null;
+      else{
+        h.previous=h.line;h.line=h.next;h.next=-1;h.wait=0;
+        h.age=h.line<0?0:1;h.warnUntil=1
+      }
+    }
+    function apply(k){
+      if(starT>0||boostT>0||invincible>0||resumeGrace>0){
+        notice('保護中，搗蛋無效！');return 'immune'
+      }
+      if(k==='thief'){
+        const stolen=shieldOn;shieldOn=false;updateChips();
+        notice(stolen?'小偷偷走了你的護盾！':'你沒有護盾，小偷撲空了！');
+        badge.hidden=false;badge.src=art('thief');
+        return stolen?'stolen':'empty'
+      }
+      if(shieldOn){
+        shieldOn=false;fxShieldBreak();sfx.shieldBreak();updateChips();
+        notice('護盾擋下了搗蛋！');return 'blocked'
+      }
+      if(k==='ghost')startGhost();
+      if(k==='ink')inkEnd=now()+3000;
+      if(k==='reverse'){
+        reverseWait=now()+6800;reverseElapsed=0;
+        if(curse==='reverse'||!safeReverse(2.38))notice('先過機關，再左右顛倒')
+      }
+      return 'ok'
+    }
+    function result(r){
+      if(r==='stolen'){
+        notice(shieldOn?'偷到了！你已有護盾':'偷到了！已裝上護盾');shieldOn=true;updateChips()
+      }else if(r!=='ok')notice(({empty:'對方沒有護盾，小偷撲空了！',immune:'對方正在保護中！',blocked:'對方用護盾擋下了！'})[r])
+    }
+    let reverseElapsed=0;
+    function stepTricks(dt){
+      const t=now();
+      if(t>=noteEnd)note.hidden=true;
+      if(outgoing&&incomingUntil&&note.hidden){
+        incomingUntil=0;
+        if(outgoing.until>t)notice(outgoing.text,outgoing.k);
+        outgoing=null
+      }
+      for(let i=boxes.length-1;i>=0;i--){
+        const b=boxes[i],z=distance-b.at;b.sprite.position.z=z;
+        const got=!race.out&&z>=-1&&z<Math.max(1,curSpeed()*dt)&&Math.abs(playerX-LANES[b.line])<1.05;
+        if(got||z>5){scene.remove(b.sprite);boxes.splice(i,1)}
+        if(got&&!document.hidden&&t-race.start-race.tick*1000/60<250)pk.throwBox?.();
+      }
+      if(race?.out)return;
+      ink.visible=t<inkEnd;
+      if(ink.visible){
+        // 在場景中放置墨汁，深度測試保留近處角色、路面和障礙。
+        const d=baseSpeed()*1.2+3;
+        ink.position.set(0,3,-d);ink.scale.set(d*1.32,d*.81,1);
+        ink.material.opacity=reducedMotion?1:Math.min(1,(inkEnd-t)/450)
+      }
+      if(reverseWait){
+        reverseElapsed+=dt;
+        if(t>=reverseWait||reverseElapsed>=6.8){reverseWait=0;fallbackInk()}
+        else if(curse!=='reverse'&&safeReverse(2.38)){
+          reverseWait=0;reverseEnd=t+3000;reverseElapsed=0;reverseControls(true);notice('左右顛倒！')
+        }
+      }else if(reverseEnd)reverseElapsed+=dt;
+      if(reverseEnd&&(t>=reverseEnd||reverseElapsed>=3||
+        (reverseElapsed>=2&&!safeReverse(Math.min(.38,3-reverseElapsed))))){
+        reverseEnd=0;if(curse!=='reverse')reverseControls(false)
+      }
+      if(haunt&&race&&t-race.start-race.tick*1000/60>250)return;
+      ghostStep(dt)
+    }
+    return {row,reset,clear,step:stepTricks,apply,notice,result,startGhost,reversed:()=>!!reverseEnd}
+  }
+
+
   function guardDelay(d){return d<2000?2:d<5000?4:d<10000?6:d<20000?8:10}
   function protectedRun(){return starT>0||boostT>0||ghostT>0}
   function canTake(k){
@@ -3867,7 +4102,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     });
   }
   function clearHazard(){
-    if(curse==='reverse')reverseControls(false);
+    if(curse==='reverse'&&!tricks?.reversed())reverseControls(false);
     curse='';curseT=0;$('mischief').hidden=true;
   }
   function balanceTick(dt){
@@ -3920,6 +4155,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
         const {type,mech,variant,len,z}=o;
         r.ahead.push({type,mech,variant,len,at:actual-z});
       }
+      tricks?.row(r,at,gap,actual);
       r.next=at+gap;
     }finally{distance=actual;rowRandom=null}
   }
@@ -4223,6 +4459,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     return {reset,frame}
   })();
   function resetRun() {
+    tricks?.reset();
     chase.reset(best.dist);
     $('powerPop').classList.remove('show');clearTimeout(showPowerPop._h);
     clearWorld();
@@ -4978,7 +5215,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   function gameOver() {
     if(race)return;
     clearTimeout(overTimer296);
-    save351(true);state = 'over';
+    tricks?.clear();save351(true);state = 'over';
     endBoulder(true);
     windMul = 1; windTarget = 1; windKind = null;
     hideMechCue();
@@ -5083,7 +5320,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
   /* ================= input ================= */
   function switchLane(delta){
     if(state!=='playing'||race?.out)return;
-    const next=lane+(curse==='reverse'?-delta:delta);
+    const next=lane+(curse==='reverse'||tricks?.reversed()?-delta:delta);
     if(next>=0&&next<3){lane=next;sfx.lane()}
   }
   function doLeft(){switchLane(-1)}
@@ -5448,7 +5685,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
     coinLine(1, -16, 5);
     coinLine(0, -30, 5);
     coinLine(2, -44, 5);
-    clearHazard();state = 'menu';
+    tricks?.clear();clearHazard();state = 'menu';
     musicSetMode('menu', true); // 回到開始畫面輕快版
     $('menuBest').textContent = best.dist > 0 ? '本次最佳：' + best.dist + ' m・' + best.score + ' 分' : '';
     updateTicketLine();
@@ -5794,7 +6031,7 @@ window.addEventListener('resize',()=>{
   function step(dt) {
     runTime += dt;
     var playing = state === 'playing';
-    if(curse==='prank')document.body.classList.toggle('playing301',playing);
+    if(!tricks&&curse==='prank')document.body.classList.toggle('playing301',playing);
     var menuIdle = state === 'menu';
     var moveSpeed = playing ? curSpeed() : menuIdle ? 6.5 : 0;
 
@@ -5892,6 +6129,10 @@ window.addEventListener('resize',()=>{
     }
     if (sliding > 0) sliding -= dt;
 
+    if(playing&&tricks){
+      tricks.step(dt);
+      playing=state==='playing'
+    }
     /* ---- collisions ---- */
     if (playing && !race?.out) {
       windTarget = 1; windKind = null; // 風帶每幀重新偵測（checkZone 設定，平滑生效）
@@ -6196,6 +6437,10 @@ window.addEventListener('resize',()=>{
   }
   function applyPowerup(kind, popOverride, fromChest, chest) {
     if(!canTake(kind))return;
+    if(tricks&&kind==='prank'){
+      hazardWait=10;tricks.startGhost();tricks.notice('大幽靈來了！紅光亮起快換道');
+      tone(430,.24,'triangle',.064,580);return
+    }
     if(POWER_DEFS[kind]?.bad){
       curse=kind;curseT=POWER_DEFS[kind].bad;hazardWait=curseT+6;
       $('badIcon').innerHTML=POWER_ICON_SVG[kind];
@@ -6339,8 +6584,9 @@ window.addEventListener('resize',()=>{
     button.onclick=()=>{if(pk&&state==='menu'&&!ticketChecking)pk.open()};
     const script=document.createElement('script');script.src='paoku-pk.js';
     script.onerror=()=>toast('同學 PK 載入失敗，請重開跑酷');
-    script.onload=()=>window.mountRunPK(window.RunPK,{
-      bind:controller=>pk=controller,toast,look:workshop.look,
+    script.onload=()=>prankMode&&!window.mountRunPK?.supportsPrank?
+      button.onclick=()=>toast('請更新平台後再玩搗蛋箱') : window.mountRunPK(window.RunPK,{
+      prank:tricks,bind:controller=>pk=controller,toast,look:workshop.look,
       menu(show){$('menuOverlay').classList.toggle('show',show);state=show?'menu':'room';if(show)updateTicketLine()},
       prepare(s,me){
         pkReset();
@@ -6355,7 +6601,7 @@ window.addEventListener('resize',()=>{
         renderer.render(scene,camera);
       },
       watch(){
-        race.out=true;document.body.classList.add('pkWatch');
+        tricks?.clear();race.out=true;document.body.classList.add('pkWatch');
         clearHazard();endBoulder(true);hideMechCue();lane=1;sliding=0;
         magnetT=doubleT=starT=bootsT=boostT=ghostT=scoreT=invincible=0;shieldOn=false;fxClear();
       },

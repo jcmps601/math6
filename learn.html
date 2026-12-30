@@ -4589,6 +4589,10 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v404',d:'12/31',it:[
+ ['','跑酷的<b>搗蛋幽靈</b>變成大隻的了！牠會擋住一整條跑道，跳、滑都過不去。看到紅光亮起，就快點換跑道！','img/prank-ghost.webp'],
+ ['','跑酷「同學 PK」新增<b>搗蛋箱</b>！吃到會隨機對一位同學放大幽靈、潑墨汁、左右顛倒，或偷走護盾。中招後有 10 秒保護，護盾也能擋（小偷除外）。大家都要更新平台才能一起玩。','img/prank-box.webp']
+]},
 {v:'v403',d:'12/31',it:[
  ['','一起打王的「彈藥補給」說明更正：每種特殊砲彈會多 <b>2</b> 發，威力和難度都沒變。','img/ui/vs-boss.webp']
 ]},
@@ -5904,6 +5908,8 @@ async function loadBoard(L,g,d){
 const INV_MS=2*60*1000, ON_MS=75*1000;
 /* 對戰遊戲的種類 */
 const PK_OPEN=true;
+const PRANK_OPEN=true;
+const prankAllowed=seat=>PRANK_OPEN||[98,99].includes(+seat);
 const pkAllowed=()=>!!user&&(PK_OPEN||isTest(user.seat));
 const gameKeys=()=>Object.keys(GAMES).filter(k=>k!=='pk'||pkAllowed());
 const GAMES={pk:{n:'跑酷同學 PK',i:'',v:'玩',img:'run-entry',many:1,top1:1},xq:{n:'軍棋',i:'♟️',v:'下',img:'vs-xq'},aq:{n:'暗棋',i:'🀄',v:'下',img:'vs-aq'},pd:{n:'大砲對轟',i:'🎯',v:'玩',img:'vs-pd'},pm:{n:'大砲混戰',i:'💥',v:'玩',img:'vs-pd',many:1},ps:{n:'寵物彈射',i:'🐾',v:'玩',img:'vs-pd',room:1},bk:{n:'方塊對戰',i:'🧱',v:'玩',img:'vs-vs',many:1,top1:1},dr:{n:'你畫我猜',i:'✏️',v:'玩',img:'vs-dr',many:1,topk:1},pb:{n:'一起打王',i:'⚔️',v:'玩',img:'vs-boss',many:1,coop:1},sr:{n:'雲階競速',i:'☁️',v:'玩',img:'sky-entry',many:1,top1:1}},GK=g=>GAMES[g]?g:'xq';
@@ -8990,7 +8996,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v403';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v404';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
