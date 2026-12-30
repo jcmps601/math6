@@ -503,28 +503,23 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
     doc.head.appendChild(script)
    },{once:true})
  }
- function cards(P){
-  const r=merge(sum.run296);
-  for(const [id,n,img,desc,record,label] of [
-   ['paoku','601 跑酷','run-entry','閃開障礙，答對題目再出發！每局用 1 張遊戲券',r.distance?'我的最遠 <b>'+r.distance+' 公尺</b>':'還沒有紀錄，來挑戰看看','去跑酷'],
-   ['jiezou','601 節奏跳躍','jump-entry','四章闖關一張券玩 5 分鐘，無盡模式一張券 3 條命','<span>星星 <b>'+stars(r)+' / '+starCap+'</b></span>　<span>無盡最遠 <b>'+r.bestEndless+' 公尺</b></span>','去跳躍']]){
-   const c=el('div','cd');c.id=id+'296';
-   c.innerHTML='<img class="ski" src="img/ui/'+img+'.webp" alt="" draggable="false"><div class="xi"><div class="t">'+n+'</div><div class="s">'+desc+'<br>'+record+'</div></div>';
-   const b=el('button','go',label+' ▶');tap(b,()=>openTool({id,n,k:'遊戲',f:id+'.html'}));c.append(b);
-   if(id==='jiezou'&&canStudio324()){
-    const trial=el('button','go','試玩版');
-    tap(trial,()=>{if(canStudio324())openTool({id,n,k:'遊戲',f:studioFile})});c.append(trial)
-   }
-   P.append(c)
+ function cards(add){
+  const r=merge(sum.run296),jump={id:'jiezou',n:'601 節奏跳躍',k:'遊戲',f:'jiezou.html'};
+  add(jump,'jump-entry',jump.n,'闖關 1 張 5 分鐘・無盡 1 張 3 條命','星星 '+stars(r)+' / '+starCap+'・無盡最遠 '+r.bestEndless+' 公尺');
+  add({id:'paoku',n:'601 跑酷',k:'遊戲',f:'paoku.html'},'run-entry','601 跑酷','每局 1 張券',r.distance?'我的最遠 '+r.distance+' 公尺':'閃開障礙，答對題目再出發！');
+  if(canStudio324()){
+   const trial={...jump,f:studioFile};
+   add(trial,'jump-entry','節奏跳躍試玩版','限測試帳號','',()=>{if(canStudio324())openTool(trial)})
   }
  }
- async function rankings(P){
+ async function rankings(P,selected){
   const owner=user,box=el('div','runRanks');
-  P.append(el('div','sec',ico('rw-trophy','hi2')+'跑酷・節奏跳躍排行榜'),box);
+  P.append(box);
   box.append(el('div','ld','讀取中…'));
   try{
    if(!await fbOnline())throw Error();
-   const data=await window.__learn601.board('paoku');await lkLoad();
+   if(!box.isConnected||owner!==user)return;
+   const data=await window.__learn601.board('paoku');if(!box.isConnected||owner!==user)return;await lkLoad();
    if(owner!==user||!box.isConnected)return;
    if(!isTest(owner.seat))data[owner.seat]=stat(data[owner.seat],mine());
    box.replaceChildren();
@@ -532,6 +527,7 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
     ['r296','跑酷最遠距離',' 公尺','run-entry','#e77a2e'],
     ['j296','節奏星星（滿分 '+starCap+'）',' 顆','jump-entry','#795bca'],
     ['e296','節奏無盡距離',' 公尺','jump-entry','#3973c7']]){
+    if(key!==selected)continue;
     const col=el('div','bcol'),seats=SEATS.flat().filter(s=>!isTest(s)&&num(data[s]?.[key])).sort((a,b)=>data[b][key]-data[a][key]||a-b);
     col.style.setProperty('--dc',color);col.dataset.rank=key;
     const header=el('div','bh',ico(img,'hi2')+title);col.append(header);
