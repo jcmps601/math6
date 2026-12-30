@@ -284,6 +284,11 @@ function islandRoom(){
       if(f&&f.name!==name){drop(id);f=null}
       if(!f){
         f=createAvatar({color});f.name=name;f.pose=pose.slice();f.to=pose;f.wave=0
+        f.materials=new Set()
+        f.root.traverse(o=>{if(o.isMesh)f.materials.add(o.material)})
+        f.shadow=shadow.clone()
+        f.shadow.geometry=shadow.geometry.clone();f.shadow.material=shadow.material.clone()
+        f.root.add(f.shadow)
         const canvas=document.createElement('canvas');canvas.width=256;canvas.height=80
         const ctx=canvas.getContext('2d')
         ctx.fillStyle='#143752df';ctx.beginPath();ctx.roundRect(2,2,252,76,38);ctx.fill()
@@ -308,8 +313,10 @@ function islandRoom(){
     const kind=e.type===door&&old.type===door?(e.state?'doorOpen':'doorClose'):e.type?'put':'cut'
     fx(kind,e.type||old.type,e,.33)
   }
+  let displayDt=0
   function tick(now,dt){
     if(!solo)return
+    displayDt=dt
     if(ready&&now-lastPing>9000){lastPing=now;send(['ping',now])}
     if(ready&&now-sent>=145){
       const c=climb,pose=[p.x,p.y,p.z,visual.x,visual.y,visual.z,avatar.root.rotation.y,phase,walk,+!ground,land,run,
@@ -321,23 +328,127 @@ function islandRoom(){
       const u=Math.min(1,(performance.now()-f.since)/145)
       for(let i=0;i<f.pose.length;i++)f.pose[i]=f.from[i]+(f.to[i]-f.from[i])*u
       const [,,,x,y,z,angle,a,w,air,down,stride,t,h,remaining,travel]=f.pose
-      f.root.position.set(x,y,z);f.root.rotation.y=angle
-      const distance=p.distanceTo(f.root.position)
-      f.root.visible=distance<38
-      // Shared spawn and crossing paths should never cover the local avatar.
-      for(const child of f.root.children)if(child!==f.label)child.visible=distance>.76
+      f.root.rotation.y=angle
+      f.root.visible=Math.hypot(x-p.x,y-p.y,z-p.z)<=38
+      if(!f.root.visible)f.placed=false
       f.wave=Math.max(0,f.wave-dt*3.6)
       if(f.root.visible)f.animate(now*.001,a,w,air>.5,down,Math.sin(f.wave*Math.PI),stride,
         h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null)
+    }
+  }
+  // Only the render root moves. Reserve the local player's spot first, then
+  // place peers in stable id order so simultaneous arrivals don't swap sides.
+  const directions=Array.from({length:24},(_,i)=>{
+    const angle=i*Math.PI/12
+    return [Math.cos(angle),Math.sin(angle)]
+  })
+  function placePeer(id,f,occupied){
+    const [,,,x,y,z]=f.pose,pos=f.root.position
+    const floor=support(x,y,z,true).floor
+    const sign=id>me?1:-1,cos=Math.cos(yaw),sin=Math.sin(yaw)
+    const near=occupied.filter(q=>Math.abs(q.y-y)<1.8&&Math.hypot(x-q.x,z-q.z)<3.8)
+    function safe(a,b){
+      return a>=.34&&b>=.34&&a<=N-.34&&b<=N-.34&&!blocked(a,y,b)&&
+        floor>=3&&support(a,y,b,true).floor===floor
+    }
+    let tx=x,tz=z,best=Infinity
+    let edgeX=false,edgeZ=false
+    function consider(a,b){
+      const dx=a-x,dz=b-z,d=Math.hypot(dx,dz)
+      const side=(a-visual.x)*cos-(b-visual.z)*sin
+      const front=(a-visual.x)*sin+(b-visual.z)*cos
+      let score=d+.52*Math.max(0,1.15-Math.abs(side))+.15*Math.max(0,front)
+      // Along a wall or stair, favour moving parallel to its edge.
+      if(edgeX)score+=4*Math.abs(dx)
+      if(edgeZ)score+=4*Math.abs(dz)
+      if(side*sign<0)score+=.12
+      if(f.placed)score+=.55*Math.hypot(a-pos.x,b-pos.z)
+      for(const q of near){
+        const u=a-q.x,v=b-q.z
+        score+=Math.max(0,1.22-Math.hypot(u,v))*(q===visual?12:6)
+        // Wide views have room for another column instead of a second row.
+        if(camera.aspect>1.15&&near.length>1)score+=2*Math.max(0,1-Math.abs(u*cos-v*sin))
+      }
+      if(score>=best-1e-6)return
+      // Test the whole offset, including gaps, walls and changes of tread.
+      if(d>0){
+        for(let i=0;i<d;i+=.25)if(!safe(a-dx*i/d,b-dz*i/d))return
+      }
+      best=score;tx=a;tz=b
+    }
+    const anchor=near.find(q=>Math.hypot(x-q.x,z-q.z)<1.22)
+    if(anchor){
+      edgeX=!safe(x+.5,z)||!safe(x-.5,z)
+      edgeZ=!safe(x,z+.5)||!safe(x,z-.5)
+      if(edgeX&&edgeZ)edgeX=edgeZ=false
+      consider(x,z)
+      for(const radius of [1.24,2.48,3.72,.62,.14]){
+        if(radius>1.24&&(near.length<2||best<radius))continue
+        for(const [dx,dz] of directions){
+          consider(anchor.x+sign*radius*dx,anchor.z+sign*radius*dz)
+        }
+      }
+    }
+    if(f.placed&&(anchor||f.offset)&&Math.hypot(x-f.lastX,z-f.lastZ)<4){
+      // Walk around occupied spots, even if the shortest line cuts through one.
+      const dx=tx-pos.x,dz=tz-pos.z,d=Math.hypot(dx,dz)
+      const step=Math.min(d,.2,10*displayDt)
+      if(step>0){
+        let cost=Infinity
+        function advance(a,b){
+          if(!safe(a,b))return
+          let value=Math.hypot(a-tx,b-tz)
+          for(const q of near){
+            const gap=Math.hypot(a-q.x,b-q.z)
+            value+=Math.max(0,1.18-gap)*(q===visual?12:5)
+          }
+          if(value<cost-1e-6){cost=value;nextX=a;nextZ=b}
+        }
+        let nextX=tx,nextZ=tz
+        advance(pos.x+dx*step/d,pos.z+dz*step/d)
+        if(cost>d-step+.001){
+          for(const [u,v] of directions)advance(pos.x+step*u,pos.z+sign*step*v)
+          advance(pos.x,pos.z)
+          // Carry the previous offset across a riser with the walking pose.
+          if(cost===Infinity)advance(pos.x+x-f.lastX,pos.z+z-f.lastZ)
+        }
+        tx=nextX;tz=nextZ
+      }
+    }
+    f.offset=Math.hypot(tx-x,tz-z)>.001
+    f.lastX=x;f.lastZ=z
+    pos.set(tx,y,tz);f.placed=true
+    occupied.push(pos)
+    f.shadow.visible=floor>=3;f.shadow.position.y=floor+.012-y
+    // Keep the local avatar readable even when a wall leaves no way around.
+    screen.set(tx,y+1.25,tz).applyMatrix4(camera.matrixWorldInverse)
+    const fade=screen.z>-.95||screen.z<0&&screen.z>-camera.position.distanceTo(target)-.15&&
+      Math.abs(screen.x)<.84&&Math.abs(screen.y)<1.35
+    const opacity=fade?.5:1
+    if(f.opacity!==opacity){
+      const old=f.opacity??opacity
+      f.opacity=old+Math.sign(opacity-old)*Math.min(Math.abs(opacity-old),displayDt*5)
+      for(const m of f.materials){
+        m.opacity=f.opacity
+        if(m.transparent!==(m.opacity<1)){
+          m.transparent=m.opacity<1;m.needsUpdate=true
+        }
+      }
     }
   }
   // Lay out the sprites in screen space, then return to world space for depth testing.
   const screen=new T.Vector3()
   function labels(){
     if(!solo)return
-    const placed=[]
-    for(const {root,label} of friends.values()){
+    const placed=[],occupied=[visual]
+    if(avatar.root.visible){
+      screen.copy(visual);screen.y+=1.34;screen.project(camera)
+      placed.push({x:(screen.x+1)*innerWidth/2,y:(1-screen.y)*innerHeight/2})
+    }
+    for(const [id,f] of [...friends].sort(([a],[b])=>a-b)){
+      const {root,label}=f
       if(!root.visible)continue
+      placePeer(id,f,occupied)
       screen.copy(root.position);screen.y+=2.16
       screen.applyMatrix4(camera.matrixWorldInverse)
       const width=-screen.z*2*Math.tan(camera.fov*Math.PI/360)*96/innerHeight
