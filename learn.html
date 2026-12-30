@@ -3101,6 +3101,9 @@ function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return
   if(r.rv!=null)r={...r,rv:cleanRv339(r.rv)};
   const mx=(a,b)=>Math.max(a||0,b||0),pure=!!(opt&&opt.pure);   // pure：只合併資料，不碰畫面、本機紀錄（給雲端交易用）
   for(const k in r.best||{})sum.best[k]=mx(sum.best[k],r.best[k]);for(const k in r.days||{})sum.days[k]=mx(sum.days[k],r.days[k]);tdMerge(r);
+  const ip=r.islandPass,here=sum.islandPass;
+  if(ip&&Number.isSafeInteger(ip.round)&&ip.round>0&&Number.isSafeInteger(ip.left)&&ip.left>=0&&ip.left<=ISLAND_MS&&
+    (!here||ip.round>here.round||ip.round===here.round&&ip.left<here.left))sum.islandPass={round:ip.round,left:ip.left};
   if(r.pay330)sum.pay330=receipts330(sum.pay330,r.pay330);
   if(r.trialRelic)sum.trialRelic=relicMerge(sum.trialRelic,r.trialRelic);
   if(r.cards){sum.cards=cardsMerge359(sum.cards,r.cards);if(!pure)cardsRefresh359()}
@@ -5303,6 +5306,13 @@ const BOSS_OPEN=true;   // 大砲混戰「一起打王」開放了沒（2026-11-
 const BOSS_COIN_DAY=3;   // 一天前幾場打贏魔王有金幣（2～4 人）
 const BOSS_SOLO_DAY=2;   // 2026-11-23：一個人打王一天最多 2 場；打贏的金幣減半，跟多人的 3 場分開算
 const DR_OPEN=true;      // 你畫我猜開放了沒（2026-11-20 開放）
+const ISLAND_OPEN=false,ISLAND_MS=15*60*1000;
+function islandEntry(){
+  if(!user||!(ISLAND_OPEN||isTest(user.seat)))return [];
+  const b=el('button','go xparty','<img class="ico bi" src="img/ui/vs-island.svg" alt="" draggable="false">方塊島<small>'+(ISLAND_OPEN?'１～６ 人':'測試中')+'</small>');
+  tap(b,()=>openTool({id:'island',n:'方塊島',f:'island-trial401.html',owner:user}));
+  return [b]
+}
 const BK_OPEN=true;      // 方塊對戰開放了沒（2026-11-15 開放）
 /* 寵物彈射對戰：2026-11-15 老師覺得不好玩，從平台拿掉（sling.html 還在，以前的戰績照樣保留） */
 const TK_SELL=10;
@@ -5336,7 +5346,7 @@ function renderGame(P){const h=el('div','h1',`<span class="tag">🎮</span>601 �
   tap(xk,()=>openTool({...XQ_TOOL,n:'方塊對戰',f:'blocks.html'}));
   const xg=el('button','go xgar',`<img class="ico bi" src="img/game/tank-ui-garage-v2.webp" alt="" draggable="false">坦克車庫<small>${TANK_SKINS[tankSkin()].n}</small>`);tap(xg,()=>garage().then(()=>render()));
   const dn=invDnd(),xd=el('button','go xgar',dn>0?`🔕 暫停邀請中<small>剩 ${invMin(dn)} 分・按我打開</small>`:'🔔 接受邀請中<small>按我暫停 40 分</small>');tap(xd,()=>{const off=invDnd()>0;invSetDnd(!off);toast(off?'🔔 可以收到同學的邀請了':'🔕 接下來 40 分鐘不會收到邀請');render()});
-  [xv,xb,xa,xp,xm,...(pbOK?[xb2]:[]),...(bkOK?[xk]:[]),...(drOK?[xr]:[]),xg,xd].forEach(b=>xw.appendChild(b));x.appendChild(xw);P.appendChild(x);
+  [xv,xb,xa,xp,xm,...(pbOK?[xb2]:[]),...(bkOK?[xk]:[]),...(drOK?[xr]:[]),...islandEntry(),xg,xd].forEach(b=>xw.appendChild(b));x.appendChild(xw);P.appendChild(x);
   if(testEntrance && isTest(user.seat)){
     const trial=el('section','cd');trial.id='tankTrial306';
     trial.innerHTML='<div class="xi"><div class="t">戰車試玩</div><div class="s"><span>限測試帳號 98、99</span> · <span>免券、不發獎、不計戰績</span><br>可互邀或用房號加入。魔王碎片只存這台裝置。</div></div>';
@@ -6415,7 +6425,44 @@ function fishPetPath(sp,lv,bt){return PET.SPECIES[sp]?'img/pet/'+sp+'-'+(bt&&PET
 function fishPet(){try{const p=PET.P();return p?.st==='pet'?fishPetPath(p.sp,PET.lvOf(p.xp||0).lv,p.bts?.[p.sp]):'img/pet/egg-0.webp'}catch(e){return 'img/pet/egg-0.webp'}}
 async function fishPeers(){try{if(!fishFrame()||!(await fbOnline()))return {peers:[],records:[]};const owner=user,w=FISH251.week(),v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{},records=Object.entries(v).filter(([k,x])=>+k>0&&!isTest(+k)&&+k!==+owner.seat&&x?.fw===w&&FISH251.FISH[x.fz?.f]?.r<4&&Number.isFinite(+x.fz.z)).map(([k,x])=>({seat:+k,fs:Math.max(0,+x.fs||0),fz:{f:x.fz.f,z:+x.fz.z}})),list=records.slice().sort((a,b)=>b.fs-a.fs||a.seat-b.seat).slice(0,3);const rows=await Promise.all(list.map(async x=>{let p=null;try{p=(await timeout(db.ref(ROOT+'/pet/'+x.seat).get(),6000)).val()}catch(e){}return {...x,art:p?fishPetPath(p.sp,p.lv,p.bt):'img/pet/egg-0.webp'}}));return user===owner&&fishFrame()?{peers:rows,records}:{peers:[],records:[]}}catch(e){return {peers:[],records:[]}}}
 /* game.html 在平台裡開啟時會呼叫這些(同一個網站,可以直接呼叫) */
+function islandFrame(win){
+  return user&&vt?.id==='island'&&user===vt.owner&&document.getElementById('vframe')?.contentWindow===win
+}
+let islandPayment=null;
 window.__learn601={
+  islandCredit(win){
+    return islandFrame(win)&&(isTest(user.seat)||sum?.tk>0||sum?.islandPass?.left>0)
+  },
+  islandStart(win,valid){
+    if(!islandFrame(win))return false;
+    if(isTest(user.seat))return {free:true};
+    if(islandPayment)return islandPayment;
+    const view=vt,ok=()=>islandFrame(win)&&vt===view&&valid();
+    islandPayment=pay330(()=>{
+      if(!sum.islandPass?.left){
+        if(!(sum.tk>0))return false;
+        tkUse(1);
+        sum.islandPass={round:(sum.islandPass?.round||0)+1,left:ISLAND_MS}
+      }
+      return true
+    },ok).then(done=>done&&ok()?{...sum.islandPass}:false).finally(()=>islandPayment=null);
+    return islandPayment
+  },
+  islandSave(win,round,left,upload=true){
+    if(!islandFrame(win)||!Number.isSafeInteger(left)||left<0||sum.islandPass?.round!==round)return;
+    if(left<sum.islandPass.left||upload){sum.islandPass.left=Math.min(left,sum.islandPass.left);saveSum(upload)}
+    return sum.islandPass.left
+  },
+  islandBack(win){if(islandFrame(win))history.back()},
+  async islandToken(win,refresh){
+    const current=user,view=vt;
+    const valid=()=>current&&current===user&&view===vt&&view?.id==='island'&&view.owner===current&&
+      (ISLAND_OPEN||isTest(current.seat))&&document.getElementById('vframe')?.contentWindow===win;
+    if(!valid()||!await fbReady||!valid()||!await ensureBind()||!valid()||!fauth?.currentUser)throw Error();
+    const signed=fauth.currentUser,token=await signed.getIdToken(!!refresh);
+    if(!valid()||signed!==fauth.currentUser)throw Error();
+    return token
+  },
   trialInvite306:async(win,to,pin,g)=>{
     if(!window.__learn601.tankTrial306(win)||to!==197-Number(user.seat)||!['pd','pm','pb'].includes(g)||!/^\d{4}$/.test(pin))throw Error('trial');
     return sendInv(to,pin,g);
@@ -6607,6 +6654,7 @@ function closeTool(){
  return fishLeaving
 }
 function closeToolNow(){if(!vt)return;boards375.clear();
+  if(vt.id==='island')document.getElementById('vframe')?.contentDocument?.dispatchEvent(new Event('island-release'));
   if(vt.id==='jiezou')try{document.getElementById('vframe').contentWindow.toMenu?.()}catch{}
   window.Run296?.release();
   if(vt.id==='paoku'||vt.id==='jiezou')try{document.getElementById('vframe').contentDocument?.dispatchEvent(new Event('game-release331'))}catch{}
@@ -6615,6 +6663,7 @@ function closeToolNow(){if(!vt)return;boards375.clear();
   document.getElementById('viewer').classList.remove('on');document.body.classList.remove('vw');frameGo('about:blank');xmasVisualSync();if(vtFrom==='home')render();else lkAch();if(fromFishing)lkAqNotify(true);setTimeout(resolveXqPending,2500)}
 tap(document.getElementById('vback'),()=>{if(!fishLeaving)history.back()});
 addEventListener('popstate',()=>{if(vt){
+    if(vt.id==='island'&&document.getElementById('vframe')?.contentDocument?.dispatchEvent(new Event('island-check',{cancelable:true}))===false){history.pushState({v:1},'');return}
     if(paying330&&studyConnected()){history.pushState({v:1},'');toast('正在確認交易，請稍候再離開');return}
     /* 下棋下到一半按上一頁/回平台:先問,確定就算輸 */
     if(chessBusy()){history.pushState({v:1},'');if(!confirm('現在離開，這局算你輸（輸的人用掉 1 張遊戲券）。確定要離開嗎？'))return;

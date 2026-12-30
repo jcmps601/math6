@@ -230,6 +230,7 @@ function pick(){
   const normal=hit.face.normal;
   const cell=hit.point.addScaledVector(normal,-.0001).floor();
   const old=world.read(cell.x,cell.y,cell.z);
+  if(room.visiting)return old.type===door?{...old,state:1-old.state}:null
   if(copying)return old.type?{...old,...cell}:null;
   let e;
   if(removeMode)e={...cell,type:0,rot:0,state:0};
@@ -242,6 +243,7 @@ function pick(){
 }
 function defaultAim(){aim.set(Math.min(.66,.31*innerHeight/innerWidth),-.045)}
 function preview(){
+  if(room.visiting){placement.hide();outline.visible=false;dirty=false;const e=pick();return e&&room.can(e)?e:null}
   const e=pick(),placing=!removeMode&&!copying;
   const valid=!!e&&(copying||room.can(e));
   if(placing&&e)placement.show(e,valid);else placement.hide();
@@ -307,7 +309,7 @@ view.onpointerup=e=>{
   if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
     point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
     const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
-    if(edit&&copying){select(edit.type,true);fx('copy');say('拿到'+list[edit.type].name+'了！')}
+    if(edit&&copying&&!room.visiting){select(edit.type,true);fx('copy');say('拿到'+list[edit.type].name+'了！')}
     else if(edit&&room.apply(edit)){
       const t=edit.type||prior;
       fx(edit.type===door&&prior===door?(edit.state?'doorOpen':'doorClose'):edit.type?'put':'cut',t);
@@ -480,7 +482,7 @@ function guide(i=0){
   panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
     ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('601 方塊島 · 更新說明','選「一起玩」就能和同學共蓋！點房號看規則或離開。房主可以打開互相拆。放之前可以看到半透明的樣子！黃箭頭指正面，按「旋轉」就能轉向。紅色虛線表示這裡放不下。按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！自己玩的作品存在這台裝置，房間作品另存 60 天。',[
+$('info').onclick=()=>panel('601 方塊島 · 更新說明','選「一起玩」就能和同學共蓋！點房號看規則或離開。島主和夥伴都可以挖原來的草地和樹。夥伴只能拆自己蓋的，除非島主開放互相拆。參觀時也可以點門開關。放之前可以看到半透明的樣子！黃箭頭指正面，按「旋轉」就能轉向。紅色虛線表示這裡放不下。按「調整按鈕」就能拖動按鈕、改大小和轉頭速度。直拿和橫拿可以分開調！搖桿推到底一秒就能小跑，電腦按住 Shift 也可以。右上角的小喇叭能開關聲音。按「地圖」能回到出生點。按「更多」就有 67 種方塊！滑動下方看常用格。按「吸取」再點方塊，就能拿同款。「旋轉」能轉方向，放的時候點門就能開關。想不到要蓋什麼？試試「靈感」！自己玩的作品存在這台裝置，多人作品會自動存好。',[
   ['調整按鈕',controls.open],['玩法',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
 const room=islandRoom();room.title();
 function resize(){

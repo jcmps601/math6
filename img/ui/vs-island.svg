@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="leaf" x2=".25" y2="1"><stop stop-color="#efff71"/><stop offset="1" stop-color="#70d83c"/></linearGradient></defs>
+<g stroke="#294163" stroke-width="5" stroke-linejoin="round">
+<path fill="#e99447" d="M9 58l55-23 55 23v37l-55 25L9 95Z"/>
+<path fill="#a75232" d="M64 80l55-22v37l-55 25Z"/>
+<path fill="#31b67c" d="M9 56l55-22 55 22v18l-10 4v9l-13 6v-9L64 98 34 85v10l-13-6V79L9 74Z"/>
+<path fill="url(#leaf)" d="M9 56l55-24 55 24-55 24Z"/>
+<path fill="#ffca64" d="M57 39h18v21l-9 4-9-4Z"/>
+<path fill="#35b782" d="M38 19l28-12 28 12v24L66 55 38 43Z"/>
+<path fill="#8cdb39" d="M38 19l28 12v24L38 43Z"/>
+<path fill="url(#leaf)" d="M38 19L66 7l28 12-28 12Z"/>
+</g><path fill="#fff" d="M17 23l3 9 9 3-9 3-3 9-3-9-9-3 9-3zm93-14 3 10 10 3-10 3-3 10-3-10-10-3 10-3z"/></svg>

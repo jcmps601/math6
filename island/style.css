@@ -182,3 +182,24 @@ body.arranging [data-layout]{z-index:1}
 .roomForm input,.roomForm select{font:inherit;user-select:text;-webkit-user-select:text;color:inherit;border:3px solid #c9e6e7;border-radius:14px;padding:5px 10px;background:white;min-height:44px;min-width:0}
 
 .roomNumber{width:100%;font:bold clamp(22px,7vw,38px) monospace;letter-spacing:.04em;color:#107f71;user-select:text;-webkit-user-select:text}
+
+body.visiting :is(#dock,#undo,#modes,#rotationCard){display:none!important}
+#overlay.classIsland section{width:min(500px,100%);font-size:16px}
+.classIsland :is(.isleRows,.isleMenu,.isleLine,.seatGrid){width:100%;display:grid;gap:10px;min-width:0}
+.classIsland label,.isleMenu,.isleLine{display:flex;gap:8px;align-items:center;justify-content:center}
+.classIsland .isleMenu,.classIsland .isleLine{display:flex}
+.classIsland :is(input,select){font:inherit;min-width:0;min-height:44px;flex:1;border:2px solid #a8d5dc;border-radius:12px;color:inherit;background:white;padding:4px 10px;user-select:text;-webkit-user-select:text}
+#overlay.classIsland button{min-height:46px;white-space:pre-line;line-height:1.5;padding:7px 11px}
+.classIsland #message button{border:0;border-radius:14px;background:#e2f3f3;box-shadow:0 3px #bfdbda}
+.classIsland #message :is([aria-pressed=true],.primary){color:white;background:#087a71}
+.classIsland #message .isleCard{flex:1;text-align:left;justify-content:start;font-size:15px;background:#e7f7f0}
+.classIsland .seatGrid{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+.classIsland .seatGrid[hidden]{display:none}
+.classIsland #message .seatGrid button{font-size:14px;padding:4px}
+.classIsland h2{margin:0 0 10px}
+@media(max-height:450px){.classIsland h2{font-size:20px}.classIsland #actions{margin-top:10px}}
+
+.classIsland #message .isleCard{flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.isleCard .isleTag{display:inline-block;margin-left:8px;border-radius:12px;padding:1px 8px;font-size:13px;background:#d9e5f4;color:#304e78}
+.isleCard .tag0{background:#087a71;color:white}
+.isleCard .tag1{background:#ffe4aa;color:#744800}
