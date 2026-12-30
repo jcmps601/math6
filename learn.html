@@ -1462,6 +1462,20 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
 <style>
 /* v395 */
 .title373 .all395{order:2;margin-left:auto;min-height:44px;white-space:nowrap}
+@media(min-width:1160px){
+ .home373 .sc-entry small{grid-area:2/2/3/-1;text-align:left}
+ .home373 .sc-entry:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto}
+ .home373 .sc-entry b{grid-area:1/3;padding:.3rem}
+ .home373 #shome .hmore{position:static;grid-column:1/-1;justify-self:end;min-height:44px}
+ .home373 #shome .sht small{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .list373>.xm-entry,.list373>.xe-entry{margin:0;min-width:0}
+ .list373 .xm-entry:before{background:linear-gradient(90deg,#072b3bee 0%,#092939ad 56%,transparent 90%)}
+ .cards373{container-type:inline-size}
+ @container(max-width:540px){
+  .home373 .sc-entry:not([hidden]){grid-template-columns:auto minmax(0,1fr)}
+  .home373 .sc-entry b{grid-area:3/1/4/-1}
+ }
+}
 .games395{color:#644628;font-weight:800;overflow-wrap:anywhere}
 .games395 button{min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .games395 .h1{font-size:1.55rem;gap:.45rem;margin:0 0 .5rem}
@@ -3060,6 +3074,11 @@ function xmMailRefresh368(){
 function xmEggView(screen){
  xmMailRefresh368();
  try{window.XMAS_EGG?.mount(screen||document.querySelector('.scr.on')?.id,view)}catch(_){}
+ // 沒有活動橫幅時，圖鑑會單獨掛在問候語後面。
+ if(view==='home'&&wideHome373.matches){
+  const egg=document.querySelector('#pane > .xe-entry');
+  if(egg)document.querySelector('#pane .list373 > .cards373')?.after(egg)
+ }
 }
 async function xmEggReadClass(){
  const owner=user;if(!owner||!(await fbOnline())||owner!==user)return null;
@@ -4081,6 +4100,29 @@ function queueFolds395(pref){
  queueFolds395.timer=setTimeout(queueFolds395.flush,650)
 }
 window.addEventListener('pagehide',()=>queueFolds395.flush?.());
+const wideHome373=matchMedia('(min-width:1160px)');
+function placeColumns373(layout){
+ const group=layout?.querySelector('.class373');
+ if(!group)return;
+ const main=layout.querySelector('.focus373'),list=layout.querySelector('.list373');
+ const extras=layout.querySelectorAll('.cards373,.xm-entry,.xe-entry');
+ const focused=document.activeElement;
+ const egg=layout.parentElement?.querySelector(':scope > .xe-entry');
+ if(wideHome373.matches){
+  list.prepend(...extras);
+  if(egg)list.querySelector('.cards373').after(egg);
+  main.append(group)
+ }else if(group.parentNode===main){
+  main.append(...extras);
+  if(!main.querySelector('.xm-entry')){
+   const gallery=main.querySelector('.xe-entry');
+   if(gallery)layout.parentElement.querySelector('.hello')?.after(gallery)
+  }
+  list.append(group)
+ }
+ if(focused?.isConnected&&focused!==document.activeElement)focused.focus({preventScroll:true})
+}
+wideHome373.addEventListener('change',()=>placeColumns373(document.querySelector('#pane .home373')));
 function homeLayout373(P,days,amOn){
  const find=s=>P.querySelector(s),stat=P.lastElementChild;
  const state=new Set(foldTime395(sum.folds395)?sum.folds395.keys.split(',').filter(Boolean):[]);
@@ -4151,7 +4193,8 @@ function homeLayout373(P,days,amOn){
  const groups=[el('div','group373'),el('div','group373')];
  let idx=-1;
  for(const node of [...list.children]){if(node.tagName==='H2')idx++;groups[idx].append(node)}
- label();list.append(...groups);layout.append(main,list);P.append(layout)
+ groups[1].classList.add('class373');
+ label();list.append(...groups);layout.append(main,list);placeColumns373(layout);P.append(layout)
 }
 function renderHome(P){const TP=tdProgress(),n=TP.n,done=TP.done;
   if(economyPaused)P.appendChild(failedModuleCard('部分功能暫停'));P.appendChild(el('div','hello',`<span class="mascot">${ico(xmasMascot(done))}</span><div class="hw"><div class="hi">${isTest(user.seat)?testName(user.seat).replace('🧪 ',''):user.seat+' 號'}，${done?'今天的任務完成了！':'嗨！今天也來練習吧'}</div><div class="bubble">${xmpChoice(done?'done':'cheer',pick(done?CHEER_DONE:CHEER))}</div></div><div class="hres">${resPills()}<button class="rwbtn" id="rwbtn">${ico('pr-hint','ii')}獎勵說明</button></div>`));
@@ -4432,6 +4475,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v397',d:'12/30',it:[['','用電腦看首頁更整齊了！左右兩邊都排好，「完整排行榜」也不會再擋住箭頭。','img/ui/nav-home.webp']]},
 {v:'v395',d:'12/30',it:[['','首頁會記住你打開了哪些區塊！按「全部展開」，就能一次看到全部。','img/ui/nav-home.webp'],['','遊戲分成「一個人玩」、「跟同學玩」和「戰績與排行」三頁，找遊戲更快了！','img/ui/nav-game.webp']]},
 {v:'v393',d:'12/30',it:[['','元旦到 1/10，記得來拆新年禮物，裡面有 10 張遊戲券！','img/ny27/gift.webp']]},
 {v:'v392',d:'12/30',it:[['','「王者之路」有 8 個新稱號！以前的努力也算，拿到其中 5 個就能戴上「王者之冠」頭像框。','img/look/fr-king.webp'],['','節奏跳躍第四章多了兩個傳說稱號！打敗零號核心，就能到選關地圖穿上它的裝甲。','img/look/ach-jz-core.webp']]},
@@ -8494,7 +8538,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v396';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v397';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
