@@ -1371,6 +1371,13 @@ html:not(.rm) body:not(.lite) em.lkt[data-tier="4"]::after{content:"";position:a
 html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse 2.8s ease-in-out infinite}
 }
 @keyframes mythShine380{0%,55%{transform:translateX(-115%)}95%,100%{transform:translateX(115%)}}
+#lphelp{z-index:1000}
+.lp-help-q[data-guide="wish"],.lp-help-q[data-guide="myth"]{min-height:44px;min-width:44px;flex:none}
+.myth-entry{display:flex;align-items:center;gap:.25rem;flex:none}
+#rwhelp .lp-help-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+#rwhelp .lp-help-tile{align-content:start;min-width:0;height:auto;min-height:44px}
+#rwhelp .lp-directory,#lphelp .lp-help{overflow-y:auto;max-height:90dvh;overscroll-behavior:contain}
+@media(max-width:540px){#rwhelp .lp-help-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#rwhelp .lp-help-tile:first-child{grid-column:1/-1}}
 </style>
 <style>
 .home373{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:1rem;container-type:inline-size}
@@ -4261,7 +4268,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
-{v:'v390',d:'12/30',it:[['','寵物怎麼突破到第四階？寵物頁新增說明，告訴你結晶怎麼拿、還差多少。','img/ui/ic-breakthrough.webp']]},
+{v:'v390',d:'12/30',it:[['','寵物怎麼突破到第四階？寵物頁新增說明，告訴你結晶怎麼拿、還差多少。','img/ui/ic-breakthrough.webp'],['','農場偷菜、軍棋、今日願望、神話殿堂和一起打王，都補上怎麼玩的說明了。','img/ui/rw-star.webp']]},
 {v:'v389',d:'12/30',it:[['','題目修正過後，錯題本裡的舊題目也會自動換成新版。原本的錯題和進度都不變。']]},
 {v:'v388',d:'12/30',it:[['','偷到的菜會直接放進倉庫！幫同學澆水、拔草、除蟲，畫面也會馬上改變。']]},
 {v:'v387',d:'12/30',it:[['','新年煙火旁的寵物，帽子不會被切掉了。','img/ny27/hat.webp']]},
@@ -4445,13 +4452,23 @@ function newsCheck(){if(!user||!sum||LS.get(newsK(),null)===NEWS[0].v)return;if(
 /* Shared short guides, independent of the optional aquarium module. */
 const LP_GUIDES={
  aqua:{title:'水族箱',icon:'nav-aqua',intro:'練習撈魚、養魚、選守護魚',rows:[['aq-bubble','怎麼撈魚','每天前 3 回有效練習中，會有 1 回送你魚泡泡。每回至少 5 題，做完看結果才算，練熟的單元也可以。錯題本、太快作答不算。連上網路，到水族箱打開泡泡吧！五科走透透及挑戰單元完成也送魚。'],['rarity-legendary','魚有多稀有','普通最常見，傳說最難得；連續 40 次一定出傳說魚。圖鑑還有 4 條隱藏魚等你發現！'],['aq-guard','守護魚','選一條魚當守護魚，練習時牠能幫你多拿水、肥料或寵物經驗。魚越大，技能越強！'],['aq-food','怎麼養大','完成早自修、訂正錯題拿飼料。魚放在魚缸內，每日成功餵食加 1 天，不必連續；累計 3 天是成魚、10 天是大魚。魚的家不成長，混濁先清理，餵食後才入缸的魚明天再長。']]},
- pet:{title:'寵物',icon:'nav-pet',intro:'練習、孵蛋、進化',rows:[['ic-learning-growth','怎麼長大','練習答對，寵物就會得到經驗。Lv.7、Lv.18 會進化。'],['ic-pet-dex','怎麼拿新的蛋','每一種寵物都有學習目標，達成就送蛋。看看「下一顆蛋」！'],['ic-pet-feed','蛋怎麼孵','拿到蛋以後繼續答對題目，蛋會慢慢孵出來。'],['rarity-legendary','傳說寵物','到「下一顆蛋」看學習目標，達成就能拿到傳說蛋。帶在身邊才會發動技能。'],['ic-breakthrough','第四階突破','帶著 Lv.30 傳說寵物練習，五科各集 5 顆結晶（突破用的碎片），再用 1,500 金幣突破。點「怎麼突破？」看詳情。']]},
- farm:{title:'農場',icon:'nav-farm',intro:'種植、收成、換金幣',rows:[['ic-water-drop','水滴','有獎勵的題目答對 1 題得 1 滴水，作物要澆水才會長大。'],['ic-fertilizer-bag','肥料','一回 10 題以上，至少 8 題一次就答對，送 1 包肥料。'],['ic-harvest-basket','收成','作物成熟後收成，可以賣掉換金幣。'],['ic-classmates','拜訪同學','可以幫同學澆水、除草、捉蟲。']]},
- honor:{title:'本週榮譽任務',icon:'hp-badge',intro:'每週學習目標與榮譽卡點數',rows:[['wk-badge','基本穩定','五科走透透全部完成，早自修做滿 4 天。'],['hp-challenge','挑戰單元','系統挑 2 個需要加強的單元，各練 2 回、錯題訂正完，各得 1 點。'],['ic-learning-growth','進步','挑戰單元答對率比基準進步至少 10 個百分點，或達到 8 成（至少 2 回有效練習）。'],['ic-classmates','全班目標','全班 22 人以上完成兩個挑戰單元，全班各加 1 點。老師每週一結算加到榮譽卡。']]}
+ pet:{title:'寵物',icon:'nav-pet',intro:'練習、孵蛋、進化',rows:[['ic-learning-growth','怎麼長大','練習答對，寵物就會得到經驗。Lv.7、Lv.18 會進化。'],['ic-pet-dex','怎麼拿新的蛋','每一種寵物都有學習目標，達成就送蛋。看看「下一顆蛋」！'],['ic-pet-feed','蛋怎麼孵','拿到蛋以後繼續答對題目，蛋會慢慢孵出來。'],['rarity-legendary','傳說寵物','到「下一顆蛋」看學習目標，達成就能拿到傳說蛋。帶在身邊才會發動技能。'],['ic-breakthrough','第四階突破','帶著 Lv.30 傳說寵物練習，五科各集 5 顆結晶（突破用的碎片），再用 1,500 金幣突破。點「怎麼突破？」看詳情。'],['ui-wish-heart-filled','今日願望','完成今日任務、學習願望，再陪陪寵物，就能拿 1 顆愛心。孵蛋時只要完成前兩項。點願望卡的「？」看獎勵。']]},
+ farm:{title:'農場',icon:'nav-farm',intro:'種植、收成、換金幣',rows:[['ic-water-drop','水滴','有獎勵的題目答對 1 題得 1 滴水，作物要澆水才會長大。'],['ic-fertilizer-bag','肥料','一回 10 題以上，至少 8 題一次就答對，送 1 包肥料。'],['ic-harvest-basket','收成','作物成熟後收成，可以賣掉換金幣。'],['ic-classmates','拜訪同學','可以幫同學澆水、除草、捉蟲。'],['ic-weed','雜草和蟲','點田就能拔草、捉蟲。沒拔草少收 1 個，沒捉蟲也少收 1 個。至少會留 1 個。'],['ic-harvest-basket','偷菜模式','兩人都打開才能互偷。每天只能切換一次。菜成熟滿 1 小時，每塊田最多被偷 1 個。只剩 1 個就不能偷。每人每天最多偷 3 個。偷到的菜直接進倉庫，主人得到 1 金幣。'],['ic-moon-sleep','休息時間','晚上 10 點到早上 6 點不能照顧田地或偷菜。作物照樣長。']]},
+ honor:{title:'本週榮譽任務',icon:'hp-badge',intro:'每週學習目標與榮譽卡點數',rows:[['wk-badge','基本穩定','五科走透透全部完成，早自修做滿 4 天。'],['hp-challenge','挑戰單元','系統挑 2 個需要加強的單元，各練 2 回、錯題訂正完，各得 1 點。'],['ic-learning-growth','進步','挑戰單元答對率比基準進步至少 10 個百分點，或達到 8 成（至少 2 回有效練習）。'],['ic-classmates','全班目標','全班 22 人以上完成兩個挑戰單元，全班各加 1 點。老師每週一結算加到榮譽卡。']]},
+ wish:{title:'今日願望',icon:'ui-wish-heart-filled',intro:'集愛心，拿限定配件',rows:[
+  ['ui-task-complete','① 完成今日任務','照著今日任務卡練習，把今天的任務做完。'],
+  ['ic-learning-growth','② 完成學習願望','看願望卡指定的內容。可能要訂正錯題，或練習指定的單元或科目。答對才算。'],
+  ['ic-pet-feed','③ 陪陪寵物','餵點心或一起玩。晚上也可以摸摸牠的頭。還在孵蛋時，完成前兩項就好。'],
+  ['ui-wish-heart-filled','每週集愛心','當天的願望全完成，就拿到 1 顆愛心。每天最多 1 顆。每週集滿 5 顆送 1 件限定配件。全拿過了就改送 100 金幣。新的一週從 0 顆開始。']]},
+ myth:{title:'神話殿堂',icon:'rw-star',intro:'看收藏進度和終極稱號',rows:[
+  ['rw-star','怎麼進去','點自己的頭像，打開頭像商店，再點「神話殿堂」。'],
+  ['hp-badge','三套收藏','神龍、鳳凰、極光各有名牌、頭像框和稱號。點進去看每一件還差多少。'],
+  ['ic-learning-growth','以前的努力也算','以前累積的學習進度也算。達到目標就會自動獲得，再到頭像商店換上。'],
+  ['rw-star','終極稱號「萬象之神」','集齊三套共 9 件收藏，認真答對累計 10,000 題，並且有 50 天完成今日任務。']]}
 };
 const lpHelpKey=k=>'learn601_help_v250_'+(user?.seat||'')+'_'+k;
-function lpGuide(k){const G=LP_GUIDES[k];if(!G||!user)return;document.getElementById('lphelp')?.remove();const m=el('div','pmod','');m.id='lphelp';m.innerHTML='<div class="pmc lp-help" role="dialog" aria-modal="true"><div class="pmh">'+ico(G.icon)+' '+G.title+'・怎麼玩</div>'+G.rows.map(([i,n,t])=>'<article>'+ico(i)+'<div><b>'+n+'</b><p>'+t+'</p></div></article>').join('')+'<button class="go lp-close">我知道了</button></div>';document.body.appendChild(m);LS.set(lpHelpKey(k),1);const close=()=>m.remove();tap(m.querySelector('.lp-close'),close);tap(m,e=>{if(e.target===m)close()})}
-function lpHelpAttach(target,k){if(!target||!LP_GUIDES[k])return;const b=el('button','lp-help-q','？');b.type='button';b.setAttribute('aria-label',LP_GUIDES[k].title+'說明');b.dataset.guide=k;tap(b,()=>lpGuide(k));target.appendChild(b);
+function lpGuide(k){const G=LP_GUIDES[k];if(!G||!user)return;document.getElementById('lphelp')?.remove();const m=el('div','pmod','');m.id='lphelp';m.innerHTML='<div class="pmc lp-help" role="dialog" aria-modal="true"><div class="pmh">'+ico(G.icon)+' '+G.title+'・怎麼玩</div>'+G.rows.map(([i,n,t])=>'<article>'+ico(i)+'<div><b>'+n+'</b><p>'+t+'</p></div></article>').join('')+'<button class="go lp-close">我知道了</button></div>';document.body.appendChild(m);if(k!=='wish'&&k!=='myth')LS.set(lpHelpKey(k),1);const close=()=>m.remove();tap(m.querySelector('.lp-close'),close);tap(m,e=>{if(e.target===m)close()})}
+function lpHelpAttach(target,k,autoOpen=true){if(!target||!LP_GUIDES[k])return;const b=el('button','lp-help-q','？');b.type='button';b.setAttribute('aria-label',LP_GUIDES[k].title+'說明');b.dataset.guide=k;tap(b,()=>lpGuide(k));target.appendChild(b);if(!autoOpen)return b;
  const owner=user;let tries=0;const auto=()=>{if(user!==owner||!owner||!b.isConnected||LS.get(lpHelpKey(k),0)||!$('#home')?.classList.contains('on'))return;if(document.querySelector('.pmod,.aq-modal,#giftm')){if(++tries<20)setTimeout(auto,750);return}lpGuide(k)};setTimeout(auto,250)
 }
 function rewardHelp(){document.getElementById('rwhelp')?.remove();const m=el('div','pmod','');m.id='rwhelp';m.innerHTML='<div class="pmc lp-help lp-directory"><div class="pmh">學習獎勵・功能總目錄</div><div class="lp-help-grid"></div><button class="go rwok">我知道了</button></div>';document.body.appendChild(m);const close=()=>{m.remove();LS.set('learn601_rwseen',1)},grid=m.querySelector('.lp-help-grid');
@@ -5965,7 +5982,11 @@ function mythPreviewButton(box){
   if(!allowed())return;
   const b=el('button','myth-btn377','神話殿堂');b.type='button';
   b.style.cssText='background:linear-gradient(115deg,#303171,#652c89);color:#fff4bf;border-color:#eac480;white-space:nowrap;padding-inline:.5em';
-  box.querySelector('.shop-close').before(b);
+  const entry=el('div','myth-entry');
+  box.querySelector('.shop-close').before(entry);
+  entry.appendChild(b);
+  const help=lpHelpAttach(entry,'myth',false),bar=entry.parentElement;
+  if(bar.scrollWidth>bar.clientWidth)help.remove();
   tap(b,()=>{
     if(!allowed()||box.querySelector('#mythPreview'))return;
     const panel=el('dialog'),frame=el('iframe'),back=el('button','myth-btn377','返回商店');

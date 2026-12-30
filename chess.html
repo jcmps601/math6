@@ -168,7 +168,7 @@ button{font-family:inherit;cursor:pointer}
  #home.scr.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:safe center;justify-items:center;column-gap:clamp(1rem,4vw,3rem);row-gap:.6rem;padding:.8rem clamp(1rem,4vw,3rem)}
  #home>:first-child{margin-top:0}#home>:last-child{margin-bottom:0}
  #types{grid-column:1/-1;grid-row:1}
- #home .logo{grid-column:1;grid-row:2}#aqRule,#pdRule{grid-column:1;grid-row:3}#me{grid-column:1;grid-row:4}#mode{grid-column:1;grid-row:5}#rec{grid-column:1;grid-row:6}
+ #home .logo{grid-column:1;grid-row:2}#xqRule,#aqRule,#pdRule{grid-column:1;grid-row:3}#me{grid-column:1;grid-row:4}#mode{grid-column:1;grid-row:5}#rec{grid-column:1;grid-row:6}
  #home .menu{grid-column:2;grid-row:2/span 4;align-self:center;width:100%;max-width:26rem}#msg{grid-column:2;grid-row:6}}
 #types button .ti,.types button .ti,.btn .ti,#me .ti{width:1.6em;height:1.6em;vertical-align:-.45em;margin-right:.3em;pointer-events:none}#pick .t .ti.big{width:1.5em;height:1.5em;vertical-align:-.35em;margin-right:.3em}
 
@@ -187,11 +187,29 @@ button{font-family:inherit;cursor:pointer}
 @media (max-width:560px){.sites button{font-size:.8rem;flex-direction:column;gap:.1rem}}
 @media (orientation:landscape) and (max-height:720px) and (min-width:700px){#pdOpt{grid-column:2;grid-row:6}}
 
+#xqRule{min-height:44px;font:inherit;font-weight:900;background:#fffaf0;color:#7a4520;border:2px solid #e9d5ae;border-radius:16px;padding:.4rem .9rem;cursor:pointer}
+#xqHelp{width:min(32rem,92vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px;padding:1rem;background:#fffaf0;color:#644427;line-height:1.55}
+#xqHelp::backdrop{background:#26180399}
+#xqHelp p{margin:.4rem 0}#xqHelp b{color:#a6301f}
+#xqHelp button{display:block;margin:auto;min-height:44px}
 </style></head><body>
 
+<dialog id="xqHelp" aria-label="軍棋怎麼玩">
+  <b tabindex="-1" autofocus>這裡的軍棋用的是象棋規則。</b>
+  <p>目標是將死對方的帥或將，讓對方被將軍又無法解救。輪到誰沒棋可走，誰就輸了。</p>
+  <p><b>車</b>　直走或橫走，不能跳過別的棋。</p>
+  <p><b>馬</b>　走「日」字。先直走或橫走一格，再往前斜走一格。第一格有棋擋住就是「拐馬腳」，不能往那邊走。</p>
+  <p><b>炮</b>　平常像車一樣走。吃棋時，中間一定要隔一顆棋。</p>
+  <p><b>相、象</b>　斜走兩格。中間不能有棋，也不能過河。</p>
+  <p><b>仕、士</b>　斜走一格。<b>帥、將</b>　直走或橫走一格。這些棋都不能走出九宮。</p>
+  <p><b>兵、卒</b>　每次往前一格。過河後也能往左或往右一格，不能後退。</p>
+  <p>走完後，自己的帥或將不能被將軍。將帥也不能在同一直線上隔空對看，中間要有棋擋住。</p>
+  <form method="dialog"><button class="btn">我知道了</button></form>
+</dialog>
 <section class="scr on" id="home">
   <div id="types"><button data-t="xq"><img class="ti" src="img/ui/vs-xq.webp" alt="" draggable="false">軍棋</button><button data-t="aq"><img class="ti" src="img/ui/vs-aq.webp" alt="" draggable="false">暗棋</button><button data-t="pd"><img class="ti" src="img/ui/vs-pd.webp" alt="" draggable="false">大砲對轟</button></div>
   <div class="logo"><span>帥</span><em id="logoT">軍棋對戰</em><span>將</span></div>
+  <button type="button" id="xqRule" hidden>軍棋怎麼玩？</button>
   <div class="note" id="aqRule" hidden>32 顆棋全部蓋著：輪到你就<b>翻一顆</b>或<b>走一格</b>。第一顆翻到什麼顏色，你就是那一方。<br>大吃小（兵卒可以吃帥將）；炮要<b>隔一顆</b>才能吃。對方的棋被吃光就贏了！</div>
   <div class="note" id="pdRule" hidden>輪到你：先<b>開車</b>移動，再調<b>角度</b>、<b>力道</b>，選<b>砲彈</b>發射（按 ⇄ 轉向，也可以直接在畫面上拖）。<br>注意<b>風向</b>！每 4 回合會掉下<b>補給箱</b>，開過去或打中就拿到特殊砲彈。先把對方的血打到 0 就贏了。</div>
   <div id="pdOpt" hidden><div class="pdst">場地　<small id="pdSiteTip"></small></div><div class="sites" id="pdSites"></div>
@@ -308,7 +326,8 @@ const G={mode:'',pin:'',me:'r',st:null,players:{},sel:-1,flip:false,un:[],lastLe
 const GNAME={xq:'軍棋',aq:'暗棋',pd:'大砲對轟'};
 const gPre=()=>G.type==='xq'?'':G.type;   // 戰績的局號開頭(象棋沒有)
 G.type=(q=>GNAME[q]?q:(t=>GNAME[t]?t:'xq')(LS.get('xq_type','xq')))(new URLSearchParams(location.search).get('g'));
-function setType(t){G.type=t;LS.set('xq_type',t);document.querySelectorAll('#types button,#pickT button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+$('#xqRule').onclick=()=>$('#xqHelp').showModal();
+function setType(t){$('#xqRule').hidden=t!=='xq';G.type=t;LS.set('xq_type',t);document.querySelectorAll('#types button,#pickT button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('#logoT').textContent=t==='pd'?GNAME[t]:GNAME[t]+'對戰';$('#aqRule').hidden=t!=='aq';$('#pdRule').hidden=t!=='pd';$('#pdOpt').hidden=t!=='pd';if(t==='pd')paintPdOpt();document.title='601 '+$('#logoT').textContent;$('#pickG').textContent=GNAME[t];
   document.querySelectorAll('.logo span').forEach((s,i)=>s.textContent=t==='aq'?(i?'暗':'翻'):t==='pd'?(i?'轟':'砰'):(i?'將':'帥'));
   $('#bNew').innerHTML='<img class="ti" src="img/ui/ic-room-create.webp" alt="" draggable="false">'+(t==='pd'?'建立房間（我先打・紅隊）':'建立房間（我先下・紅方）');$('#bLocal').textContent=t==='pd'?'👥 同一台平板兩人輪流打':'👥 同一台平板兩人輪流下'}

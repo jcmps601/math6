@@ -147,6 +147,12 @@ button{font-family:inherit;cursor:pointer}
 @media (max-width:420px){.slot img.sk{display:none}.slot b{font-size:1.05rem}}   /* 手機：房間卡放不下坦克圖，名字會被擠成直的 */
 .mpi{width:1.45em;height:1.45em;vertical-align:-.4em;margin-right:.15em}#lwait{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:3.6rem}#lwait .mpi.big{width:3.2rem;height:3.2rem;margin:0;flex:none}
 
+#tut .boss-guide img{width:min(5rem,25vw);object-fit:contain}
+#tut .boss-guide .tu{min-width:0}
+#tut.boss-tut .tutb>*{flex-shrink:0}
+#tut.boss-tut .tutb{padding:.8rem;gap:.5rem}
+@media(max-height:450px){#tut .boss-guide img{width:3rem}}
+#tut .btn{min-height:44px}
 </style><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script><script>function rankArt(name){return '<img class="ico ii" src="img/ui/'+name+'.webp" alt="">'} </script></head><body>
 
 <section class="scr on" id="home">
@@ -199,6 +205,11 @@ button{font-family:inherit;cursor:pointer}
     <div class="tu"><img src="img/ui/tutorial-tank-angle.webp" alt=""><b><i>1</i>調角度</b><span>按 ▲▼（或在畫面上拖）調整砲管，決定往哪裡射。按 ⇄ 可以轉向。</span></div>
     <div class="tu"><img src="img/ui/tutorial-tank-power.webp" alt=""><b><i>2</i>調力道</b><span>按 −／＋ 或拖力道條，調整力道，試試能打多遠。</span></div>
     <div class="tu"><img src="img/ui/tutorial-tank-fire.webp" alt=""><b><i>3</i>發射</b><span>瞄準後按「發射」，看看落點再調整。記得看風向！</span></div>
+  </div>
+  <div class="tuts boss-guide" style="display:none">
+    <div class="tu"><img src="img/ui/tutorial-tank-angle.webp" alt=""><b><i>1</i>一起瞄準</b><span>2 到 4 人合作，也能單人挑戰（每天最多 2 場）。輪到你時，先移動坦克，看風向，調好角度和力道，再按「發射」打魔王。</span></div>
+    <div class="tu"><img src="img/ui/vs-boss.webp" alt=""><b><i>2</i>躲開攻擊</b><span>魔王會移動、開砲，每輪都要重新瞄準。看到地上的警告範圍，快開出去，下一輪會有大招！</span></div>
+    <div class="tu"><img src="img/ui/rw-ticket.webp" alt=""><b><i>3</i>一起分勝負</b><span>10 輪內打倒魔王就贏。全隊倒下，或 10 輪結束魔王還在，就輸了。每人每局用 1 張遊戲券，贏、輸或中途離開都會扣。</span></div>
   </div>
   <div class="row"><button class="btn" id="tutGo">開始玩</button><button class="btn g" id="tutLater">稍後再看</button></div></div></div>
 <div class="ov" id="pick"><div class="box"><div class="t" id="pickT"><img class="ti" src="img/ui/vs-inv.webp" alt="" style="width:1.5em;height:1.5em;vertical-align:-.35em">邀請同學來玩大砲混戰</div>
@@ -643,9 +654,16 @@ $('#bInv').onclick=async()=>{if(await create()){onState();openPick()}};
 window.addEventListener('pagehide',()=>{if(G.inv.size&&inPlat()&&P.uninvite)G.inv.forEach(s=>P.uninvite(s))});
 
 /* ═════════════ 三步驟教學：第一次打開時跳出來（按「開始玩」才記住看過了）；隨時可以按「怎麼玩？」再看 ═════════════ */
-function tutShow(){$('#tut').classList.add('on')}
+function tutShow(){
+  const boss=bossPage(),m=$('#tut');
+  m.classList.toggle('boss-tut',boss);
+  m.querySelector('.t').textContent=boss?'一起打王怎麼玩？':'大砲三步驟';
+  m.querySelector('.tuts').style.display=boss?'none':'';
+  m.querySelector('.boss-guide').style.display=boss?'grid':'none';
+  m.classList.add('on');m.querySelector('.tutb').scrollTop=0
+}
 $('#bTut').onclick=tutShow;
-$('#tutGo').onclick=()=>{LS.set('pm_tut',1);$('#tut').classList.remove('on')};
+$('#tutGo').onclick=()=>{if(!bossPage())LS.set('pm_tut',1);$('#tut').classList.remove('on')};
 $('#tutLater').onclick=()=>$('#tut').classList.remove('on');
 document.querySelectorAll('.tu').forEach(t=>{const sp=t.querySelector('span');sp.dataset.t=t.querySelector('b').textContent.replace(/^\d/,m=>m+'. ')});
 
@@ -657,7 +675,7 @@ addEventListener('resize',()=>{if($('#game').classList.contains('on'))TKV.fit()}
   if(Net.mode==='local'){$('#mode').hidden=false;$('#mode').textContent='⚠ 連不上雲端：現在是本機模式，只能在同一台電腦的不同分頁之間一起玩。'}
   if(Q.get('join')){$('#pinIn').value=Q.get('join');join(Q.get('join'))}
   else if(Q.has('pick')&&inPlat())$('#bInv').onclick();
-  else if(!LS.get('pm_tut',0)&&$('#home').classList.contains('on'))tutShow()})();   // 只在首頁（還沒進房間、沒在打）時跳出來
+  else if(!bossPage()&&!LS.get('pm_tut',0)&&$('#home').classList.contains('on'))tutShow()})();   // 只在首頁（還沒進房間、沒在打）時跳出來
 window.__pm=G;
 </script>
 </body></html>

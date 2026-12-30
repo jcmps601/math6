@@ -1016,6 +1016,7 @@
     const row = (k, on, txt, pr) => `<button class="wr${on ? ' d' : ''}" data-w="${k}"${on ? ' disabled' : ''}><i><img class="wti" src="img/ui/ui-task-${on ? 'complete' : 'pending'}.webp" alt="${on ? '已完成' : '未完成'}"></i><span>${txt}</span>${pr ? `<b>${pr}</b>` : ''}${on ? '' : '<u>▶</u>'}</button>`;
     C.innerHTML = `${noPic ? '' : `<div class="wv">${egg ? eggSVG(Math.min(1, (p.ex || 0) / EGG_NEED[0]), '') : petArt(look(p, { mood: moodOf(p) }))}</div>`}<div class="wi"><div class="wt"><span>🐾 ${nm}的今日願望</span><small>${H.g ? '本週禮物領到了 🎁' : `<em>${hearts}</em> 集滿 ${HEART_NEED} 顆送限定配件`}</small></div>
       ${row(1, a, (typeof tdProgress === 'function' && !tdProgress().old) ? '完成今日任務' : `練習 ${GOAL} 題`, a ? '' : `${n}/${GOAL}`)}${row(2, b, wishSay(w), b ? '' : `${Math.min(w.n || 0, w.need)}/${w.need}`)}${egg ? '' : row(3, c, night() ? `摸摸${nm}的頭，陪牠睡覺` : `陪${nm}：餵點心或一起玩`)}</div>`;
+    lpHelpAttach(C.querySelector('.wt > span'),'wish',false);
     C.querySelectorAll('.wr:not(.d)').forEach(B => tap(B, () => {
       const k = +B.dataset.w;
       if (k === 1) startPractice((mixOf(subj) || MIX).key);
