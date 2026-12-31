@@ -70,7 +70,8 @@ const placement=createPlacement(scene,terrain);
 const keys=new Set(),joy=new T.Vector2(),ray=new T.Raycaster(),aim=new T.Vector2(),target=new T.Vector3();
 let resetAim=true;
 let yaw=.22,pitch=.32,vy=0,ground=true,phase=0,walk=0,land=0,wave=0,drift=null;
-let stickId=null,extraTap=null,drag=null,lost=false,selected=1,removeMode=false;
+const extraTaps=new Map();
+let stickId=null,drag=null,lost=false,selected=1,removeMode=false;
 const audioFX=islandSound($('sound'),()=>({p,yaw})),fx=audioFX.play;
 let climb=null,foot=0,run=0,held=0,lastDX=0,lastDZ=0,camY=0,peakY=0;
 const smooth=t=>t*t*(3-2*t);
@@ -307,7 +308,7 @@ function point(e){resetAim=false;aim.set(2*e.clientX/innerWidth-1,1-2*e.clientY/
 function releaseStick(){
   stickId=null;joy.set(0,0);$('stick').firstElementChild.style.transform='';
 }
-function clearInput(){run=held=lastDX=lastDZ=0;releaseStick();drag=extraTap=null;keys.clear()}
+function clearInput(){run=held=lastDX=lastDZ=0;releaseStick();drag=null;extraTaps.clear();keys.clear()}
 $('stick').onpointerdown=e=>{
   if(stickId!==null)return;
   stickId=e.pointerId;$('stick').setPointerCapture(stickId);stickMove(e);
@@ -324,9 +325,9 @@ view.onpointerdown=e=>{
   if(e.button!==0)return;
   placement.settle();placement.hideCard();
   if(drag){
-    if(drag.moved&&!extraTap&&e.pointerType==='touch'){
+    if(e.pointerType==='touch'){
       view.setPointerCapture(e.pointerId);
-      extraTap={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};point(e);
+      extraTaps.set(e.pointerId,{id:e.pointerId,x:e.clientX,y:e.clientY,moved:false});point(e);
     }
     return;
   }
@@ -334,7 +335,8 @@ view.onpointerdown=e=>{
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,moved:false};
 };
 view.onpointermove=e=>{
-  if(extraTap?.id===e.pointerId){
+  const extraTap=extraTaps.get(e.pointerId);
+  if(extraTap){
     if(Math.hypot(e.clientX-extraTap.x,e.clientY-extraTap.y)>8)extraTap.moved=true;
     return;
   }
@@ -349,9 +351,9 @@ view.onpointermove=e=>{
   }
 };
 view.onpointerup=e=>{
-  const pointer=extraTap?.id===e.pointerId?extraTap:drag;
+  const pointer=extraTaps.get(e.pointerId)||drag;
   if(!pointer||pointer.id!==e.pointerId)return;
-  if(pointer===extraTap)extraTap=null;else drag=null;
+  if(pointer===drag)drag=null;else extraTaps.delete(e.pointerId);
   if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
     point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
     const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
@@ -366,7 +368,7 @@ view.onpointerup=e=>{
   }
 };
 function cancel(e){
-  if(extraTap?.id===e.pointerId)extraTap=null;
+  extraTaps.delete(e.pointerId);
   if(stickId===e.pointerId)releaseStick();
   if(drag?.id===e.pointerId)drag=null;
 }

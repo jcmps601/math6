@@ -452,12 +452,17 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
   addEventListener('offline',pause)
   addEventListener('online',resume)
   document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
+  function canSend(){
+    return !!pass&&!expired&&(pass.free||until>performance.now()&&(!modern||lease>performance.now()))
+  }
   return {release,rosterChanged:()=>picker?.draw(),connected,message,trial,
     wallet:()=>bridge?.islandWallet?.(window),
     buy:(id,balance)=>bridge.islandBuy(window,id,balance),
     grant:ids=>bridge.islandGrant(window,ids),
     closet:data=>api('wardrobe',data),seat:()=>auth?.seat,readonly:()=>teacher()&&!managing,list,fail,reset,pause,start,tick,leave,checkExit,roomMenu,teacher,login,
     clock:()=>until?'　'+Math.max(0,Math.ceil((until-performance.now())/60000))+' 分鐘':'',
-    allowed:()=>!intent&&!!pass&&!expired&&(pass.free||until>performance.now()&&(!modern||lease>performance.now())),
+    // Local previews may continue while paused. Only a live lease can send them.
+    previewAllowed:()=>!intent&&!!pass&&!expired&&(pass.free||pass.left>0),
+    canSend,allowed:()=>!intent&&canSend(),
     open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2',['island',auth.ticket,'c'+hue])}
 }

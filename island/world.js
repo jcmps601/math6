@@ -117,6 +117,32 @@ function createIsland(player, changed=()=>{},visual=null) {
     return h;
   }
   const blocked=(x,y,z)=>surface(x,y,z)>y;
+  // Keep valid airborne poses. For an overlap try the next surface, then
+  // nearby footholds before climbing a taller stack.
+  function safe(x,y,z){
+    if(!blocked(x,y,z))return [x,y,z];
+    let h=surface(x,y,z),best=null,distance=Infinity;
+    while(h<=H){
+      if(!blocked(x,h,z)){best=[x,h,z];distance=h-y;break}
+      h=surface(x,h,z);
+    }
+    if(distance<=1)return best;
+    for(let radius=1;radius<=Math.min(N,distance+1);radius++){
+      for(let i=-radius;i<=radius;i++)for(let k=-radius;k<=radius;k++){
+        if(Math.max(Math.abs(i),Math.abs(k))!==radius)continue;
+        const a=Math.floor(x)+i+.5,b=Math.floor(z)+k+.5;
+        if(a<0||a>=N||b<0||b>=N)continue;
+        for(let j=Math.min(H-1,Math.floor(y+distance));j>=Math.max(0,y-distance-1);j--){
+          const t=surface(a,j,b);
+          if(t<3||blocked(a,t,b))continue;
+          const d=Math.hypot(a-x,b-z,t-y);
+          if(d<distance){best=[a,t,b];distance=d}
+        }
+      }
+    }
+    if(best)return best;
+    const [a,b]=home();return [a+.5,top(a,b),b+.5];
+  }
   function move(p,axis,amount,ground){
     const prev=p[axis];p[axis]=Math.max(.35,Math.min(N-.35,prev+amount));
     const h=surface(p.x,p.y,p.z,true);
@@ -275,6 +301,6 @@ function createIsland(player, changed=()=>{},visual=null) {
     }
     return color;
   }
-  return {...islandSize,home,scan,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),undo,reset,load,save,history,pack,unpack,blocked,surface,move};
+  return {...islandSize,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};
 }
 if(typeof module!=='undefined')module.exports=createIsland;

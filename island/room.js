@@ -22,7 +22,7 @@ function islandRoom(){
   const badge=$('roomStatus'),friends=new Map(),owners=new Map()
   const busy='小島暫時連不上，請檢查網路。可以先自己玩，晚點再試。'
   const denied='只能拆自己蓋的。島主可以開放夥伴互相拆。'
-  const errors={4001:'通行碼不對，請再試一次。',4004:'可能打錯房號，或島主沒有開放參觀。',4006:'這間已經有六個人了。',4007:'這台裝置在另一頁進房了。',4029:'動作太快了，等一分鐘再試。'}
+  const errors={4001:'通行碼不對，請再試一次。',4004:'可能打錯房號，或島主沒有開放參觀。',4006:'這間已經有六個人了。',4007:'這台裝置在另一頁進房了。',4029:'動作太快了，稍等幾秒會自動重連。'}
   function load(k){try{return localStorage.getItem('island-room-'+k)||''}catch{return ''}}
   function keep(k,v){try{localStorage.setItem('island-room-'+k,v)}catch{say('這台裝置無法記住房間設定。')}}
   let invite=parse(load('invite')),code=invite?.room||'',askPass=false
@@ -43,6 +43,8 @@ function islandRoom(){
   if(!names[name])name=0
   if(!colors[hue])hue=0
   let solo=null,socket=null,start=null,ready=false,me,host,count,shared,seq,num=0,quality='普通',retry,attempt=0,watch,round=0
+  const limit=256,full='網路還在追趕，修改已排滿。等一下就能繼續蓋了。'
+  let pumpTimer,nextSend=0,connectedAt=0,offlineUntil=0
   let pending=[],lastPose='',sent=0,lastPing=0,lastReply=0,lastSound=0
   const cell=e=>e.x+N*(e.z+N*e.y),read=e=>world.read(e.x,e.y,e.z)
   const probes=new Set()
@@ -173,11 +175,11 @@ function islandRoom(){
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
     for(const s of probes)s.close()
     probes.clear()
-    round++;clearTimeout(retry);clearTimeout(watch)
+    round++;clearTimeout(retry);clearTimeout(watch);clearTimeout(pumpTimer);offlineUntil=0;nextSend=0
     const s=socket;socket=null;s?.close()
     if(solo){
       world.unpack(solo.data);world.history.push(...solo.history);color=solo.color;first=solo.first
-      terrain.all();spawn();suit();dirty=true
+      terrain.all();relocate(solo.point);suit();dirty=true
     }
     start=null;attempt=0;quality='普通'
     placement.cancelFade();solo=null;crowded.hidden=true;ready=false;pending=[];owners.clear();clearFriends();status();if(silent!==true)title()
@@ -190,7 +192,9 @@ function islandRoom(){
     async function disconnect(k){
       clearTimeout(timeout)
       if(socket!==s)return
-      socket=null;ready=false;clearTimeout(watch);s.close()
+      if(ready&&performance.now()-connectedAt>30000)attempt=0
+      if(ready)offlineUntil=performance.now()+20000
+      socket=null;ready=false;clearTimeout(watch);clearTimeout(pumpTimer);s.close()
       controls.cancel();school?.pause()
       if(school&&k===4022){leave(true);return school.list('島主關閉了參觀')}
       if(school&&k===4001&&!renewed){
@@ -206,14 +210,14 @@ function islandRoom(){
       status()
       if([4001,4004,4007].includes(k)){leave();return lobby(errors[k])}
       say(errors[k]||'連線中斷，計時已暫停。正在找回小島。',6000)
-      retry=setTimeout(()=>connect(code),k===4029?60000:Math.min(30000,1000*2**attempt++))
+      retry=setTimeout(()=>connect(code),Math.min(30000,(k===4029?3000:1000)*2**Math.min(5,attempt++)) + Math.random()*500)
     }
     s.onclose=e=>disconnect(e.code)
     s.onmessage=e=>{
       if(socket!==s)return
       lastReply=performance.now()
       if(typeof e.data!=='string'){
-        clearTimeout(timeout);restore(e.data);attempt=0
+        clearTimeout(timeout);restore(e.data)
         function check(){
           if(socket!==s)return
           if(document.hidden){watch=setTimeout(check,4000);return}
@@ -225,7 +229,7 @@ function islandRoom(){
       const m=JSON.parse(e.data)
       if(m.kind==='time'||m.kind==='manage'){
         const allowed=school?.allowed()
-        school?.message(m)
+        school?.message(m);pump()
         if(!allowed&&school?.allowed())dirty=true
         return
       }
@@ -242,15 +246,22 @@ function islandRoom(){
       if(m.kind==='pong'){
         const ms=performance.now()-m.num;quality=ms<130?'好':ms<270?'普通':'差';status()
       }
-      if(m.kind==='home'){spawn();dirty=true;lastPose='';say('位置變了，先回出生點。')}
+      if(m.kind==='correct')relocate(m.at)
+      if(m.kind==='retryPose')lastPose=''
+      if(m.kind==='home'&&ready){ready=false;status();send(['sync'])}
       if(ready&&(m.kind==='edit'||m.kind==='deny'))reconcile(m)
     }
   }
+  function relocate(point){
+    p.set(...world.safe(...point));visual.copy(p);camY=peakY=p.y
+    climb=drift=null;vy=0;ground=true;dirty=true;lastPose=''
+  }
   function restore(buf){
+    const reconnect=!!solo
     if(!solo){
       loadBelt(school?.seat()??'solo')
       if(saveTimer)save()
-      solo={data:world.pack(),history:world.history.slice(),color,first}
+      solo={data:world.pack(),history:world.history.slice(),color,first,point:[p.x,p.y,p.z]}
       color=hue;suit()
     }
     const v=new DataView(buf),n=v.getUint32(0,true)
@@ -264,7 +275,8 @@ function islandRoom(){
     renewed=false;permission(start.visitor)
     keep('name',name);keep('color',hue)
     pending=pending.filter(q=>q.msg[1]>start.last);num=Math.max(start.last,...pending.map(q=>q.msg[1]))
-    terrain.all();spawn();p.set(...start.at);visual.copy(p);camY=peakY=p.y;dirty=true;ready=true;lastPose='';lastPing=-Infinity
+    terrain.all();ready=true;lastPose='';lastPing=-Infinity;connectedAt=performance.now()
+    if(!reconnect){yaw=.22;pitch=.32;avatar.root.rotation.y=yaw;resetAim=true}
     clearFriends();closePanel();status()
     school?.connected(start.features,visitor,code)
     if(school?.trial()){
@@ -275,14 +287,44 @@ function islandRoom(){
     school?.start().then(()=>{
       if(solo&&ready&&!school.trial())wardrobe.sync()
     })
-    for(const q of pending){optimistic(q);send(q.msg)}
+    for(const q of pending){q.sent=false;optimistic(q)}
+    relocate(start.at);pump()
   }
   function send(a){if(socket?.readyState===1)socket.send(JSON.stringify(a))}
+  function poseNow(){
+    const c=climb
+    return [p.x,p.y,p.z,visual.x,visual.y,visual.z,avatar.root.rotation.y,phase,walk,+!ground,land,run,
+      c?.u||0,c?.height||0,c?.remaining||0,c?.travel||0,c?.foot||0]
+  }
+  function position(pose){
+    const str=JSON.stringify(pose)
+    if(str!==lastPose){send(['p',...pose]);lastPose=str;sent=performance.now()}
+  }
+  function pump(){
+    clearTimeout(pumpTimer)
+    if(!ready||socket?.readyState!==1||school&&!school.canSend())return
+    // Bound in-flight messages too. A stalled socket may deliver all of
+    // them together even though we spaced the sends out.
+    const index=pending.findIndex(q=>!q.sent)
+    if(index<0||index>=48)return
+    const q=pending[index]
+    const delay=nextSend-performance.now()
+    if(delay>0){pumpTimer=setTimeout(pump,Math.ceil(delay));return}
+    // Keep a jump or a step paired with its edit through lag and reconnect.
+    position(q.pose)
+    send(q.msg);q.sent=true
+    const interval=start.fast?55:225
+    nextSend=performance.now()+interval
+    if(q!==pending.at(-1))pumpTimer=setTimeout(pump,interval)
+  }
+  function building(){
+    return !school||school.allowed()||performance.now()<offlineUntil&&school.previewAllowed()
+  }
   function allowed(e){
     if(!solo)return true
     const old=read(e),owner=owners.get(cell(old))
     const toggle=old.type===door&&e.type===door&&old.x===e.x&&old.y===e.y&&old.z===e.z&&old.rot===e.rot&&e.state===1-old.state
-    return ready&&!school?.readonly()&&(!school||school.allowed())&&(toggle||!visitor&&(!owner||school&&(school.teacher()||host===me)||owner===me||shared))
+    return !school?.readonly()&&building()&&(toggle||!visitor&&(!owner||school&&(school.teacher()||host===me)||owner===me||shared))
   }
   function optimistic(q){
     if(!q.edit)return
@@ -290,23 +332,33 @@ function islandRoom(){
   }
   function request(op,arg,edit){
     if(school?.readonly()){say('觀看中，請先在小島選單開始管理。');return false}
-    if(visitor&&(!edit||!allowed(edit))||school&&!school.allowed()){say(visitor?'參觀中，不能修改作品。':'請先確認遊戲時間。');return false}
-    if(!ready||pending.length>=8){say('等一下，正在同步小島。');return false}
-    const q={msg:[op,++num,arg],edit}
+    if(visitor&&(!edit||!allowed(edit))||!building()){say(visitor?'參觀中，不能修改作品。':'請先確認遊戲時間。');return false}
+    if(pending.length>=limit){say(full);return false}
+    const q={msg:[op,++num,arg],edit,pose:poseNow()}
     if(edit){
       q.old=read(edit)
       if(!world.applyEdit(edit,undefined,false))return false
       q.applied=true
     }
-    pending.push(q);send(q.msg);return true
+    pending.push(q);pump();return true
+  }
+  // Edits with disjoint footprints commute, including two-cell doors and beds.
+  function overlaps(e){
+    if(!e||!pending.length)return false
+    const cells=new Set([...world.entries(e),...world.entries(read(e))].map(([i])=>i))
+    return pending.some(q=>q.edit&&(!q.applied||[q.old,q.edit].some(a=>world.entries(a).some(([i])=>cells.has(i)))))
   }
   function reconcile(m){
     const deny=m.kind==='deny'
     if(!deny&&m.seq!==seq+1){ready=false;status();send(['sync']);return}
     const own=deny||m.id===me,front=pending[0]
     const already=!deny&&own&&front?.msg[1]===m.num&&front.applied
-    if(!already)for(const q of pending.slice().reverse())if(q.applied)world.applyEdit(q.old,[],false)
-    if(own)pending=pending.filter(q=>q.msg[1]!==m.num)
+    const replay=!already&&(own||overlaps(m.edit))
+    if(replay)for(const q of pending.slice().reverse())if(q.applied)world.applyEdit(q.old,[],false)
+    if(own){
+      pending=pending.filter(q=>q.msg[1]!==m.num)
+      if(pending.length&&!pending.at(-1).sent)pump()
+    }
     if(deny){
       if(front?.applied)placement.fade(front.edit.type?front.edit:front.old)
       say(({time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
@@ -321,8 +373,8 @@ function islandRoom(){
         else if(m.undo){fx('undo');wave=1}
       }else {shared=m.rule;status();say(shared?'現在可以互相拆！':'現在只能拆自己蓋的。')}
     }
-    if(!already)for(const q of pending)optimistic(q)
-    if(blocked(p.x,p.y,p.z)){p.y=world.surface(p.x,p.y,p.z);visual.copy(p);climb=null;if(blocked(p.x,p.y,p.z))spawn()}
+    if(replay)for(const q of pending)optimistic(q)
+    if(blocked(p.x,p.y,p.z))relocate([p.x,p.y,p.z])
     dirty=true
   }
   function drop(id){
@@ -377,12 +429,7 @@ function islandRoom(){
     if(!solo)return
     school?.tick();displayDt=dt
     if(ready&&now-lastPing>9000){lastPing=now;send(['ping',now])}
-    if(ready&&now-sent>=190){
-      const c=climb,pose=[p.x,p.y,p.z,visual.x,visual.y,visual.z,avatar.root.rotation.y,phase,walk,+!ground,land,run,
-        c?.u||0,c?.height||0,c?.remaining||0,c?.travel||0,c?.foot||0]
-      const str=JSON.stringify(pose)
-      if(str!==lastPose){send(['p',...pose]);lastPose=str;sent=now}
-    }
+    if(ready&&now-sent>=(start.fast?190:225)&&!pending.some(q=>!q.sent))position(poseNow())
     for(const f of friends.values()){
       const u=Math.min(1,(performance.now()-f.since)/145)
       for(let i=0;i<f.pose.length;i++)f.pose[i]=f.from[i]+(f.to[i]-f.from[i])*u
@@ -577,8 +624,13 @@ function islandRoom(){
   document.addEventListener('island-check',e=>{
     if(school&&pending.length&&!school.checkExit())e.preventDefault()
   })
-  addEventListener('offline',()=>{school?.pause();socket?.close()})
-  addEventListener('pageshow',e=>{if(e.persisted&&solo&&ready)send(['sync'])})
+  addEventListener('offline',()=>{
+    if(ready)offlineUntil=performance.now()+20000
+    school?.pause();socket?.close()
+  })
+  addEventListener('pageshow',e=>{
+    if(e.persisted&&solo&&ready){ready=false;status();send(['sync'])}
+  })
   document.addEventListener('visibilitychange',()=>{
     if(solo&&!document.hidden&&ready){lastPing=-Infinity;send(['ping',performance.now()])}
   })
@@ -593,7 +645,7 @@ function islandRoom(){
       for(const {to:[x,y,z,vx,vy,vz]} of friends.values())bodies.push({x,y,z},{x:vx,y:vy,z:vz})
       return world.canEdit(e,bodies)
     },
-    deny:e=>school?.readonly()?'觀看中，請先開始管理。':visitor?'參觀中，不能修改作品。':solo&&!ready?'正在同步，請稍等。':e&&!allowed(e)?denied:'靠近一點，選一格空位或換個角度試試。',
+    deny:e=>school?.readonly()?'觀看中，請先開始管理。':visitor?'參觀中，不能修改作品。':pending.length>=limit?full:solo&&!building()?'正在確認遊戲時間，請稍等。':e&&!allowed(e)?denied:'靠近一點，選一格空位或換個角度試試。',
     apply:e=>solo?request('e',[e.x,e.y,e.z,e.type,e.rot,e.state],e):world.applyEdit(e),
     undo:()=>request('undo'),color:i=>{hue=i;keep('color',i);send(['color',i])}}
 }
