@@ -245,7 +245,7 @@ level.drawTwin=()=>{
   circle(0,0,18,rose,'#fff',3);poly([-14,1,0,-10,14,1,0,10],'#4b2452');
   if(trialLook349.armor===4)drawCubeFace(0,0,25,-1)
  }else{
-  poly([-15,9,-20,23,-3,23,0,10,7,23,24,23,15,8],rose,'#31153d',3);
+  poly([-15,-9,-20,-23,-3,-23,0,-10,7,-23,24,-23,15,-8],rose,'#31153d',3);
   drawCubeFace(0,0,38,-1);
   if(!wear317&&!crown325)trialLook349.gear?.hat(ctx,-1)
  }

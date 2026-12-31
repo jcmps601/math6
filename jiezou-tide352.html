@@ -475,6 +475,13 @@ function gateArt(x,y,g,mirror){
  txt(mirror?'鏡':({u:'UFO',s:'蛛',r:'機',w:'波',f:'飛',d:'雙',q:'鞦',b:'球',c:'方'})[g.m],0,0,23);
  c.restore()
 }
+// A dark outline keeps the yellow chevron visible on light and dark skins.
+function reverseWave406(c){
+  c.lineJoin=c.lineCap='round';
+  c.beginPath();c.moveTo(-5,-7);c.lineTo(8,0);c.lineTo(-5,7);
+  c.strokeStyle='#21103e';c.lineWidth=9;c.stroke();
+  c.strokeStyle='#ffed46';c.lineWidth=5;c.stroke()
+}
 function chapterHero(SX, SY, player) {
   const {cubeColor,wear317,crown325,gear349}=runLook349||currentLook349();
   var x = SX(player.x), y = SY(player.y);
@@ -483,6 +490,7 @@ function chapterHero(SX, SY, player) {
   if(gear349?.form(ctx,player,elapsed,holding)){}else if (player.mode === 'ship') {
     var tilt = Math.max(-0.5, Math.min(0.5, -player.vy * player.gdir / 900));
     ctx.rotate(tilt * player.gdir);
+    if (player.gdir < 0) ctx.scale(1, -1);
     if (holding && state === 'playing') {           // 火焰
       var fl = 16 + Math.random() * 15;
       ctx.beginPath(); ctx.moveTo(-17, 6); ctx.lineTo(-17 - fl, 13); ctx.lineTo(-17, 19); ctx.closePath();
@@ -496,6 +504,7 @@ function chapterHero(SX, SY, player) {
     drawCubeFace(0, -9, 27, 0);                      // 駕駛方塊
   } else if (player.mode === 'ball') {
     ctx.rotate(player.rot);
+    if (player.gdir < 0) ctx.scale(1, -1);
     ctx.fillStyle = cubeColor; ctx.shadowColor = cubeColor; ctx.shadowBlur = 17;
     ctx.beginPath(); ctx.arc(0, 0, 19, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(15,23,42,0.9)'; ctx.lineWidth = 3.2; ctx.stroke();
@@ -508,6 +517,7 @@ function chapterHero(SX, SY, player) {
     ctx.beginPath(); ctx.arc(0, 3, 6.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   } else if (player.mode === 'ufo') {
     ctx.rotate(Math.max(-0.32, Math.min(0.32, -player.vy * player.gdir / 2400)) * player.gdir);
+    if (player.gdir < 0) ctx.scale(1, -1);
     if (state === 'playing') {
       ctx.fillStyle = 'rgba(163,230,53,' + (0.25 + 0.3 * beatPulse) + ')';
       ctx.beginPath(); ctx.moveTo(-13, 12); ctx.lineTo(13, 12); ctx.lineTo(24, 34); ctx.lineTo(-24, 34);
@@ -528,6 +538,7 @@ function chapterHero(SX, SY, player) {
   } else if (player.mode === 'wave') {
     var wAng = Math.atan2(-player.vy, 430);
     ctx.rotate(wAng);
+    if (player.gdir < 0) ctx.scale(1, -1);
     ctx.beginPath();
     ctx.moveTo(24, 0); ctx.lineTo(-15, -15); ctx.lineTo(-7, 0); ctx.lineTo(-15, 15); ctx.closePath();
     ctx.fillStyle = cubeColor; ctx.shadowColor = cubeColor; ctx.shadowBlur = 19; ctx.fill();
@@ -622,6 +633,10 @@ function chapterHero(SX, SY, player) {
     if(!wear317&&!crown325)gear349?.hat(ctx,player.gdir);
   }
   ctx.restore();
+  if(player.mode==='wave'&&!player.flux&&player.gdir<0){
+    ctx.save();ctx.translate(x,y);ctx.scale(SCALE*ps,SCALE*ps);
+    ctx.rotate(Math.atan2(-player.vy,430));reverseWave406(ctx);ctx.restore()
+  }
 }
 function render(){
  c.setTransform(z,0,0,z,0,0);let D=L.X(p.t),x=W*.216;

@@ -12,7 +12,7 @@ level.clearance=[
 ];
 
 const duration=85,victory='穿過白晝！你落在太陽照不到的背面了！';
-const intro='按住讓金波升、粉波降。看盾牌罩住哪一道波，換邊時記得放手！';
+const intro='太陽風暴來了！躲進藍色框裡，跑出去就會重來。雙波浪時，按住讓金波升、粉波降。';
 const scenes=[[0,'迎日帆'],[8,'磁力梳'],[14,'日珥島'],[20,'重力索'],[26,'冷卻鰓'],[32,'百葉梯'],[38,'雙層日蝕'],[44,'火雨'],[50,'日核井'],[56,'逆流脊'],[62,'倒掛船塢'],[68,'快門'],[73,'白晝海'],[81,'背光岸']];
 const tempo=scenes.map(([t],i)=>[t,[1.15,1.35,.8,1.25,1,1.2,.95,1.15,1.4,1.1,.85,1.25,1.35,.8][i]]);
 const spawn={mode:'ship',y:345,speedF:1.15,lane:0,grounded:false};
@@ -694,6 +694,22 @@ level.cue=t=>{
    ctx.strokeStyle='#ffe35f';ctx.lineWidth=7;ctx.stroke()
   }
   ctx.restore()
+  if(s.a===2&&t<3.1){
+   // The opening has a clear strip at world height 254, behind the ship.
+   const shipX=SX(player.x),rows=shipX<130?['躲進','藍框']:['躲進藍框'];
+   const size=Math.max(19,Math.min(26,W*.023)),cx=(shipX-18)/2;
+   const cy=Math.max(124,Math.min(H-54,SY(254)));
+   ctx.save();
+   ctx.globalAlpha=1-smooth21(2.8,3.1,t);
+   ctx.font='900 '+size+'px system-ui,sans-serif';
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+   ctx.strokeStyle='#001838';ctx.lineWidth=5;ctx.fillStyle='#fff';
+   rows.forEach((line,i)=>{
+    const py=cy+(i-(rows.length-1)/2)*(size+3);
+    ctx.strokeText(line,cx,py);ctx.fillText(line,cx,py)
+   });
+   ctx.restore()
+  }
  }
 };
 // The bass follows the rotation of the vanes. Half-step pickups

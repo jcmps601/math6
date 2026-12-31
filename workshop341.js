@@ -140,13 +140,14 @@ function form(c,p,t,i=bag.worn[p.sub?'sub':p.flux?'flux':p.mode],held=holding){
   if(m==='ship'){c.fillStyle=i===8?'#2fffea':'#ff882e';c.beginPath();c.moveTo(-16,-3);c.lineTo(-34-Math.sin(t*36)*5,1);c.lineTo(-16,6);c.fill()}
   if(m==='robot'&&p.grounded)c.scale(1,1+.035*Math.sin(t*25))
  }
+ if((m==='sub'||m==='wave'||m==='ball')&&p.gdir<0)c.scale(1,-1);
  const z=m==='ship'||m==='sub'?53:m==='ball'?43:46;
  c.drawImage(merch[i][3],-z/2,-z/2,z,z);
  if(m==='sub'){c.fillStyle='#a9efff';for(let j=0;j<3;j++){c.beginPath();c.arc(-26-j*7,-3-j*3+Math.sin(t*8+j)*2,2.6-j*.65,0,7);c.fill()}}
  if(m==='flux'){
   const up=p.flux?held:p.vy>0;
   c.fillStyle='#11152e';c.beginPath();c.arc(0,0,12,0,7);c.fill();c.strokeStyle=up?'#fff663':'#96ffff';c.lineWidth=2;c.stroke();
-  c.scale(1,up?1:-1);c.fillStyle=c.strokeStyle;c.beginPath();c.moveTo(0,-8);c.lineTo(8,5);c.lineTo(-8,5);c.fill()
+  c.scale(1,(up?1:-1)*(p.gdir<0?-1:1));c.fillStyle=c.strokeStyle;c.beginPath();c.moveTo(0,-8);c.lineTo(8,5);c.lineTo(-8,5);c.fill()
  }
  c.restore();return true
 }

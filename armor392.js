@@ -29,7 +29,9 @@ function coreFace392(c,x,y,size,dir){
 function coreForm392(c,p,custom){
  if(!p.sub&&!p.flux&&!p.wheel&&(p.mode==='cube'||!custom&&(p.mode==='ship'||p.mode==='ufo')))return;
  const size=p.wheel?26:p.mode==='wave'?17:p.mode==='robot'?21:24;
- coreFace392(c,0,p.mode==='robot'?-6:0,size,p.gdir)
+ // Default bodies already flipped the canvas. Workshop sprites restore it.
+ const dir=custom||p.wheel?p.gdir:1;
+ coreFace392(c,0,p.mode==='robot'?-6*dir:0,size,dir)
 }
 
 var moon383=false,moonArt383;
