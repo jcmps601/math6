@@ -335,7 +335,7 @@ function dress(a,items,dyes=[0,0,0]){
 }
 function createWardrobe(){
   let dyes=[0,0,0],storageKey='',items=cleanOutfit(),preview,modal,scene3,cam,gl
-  let state=null,generation=0,queue=Promise.resolve(),refresh,notice
+  let state=null,generation=0,queue=Promise.resolve(),refresh,notice,opening
   function makeDialog(){
     const el=document.createElement('dialog')
     if(el.showModal)return el
@@ -348,7 +348,7 @@ function createWardrobe(){
     }
     return el
   }
-  function close(){dismiss();modal?.close();notice?.close()}
+  function close(){opening=null;dismiss();modal?.close();notice?.close()}
   function clear(){generation++;state=null;earned=[];badge();close();storageKey='';dyes=[0,0,0];items=cleanOutfit();dress(avatar,items)}
   function load(seat){
     storageKey='island-fitting-v1-'+seat
@@ -372,7 +372,7 @@ function createWardrobe(){
   }
   function icon(id,size,set){
     studio()
-    preview.setColor(color)
+    preview.setColor(room.baseColor())
     dress(preview,set||outfitSlots.map(ids=>ids.includes(id)?id:0))
     preview.root.rotation.y=outfitSlots[2].includes(id)?2.65:.25
     cam.left=-1.65;cam.right=1.65;cam.top=1.55;cam.bottom=-1.55;cam.updateProjectionMatrix()
@@ -492,16 +492,16 @@ function createWardrobe(){
   }
   function sync(wear,tints,claim){
     const school=room.shop(),epoch=generation
-    if(!school?.seat()&&!school?.teacher())return Promise.resolve(false)
-    if(school.trial()){
-      if(!storageKey)load(school.seat())
+    if(school&&!school.seat()&&!school.teacher())return Promise.resolve(false)
+    if(!school||school.trial()){
+      if(school&&!storageKey)load(school.seat())
       if(wear){
         items=wear.slice();dyes=tints.slice()
         try{localStorage.setItem(storageKey,JSON.stringify(items));localStorage.setItem(storageKey+'-colors',JSON.stringify(dyes))}catch{say('這次穿搭只保留到離島。')}
         if(room.active)room.wear(items,dyes)
       }
-      state={free:true,own:outfitSlots.flat()}
-      if(room.active)dress(avatar,items,dyes)
+      state={free:true,own:school?outfitSlots.flat():IslandStyles.free}
+      if(!school||room.active)dress(avatar,items,dyes)
       return Promise.resolve(true)
     }
     async function run(){
@@ -532,6 +532,7 @@ function createWardrobe(){
   }
   function progress(id){
     if(!id||state.own.includes(id))return '已擁有'
+    if(state.free)return '這款只能試穿'
     if(id>40)return '挖地、蓋東西、一起玩都有機會！'
     if(state.prices[id])return state.prices[id]+' 金幣'
     const goal=(s,n,total)=>s+' '+Math.min(n||0,total)+'／'+total
@@ -543,22 +544,31 @@ function createWardrobe(){
   }
   async function open(resume){
     const school=room.shop()
-    if(!school)return
     const epoch=generation
-    if(resume!==true&&!await sync()&&!state){say('請連線後再打開衣櫃。');return}
-    if(epoch!==generation||modal?.open)return
+    if(modal?.open||opening)return
+    const request=opening={}
+    clearInput();walk=jumpUntil=0
+    const synced=resume===true||await sync()
+    if(opening!==request)return
+    if(!synced&&!state){opening=null;say('請連線後再打開衣櫃。');return}
     if(resume!==true&&!notice?.open)pending()
     if(notice?.open){
-      notice.addEventListener('close',()=>{if(epoch===generation&&!notice.open&&state)open(true)},{once:true})
+      notice.addEventListener('close',()=>{
+        if(opening!==request)return
+        opening=null
+        if(!notice.open&&state)open(true)
+      },{once:true})
       return
     }
+    opening=null
+    clearInput()
     if(!modal){
       modal=makeDialog();modal.id='fitting'
       if(!modal.parentNode)document.body.append(modal)
       studio()
     }
     let draft=items.slice(),tints=dyes.slice(),slot=0,angle=.32,x
-    preview.setColor(color)
+    preview.setColor(room.baseColor())
     modal.textContent=''
     function add(tag,parent=modal,text=''){
       const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
@@ -572,7 +582,8 @@ function createWardrobe(){
     const status=add('small')
     function clock(){
       if(epoch!==generation)return
-      status.textContent=(state.free?'自由試穿':state.coins+' 金幣')+'　·　'+(room.active?(school.clock()?'剩下'+school.clock():'免計時'):'大廳不計時')
+      if(!school)status.textContent=room.active?'舊房號只能試穿，夥伴看到的是原色':'自己玩 · 穿搭存在這台裝置'
+      else status.textContent=(state.free?'自由試穿':state.coins+' 金幣')+'　·　'+(room.active?(school.clock()?'剩下'+school.clock():'免計時'):'大廳不計時')
     }
     clock()
     const timer=setInterval(clock,1000)
@@ -596,6 +607,7 @@ function createWardrobe(){
       const buying=price&&!state.own.includes(id)
       description.textContent=slot===5?(locked?'還有驚喜款沒解鎖，可以先試穿':'整套穿上，也可以再換單件'):slot===6?'選一種顏色試試看':!id?'這個位置先空著':progress(id)
       actions.textContent=''
+      if(!school&&room.active){button(actions,'試穿完畢',()=>modal.close()).className='primary';return}
       if(buying&&price>balance)description.textContent+=' · 還差 '+(price-balance)+' 金幣'
       if(buying&&!school.wallet()?.online)description.textContent+=' · 連線後才能購買'
       const btn=button(actions,buying?'購買':locked?'有未擁有的造型':'穿上',async()=>{
@@ -622,7 +634,7 @@ function createWardrobe(){
         const saved=await sync(draft.slice(),tints.slice())
         if(epoch!==generation||!modal.open)return
         if(saved){
-          modal.close();if(room.active)closePanel()
+          modal.close()
         }else{busy=false;controls();description.textContent='穿搭還沒存好，請稍後再試。'}
       })
       btn.className='primary'
@@ -673,7 +685,7 @@ function createWardrobe(){
         const row=channel===2?skinTones:fabric
         row.forEach((c,j)=>{
           const b=button(choices,'',()=>{tints[channel]=j;update()});b.className='swatch'
-          if(c)add('i',b).style.background='#'+c.toString(16).padStart(6,'0')
+          add('i',b).style.background=c?'#'+c.toString(16).padStart(6,'0'):channel===2?'#fff2cf':colors[room.baseColor()]
           add('span',b,channel===2?skinNames[j]:labels[j])
           b.setAttribute('aria-pressed',tints[channel]===j)
         })
@@ -697,5 +709,5 @@ function createWardrobe(){
     modal.showModal();update()
     const observer=new ResizeObserver(draw);observer.observe(stage);modal.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();refresh=null},{once:true})
   }
-  return {load,clear,open,sync,close,badge,hint,current:()=>[items,dyes]}
+  return {load,clear,open,sync,close,badge,hint,get showing(){return !!opening||modal?.open},current:()=>[items,dyes]}
 }

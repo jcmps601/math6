@@ -77,8 +77,7 @@ function islandRoom(){
     visitor=!!value;dirty=true;document.body.classList.toggle('visiting',visitor);status()
   }
   const school=(embedded||key)?classIsland({occupants:()=>roster,key,send,probe,enter:id=>{code=id;connect(id)},exit:silent=>leave(silent),
-    live:()=>!!solo&&ready,waiting:()=>pending.length,refresh:status,backRoom:panelRoom,
-    paint:i=>{if(i!==undefined){hue=i;keep('color',hue)}return hue}}):null
+    live:()=>!!solo&&ready,waiting:()=>pending.length,refresh:status,backRoom:panelRoom}):null
   let badLink=!school&&initialIslandHash&&!accept(initialIslandHash)
   initialIslandHash=''
   addEventListener('hashchange',()=>{
@@ -97,13 +96,13 @@ function islandRoom(){
   function title(){
     if(school)return school.list()
     panel('601 方塊島',badLink?invalid:'自己蓋一座島，或和同學一起蓋！',[
-      ['自己玩',()=>{if(world.legacySave)save();first?guide():closePanel()},'primary'],['一起玩',()=>lobby()]])
+      ['自己玩',()=>{wardrobe.load('solo');if(world.legacySave)save();first?guide():closePanel()},'primary'],['一起玩',()=>lobby()]])
   }
   function lobby(note=''){
     if(school)return school.list()
     if(!invite)return panel('一起玩','請從學習平台進入，和同學一起玩。',[['返回',title]])
     if(note===errors[4001])askPass=true
-    panel('一起玩',note||'先選名字和顏色。',[
+    panel('一起玩',note||'先選名字。進房後點笑臉可以試穿。',[
       ['返回',title],['開房',()=>join(true)],['進房',()=>join(false),'primary']])
     const area=document.createElement('div')
     area.className='roomForm';$('message').append(area)
@@ -114,16 +113,14 @@ function islandRoom(){
       if(options){options.forEach(t=>el.add(new Option(t)));el.selectedIndex=index}
       return el
     }
-    const who=field('名字',names,name),paint=field('顏色',['橘色','黃色','綠色','藍色','紫色','粉色'],hue)
-    paint.style.borderColor=colors[hue]
-    paint.onchange=()=>paint.style.borderColor=colors[paint.selectedIndex]
+    const who=field('名字',names,name)
     const pw=askPass||!invite?field('通行碼'):null,room=field('房號')
     if(pw){pw.type='password';pw.autocomplete='off';pw.maxLength=64}
     room.inputMode='numeric';room.value=start?.number||(/^[1-9]\d{3}$/.test(code)?code:'');room.placeholder='開房不用填';room.maxLength=10;room.autocomplete='off'
     async function join(create){
       if(!area.isConnected)return
       const pass=pw?pw.value.trim():invite.pass
-      name=who.selectedIndex;hue=paint.selectedIndex
+      name=who.selectedIndex
       if(!create)code=room.value.trim().toUpperCase()
       if(!passPattern.test(pass))return lobby(errors[4001])
       if(!create&&!roomPattern.test(code))return lobby(errors[4004])
@@ -295,6 +292,7 @@ function islandRoom(){
     if(reconnect&&capabilitiesChanged)loadBelt(school?.seat()??"solo")
     if(!solo){
       loadBelt(school?.seat()??'solo')
+      if(!school)wardrobe.clear()
       if(saveTimer)save()
       solo={data:world.pack(),history:world.history.slice(),color,first,point:[p.x,p.y,p.z]}
       color=hue;suit()
@@ -698,7 +696,7 @@ function islandRoom(){
   })
   return {title,lobby,panelRoom,tick,labels,
     shop:()=>school,shopCode:()=>solo&&ready?code:null,
-    trial:()=>!!solo&&ready&&!!school,
+    baseColor:()=>school||solo?hue:color,
     wear:(items,dye)=>{if(start?.features===2&&school?.trial())send(['wear',items,dye])},get visiting(){return visitor},get active(){return !!solo},
     can:e=>{
       if(e.stream)return false
@@ -711,5 +709,5 @@ function islandRoom(){
     deny:e=>school?.readonly()?'觀看中，請先開始管理。':visitor?'參觀中，不能修改作品。':pending.length>=limit?full:solo&&!building()?'正在確認遊戲時間，請稍等。':e&&!allowed(e)?denied:'靠近一點，選一格空位或換個角度試試。',
     motion:a=>{if(ready&&modernItems){position(poseNow());send(a)}},
     apply:e=>solo?request('e',[e.x,e.y,e.z,e.type,e.rot,e.state],e):world.applyEdit(e),
-    undo:()=>request('undo'),color:i=>{hue=i;keep('color',i);send(['color',i])}}
+    undo:()=>request('undo')}
 }

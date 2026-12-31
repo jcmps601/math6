@@ -1,5 +1,5 @@
 'use strict'
-function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,refresh,backRoom}){
+function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,backRoom}){
   let bridge
   try{if(parent!==window)bridge=parent.__learn601}catch{}
   const adj='快樂 勇敢 夢幻 明亮 閃耀 繽紛 幸福 溫暖 神奇 自在 友善 美好 悠閒 開心 萌萌 活力'.split(' ')
@@ -88,8 +88,6 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
           else change()
         })
       }else{
-        const c=select(menu,'顏色',['橘色','黃色','綠色','藍色','紫色','粉色'],paint())
-        c.onchange=()=>paint(c.selectedIndex)
         menu.prepend(label(auth.seat)+(auth.seat>=98?' 免扣券':' 一張券 15 分鐘'))
       }
       const possible=r=>!!target?.possible?.includes(r.code)

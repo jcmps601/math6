@@ -823,18 +823,7 @@ function suit(){
   avatar.setColor(color);$('look').style.setProperty('--suit',colors[color]);
 }
 suit();
-$('look').onclick=()=>{
-  panel('選一個你喜歡的顏色','',[['回小島',closePanel,'primary']]);
-  if(room.trial()){
-    const tryOn=document.createElement('button')
-    tryOn.textContent='衣櫃';tryOn.onclick=wardrobe.open;wardrobe.badge(tryOn);$('actions').prepend(tryOn)
-  }
-  colors.forEach((value,i)=>{
-    const btn=document.createElement('button');btn.style.background=value;
-    btn.setAttribute('aria-label','橘黃綠藍紫粉'[i]+'色');
-    btn.onclick=()=>{color=i;suit();if(room.active)room.color(i);else save();closePanel()};$('message').append(btn);
-  });
-};
+$('look').onclick=()=>wardrobe.open();
 function restart(confirming=false){
   if(outdated)return say(warning)
   panel(confirming?'最後一次確認':'重新開始？',confirming?'確定清掉你蓋的所有方塊嗎？清掉後就不能復原了。':'小島會變回一開始的樣子。',[
@@ -849,7 +838,7 @@ function guide(i=0){
     ...(modernItems?[['布置小島','背包能找名字、顏色和最近用過的東西。按旋轉換方向，圓柱和半磚轉一圈還能換擺法。空手點家具就能坐、躺或開關，走路或跳起來就能站起來。靠近梯子往前爬、往後下，放手就停。挖地和合作蓋房子，每天最多發現兩款！']]:[]),
     ['走走看','左手推搖桿走路，右手按「跳」。搖桿推到底一秒就能小跑。電腦用方向鍵或 WASD 走路，按住 Shift 小跑，按空白鍵跳。'],
     ...(buckets?[['做一座瀑布',waterGuide]]:[]),
-    ['看看四周','右手在空白處滑動，就能轉頭。兩指張開看近，合起來看遠。電腦用滑鼠拖曳轉頭，按 ＋、－ 或 Ctrl 加滾輪調遠近。按「地圖」可以回到出生點，按小喇叭能開關聲音。'],
+    ['看看四周','右手在空白處滑動，就能轉頭。兩指張開看近，合起來看遠。電腦用滑鼠拖曳轉頭，按 ＋、－ 或 Ctrl 加滾輪調遠近。按「地圖」可以回到出生點，按小喇叭能開關聲音。點右上角的笑臉打開衣櫃，在「配色」選「原色」就能換回原來的顏色。'],
     ['換視角和工具','按「視角」或 V，切換第一人稱和第三人稱。按「收起」藏起工具，再點手上的東西展開。按背包或 E，先選格子再選物品。可以連續換好 10 格，再按「回小島」或 E。按 1 到 9、0 或滾輪換格。再點一次選好的格子就能空手開門，按「拆」才會拆。'],
     ...(world.minY<0?[['往下挖','新挖的地道不會進水。帶盞燈，往下看，跳起來在腳下放方塊，就可以爬回地面。也可以打開地圖回到出生點。']]:[]),
     ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿已經解鎖的款式。想看範例，按「靈感」選作品，再按「開始蓋」。']
@@ -860,8 +849,8 @@ function guide(i=0){
     ...(last?[]:[['略過',closePanel]]),[last?'開始玩':'下一步',last?closePanel:()=>guide(i+1),'primary']]);
 }
 $('info').onclick=()=>panel('方塊島 · 更新說明',(buckets?waterGuide:'')+(world.minY===0?'這座島還在用舊版地基，現在只能挖三層。':'可以往下多挖 24 層！新挖的地道是乾的，帶盞燈照亮路。往下看，跳起來在腳下放方塊，就能一層一層爬回來。')+'兩指張開或合起來調遠近，電腦用 Ctrl 加滾輪或 ＋、－。在地圖可恢復預設遠近。'+(room.shop()?
-  '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時可以看、開關門'+(modernItems?'、坐下和躺下':'')+'。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝。大廳逛衣櫃不計時，進島後會繼續計時。':
-  '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。自己玩的作品存在這台裝置。'),[
+  '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時可以看、開關門'+(modernItems?'、坐下和躺下':'')+'。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝、配色。大廳逛衣櫃不計時，進島後會繼續計時。':
+  '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。點笑臉進衣櫃換裝、配色。自己玩的作品存在這台裝置，舊房號房間只能試穿。'),[
   ['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
 const book=ideaBook();
 const wardrobe=createWardrobe();
@@ -923,7 +912,7 @@ function frame(now){
     });
   }
   if(controls.editing)return;
-  if(overlay.hidden)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
+  if(overlay.hidden&&!wardrobe.showing)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
   const t=now*.001;
   pose(t);audioFX.update(world,p);
   follow();room.labels();terrain.update(camera);
