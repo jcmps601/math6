@@ -4665,6 +4665,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v420',d:'1/1',it:[['','方塊島的「收藏」多了寵物窩！選一隻自己的寵物，看牠在附近散步、回窩睡覺。牠也會留在原來的寵物屋。','img/pet/chick-0.webp']]},
 {v:'v419',d:'1/1',it:[['','平板和電腦左邊的選單，也能看更新說明和獎勵說明了。','img/ui/rw-star.webp']]},
 {v:'v418',d:'1/1',it:[['','方塊島更新時會提醒你，等一下再試，也可以先自己玩！','img/ui/vs-island.svg']]},
 {v:'v417',d:'12/31',it:[['','排行榜會跟著畫面大小排好，寵物不會擋住分數了！照顧寵物的按鈕搬到房間下面，農場的田也看得更清楚了。','img/ui/nav-pet.webp']]},
@@ -5795,7 +5796,7 @@ const files415={
     'img/ui/rw-star0.webp','img/ui/ic-seed-sprout.webp','img/co/gem-front.webp',
     'bk.js','ico.js','img/game/game-clock.webp','img/ui/ic-pet-dex.webp','img/ui/rw-ticket.webp'],
   'island-trial401.html?solo=1':['solo-island415.js','invite-list.js','island/style.css','island/ideas.css',
-    ...'boot room config class three blocks flow world art sound controls preview styles wardrobe designs ideas liquid titles collection aquarium game'.split(' ').map(k=>'island/'+k+'.js')]
+    ...'boot room config class three blocks flow world art sound controls preview styles wardrobe designs ideas liquid titles collection aquarium petmodels petwalk game'.split(' ').map(k=>'island/'+k+'.js')]
 };
 function solo415(f){return Object.prototype.hasOwnProperty.call(files415,f)}
 async function cached415(f){
@@ -7258,6 +7259,20 @@ const islandMythConditions={
   't-myth3':'數學和國語各有 5 個三星單元，再達成 38 個三星單元，或有 34 個三星單元和 35 個一般成就',
   't-myth4':'集齊三套神話收藏、認真答對 10,000 題，完成今日任務 50 天'
 }
+function islandPets(win){
+  if(!islandFrame(win)||!sum?.pet)return [];
+  const p=sum.pet,rows=[];
+  function copy(sp,v){
+    if(!v||typeof v!=='object')return;
+    const xp=Number(v.xp)||0;
+    // pet.js cum(7), cum(18), cum(30). The island checks which forms exist.
+    const stage=xp>=27260&&p.bts?.[sp]?3:xp>=9860?2:xp>=1500?1:0;
+    rows.push([sp,stage,Number.isInteger(v.nm)?v.nm:null,v.x|0]);
+  }
+  if(p.st==='pet')copy(p.sp,p);
+  for(const [sp,v] of Object.entries(p.box||{}))if(p.st!=='pet'||sp!==p.sp)copy(sp,v);
+  return rows;
+}
 function islandFish(win){
   if(!islandFrame(win)||!sum||!window.AQUA)return null;
   const a=AQUA.model.normalize(sum.aq||{});
@@ -7314,7 +7329,7 @@ async function islandTransaction(win,id,balance,gifts){
 let islandPayment=null;
 window.__learn601={
   soloIsland415:win=>islandFrame(win)&&vt.f==='island-trial401.html?solo=1'?user.seat:null,
-  islandWallet,islandTitles,islandFish,
+  islandWallet,islandTitles,islandFish,islandPets,
   islandPresence(win,on){if(islandFrame(win))vt.inIsland=on},
   islandTarget(win,rooms){
     if(!islandFrame(win)||!vt.invitation)return;
@@ -9272,7 +9287,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v419';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v420';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

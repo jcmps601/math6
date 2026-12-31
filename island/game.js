@@ -384,7 +384,14 @@ function pick(){
   }
   if(!hit||hit.point.distanceTo(p)>8)return null;
   const normal=hit.face.normal;
-  const cell=hit.point.addScaledVector(normal,-.0001).floor();
+  const cell=hit.point.clone().addScaledVector(normal,-.0001).floor();
+  const swatch=hit.uv?.x*count
+  if(terrain.chunks.includes(hit.object)&&IslandBlocks.textures[Math.floor(swatch)-67]?.color){
+    cell.x=Math.round(hit.point.x-2*(swatch%1-.25))
+    cell.z=Math.round(hit.point.z-(hit.uv.y-.42)/.16)
+    const axis=['x','y','z'].sort((a,b)=>Math.abs(normal[b])-Math.abs(normal[a]))[0]
+    const sign=Math.sign(normal[axis]);normal.set(0,0,0);normal[axis]=sign
+  }
   const old=world.read(cell.x,cell.y,cell.z);
   const mineral=old.type===3&&world.visibleOre?.(cell.x,cell.y,cell.z);
   if(mineral&&overlay.hidden){
@@ -506,6 +513,11 @@ view.onpointerup=e=>{
   if(pointer===drag)drag=null;else extraTaps.delete(e.pointerId);
   if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
     point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
+    if(collection.pets&&(room.visiting||room.shop()?.readonly()||!selected&&!removeMode&&!copying)){
+      ray.setFromCamera(aim,camera)
+      const nest=collection.petHit(ray,terrain.chunks)
+      if(nest){collection.open(nest);return}
+    }
     const edit=room.shop()?.readonly()?pick():preview();
     if(edit?.display){collection.open(edit);return}
     if(room.shop()?.readonly())return;
@@ -849,6 +861,7 @@ function guide(i=0){
     ...(world.minY<0?[['往下挖','新挖的地道不會進水。帶盞燈，往下看，跳起來在腳下放方塊，就可以爬回地面。也可以打開地圖回到出生點。']]:[]),
     ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿已經解鎖的款式。想看範例，按「靈感」選作品，再按「開始蓋」。']
   ];
+  if(collection.pets)steps.push(['寵物窩','在背包「收藏」放下寵物窩，選一隻自己的寵物。牠會在附近散步、回窩睡覺。空手點牠或窩能看介紹，自己的還能換寵物或收起。每人最多 2 個窩，每島最多 6 個，空窩也算。小島選單可以開關這台裝置的「顯示寵物」。'])
   if(collection.fishing)steps.push(['展示魚和魚拓','背包「收藏」有小、中、大魚缸，能放 1、3、6 條養過或釣過的魚。同一種可以放好幾次！每座島最多 24 條，空位也算。魚拓只能選釣過的魚，大小合計最多 20 張。破紀錄後空手點自己的魚拓，按「擺好了」就能更新。展示不會搬走魚，也不用餵。'])
   if(collection.enabled)steps.push(['展示稱號','打開背包的「收藏」，放下獎盃座、獎狀框或展示櫃。選自己得到的稱號，也可以先留空。空手點自己的就能更換，點同學的能看介紹。稱號留在平台，不花金幣。每座島最多放 30 個，展示櫃算 3 個，空位也算。'])
   if(room.shop())steps.push(['邀同學一起玩','每人能建一座島，已有兩座都會保留。新島只有你和夥伴能進。想讓大家來參觀，到「島主設定」打開「開放參觀」，再把「小島選單」裡的 4 碼房號告訴同學。'])
