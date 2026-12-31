@@ -152,7 +152,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path+'?format=4&items=410',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -186,7 +186,7 @@ function islandRoom(){
   }
   badge.onclick=panelRoom
   function leave(silent=false){
-    modernItems=climbing=false;resting=null;unlocked.clear()
+    buckets=true;modernItems=climbing=false;resting=null;unlocked.clear()
     controls.cancel();wardrobe.clear();school?.reset();permission(false);renewed=false
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
     for(const s of probes)s.close()
@@ -276,6 +276,7 @@ function islandRoom(){
       if(m.kind==='pong'){
         const ms=performance.now()-m.num;quality=ms<130?'好':ms<270?'普通':'差';status()
       }
+      if(m.kind==='bounce'){resting=null;climbing=false;relocate(m.at);steam()}
       if(m.kind==='correct')relocate(m.at)
       if(m.kind==='retryPose')lastPose=''
       if(m.kind==='home'&&ready){ready=false;status();send(['sync'])}
@@ -287,9 +288,11 @@ function islandRoom(){
     climb=drift=null;vy=0;ground=true;dirty=true;lastPose=''
   }
   function restore(buf){
-    modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
+    const capabilitiesChanged=buckets!==(start.flow===411)
+    buckets=start.flow===411;modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
     resting=null;climbing=false
     const reconnect=!!solo
+    if(reconnect&&capabilitiesChanged)loadBelt(school?.seat()??"solo")
     if(!solo){
       loadBelt(school?.seat()??'solo')
       if(saveTimer)save()
@@ -332,7 +335,7 @@ function islandRoom(){
   }
   function position(pose){
     const str=JSON.stringify(pose)
-    if(str!==lastPose){send(['p',...pose]);lastPose=str;sent=performance.now()}
+    if(str!==lastPose||world.hot(p.x,p.y,p.z,resting,climbing)){send(['p',...pose]);lastPose=str;sent=performance.now()}
   }
   function pump(){
     clearTimeout(pumpTimer)
@@ -400,7 +403,7 @@ function islandRoom(){
     }
     if(deny){
       if(front?.applied)placement.fade(front.edit.type?front.edit:front.old)
-      say(({locked:'還沒解鎖',time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
+      say(({...flowHints,locked:'還沒解鎖',time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
       fx('deny')
     }else{
       seq=m.seq
@@ -483,7 +486,7 @@ function islandRoom(){
       if(!f.root.visible)f.placed=false
       f.wave=Math.max(0,f.wave-dt*3.6)
       if(f.root.visible)f.animate(now*.001,a,w,air>.5,down,Math.sin(f.wave*Math.PI),stride,
-        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null,f.rest,f.ladder)
+        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null,f.rest,f.ladder,!!world.flow.touch(x,y,z,1,.24,.64,true))
     }
   }
   // Only the render root moves. Reserve the local player's spot first, then
@@ -698,6 +701,7 @@ function islandRoom(){
     trial:()=>!!solo&&ready&&!!school,
     wear:items=>{if(start?.features===2&&school?.trial())send(['wear',items])},get visiting(){return visitor},get active(){return !!solo},
     can:e=>{
+      if(e.stream)return false
       if(!solo)return world.canEdit(e)
       if(!allowed(e)||Math.hypot(e.x+.5-p.x,e.y+.5-p.y,e.z+.5-p.z)>9)return false
       const bodies=[p,visual]

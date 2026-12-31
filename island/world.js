@@ -1,5 +1,6 @@
 'use strict';
 const catalog=typeof module!=='undefined'?require('./blocks.js'):IslandBlocks;
+const makeFlow=typeof module!=='undefined'?require('./flow.js'):createFlow;
 const islandSize=Object.freeze({size:96,height:32,minY:-24,chunk:6});
 // Negative layers follow the unchanged 32 layers. Adjacent Y need not be adjacent in memory.
 function islandIndex(x,y,z){
@@ -35,7 +36,7 @@ function createIsland(player, changed=()=>{},visual=null) {
       if(y<0&&!(mask&(1<<-y)))continue;
       for(let z=Z;z<Z+C;z++){
         const start=index(X,y,z);
-        for(let x=X,i=start;x<X+C;x++,i++)if(cells[i]){
+        for(let x=X,i=start;x<X+C;x++,i++)if(cells[i]&&!(cells[i]&32768)){
           buffer[n++]=x;buffer[n++]=y;buffer[n++]=z;buffer[n++]=cells[i];
         }
       }
@@ -43,7 +44,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     return n;
   }
   function top(x,z){
-    for(let y=H-1;y>=min;y--)if(get(x,y,z))return y+1;
+    for(let y=H-1;y>=min;y--)if(raw(x,y,z)&&!(raw(x,y,z)&32768))return y+1;
     return 0;
   }
   // The entire legacy square, including water and empty space, is reserved.
@@ -118,6 +119,7 @@ function createIsland(player, changed=()=>{},visual=null) {
       }
   }
   const coords=i=>({x:i%N,y:i<deep?Math.floor(i/A):H-1-Math.floor(i/A),z:Math.floor(i/N)%N});
+  const flow=makeFlow({index,coords,inside,raw,wet,dirs:catalog.dirs});
   const variant=c=>variants[c&4095];
   const part=c=>variant(c).parts[(c>>12)&3];
 
@@ -167,7 +169,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     if(!inside(x,y,z)||y===min||!Number.isInteger(type)||type<0||type>=list.length||
        !Number.isInteger(rot)||rot<0||rot>(d?.dir?3:0)||
        !Number.isInteger(state)||state<0||state>+!!(d?.toggle||d?.flip))return;
-    const i=index(x,y,z),code=type?catalog.codeOf(d,rot,state):0;
+    const i=index(x,y,z),code=type?catalog.codeOf(d,rot,state)|(d.liquid?32768:0):0;
     if(!d?.pair)return [[i,code]];
     const offsets=variant(code).offsets;
     if(offsets.every(([a,b,c])=>inside(x+a,y+b,z+c)))
@@ -184,6 +186,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     const pos={x,y,z};
     for(let i=Math.floor(x-.3399);i<=x+.3399;i++)for(let k=Math.floor(z-.3399);k<=z+.3399;k++)
       for(let j=Math.floor(y);j<y+1.7799;j++){
+        if(flow.counts[2]&&flow.at(i,j,k)?.k===3){h=Math.max(h,j+1);continue}
         const c=raw(i,j,k);if(!c)continue;
         for(const b of part(shape(c,i,j,k)).hit)if(touches(b,i,j,k,pos)){
           if(walking&&list[variant(c).type].fence)return Infinity;
@@ -219,6 +222,51 @@ function createIsland(player, changed=()=>{},visual=null) {
     if(best)return best;
     const [a,b]=home();return [a+.5,top(a,b),b+.5];
   }
+  function hot(x,y,z,rest,ladder=false,live=false){
+    if(!flow.counts[2])return false;
+    if(flow.touch(x,y,z,2,ladder?.52:.35,1.77,live))return true;
+    if(!rest)return false;
+    const {sx,sy,sz,facing}=rest,d=list[rest.type],a=facing*Math.PI/2;
+    const h=sy+(d.lie?(rest.height||d.lie):d.sit)/16;
+    return !!(flow.touch(sx+.5,h,sz+.5,2,.53,d.lie?.72:1.3,live)||
+      d.lie&&flow.touch(sx+.5+Math.sin(a),h,sz+.5+Math.cos(a),2,.53,.72,live));
+  }
+  function foothold(x,y,z){
+    return x>=.34&&x<=N-.34&&z>=.34&&z<=N-.34&&!(wet(x,z)&&y>=1&&y<3)&&
+      !blocked(x,y,z)&&!hot(x,y,z)&&Math.abs(surface(x,y-.04,z)-y)<.001;
+  }
+  function refuge(x,y,z,last,excludeCenter=false){
+    let best=null,dist=Infinity;
+    function tryCell(i,j,k){
+      if(excludeCenter&&!i&&!k)return;
+      const a=Math.floor(x)+i+.5,b=Math.floor(z)+k+.5;
+      if(a<0||b<0||a>=N||b>=N)return;
+      const h=surface(a,Math.floor(y)+j-.05,b);
+      if(!Number.isFinite(h)||Math.abs(h-y)>1.1)return;
+      const delta=Math.hypot(a-x,h-y,b-z);
+      if(delta<dist&&foothold(a,h,b)){best=[a,h,b];dist=delta}
+    }
+    for(let radius=0;radius<=8;radius++){
+      for(let i=-radius;i<=radius;i++)for(let k=-radius;k<=radius;k++){
+        if(Math.max(Math.abs(i),Math.abs(k))!==radius)continue;
+        for(const j of [0,1,-1,2])tryCell(i,j,k);
+      }
+      if(dist<radius+.5)return best;
+      if(radius===1&&!best&&last&&(!excludeCenter||Math.hypot(last[0]-x,last[2]-z)>.75)&&foothold(...last))return last;
+    }
+    // A flooded shaft can have its only exit above the rim.
+    if(!best)for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++){
+      const a=Math.floor(x)+i+.5,b=Math.floor(z)+k+.5;
+      for(let j=Math.ceil(y);j<=H;j++){
+        const h=surface(a,j-.05,b);
+        if(!Number.isFinite(h)||h<y||!foothold(a,h,b))continue;
+        const delta=Math.hypot(a-x,h-y,b-z);
+        if(delta<dist){best=[a,h,b];dist=delta}
+        break;
+      }
+    }
+    return best;
+  }
   function move(p,axis,amount,ground){
     const prev=p[axis];p[axis]=Math.max(.35,Math.min(N-.35,prev+amount));
     const h=surface(p.x,p.y,p.z,true);
@@ -231,6 +279,7 @@ function createIsland(player, changed=()=>{},visual=null) {
   function plan(edit,players=player?(visual?[player,visual]:[player]):[]){
     const next=entries(edit);if(!next)return;
     const {x,y,z,type}=edit,old=read(x,y,z);
+    if(list[type]?.liquid&&flow.issue(x,y,z,list[type].liquid))return;
     if(!type&&!old.type)return;
     if(type&&old.type&&(!list[type].toggle||old.type!==type||old.y!==y||old.x!==x||old.z!==z||
        old.rot!==(edit.rot??0)||old.state===(edit.state??0)))return;
@@ -247,6 +296,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     const dirty=new Set();
     for(const [i,c] of op.changes){
       cells[i]=c;
+      flow.edit(i,c&32768?list[variant(c).type].liquid:0);
       const {x,y,z}=coords(i),chunk=Math.floor(x/C)+R*Math.floor(z/C);
       mark(x,y,z);dirty.add(chunk);
       const affects=(a,b)=>get(a,y,b)||get(a,y-1,b);
@@ -256,6 +306,7 @@ function createIsland(player, changed=()=>{},visual=null) {
       if(z%C===C-1&&z<N-1&&affects(x,z+1))dirty.add(chunk+R);
     }
     const old=op.old;
+    if(list[old.type]?.liquid||list[edit.type]?.liquid){changed([],{source:true});return true}
     if(edit.y<2&&(list[old.type]?.glow||list[edit.type]?.glow||list[edit.type]?.lamp||list[old.type]?.lamp)){
       markLamp(edit.x,edit.z,dirty);
       changed([...dirty],{from:Math.max(min,edit.y-2),to:Math.min(H,edit.y+3)});
@@ -270,7 +321,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     if(!applyEdit(history[history.length-1],undefined,false))return false;
     history.pop();return true;
   }
-  function reset(){cells.set(base);min=L;endLayer=deep;layers.fill(0);lit.fill(0);freezeWater();history.length=0}
+  function reset(){flow.clear();cells.set(base);min=L;endLayer=deep;layers.fill(0);lit.fill(0);freezeWater();history.length=0}
   // v4: bits 0..11 fixed variant (including rotation/state), 12..13 part,
   // 14 reserved state, 15 liquid source. Derived parts and flow are never stored.
   function pack(){
@@ -346,11 +397,15 @@ function createIsland(player, changed=()=>{},visual=null) {
         i=end;
       }
     }
-    const pairs=[],lamps=[];
+    const pairs=[],lamps=[],springs=[],counts=[0,0,0];
     for(let i=start;i<volume;i++){
       const c=tmp[i];
       if(!c||(!old&&c===base[i]))continue;
-      if(!variants[c]||variants[c].derived||!modern&&c>127)throw Error('請更新方塊島再開啟作品。');
+      const kind=list[variant(c)?.type]?.liquid;
+      if(modern&&kind&&c===(32768|(c&4095))){
+        check(++counts[kind]<=(kind===1?64:32));springs.push([i,kind]);continue;
+      }
+      if(kind||!variants[c]||variants[c].derived||!modern&&c>127)throw Error('請更新方塊島再開啟作品。');
       if((list[variants[c].type].glow||list[variants[c].type].lamp)&&(i>=deep||i<plane*5))lamps.push(old?migrate(i):i);
       if(list[variants[c].type].pair)pairs.push(i);
     }
@@ -367,6 +422,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     reset();
     if(old){for(let i=plane;i<volume;i++)cells[migrate(i)]=tmp[i]}
     else cells.set(tmp);
+    for(const [i,k] of springs)flow.edit(i,k);
     for(const i of lamps)markLamp(i%N,Math.floor(i/N)%N);
     if(modern){
       for(const i of extra)water[i]=255;
@@ -414,7 +470,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     legacySave=version!==4;
     return color;
   }
-  return {...islandSize,get minY(){return min},volume:cells.length,index,lit,
+  return {...islandSize,flow,hot,foothold,refuge,get minY(){return min},volume:cells.length,index,lit,
     get waterVersion(){return waterVersion},water,wet,freezeWater,
     native:e=>base[index(e.x,e.y,e.z)]===raw(e.x,e.y,e.z),ore,ladder,shape,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
     get legacySave(){return legacySave},undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};

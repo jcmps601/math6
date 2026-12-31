@@ -60,7 +60,7 @@ const IslandBlocks=(()=>{
     薄牆:[224,1504],斜角:[225,1512],連接柵欄:[226,1520],柵欄門:[227,1528],
     活板門:[228,1536],木梯:[229,1544],鐵梯:[230,1552],藤蔓:[231,1560],
     煤礦:[232,1568],鐵礦:[233,1576],金礦:[234,1584],藍寶石礦:[235,1592],
-    彩虹礦:[236,1600],
+    彩虹礦:[236,1600],水桶:[237,1608],岩漿桶:[238,1616],
   };
   function add(name,group,paint,model,options={}){
     const [type,code]=ids[name];
@@ -251,6 +251,12 @@ const IslandBlocks=(()=>{
   }
   for(const t of [36,40]){
     const d=list[t];d.flip=[B(0,8,0,16,8,16,t===36?20:21)];d.flipCode=2400+t;
+  }
+  for(const kind of [1,2]){
+    add(kind===1?'水桶':'岩漿桶',0,kind===1?'34bfff':'ff7620',[
+      B(3,1,3,10,8,10,23),B(2,9,2,12,2,12,3),B(3,10,3,10,2,10,kind===1?11:15),
+      B(1,9,7,2,6,2,23),B(13,9,7,2,6,2,23),B(2,14,7,12,2,2,23)
+    ],{pass:true,liquid:kind});
   }
   // Optional open states use reserved extension codes, keeping closed IDs unchanged.
   list[52].flipCode=2460;

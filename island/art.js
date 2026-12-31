@@ -302,7 +302,7 @@ function createTerrain(scene,world){
       if(d<15)near.push(mesh);
     }
   }
-  all();return {chunks:near,build,all,update,map,quads:code=>templates.get(code)||bake(code),get ready(){return !pending.length}};
+  all();return {chunks:near,build,all,update,map,halo:halos.material,quads:code=>templates.get(code)||bake(code),get ready(){return !pending.length}};
 }
 const colors=['#ff6846','#ffbd22','#24c999','#358aff','#9760ee','#ff70ac'];
 function createAvatar(options={}){
@@ -339,7 +339,7 @@ function createAvatar(options={}){
   }
   const smile=new T.Mesh(new T.TorusGeometry(.078,.018,6,16,Math.PI),new T.MeshBasicMaterial({color:0x39263a}));
   smile.rotation.z=Math.PI;smile.position.set(0,-.069,.495);head.add(smile);
-  function animate(t,phase,walk,air,land,wave,stride=0,step=null,rest=null,ladder=false){
+  function animate(t,phase,walk,air,land,wave,stride=0,step=null,rest=null,ladder=false,swim=false){
     const u=step?.u||0,lift=step?Math.min(1,step.height):0;
     const lean=lift*Math.sin(u*Math.PI),dip=lift*Math.sin(Math.min(1,u*2.8)*Math.PI);
     body.rotation.x=.18*lean+.075*stride*walk;
@@ -372,6 +372,12 @@ function createAvatar(options={}){
           f.rotation.x=.32*lean;
         }
         hands[i].rotation.x=(front?.83:-1.24)*lean;
+      }
+      if(swim&&!rest&&!ladder&&!step){
+        const stroke=Math.sin(t*5+i*Math.PI);
+        body.rotation.x=.17+.14*walk;
+        f.position.y=.13+.09*stroke;f.position.z=-.16+.13*stroke;
+        hands[i].rotation.x=-1.32+.66*stroke;
       }
       if(asleep){f.position.z=-.33;f.position.y=0;hands[i].rotation.x=0}
       if(rest&&IslandBlocks.list[rest.type].sit){
