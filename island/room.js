@@ -149,7 +149,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -183,7 +183,7 @@ function islandRoom(){
   }
   badge.onclick=panelRoom
   function leave(silent=false){
-    buckets=true;modernItems=climbing=false;resting=null;unlocked.clear()
+    collection.reset();buckets=true;modernItems=climbing=false;resting=null;unlocked.clear()
     controls.cancel();wardrobe.clear();school?.reset();permission(false);renewed=false
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
     for(const s of probes)s.close()
@@ -285,7 +285,8 @@ function islandRoom(){
     climb=drift=null;vy=0;ground=true;dirty=true;lastPose=''
   }
   function restore(buf){
-    const capabilitiesChanged=buckets!==(start.flow===411)
+    const capabilitiesChanged=buckets!==(start.flow===411)||collection.enabled!==!!(school&&start.displays)
+    collection.reset(school&&start.displays,school)
     buckets=start.flow===411;modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
     resting=null;climbing=false
     const reconnect=!!solo
@@ -304,6 +305,7 @@ function islandRoom(){
       owners.set(index,word>>>19)
       if(index>=world.index(0,-6,0))covered.add(index)
     }
+    collection.build()
     ;({id:me,code,seq,shared}=start)
     askPass=false
     if(!school)remember()
@@ -401,11 +403,12 @@ function islandRoom(){
     }
     if(deny){
       if(front?.applied)placement.fade(front.edit.type?front.edit:front.old)
-      say(({...flowHints,locked:'還沒解鎖',time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
+      say(({...flowHints,capacity:'這座島最多展示 30 個稱號，展示櫃算 3 個，空位也算。請先拆掉一些收藏。',locked:'還沒解鎖',time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
       fx('deny')
     }else{
       seq=m.seq
-      if(m.edit){
+      if(m.display)collection.change(m.cell,m.display)
+      else if(m.edit){
         const e=m.edit,old=already?front.old:read(e),i=cell(old)
         if(own&&!m.undo&&!e.type&&old.type===3&&modernItems&&!owners.has(i)){
           const ore=world.ore(old)
@@ -413,6 +416,10 @@ function islandRoom(){
         }
         if(!already&&!paintEdit(e,[],m.owner)){ready=false;status();send(['sync']);return}
         if(m.owner)owners.set(i,m.owner);else owners.delete(i)
+        if(m.placed||list[old.type]?.slots){
+          collection.change(i,m.placed)
+          if(m.placed&&own&&!m.undo&&overlay.hidden&&!visitor)collection.open(e)
+        }
         if(!own)action(m.id,e,old)
         else if(m.undo){fx('undo');wave=1}
       }else {shared=m.rule;status();say(shared?'現在可以互相拆！':'現在只能拆自己蓋的。')}
@@ -709,5 +716,6 @@ function islandRoom(){
     deny:e=>school?.readonly()?'觀看中，請先開始管理。':visitor?'參觀中，不能修改作品。':pending.length>=limit?full:solo&&!building()?'正在確認遊戲時間，請稍等。':e&&!allowed(e)?denied:'靠近一點，選一格空位或換個角度試試。',
     motion:a=>{if(ready&&modernItems){position(poseNow());send(a)}},
     apply:e=>solo?request('e',[e.x,e.y,e.z,e.type,e.rot,e.state],e):world.applyEdit(e),
+    display:arg=>request('display',arg),
     undo:()=>request('undo')}
 }
