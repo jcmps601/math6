@@ -1,12 +1,12 @@
-﻿'use strict'
+'use strict'
 // Use the live terrain atlas and baked faces. No writes to the player's world.
 function ideaModel(card){
   const cells=new Map(),xyz=[],uv=[],rgb=[],index=[]
   const key=(x,y,z)=>x+64*(z+64*y)
   for(const {x,y,z,type,rot} of card.blocks){
-    const code=IslandBlocks.list[type].code+rot,v=IslandBlocks.variants[code]
+    const code=IslandBlocks.codeOf(IslandBlocks.list[type],rot),v=IslandBlocks.variants[code]
     v.parts.forEach((_,i)=>{
-      const [a,b,c]=v.offset,X=x+a*i,Y=y+b*i,Z=z+c*i
+      const [a,b,c]=v.offsets[i],X=x+a,Y=y+b,Z=z+c
       cells.set(key(X,Y,Z),{x:X,y:Y,z:Z,type,code:code|i<<12})
     })
   }
@@ -75,9 +75,18 @@ function ideaBook(){
   }
   function thumb(parent,i){
     const img=element(parent,'img')
+    if(i===25){const preview=ideaModel(cards[i]);preview.draw(.55);img.src=preview.canvas.toDataURL();preview.dispose();img.alt=cards[i].name;return}
     img.alt=cards[i].name;img.loading='lazy';img.src='island/ideas/'+i+'.webp'
   }
   function gallery(){
+    if(modernItems&&cards.length===25){
+      const blocks=[];
+      for(let x=-3;x<=3;x++)for(let z=-2;z<=2;z++)blocks.push({x,y:0,z,type:20,rot:0});
+      for(const [x,z,name,rot=0] of [[-3,-2,'冰箱'],[-2,-2,'水槽'],[-1,-2,'瓦斯爐'],[0,-2,'流理臺'],[2,-2,'落地燈'],[2,0,'粉沙發',3],[0,1,'圓餐桌'],[-1,1,'餐椅',1],[0,2,'餐椅',2],[1,1,'條紋地毯']])
+        blocks.push({x,y:1,z,type:list.find(d=>d?.name===name).type,rot});
+      cards.push({name:'小島早餐店',hint:'轉動餐椅，讓大家面對圓桌。空手點水槽試試看！',level:1,blocks});listing=null;
+    }else if(!modernItems&&cards.length>25){cards.pop();listing=null}
+
     panel('靈感圖鑑','',[])
     overlay.className='ideaBook'
     const msg=$('message')

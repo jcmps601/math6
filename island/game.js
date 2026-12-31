@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), view=$('view'),overlay=$('overlay');
 let noticeTimer,warning='';
 function say(text='',ms=1900){
-  clearTimeout(noticeTimer);$('notice').textContent=text||warning;
+  $('notice').classList.remove('aboveBag');clearTimeout(noticeTimer);$('notice').textContent=text||warning;
   if(!text&&warning.startsWith('另一頁')&&!room.active){
     const btn=document.createElement('button');btn.textContent='改存這一頁';btn.style.pointerEvents='auto';
     btn.onclick=()=>save(true);$('notice').append(btn);
@@ -87,7 +87,7 @@ function support(x,y,z,centerOnly=false){
     const a=x+dx,b=z+dz,i=Math.floor(a),k=Math.floor(b);
     for(let j=Math.min(world.height-1,Math.floor(y));j>=Math.floor(floor);j--){
       const c=world.raw(i,j,k);if(!c)continue;
-      for(const r of world.part(c).hit){
+      for(const r of world.part(world.shape(c,i,j,k)).hit){
         const top=j+r[4]/16;
         if(top>floor&&top<=y+.001&&a>=i+r[0]/16&&a<=i+r[3]/16&&b>=k+r[2]/16&&b<=k+r[5]/16){
           floor=top;type=world.get(i,j,k);
@@ -153,7 +153,15 @@ function stridePose(dt){
   }
   dirty=true;
 }
+let resting=null,climbing=false,modernItems=false,unlocked=new Set(),recent=[],escapeLadder=0;
+function stand(){
+  if(!resting)return;
+  resting=null;dirty=true;
+  room.motion(['stand']);
+}
 function jump(){
+  stand();
+  if(climbing){escapeLadder=performance.now()+400;ground=true}
   if(ground&&!drift&&!lost&&overlay.hidden){vy=7.5;ground=false;fx("jump")}
 }
 function returnToLand(){
@@ -179,6 +187,24 @@ function step(dt){
   let x=joy.x+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),
       z=joy.y+down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
   const len=Math.hypot(x,z),dx0=x*Math.cos(yaw)+z*Math.sin(yaw),dz0=z*Math.cos(yaw)-x*Math.sin(yaw);
+  if(resting){
+    if(!len){walk=run=0;return}
+    stand();
+  }
+  const grip=modernItems&&performance.now()>escapeLadder&&(world.ladder(p.x,p.y,p.z)||z>0&&world.ladder(p.x,p.y-.15,p.z))&&Math.abs(x)<.55;
+  if(grip&&(climbing||Math.abs(z)>.1||!ground)){
+    if(!climbing){climbing=true;room.motion(['ladder',1])}
+    const h=p.y-z*dt*3.2;
+    if(!blocked(p.x,h,p.z))p.y=h;
+    else if(z>0){escapeLadder=performance.now()+400}
+    if(!world.ladder(p.x,p.y,p.z)&&z<0){
+      vy=3.5;escapeLadder=performance.now()+350;
+    }else vy=0;
+    ground=false;walk=Math.abs(z);phase+=dt*7*walk;
+    avatar.root.rotation.y=yaw+Math.PI;
+    visual.copy(p);climb=null;camY=peakY=p.y;dirty=true;return;
+  }
+  if(climbing){climbing=false;room.motion(['ladder',0])}
   const sharp=len>0&&(dx0*lastDX+dz0*lastDZ)<.55*len&&(lastDX||lastDZ);
   if(len){lastDX=dx0/len;lastDZ=dz0/len}
   if(sharp)held=-.2;
@@ -254,12 +280,14 @@ function follow(){
   if(firstPerson){
     // Stay inside the collision-tested body, including while climbing.
     const eye=climb&&!blocked(visual.x,visual.y,visual.z)?visual:p
-    camera.position.copy(eye);camera.position.y+=1.55
+    camera.position.copy(eye);camera.position.y+=1.55;
+    if(resting)restEye(camera.position,resting)
     target.copy(camera.position)
     camera.rotation.set(-pitch,yaw,0,'YXZ')
     camera.updateMatrixWorld();avatar.root.visible=false;return
   }
   target.copy(visual);target.y=camY+(innerHeight<480?.78:innerWidth<580?1.03:1.32);
+  if(resting)restEye(target,resting);
   const dir=camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
   let distance=innerHeight<480?6.45:camera.aspect<.52?7:6.05;
   distance/=scaleView;
@@ -270,7 +298,7 @@ function follow(){
     for(const a of [-.09,.09])for(const b of [-.09,.09])for(const c of [-.09,.09])
       {
         const i=Math.floor(x+a),j=Math.floor(y+b),k=Math.floor(z+c),code=world.raw(i,j,k);
-        if(code&&world.part(code).hit.some(r=>x+a>=i+r[0]/16&&x+a<=i+r[3]/16&&y+b>=j+r[1]/16&&y+b<=j+r[4]/16&&z+c>=k+r[2]/16&&z+c<=k+r[5]/16))hit=true;
+        if(code&&world.part(world.shape(code,i,j,k)).hit.some(r=>x+a>=i+r[0]/16&&x+a<=i+r[3]/16&&y+b>=j+r[1]/16&&y+b<=j+r[4]/16&&z+c>=k+r[2]/16&&z+c<=k+r[5]/16))hit=true;
       }
     const seaBarrier=world.wet(x,z)&&(target.y>=2.32?y<2.43:y>2.21);
     if(hit||seaBarrier||y<2.43&&(x<0||z<0||x>=N||z>=N)){distance=Math.max(.01,d-.055);break}
@@ -280,6 +308,7 @@ function follow(){
   const scale=Math.min(1,distance/2.8);
   avatar.root.scale.setScalar(scale);
   avatar.root.position.copy(target).lerp(visual,scale);
+  if(resting)restPose(avatar,resting);
   if(avatar.gear)for(const item of avatar.gear)if(item)item.visible=distance>2.65;
   camera.position.multiplyScalar(distance).add(target);
   camera.lookAt(target);camera.updateMatrixWorld();
@@ -295,9 +324,12 @@ function follow(){
 let copying=false,turn=0,dirty=true;
 const {list,groups,door}=IslandBlocks;
 function rotation(){
-  return selected&&list[selected].dir?(Math.round(yaw/(Math.PI/2))+turn & 3):0;
+  return selected&&list[selected].dir&&(modernItems||!list[selected].extra)?(Math.round(yaw/(Math.PI/2))+turn & 3):0;
 }
+const oreLabel=document.createElement('div');
+oreLabel.id='oreLabel';document.body.append(oreLabel);
 function pick(){
+  oreLabel.hidden=true;
   ray.setFromCamera(aim,camera);
   const hit=ray.intersectObjects(terrain.chunks,false)[0];
   if(!hit||hit.point.distanceTo(p)>8)return null;
@@ -308,26 +340,35 @@ function pick(){
   const normal=hit.face.normal;
   const cell=hit.point.addScaledVector(normal,-.0001).floor();
   const old=world.read(cell.x,cell.y,cell.z);
-  if(room.visiting)return old.type===door?{...old,state:1-old.state}:null
-  if(copying)return old.type?{...old,...cell}:null;
+  const mineral=old.type===3&&world.visibleOre?.(cell.x,cell.y,cell.z);
+  if(mineral&&overlay.hidden){
+    oreLabel.textContent=list[mineral].name+(available(mineral)?'':' · 可挖，解鎖後才能蓋');
+    oreLabel.hidden=false;
+  }
+  const d=list[old.type];
+  if(modernItems&&(room.visiting||!selected&&!copying&&!removeMode)&&(d?.sit||d?.lie))return {...old,rest:[cell.x,cell.y,cell.z]};
+  if(room.visiting)return old.type===door||modernItems&&['柵欄門','活板門'].includes(d?.name)?{...old,state:1-old.state}:null
+  if(copying)return old.type?{...old,...cell,type:mineral||old.type}:null;
   let e;
   if(removeMode)e={...cell,type:0,rot:0,state:0};
-  else if(old.type===door)e={...old,state:1-old.state};
+  else if(old.type===door||modernItems&&!selected&&d?.toggle)e={...old,state:1-old.state};
   else{
-    if(!selected)return null
+    if(!selected||!available(selected))return null
     cell.add(normal).round();
-    e={...cell,type:selected,rot:rotation(),state:0};
+    // Keep existing straight stair cells unchanged. Newly built stairs can join.
+    const type=modernItems&&selected===37?213:modernItems&&selected===41?216:selected;
+    e={...cell,type,rot:rotation(),state:+!!(list[selected].flip&&turn>=4)};
   }
   return e;
 }
 function defaultAim(){resetAim=!firstPerson;aim.set(0,0)}
 function preview(){
   if((!room.active&&outdated)||room.shop()?.readonly()){placement.hide();outline.visible=false;dirty=false;return null}
-  if(room.visiting){placement.hide();outline.visible=false;dirty=false;const e=pick();return e&&room.can(e)?e:null}
+  if(room.visiting){placement.hide();outline.visible=false;dirty=false;const e=pick();return e&&(e.rest||room.can(e))?e:null}
   const e=pick(),placing=!!selected&&!removeMode&&!copying;
-  const valid=!!e&&(copying||room.can(e));
+  const valid=!!e&&(e.rest||copying||room.can(e));
   if(placing&&e)placement.show(e,valid);else placement.hide();
-  outline.visible=!placing&&valid;
+  outline.visible=!resting&&!placing&&valid;
   if(outline.visible){
     outline.position.set(e.x+.5,e.y+.5,e.z+.5);
     // Keep the target readable even when the avatar stands in front of it.
@@ -418,9 +459,12 @@ view.onpointerup=e=>{
   if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
     point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
     const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
+    if(edit?.rest){room.motion(['rest',edit.rest]);return}
+    if(edit&&copying&&!available(edit.type)){say('還沒解鎖');return}
     if(edit&&copying&&!room.visiting){select(edit.type,true);fx('copy');showItem()}
     else if(edit&&room.apply(edit)){
       const t=edit.type||prior;
+      if(edit.type&&!prior)rememberItem(t);
       fx(edit.type===door&&prior===door?(edit.state?'doorOpen':'doorClose'):edit.type?'put':'cut',t);
       if(t===63)fx('fountain');else if(list[t].glow)fx('lamp');
       wave=1;dirty=true;
@@ -452,13 +496,15 @@ let belt,beltKey,slot=0,shownRot
 function loadBelt(seat){
   beltKey='island-belt-'+seat
   belt=beltDefaults.slice()
+  recent=[]
+  try{recent=JSON.parse(localStorage.getItem(beltKey+'-recent')||'[]').filter(t=>available(t)||modernItems&&t===236)}catch{}
   try{
     const stored=localStorage.getItem(beltKey)
     const a=JSON.parse(stored??localStorage.getItem('island-trial401-recent'))
     const valid=t=>Number.isInteger(t)&&t>0&&!!list[t]
     if(Array.isArray(a)&&a.length===(stored===null?8:10)&&
        a.every(t=>valid(t)||stored!==null&&t===0)&&new Set(a.filter(Boolean)).size===a.filter(Boolean).length){
-      belt=a.concat([2,3,...beltDefaults.filter(t=>t!==2&&t!==3)].filter(t=>!a.includes(t))).slice(0,10)
+      belt=a.map(t=>available(t)?t:0).concat([2,3,...beltDefaults.filter(t=>t!==2&&t!==3)].filter(t=>!a.includes(t))).slice(0,10)
     }
   }catch{}
   choose(Math.max(0,belt.findIndex(Boolean)),true)
@@ -482,7 +528,7 @@ function choose(i,quiet=false){
   if(!quiet)fx('select')
   if(i>=0)slot=i
   selected=i<0?0:belt[slot];turn=0;mode(false)
-  $('rotate').disabled=!selected||!list[selected].dir
+  $('rotate').disabled=!selected||(!list[selected].dir&&!(modernItems&&list[selected].flip))||!modernItems&&!!list[selected].extra
   shownRot=rotation()
   slots($('tray'),i,j=>choose(j===slot&&selected&&!copying&&!removeMode?-1:j))
   if(!quiet&&overlay.hidden)showItem()
@@ -556,13 +602,28 @@ $('rotate').onclick=e=>{if(!rotateTouch||!e.detail)rotatePreview()};
 function rotatePreview(){
   if($('rotate').disabled)return;
   const from=placement.root.rotation.y;
-  fx('rotate');turn=(turn+1)%4;mode(false);
+  fx('rotate');turn=list[selected].flip&&list[selected].flipCode?4-turn:(turn+1)%(list[selected].flip?8:4);mode(false);
+  if(list[selected].flip)say(list[selected].name.endsWith('圓柱')?(turn>=4?'橫放':'直放'):((turn>=4)!==!!list[selected].upper?'上半':'下半'));
   const e=preview();
   const targetEdit=placement.edit;
   const placing=targetEdit&&!world.get(targetEdit.x,targetEdit.y,targetEdit.z);
   if(placing)placement.spin(from);
-  if(!e||!placing)placement.showCard(selected,rotation());
+  if(!e||!placing)placement.showCard(selected,rotation()+(turn>=4?4:0));
 }
+const lockedHint='挖地或蓋東西時有機會發現';
+function available(t){
+  return !!list[t]&&(t<=67||modernItems&&(!list[t].rare||unlocked.has(t)));
+}
+function rememberItem(t){
+  recent=[t,...recent.filter(i=>i!==t)].slice(0,18);
+  try{localStorage.setItem(beltKey+'-recent',JSON.stringify(recent))}catch{}
+}
+function discovery(t){
+  fx('lamp');say('發現了'+list[t].name+'！',6500);
+  const b=document.createElement('button');b.textContent='放進攜帶列';b.style.pointerEvents='auto';
+  b.onclick=()=>{if(available(t))select(t);say()};$('notice').append(b);
+}
+let thumbnails;
 function menu(group,index=slot){
   // Swapping preserves the other nine slots, including intentional gaps.
   function assign(t){
@@ -576,14 +637,62 @@ function menu(group,index=slot){
     slots(bar,index,i=>{index=i;drawSlots()})
   }
   drawSlots();$('message').append(bar)
-  overlay.className='catalog';
+  overlay.className=modernItems?'catalog searchable':'catalog';
   const tabs=document.createElement('div'),grid=document.createElement('div');
   tabs.className='tabs';grid.className='grid';
-  groups.forEach((name,i)=>{
+  if(modernItems){
+    const categories=document.createElement('div'),search=document.createElement('input');
+    search.type='search';search.placeholder='找名稱、顏色';search.setAttribute('aria-label','搜尋背包');
+    categories.className='categories';
+    categories.setAttribute('aria-label','分類');
+    const icons=[98,1,7,11,37,49,59,72,81,90,127,110,116,83,191,234];
+    ['最近用過',...groups].forEach((n,i)=>{
+      const b=document.createElement('button');
+      b.dataset.group=i-1;b.append(cubeIcon(icons[i]),n);
+      b.onclick=()=>{group=i-1;search.value='';draw();centerCategory()};
+      categories.append(b);
+    });
+    tabs.className='itemSearch';tabs.append(search,categories);
+    $('message').append(tabs,grid);
+    thumbnails?.disconnect();
+    thumbnails=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries)if(isIntersecting){
+        target.replaceWith(cubeIcon(+target.dataset.t));thumbnails.unobserve(target);
+      }
+    },{root:grid,rootMargin:'50px'});
+    function draw(family){
+      thumbnails.disconnect();grid.replaceChildren();grid.scrollTop=0;
+      const q=search.value.trim(),seen=new Set(),g=group;
+      for(const b of categories.children)b.setAttribute('aria-pressed',!q&&+b.dataset.group===g);
+      if(family){
+        const back=document.createElement('button');back.textContent='回分類';back.onclick=()=>draw();grid.append(back);
+      }
+      const items=g<0&&!q?recent.map(t=>list[t]):list.slice(1);
+      for(const d of items){
+        if(family?d.family!==family:q?!d.name.includes(q)&&!d.family?.includes(q):g>=0&&d.group!==g)continue;
+        const folded=!family&&!q&&g>=0&&d.family;
+        if(folded&&seen.has(folded))continue;
+        if(folded)seen.add(folded);
+        const b=document.createElement('button'),icon=document.createElement('canvas');
+        icon.dataset.t=d.type;b.append(icon,folded?folded+' ▾':d.name);grid.append(b);thumbnails.observe(icon);
+        if(!folded&&!available(d.type)){
+          b.className='undiscovered';b.title=lockedHint;
+          const hint=document.createElement('small');hint.textContent='未解鎖';b.append(hint);
+          b.onclick=()=>{
+            say('還沒解鎖，'+lockedHint);
+            $('notice').classList.add('aboveBag');
+          };
+        }else b.onclick=()=>folded?draw(folded):assign(d.type);
+      }
+      if(!grid.children.length)grid.textContent=g<0&&!q?'蓋過的東西會放在這裡。':'找不到，換個字試試看。';
+    }
+    search.oninput=()=>draw();draw();centerCategory();return;
+  }
+  groups.slice(0,6).forEach((name,i)=>{
     const b=document.createElement('button');b.textContent=name;
     b.setAttribute('aria-pressed',i===group);b.onclick=()=>{if(i!==group)menu(i,index)};tabs.append(b);
   });
-  for(const d of list.slice(1))if(d.group===group){
+  for(const d of list.slice(1,68))if(d.group===group){
     const b=document.createElement('button');b.append(cubeIcon(d.type),d.name);
     b.onclick=()=>assign(d.type);grid.append(b);
   }
@@ -648,11 +757,11 @@ addEventListener('wheel',e=>{
   wheelAt=performance.now();choose((slot+Math.sign(e.deltaY)+10)%10)
 },{passive:false})
 onkeyup=e=>keys.delete(e.code);
-function closePanel(){dirty=true;document.body.classList.remove('inPanel');book.release();fx('close');overlay.hidden=true;book.position();if(first)save();first=false}
+function closePanel(){thumbnails?.disconnect();dirty=true;document.body.classList.remove('inPanel');book.release();fx('close');overlay.hidden=true;book.position();if(first)save();first=false}
 function panel(title,msg,actions){
   book.release();
   if(overlay.hidden&&title!=='靈感卡')fx('open');
-  itemLabel.hidden=true;document.body.classList.add('inPanel')
+  oreLabel.hidden=itemLabel.hidden=true;document.body.classList.add('inPanel')
   placement.hideCard();clearInput();overlay.className='';overlay.hidden=false;
   document.querySelector('h2').textContent=title;
   $('message').textContent=msg;$('actions').textContent='';
@@ -687,11 +796,12 @@ function restart(confirming=false){
 }
 function guide(i=0){
   const steps=[
+    ...(modernItems?[['布置小島','背包能找名字、顏色和最近用過的東西。按旋轉換方向，圓柱和半磚轉一圈還能換擺法。空手點家具就能坐、躺或開關，走路或跳起來就能站起來。靠近梯子往前爬、往後下，放手就停。挖地和合作蓋房子，每天最多發現兩款！']]:[]),
     ['走走看','左手推搖桿走路，右手按「跳」。搖桿推到底一秒就能小跑。電腦用方向鍵或 WASD 走路，按住 Shift 小跑，按空白鍵跳。'],
     ['看看四周','右手在空白處滑動，就能轉頭。兩指張開看近，合起來看遠。電腦用滑鼠拖曳轉頭，按 ＋、－ 或 Ctrl 加滾輪調遠近。按「地圖」可以回到出生點，按小喇叭能開關聲音。'],
     ['換視角和工具','按「視角」或 V，切換第一人稱和第三人稱。按「收起」藏起工具，再點手上的東西展開。按背包或 E，先選格子再選物品。可以連續換好 10 格，再按「回小島」或 E。按 1 到 9、0 或滾輪換格。再點一次選好的格子就能空手開門，按「拆」才會拆。'],
     ...(world.minY<0?[['往下挖','新挖的地道不會進水。帶盞燈，往下看，跳起來在腳下放方塊，就可以爬回地面。也可以打開地圖回到出生點。']]:[]),
-    ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿同款。想看範例，按「靈感」選作品，再按「開始蓋」。']
+    ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿已經解鎖的款式。想看範例，按「靈感」選作品，再按「開始蓋」。']
   ];
   if(room.shop())steps.push(['邀同學一起玩','每人能建一座島，已有兩座都會保留。新島只有你和夥伴能進。想讓大家來參觀，到「島主設定」打開「開放參觀」，再把「小島選單」裡的 4 碼房號告訴同學。'])
   const last=i===steps.length-1
@@ -699,13 +809,20 @@ function guide(i=0){
     ...(last?[]:[['略過',closePanel]]),[last?'開始玩':'下一步',last?closePanel:()=>guide(i+1),'primary']]);
 }
 $('info').onclick=()=>panel('方塊島 · 更新說明',(world.minY===0?'這座島還在用舊版地基，現在只能挖三層。':'可以往下多挖 24 層！新挖的地道是乾的，帶盞燈照亮路。往下看，跳起來在腳下放方塊，就能一層一層爬回來。')+'兩指張開或合起來調遠近，電腦用 Ctrl 加滾輪或 ＋、－。在地圖可恢復預設遠近。'+(room.shop()?
-  '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時只能看和開關門。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝。大廳逛衣櫃不計時，進島後會繼續計時。':
+  '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時可以看、開關門'+(modernItems?'、坐下和躺下':'')+'。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝。大廳逛衣櫃不計時，進島後會繼續計時。':
   '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。自己玩的作品存在這台裝置。'),[
   ['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
 const book=ideaBook();
 const wardrobe=createWardrobe();
 const room=islandRoom();room.title();
+function centerCategory(){
+  const b=document.querySelector('.categories [aria-pressed="true"]');
+  if(!b)return;
+  const rail=b.parentElement;
+  rail.scrollLeft=b.offsetLeft-(rail.clientWidth-b.offsetWidth)/2;
+}
 function resize(){
+  centerCategory();
   itemLabel.hidden=true;
   placement.hideCard();clearInput();controls.resize();
   const w=innerWidth,h=innerHeight,light=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4&&navigator.maxTouchPoints>0;
@@ -722,11 +839,23 @@ view.addEventListener('webglcontextlost',e=>{
   scene.traverse(obj=>obj.geometry?.dispose());
 });
 view.addEventListener('webglcontextrestored',()=>{lost=false;resize();say('可以繼續玩了！')});
+function restEye(v,e){
+  const d=list[e.type],a=(e.facing??e.rot)*Math.PI/2,k=d.lie?-.8:.15;
+  v.set((e.sx??e.x)+.5+k*Math.sin(a),(e.sy??e.y)+(d.lie?(e.height??d.lie)/16+.63:d.sit/16+1.09),(e.sz??e.z)+.5+k*Math.cos(a));
+}
+function restPose(f,e){
+  const d=list[e.type],a=(e.facing??e.rot)*Math.PI/2,k=d.lie?.45:.12;
+  f.root.rotation.set(0,a,0,'YXZ');
+  f.root.scale.setScalar(d.lie?.9:e.type===116?.7:.82);
+  f.root.position.set((e.sx??e.x)+.5+k*Math.sin(a),(e.sy??e.y)+(d.lie?(e.height??d.lie)/16+.53:d.sit/16-.18),(e.sz??e.z)+.5+k*Math.cos(a));
+  if(d.lie)f.root.rotation.x=-Math.PI/2;
+}
 function pose(t){
+  avatar.root.rotation.x=0;
   avatar.root.position.copy(visual);
-  avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI),run,climb);
+  avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI),run,climb,resting,climbing);
   const {floor}=support(visual.x,visual.y,visual.z,true);
-  shadow.position.set(visual.x,floor+.012,visual.z);shadow.visible=floor>=3||floor<1||!world.wet(visual.x,visual.z);
+  shadow.position.set(visual.x,floor+.012,visual.z);shadow.visible=!resting&&(floor>=3||floor<1||!world.wet(visual.x,visual.z));
 }
 let prev=performance.now();
 function frame(now){
@@ -739,8 +868,8 @@ function frame(now){
   const t=now*.001;
   pose(t);audioFX.update(world,p);
   follow();room.labels();terrain.update(camera);
-  if(shownRot!==rotation()){
-    shownRot=rotation();$('tray').children[slot].firstChild.replaceWith(cubeIcon(selected,shownRot));
+  if(shownRot!==rotation()+(turn>=4?4:0)){
+    shownRot=rotation()+(turn>=4?4:0);$('tray').children[slot].firstChild.replaceWith(cubeIcon(selected,shownRot));
   }
   if(dirty||walk||!ground||drift||land>0)preview();
   placement.update(now,yaw,camera);

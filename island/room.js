@@ -47,6 +47,21 @@ function islandRoom(){
   let pumpTimer,nextSend=0,connectedAt=0,offlineUntil=0
   let pending=[],lastPose='',sent=0,lastPing=0,lastReply=0,lastSound=0
   const cell=e=>world.index(e.x,e.y,e.z),read=e=>world.read(e.x,e.y,e.z)
+  // Ownership distinguishes a replaced stone even when it matches the base byte.
+  const covered=new Set()
+  world.visibleOre=(x,y,z)=>{
+    if(!modernItems||y>-6||world.raw(x,y,z)!==3)return 0
+    const e={x,y,z},ore=world.ore(e)
+    return ore&&world.native(e)&&!covered.has(cell(e))?ore:0
+  }
+  function paintEdit(e,players,owned){
+    if(e.y>-6||e.type!==3&&world.get(e.x,e.y,e.z)!==3)return world.applyEdit(e,players,false)
+    const i=cell(e),was=covered.has(i)
+    if(owned&&e.type===3)covered.add(i);else covered.delete(i)
+    if(world.applyEdit(e,players,false))return true
+    if(was)covered.add(i);else covered.delete(i)
+    return false
+  }
   const probes=new Set()
   const embedded=parent!==window
   let key=''
@@ -137,7 +152,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path+'?format=4',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4&items=410',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -171,6 +186,7 @@ function islandRoom(){
   }
   badge.onclick=panelRoom
   function leave(silent=false){
+    modernItems=climbing=false;resting=null;unlocked.clear()
     controls.cancel();wardrobe.clear();school?.reset();permission(false);renewed=false
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
     for(const s of probes)s.close()
@@ -178,6 +194,7 @@ function islandRoom(){
     round++;clearTimeout(retry);clearTimeout(watch);clearTimeout(pumpTimer);offlineUntil=0;nextSend=0
     const s=socket;socket=null;s?.close()
     if(solo){
+      loadBelt("solo")
       world.unpack(solo.data);world.history.push(...solo.history);color=solo.color;first=solo.first
       terrain.all();relocate(solo.point);suit();dirty=true
     }
@@ -241,10 +258,18 @@ function islandRoom(){
       if(m.kind==='gift'){wardrobe.sync();return}
       if(m.kind==='end'&&m.released&&school)return school.release(code)
       if(m.kind==='end')return disconnect(m.code)
-      if(m.kind==='permission'){permission(m.visitor);say(visitor?'現在是參觀中，可以點門開關。':'你是夥伴了，可以一起蓋！',5000);if(!overlay.hidden&&school?.allowed())panelRoom()}
+      if(m.kind==='permission'){permission(m.visitor);say(visitor?(modernItems?'參觀時可以開關門、坐下和躺下。':'現在是參觀中，可以點門開關。'):'你是夥伴了，可以一起蓋！',5000);if(!overlay.hidden&&school?.allowed())panelRoom()}
       if(m.kind==='rules'){shared=m.shared;status()}
       if(m.kind==='start'){start=m;ready=false;return}
+      if(m.kind==='taken')say('這裡有人坐了！')
+      if(m.kind==='found'){
+        if(m.ore)say('挖到了'+list[m.ore].name+'！'+(available(m.ore)?'可以從最近用過拿取。':'還沒解鎖，暫時不能拿來蓋。'),3500)
+        for(const t of m.found){unlocked.add(t);discovery(t)}
+      }
       if(m.kind==='people'){
+        const next=m.people.find(c=>c.id===me)?.rest||null
+        if(next&&!resting){yaw=(next.facing??next.rot)*Math.PI/2+(firstPerson?Math.PI:0);pitch=.18}
+        resting=next
         host=m.host;roster=m.people.map(x=>typeof x.name==='string'?x.name:names[x.name]);count=roster.filter(n=>n!=='老師').length;people(m.people);school?.rosterChanged();status();dirty=true
       }
       if(m.kind==='move')for(const [id,...pose] of m.items)movePeer(id,pose)
@@ -262,6 +287,8 @@ function islandRoom(){
     climb=drift=null;vy=0;ground=true;dirty=true;lastPose=''
   }
   function restore(buf){
+    modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
+    resting=null;climbing=false
     const reconnect=!!solo
     if(!solo){
       loadBelt(school?.seat()??'solo')
@@ -270,9 +297,11 @@ function islandRoom(){
       color=hue;suit()
     }
     const v=new DataView(buf),n=v.getUint32(0,true)
-    world.unpack(new Uint8Array(buf,4,n),true);owners.clear()
+    world.unpack(new Uint8Array(buf,4,n),true);owners.clear();covered.clear()
     for(let i=4+n;i<buf.byteLength;i+=4){
-      const word=v.getUint32(i,true);owners.set(word%524288,word>>>19)
+      const word=v.getUint32(i,true),index=word%524288
+      owners.set(index,word>>>19)
+      if(index>=world.index(0,-6,0))covered.add(index)
     }
     ;({id:me,code,seq,shared}=start)
     askPass=false
@@ -320,7 +349,7 @@ function islandRoom(){
     send(q.msg);q.sent=true
     const interval=start.fast?55:225
     nextSend=performance.now()+interval
-    if(q!==pending.at(-1))pumpTimer=setTimeout(pump,interval)
+    if(q!==pending[pending.length-1])pumpTimer=setTimeout(pump,interval)
   }
   function building(){
     return !school||school.allowed()||performance.now()<offlineUntil&&school.previewAllowed()
@@ -328,12 +357,12 @@ function islandRoom(){
   function allowed(e){
     if(!solo)return true
     const old=read(e),owner=owners.get(cell(old))
-    const toggle=old.type===door&&e.type===door&&old.x===e.x&&old.y===e.y&&old.z===e.z&&old.rot===e.rot&&e.state===1-old.state
+    const toggle=IslandBlocks.list[old.type]?.toggle&&e.type===old.type&&old.x===e.x&&old.y===e.y&&old.z===e.z&&old.rot===e.rot&&e.state===1-old.state
     return !school?.readonly()&&building()&&(toggle||!visitor&&(!owner||school&&(school.teacher()||host===me)||owner===me||shared))
   }
   function optimistic(q){
     if(!q.edit)return
-    q.old=read(q.edit);q.applied=world.applyEdit(q.edit,[],false)
+    q.old=read(q.edit);q.covered=covered.has(cell(q.edit));q.applied=paintEdit(q.edit,[],true)
   }
   function request(op,arg,edit){
     if(school?.readonly()){say('觀看中，請先在小島選單開始管理。');return false}
@@ -342,7 +371,8 @@ function islandRoom(){
     const q={msg:[op,++num,arg],edit,pose:poseNow()}
     if(edit){
       q.old=read(edit)
-      if(!world.applyEdit(edit,undefined,false))return false
+      q.covered=covered.has(cell(edit))
+      if(!paintEdit(edit,undefined,true))return false
       q.applied=true
     }
     pending.push(q);pump();return true
@@ -363,20 +393,24 @@ function islandRoom(){
     const own=deny||m.id===me,front=pending[0]
     const already=!deny&&own&&front?.msg[1]===m.num&&front.applied
     const replay=!already&&(own||overlaps(m.edit))
-    if(replay)for(const q of pending.slice().reverse())if(q.applied)world.applyEdit(q.old,[],false)
+    if(replay)for(const q of pending.slice().reverse())if(q.applied)paintEdit(q.old,[],q.covered)
     if(own){
       pending=pending.filter(q=>q.msg[1]!==m.num)
-      if(pending.length&&!pending.at(-1).sent)pump()
+      if(pending.length&&!pending[pending.length-1].sent)pump()
     }
     if(deny){
       if(front?.applied)placement.fade(front.edit.type?front.edit:front.old)
-      say(({time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
+      say(({locked:'還沒解鎖',time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
       fx('deny')
     }else{
       seq=m.seq
       if(m.edit){
         const e=m.edit,old=already?front.old:read(e),i=cell(old)
-        if(!already&&!world.applyEdit(e,[],false)){ready=false;status();send(['sync']);return}
+        if(own&&!m.undo&&!e.type&&old.type===3&&modernItems&&!owners.has(i)){
+          const ore=world.ore(old)
+          if(ore)rememberItem(ore)
+        }
+        if(!already&&!paintEdit(e,[],m.owner)){ready=false;status();send(['sync']);return}
         if(m.owner)owners.set(i,m.owner);else owners.delete(i)
         if(!own)action(m.id,e,old)
         else if(m.undo){fx('undo');wave=1}
@@ -398,7 +432,7 @@ function islandRoom(){
   function clearFriends(){for(const id of friends.keys())drop(id)}
   function people(items){
     for(const id of friends.keys())if(!items.some(x=>x.id===id))drop(id)
-    for(const {id,color,name,pose,wear} of items)if(id!==me){
+    for(const {id,color,name,pose,wear,rest,ladder} of items)if(id!==me){
       let f=friends.get(id)
       if(f&&f.name!==name){drop(id);f=null}
       if(!f){
@@ -417,6 +451,7 @@ function islandRoom(){
         label.renderOrder=6;f.label=label;label.scale.set(1.48,.46,1);label.position.y=2.22;f.root.add(label)
         friends.set(id,f);scene.add(f.root)
       }
+      f.rest=rest;f.ladder=ladder
       dress(f,wear)
       f.setColor(color);movePeer(id,pose)
     }
@@ -443,12 +478,12 @@ function islandRoom(){
       const u=Math.min(1,(performance.now()-f.since)/145)
       for(let i=0;i<f.pose.length;i++)f.pose[i]=f.from[i]+(f.to[i]-f.from[i])*u
       const [,,,x,y,z,angle,a,w,air,down,stride,t,h,remaining,travel]=f.pose
-      f.root.rotation.y=angle
+      f.root.rotation.set(0,angle,0)
       f.root.visible=Math.hypot(x-p.x,y-p.y,z-p.z)<=38
       if(!f.root.visible)f.placed=false
       f.wave=Math.max(0,f.wave-dt*3.6)
       if(f.root.visible)f.animate(now*.001,a,w,air>.5,down,Math.sin(f.wave*Math.PI),stride,
-        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null)
+        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null,f.rest,f.ladder)
     }
   }
   // Only the render root moves. Reserve the local player's spot first, then
@@ -582,12 +617,13 @@ function islandRoom(){
       const {root,label}=f
       if(!root.visible)continue
       root.scale.setScalar(1)
-      placePeer(id,f,occupied)
+      if(f.rest){restPose(f,f.rest);f.shadow.visible=false}
+      else placePeer(id,f,occupied)
       if(camera.position.distanceToSquared(screen.copy(root.position).setY(root.position.y+1.15))<2.25){
         root.visible=false;label.visible=false;hidden++;continue
       }
-      const together=Math.hypot(f.pose[3]-visual.x,f.pose[5]-visual.z)<1.22&&Math.abs(f.pose[4]-visual.y)<1.8
-      if(together&&!firstPerson){
+      const together=!f.rest&&!resting&&Math.hypot(f.pose[3]-visual.x,f.pose[5]-visual.z)<1.22&&Math.abs(f.pose[4]-visual.y)<1.8
+      if(together&&!firstPerson&&!f.rest){
         // A compact row for a shared spawn. Only the visual root is displaced.
         if(innerWidth>=700&&friends.size>=3){
           const narrow=camera.aspect<1.9
@@ -669,6 +705,7 @@ function islandRoom(){
       return world.canEdit(e,bodies)
     },
     deny:e=>school?.readonly()?'觀看中，請先開始管理。':visitor?'參觀中，不能修改作品。':pending.length>=limit?full:solo&&!building()?'正在確認遊戲時間，請稍等。':e&&!allowed(e)?denied:'靠近一點，選一格空位或換個角度試試。',
+    motion:a=>{if(ready&&modernItems){position(poseNow());send(a)}},
     apply:e=>solo?request('e',[e.x,e.y,e.z,e.type,e.rot,e.state],e):world.applyEdit(e),
     undo:()=>request('undo'),color:i=>{hue=i;keep('color',i);send(['color',i])}}
 }

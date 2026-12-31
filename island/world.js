@@ -121,11 +121,44 @@ function createIsland(player, changed=()=>{},visual=null) {
   const variant=c=>variants[c&4095];
   const part=c=>variant(c).parts[(c>>12)&3];
 
+  function shape(c,x,y,z){
+    const v=variant(c),d=list[v.type];
+    if(d.link){
+      let mask=0;
+      catalog.dirs.forEach(([a,b],r)=>{
+        const t=list[get(x+a,y,z+b)];
+        if(t?.link||t?.name==='柵欄門'||t?.solid)mask|=1<<r;
+      });
+      return catalog.connected(c,mask);
+    }
+    if(d.stair){
+      const [a,b]=catalog.dirs[v.rot];
+      for(const s of [1,-1]){
+        const n=variant(raw(x+s*a,y,z+s*b));
+        if(n&&list[n.type].stair&&((n.rot-v.rot)&1))
+          return catalog.connected(c,((n.rot-v.rot+4)%4===1?1:2)|(s===1?4:0));
+      }
+    }
+    return c;
+  }
+  function ladder(x,y,z){
+    for(const dy of [.05,.8,1.35]){
+      const i=Math.floor(x),k=Math.floor(z),j=Math.floor(y+dy);
+      if(list[get(i,j,k)]?.ladder)return true;
+    }
+    return false;
+  }
+  function ore({x,y,z}){
+    if(y>-6)return 0;
+    let h=Math.imul(index(x,y,z),0x9e3779b1);
+    h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;
+    return h%32?0:232+Math.min(4,Math.floor((h>>>8)%100/24));
+  }
   function read(x,y,z){
     const c=raw(x,y,z);
     if(!c)return {x,y,z,type:0,rot:0,state:0};
     const v=variant(c),{type,rot,state}=v;
-    const [a,b,d]=v.offset,n=(c>>12)&3;
+    const [a,b,d]=v.offsets[(c>>12)&3],n=1;
     return {x:x-n*a,y:y-n*b,z:z-n*d,type,rot,state};
   }
   function entries(e){
@@ -133,11 +166,12 @@ function createIsland(player, changed=()=>{},visual=null) {
     const {x,y,z,type,rot=0,state=0}=e,d=list[type];
     if(!inside(x,y,z)||y===min||!Number.isInteger(type)||type<0||type>=list.length||
        !Number.isInteger(rot)||rot<0||rot>(d?.dir?3:0)||
-       !Number.isInteger(state)||state<0||state>+(type===door))return;
-    const i=index(x,y,z),code=type?d.code+rot+4*state:0;
+       !Number.isInteger(state)||state<0||state>+!!(d?.toggle||d?.flip))return;
+    const i=index(x,y,z),code=type?catalog.codeOf(d,rot,state):0;
     if(!d?.pair)return [[i,code]];
-    const v=variant(code),[a,b,c]=v.offset;
-    if(inside(x+a,y+b,z+c))return [[i,code],[index(x+a,y+b,z+c),code|4096]];
+    const offsets=variant(code).offsets;
+    if(offsets.every(([a,b,c])=>inside(x+a,y+b,z+c)))
+      return offsets.map(([a,b,c],j)=>[index(x+a,y+b,z+c),code|(j<<12)]);
   }
   function touches(b,x,y,z,p){
     return p.x+.3399>x+b[0]/16&&p.x-.3399<x+b[3]/16&&
@@ -151,7 +185,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     for(let i=Math.floor(x-.3399);i<=x+.3399;i++)for(let k=Math.floor(z-.3399);k<=z+.3399;k++)
       for(let j=Math.floor(y);j<y+1.7799;j++){
         const c=raw(i,j,k);if(!c)continue;
-        for(const b of part(c).hit)if(touches(b,i,j,k,pos)){
+        for(const b of part(shape(c,i,j,k)).hit)if(touches(b,i,j,k,pos)){
           if(walking&&list[variant(c).type].fence)return Infinity;
           h=Math.max(h,j+b[4]/16);
         }
@@ -198,7 +232,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     const next=entries(edit);if(!next)return;
     const {x,y,z,type}=edit,old=read(x,y,z);
     if(!type&&!old.type)return;
-    if(type&&old.type&&(type!==door||old.type!==door||old.y!==y||
+    if(type&&old.type&&(!list[type].toggle||old.type!==type||old.y!==y||old.x!==x||old.z!==z||
        old.rot!==(edit.rot??0)||old.state===(edit.state??0)))return;
     if(type)for(const [i,c] of next){
       if(!old.type&&cells[i])return;
@@ -222,7 +256,7 @@ function createIsland(player, changed=()=>{},visual=null) {
       if(z%C===C-1&&z<N-1&&affects(x,z+1))dirty.add(chunk+R);
     }
     const old=op.old;
-    if(edit.y<2&&(list[old.type]?.glow||list[edit.type]?.glow)){
+    if(edit.y<2&&(list[old.type]?.glow||list[edit.type]?.glow||list[edit.type]?.lamp||list[old.type]?.lamp)){
       markLamp(edit.x,edit.z,dirty);
       changed([...dirty],{from:Math.max(min,edit.y-2),to:Math.min(H,edit.y+3)});
       return true;
@@ -316,16 +350,19 @@ function createIsland(player, changed=()=>{},visual=null) {
     for(let i=start;i<volume;i++){
       const c=tmp[i];
       if(!c||(!old&&c===base[i]))continue;
-      if(!variants[c]||!modern&&c>127)throw Error('請更新方塊島再開啟作品。');
-      if(list[variants[c].type].glow&&(i>=deep||i<plane*5))lamps.push(old?migrate(i):i);
+      if(!variants[c]||variants[c].derived||!modern&&c>127)throw Error('請更新方塊島再開啟作品。');
+      if((list[variants[c].type].glow||list[variants[c].type].lamp)&&(i>=deep||i<plane*5))lamps.push(old?migrate(i):i);
       if(list[variants[c].type].pair)pairs.push(i);
     }
     for(const i of pairs){
-      const c=tmp[i],[dx,dy,dz]=variant(c).offset;
-      const x=i%side+dx,z=Math.floor(i/side)%side+dz;
-      const k=old?i+dx+dz*side+dy*plane:index(x,coords(i).y+dy,z);
-      check(x>=0&&x<side&&z>=0&&z<side&&k<volume&&!tmp[k]&&(old||coords(i).y+dy<H));
-      tmp[k]=c|4096;
+      const c=tmp[i];
+      for(const [j,[dx,dy,dz]] of variant(c).offsets.entries()){
+        if(!j)continue;
+        const x=i%side+dx,z=Math.floor(i/side)%side+dz;
+        const k=old?i+dx+dz*side+dy*plane:index(x,coords(i).y+dy,z);
+        check(x>=0&&x<side&&z>=0&&z<side&&k<volume&&!tmp[k]&&(old||coords(i).y+dy<H));
+        tmp[k]=c|(j<<12);
+      }
     }
     reset();
     if(old){for(let i=plane;i<volume;i++)cells[migrate(i)]=tmp[i]}
@@ -379,7 +416,7 @@ function createIsland(player, changed=()=>{},visual=null) {
   }
   return {...islandSize,get minY(){return min},volume:cells.length,index,lit,
     get waterVersion(){return waterVersion},water,wet,freezeWater,
-    home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
+    native:e=>base[index(e.x,e.y,e.z)]===raw(e.x,e.y,e.z),ore,ladder,shape,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
     get legacySave(){return legacySave},undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};
 }
 createIsland.index=islandIndex;

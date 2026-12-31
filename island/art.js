@@ -1,5 +1,6 @@
 'use strict';
-const T=THREE, paints=IslandBlocks.list.slice(1).map(d=>d.paint);
+const T=THREE, paints=IslandBlocks.list.slice(1,68).map(d=>d.paint);
+for(const {t,ore} of IslandBlocks.textures)paints.push(paints[(ore?3:t)-1]);
 function tile(type,side){
   const c=document.createElement('canvas');c.width=c.height=32;
   const g=c.getContext('2d');
@@ -34,6 +35,45 @@ function tile(type,side){
   if(type===23)for(const i of [2,26])for(const j of [2,26]){rect('#536e86',i,j,4,4);rect('#ebffff',i,j,3,2)}
   if(type===24)for(const [x,y] of [[0,14],[7,9],[14,5],[20,13]])rect('#fff',x,y,12,11);
   if(type===25||type===26)for(let i=0;i<4;i++)for(let j=0;j<4;j++)rect(type===25?['#76eede','#2288a6','#fff7cf'][(i+2*j)%3]:'#5287ce',i*8,j*8,7,7);
+  const texture=IslandBlocks.textures[type-68];
+  if(texture?.pattern){
+    const kind=texture.pattern,ink='#503344';
+    const rainbow=['#ed4356','#ff902c','#ffdc44','#42c678','#3887ec','#9353d4'];
+    const stamp=(x,y,rows,color)=>rows.forEach((row,j)=>[...row].forEach((v,i)=>{
+      if(v==='1')rect(color,x+i,y+j,1,1);
+    }));
+    for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+      const u=x%8,v=y%8;
+      const color=kind==='彩虹'?rainbow[Math.floor((x+.5)*6/32)]:
+        kind==='條紋'?['#ee5980','#fff1cc'][+(u>=2&&u<6)]:
+        kind==='格子'?['#fff1c8','#fe9b8c','#bb4266'][+(u>=2&&u<6)+ +(v>=2&&v<6)]:
+        kind==='圓點'?((u-3.5)**2+(v-3.5)**2<7?'#fff3b5':'#2fadaf'):
+        kind==='星空'?'#302669':'#ffcc99';
+      rect(color,x,y,1,1);
+      if((x+y)%4===0)rect('#ffffff14',x,y,1,1);
+    }
+    if(kind==='寵物腳印')for(const [x,y] of [[2,2],[18,2],[10,18]]){
+      for(const [i,j] of [[0,3],[3,0],[7,0],[10,3]])rect(ink,x+i,y+j,2,3);
+      stamp(x+2,y+4,['00111100','01111110','01111110','11111111','11111111','01100110'],ink);
+    }
+    if(kind==='星空')for(const x of [0,16])for(const y of [0,16]){
+      stamp(x+3,y+3,['0000110000','0000110000','0001111000','0001111000','1111111111','1111111111','0001111000','0001111000','0000110000','0000110000'],'#ffdc5a');
+      for(const i of [1,13])for(const j of [1,13])rect('#bbdcff',x+i,y+j,2,2);
+    }
+    return c;
+  }
+  if(texture?.wool)for(let x=0;x<32;x+=4)for(let y=0;y<32;y+=4)
+    rect((x+y)%8?'#ffffff35':'#49285126',x,y,3,2);
+  if(texture?.glass){
+    g.clearRect(3,3,26,26);
+    for(let j=0;j<11;j++)rect(paints[type-1],6+j,17-j,2,2);
+    rect('#ffffff',19,22,6,2);
+  }
+  if(texture?.ore)for(const [j,[x,y]] of [[4,6],[11,4],[19,11],[9,20],[22,23]].entries()){
+    rect('#475669',x-1,y,7,7);
+    rect(paints[(texture.rainbow?[9,27,10,28,29][j]:texture.t)-1],x,y,6,6);
+    rect('#ffffff75',x,y,5,1);
+  }
   if(type===60)[9,27,10,28,11,29].forEach((t,i)=>rect(paints[t-1],0,i*5.34,32,6));
   rect('#ffffff38',0,0,32,1);rect('#ffffff25',0,0,1,32);
   rect('#37232118',31,0,1,32);rect('#37232118',0,31,32,1);
@@ -44,9 +84,9 @@ atlas.width=count*32;atlas.height=96;
 for(let i=0;i<count;i++)for(let j=0;j<3;j++)atlas.getContext('2d').drawImage(tile(i+1,j),32*i,32*j);
 function cubeIcon(type,rot=0){
   const c=document.createElement('canvas');c.width=c.height=144;
-  const g=c.getContext('2d'),d=IslandBlocks.list[type],v=IslandBlocks.variants[d.code+rot];
+  const g=c.getContext('2d'),d=IslandBlocks.list[type],v=IslandBlocks.variants[IslandBlocks.codeOf(d,rot%4,rot>>2)];
   const parts=v.parts.flatMap(({model},i)=>model.map(b=>{
-    const a=b.slice();for(let j=0;j<6;j++)a[j]+=16*i*v.offset[j%3];return a;
+    const a=b.slice();for(let j=0;j<6;j++)a[j]+=16*v.offsets[i][j%3];return a;
   }));
   const project=(x,y,z)=>[x*.95-z*.69,x*.38+z*.5-y*1.14];
   const points=parts.flatMap(([x,y,z,X,Y,Z])=>[project(x,y,Z),project(X,Y,z),project(X,y,Z),project(x,Y,z)]);
@@ -100,6 +140,10 @@ function createTerrain(scene,world){
   // Bake local quads once. Skip covered full faces at chunk boundaries.
   const lampOffsets=[[0,0,0],...faces.map(f=>f.slice(0,3))];
   const templates=new Map();
+  const luminous=c=>{
+    const v=IslandBlocks.variants[c&4095],d=IslandBlocks.list[v.type];
+    return d.glow||d.lamp&&v.state;
+  };
   function bake(c){
     const d=IslandBlocks.list[IslandBlocks.variants[c&4095].type],quads=[];
     for(const b of world.part(c).model)for(let f=0;f<6;f++){
@@ -108,7 +152,7 @@ function createTerrain(scene,world){
       for(let k=0;k<4;k++){
         const u=+(k===1||k===2),v=+(k>=2);
         for(let j=0;j<3;j++)verts.push((a[9+j]+a[3+j]*u+a[6+j]*v?b[j+3]:b[j])/16);
-        verts.push((b[6]-1+.02+.96*u)/count,1-(row+.98-.96*v)/3,d.glow?1:a[12]*(row&&!v?.84:1));
+        verts.push((b[6]-1+.02+.96*u)/count,1-(row+.98-.96*v)/3,luminous(c)?1:a[12]*(row&&!v?.84:1));
       }
       quads.push({a,outer,verts,top:!row&&d.solid&&!d.glow});
     }
@@ -136,7 +180,10 @@ function createTerrain(scene,world){
     const length=world.scan(X,Z,occupied),previous=lights[id];
     lights[id]=[];
     for(let i=3;i<length;i+=4){
-      const c=occupied[i]&65535;size+=(templates.get(c)||bake(c)).length*4;
+      let c=occupied[i]&65535;
+      const d=IslandBlocks.list[IslandBlocks.variants[c&4095].type];
+      if(d.link||d.stair)occupied[i]=c=world.shape(c,occupied[i-3],occupied[i-2],occupied[i-1]);
+      size+=(templates.get(c)||bake(c)).length*4;
       high=Math.max(high,occupied[i-2]+1);
     }
     reserve(size);
@@ -153,11 +200,14 @@ function createTerrain(scene,world){
     for(let i=0;i<length;i+=4){
       const x=occupied[i],y=occupied[i+1],z=occupied[i+2],c=occupied[i+3]&65535;
       const type=IslandBlocks.variants[c&4095].type;
-      if(IslandBlocks.list[type].glow)lights[id].push(x+.5,y+.5,z+.5);
+      if(luminous(c))lights[id].push(x+.5,y+.5,z+.5);
       if(y<from||y>=to)continue;
       while(layer<=y)offsets[(layer++)-bottom]=n;
       const variation=1-((x*71+z*31+y*43)%11)*.009;
-      for(const q of templates.get(c)){
+      // Substitute only the cached surface template, after layer culling.
+      const mineral=c===3&&y<=-6&&world.visibleOre?.(x,y,z);
+      const surfaceCode=mineral?IslandBlocks.list[mineral].code:c;
+      for(const q of templates.get(surfaceCode)||bake(surfaceCode)){
         const a=q.a,b=q.verts;
         if(q.outer){
           const other=get(x+a[0],y+a[1],z+a[2]);
@@ -165,11 +215,14 @@ function createTerrain(scene,world){
           if(y<0&&(x+a[0]<0||z+a[2]<0||x+a[0]>=side||z+a[2]>=side))continue;
         }
         let shade=1;
-        if(y<0&&!IslandBlocks.list[type].glow){
+        if(y<0&&!luminous(c)){
           shade=Math.max(.55,.95+.02*y);
           // Light the exposed face from lamps in the adjoining air cell or its neighbours.
           const u=x+a[0],v=y+a[1],w=z+a[2];
-          if(lit)for(const [i,j,k] of lampOffsets)if(IslandBlocks.list[get(u+i,v+j,w+k)]?.glow){shade=1.28;break}
+          if(lit)for(const [i,j,k] of lampOffsets){
+            const code=world.raw(u+i,v+j,w+k);
+            if(code&&luminous(code)){shade=1.28;break}
+          }
         }
         for(let k=0;k<24;k+=6,n++){
           pos[n*3]=x+b[k];pos[n*3+1]=y+b[k+1];pos[n*3+2]=z+b[k+2];
@@ -286,14 +339,16 @@ function createAvatar(options={}){
   }
   const smile=new T.Mesh(new T.TorusGeometry(.078,.018,6,16,Math.PI),new T.MeshBasicMaterial({color:0x39263a}));
   smile.rotation.z=Math.PI;smile.position.set(0,-.069,.495);head.add(smile);
-  function animate(t,phase,walk,air,land,wave,stride=0,step=null){
+  function animate(t,phase,walk,air,land,wave,stride=0,step=null,rest=null,ladder=false){
     const u=step?.u||0,lift=step?Math.min(1,step.height):0;
     const lean=lift*Math.sin(u*Math.PI),dip=lift*Math.sin(Math.min(1,u*2.8)*Math.PI);
     body.rotation.x=.18*lean+.075*stride*walk;
-    body.position.z=.04*lean;
+    const asleep=!!(rest&&IslandBlocks.list[rest.type].lie);
+    body.position.z=asleep?-.26:.04*lean;
+    head.position.z=asleep?.26:0;
     body.position.y=.58+.017*Math.sin(t*3)+(step?-(.037-.029*stride)*dip:walk*.035*Math.abs(Math.cos(phase)))-.115*land;
     head.rotation.z=.035*Math.sin(t*2);
-    eyes.forEach(e=>e.scale.y=t%3.4<.13?.08:1);
+    eyes.forEach(e=>e.scale.y=asleep||t%3.4<.13?.08:1);
     feet.forEach((f,i)=>{
       const a=phase+i*Math.PI;
       f.position.z=air?(i?.16:-.16):walk*(.26+.065*stride)*(2/Math.PI)*Math.asin(Math.sin(a));
@@ -317,6 +372,14 @@ function createAvatar(options={}){
           f.rotation.x=.32*lean;
         }
         hands[i].rotation.x=(front?.83:-1.24)*lean;
+      }
+      if(asleep){f.position.z=-.33;f.position.y=0;hands[i].rotation.x=0}
+      if(rest&&IslandBlocks.list[rest.type].sit){
+        f.position.set(f.position.x,.09,.58);hands[i].rotation.x=-.6;
+      }
+      if(ladder){
+        f.position.y=.18+.16*Math.sin(a);
+        hands[i].rotation.x=-2.4+.5*Math.sin(a);
       }
       // Link the ankle to the moving hip, keeping the sole independent.
       const ankle=f.position.y+.16,hip=body.position.y-.12;

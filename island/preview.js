@@ -27,12 +27,13 @@ function createPlacement(scene,terrain){
   function model(code){
     if(cache.has(code))return cache.get(code);
     const variant=variants[code],positions=[],uv=[],colors=[],indices=[];
-    const group=new T.Group(),off=variant.parts.length===2?variant.offset:[0,0,0];
+    const group=new T.Group(),off=variant.offsets.reduce((a,v)=>v.map((n,j)=>n||a[j]),[0,0,0]);
     for(let i=0;i<variant.parts.length;i++){
+      const pos=variant.offsets[i];
       for(const {verts} of terrain.quads(code|(i<<12))){
         const n=positions.length/3;
         for(let j=0;j<24;j+=6){
-          positions.push(verts[j]+i*off[0]-.5,verts[j+1]+i*off[1],verts[j+2]+i*off[2]-.5);
+          positions.push(verts[j]+pos[0]-.5,verts[j+1]+pos[1],verts[j+2]+pos[2]-.5);
           uv.push(verts[j+3],verts[j+4]);
           const light=verts[j+5];colors.push(light,light,light);
         }
@@ -84,7 +85,7 @@ function createPlacement(scene,terrain){
       if(!spot)continue;
       const icon=cubeIcon(type,rot),ctx=icon.getContext('2d');
       ctx.setTransform(1,0,0,1,0,0);ctx.translate(117,116);
-      ctx.rotate([4.085,1.95,.944,-1.19][rot]);
+      ctx.rotate([4.085,1.95,.944,-1.19][rot%4]);
       ctx.drawImage(canvas,-24,-24,48,48);
       card.textContent='';card.append(icon,list[type].name);
       Object.assign(card.style,{width:side+'px',height:h+'px',left:spot.x+'px',top:spot.y+'px',fontSize:side<100?'14px':'17px'});
@@ -96,7 +97,7 @@ function createPlacement(scene,terrain){
     root.visible=false;root.rotation.y=0;animation=null;edit=null;
   }
   function show(e,valid){
-    const d=list[e.type],next=model(d.code+e.rot+4*e.state);
+    const d=list[e.type],next=model(IslandBlocks.codeOf(d,e.rot,e.state));
     if(active!==next){
       if(active)root.remove(active.group);
       root.add(next.group);active=next;
@@ -123,7 +124,7 @@ function createPlacement(scene,terrain){
   }
   function fade(e){
     cancelFade()
-    const mesh=model(list[e.type].code+e.rot+4*e.state).mesh
+    const mesh=model(IslandBlocks.codeOf(list[e.type],e.rot,e.state)).mesh
     ghost=new T.Mesh(mesh.geometry,surface.clone())
     ghost.material.color.set(0xff7979);ghost.material.depthTest=false
     ghost.position.set(e.x+.5,e.y,e.z+.5);ghost.renderOrder=4
