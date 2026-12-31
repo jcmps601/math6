@@ -4,9 +4,24 @@ const IslandBlocks=(()=>{
   const groups=['自然','建材','顏色','造型','家具','夢幻'],list=[null];
   const box=(x,y,z,w,h,d,t)=>[x,y,z,x+w,y+h,z+d,t];
   const B=box,full=B(0,0,0,16,16,16);
+  // Permanent type and first variant IDs. Never recycle IDs or derive them from order.
+  const ids={
+    草:[1,1],土:[2,2],石:[3,3],沙:[4,4],木頭:[5,5],樹葉:[6,6],
+    磚:[7,7],玻璃:[8,8],紅:[9,9],黃:[10,10],藍:[11,11],燈:[12,12],
+    雪:[13,13],冰:[14,14],岩漿:[15,15],花:[16,16],蘑菇:[17,17],仙人掌:[18,18],
+    珊瑚:[19,19],木板:[20,20],石磚:[21,21],屋瓦:[22,22],鐵板:[23,23],雲朵:[24,24],
+    馬賽克:[25,25],太陽能板:[26,26],橘:[27,27],綠:[28,28],紫:[29,29],粉:[30,30],
+    白:[31,31],黑:[32,32],青:[33,33],咖啡:[34,34],萊姆:[35,35],木半磚:[36,36],
+    木樓梯:[37,37],木柱:[38,41],木圍欄:[39,42],石半磚:[40,46],石樓梯:[41,47],石柱:[42,51],
+    石圍欄:[43,52],斜屋頂:[44,56],門:[45,60],窗:[46,68],床:[47,72],桌子:[48,76],
+    椅子:[49,77],書櫃:[50,81],沙發:[51,85],冰箱:[52,89],地毯:[53,93],招牌燈:[54,94],
+    盆栽:[55,98],燈籠:[56,99],旗子:[57,100],寶箱:[58,104],星星燈:[59,108],彩虹:[60,112],
+    氣球:[61,113],蛋糕:[62,114],噴泉:[63,115],太空艙窗:[64,116],火箭:[65,120],水晶:[66,124],
+    甜甜圈:[67,125],
+  };
   function add(name,group,paint,model,options={}){
-    const type=list.length;
-    list.push({type,name,group,paint:'#'+paint,model:model||[[...full.slice(0,6),type]],solid:!model,...options});
+    const [type,code]=ids[name];
+    list[type]={type,code,name,group,paint:'#'+paint,model:model||[[...full.slice(0,6),type]],solid:!model,...options};
     return type;
   }
   const dir={dir:true},pass={pass:true},glow={glow:true};
@@ -59,7 +74,6 @@ const IslandBlocks=(()=>{
   }
   const variants=[null],dirs=[[0,-1],[-1,0],[0,1],[1,0]];
   for(const d of list.slice(1)){
-    d.code=variants.length;
     for(let state=0;state<=(d.type===door?1:0);state++)for(let rot=0;rot<(d.dir?4:1);rot++){
       const [dx,dz]=dirs[rot],offset=d.pair==='up'?[0,1,0]:[dx,0,dz];
       const parts=[d.model];
@@ -68,10 +82,12 @@ const IslandBlocks=(()=>{
         const panel=[B(0,0,0,16,16,2,door),i?B(3,3,2,10,10,.5,14):B(12,12,2,2,2,.5,10)];
         parts[i]=state?panel.map(([x,y,z,X,Y,Z,t])=>[z,y,x,Z,Y,X,t]):panel;
       }
-      variants.push({type:d.type,rot,state,offset,parts:parts.map(part=>{
+      const id=d.code+rot+4*state;
+      if(id>4095||variants[id])throw Error('variant ID');
+      variants[id]={type:d.type,rot,state,offset,parts:parts.map(part=>{
         const model=part.map(b=>rotate(b,rot));
         return {model,hit:d.type===door?[model[0]]:d.pass?[]:d.hit?d.hit.map(b=>rotate(b,rot)):model};
-      })});
+      })};
     }
   }
   return {list,groups,variants,door,bed};

@@ -29,7 +29,7 @@ function createPlacement(scene,terrain){
     const variant=variants[code],positions=[],uv=[],colors=[],indices=[];
     const group=new T.Group(),off=variant.parts.length===2?variant.offset:[0,0,0];
     for(let i=0;i<variant.parts.length;i++){
-      for(const {verts} of terrain.quads(code|(i<<7))){
+      for(const {verts} of terrain.quads(code|(i<<12))){
         const n=positions.length/3;
         for(let j=0;j<24;j+=6){
           positions.push(verts[j]+i*off[0]-.5,verts[j+1]+i*off[1],verts[j+2]+i*off[2]-.5);

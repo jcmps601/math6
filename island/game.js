@@ -14,11 +14,11 @@ const visual=new T.Vector3();
 const world=createIsland(p,(ids,range)=>{terrain.build(ids,range);queueSave()},visual);
 const controls=createControls();
 const N=world.size,center=N/2;
-let writable=true,color=0,first=true,saveTimer;
+let outdated=false,writable=true,color=0,first=true,saveTimer;
 try{
   first=localStorage.getItem('island-trial401')===null;
   color=world.load(localStorage);
-}catch{writable=false;warning='讀不到存檔，先保留原作品。這次的變化不會儲存。';say()}
+}catch(err){writable=false;outdated=err.message.includes('請更新');warning=outdated?err.message:'讀不到存檔，先保留原作品。這次的變化不會儲存。';say()}
 function save(replace=false){
   clearTimeout(saveTimer);saveTimer=null;
   if(!writable||room.active)return;
@@ -34,12 +34,16 @@ const terrain=createTerrain(scene,world), avatar=createAvatar({color});
 scene.add(avatar.root,new T.HemisphereLight(0xfffaf1,0xffe4db,1.95));
 const sun=new T.DirectionalLight(0xfff5dc,2.05);sun.position.set(-6,10,5);scene.add(sun);
 scene.fog=new T.Fog(0xd4f7ff,18,42);
+const waterMask=new T.DataTexture(world.water,N,N,T.RedFormat);
+let maskVersion=-1;
 const sea=new T.Mesh(new T.PlaneGeometry(210,210),new T.ShaderMaterial({
-  uniforms:{clock:{value:0}},
+  uniforms:{mask:{value:waterMask},clock:{value:0}},
   vertexShader:`varying vec3 w;
   void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-  fragmentShader:`varying vec3 w; uniform float clock;
+  fragmentShader:`varying vec3 w; uniform float clock; uniform sampler2D mask;
   void main(){
+    vec2 uv=w.xz/${N}.0;
+    if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))&&texture2D(mask,uv).r<.5)discard;
     float d=distance(cameraPosition,w);
     vec3 c=mix(vec3(.14,.85,.82),vec3(.12,.62,.91),smoothstep(6.,38.,d));
     vec2 q=floor(w.xz*vec2(1.4,7.)+vec2(clock*.5,0.));
@@ -77,7 +81,7 @@ let climb=null,foot=0,run=0,held=0,lastDX=0,lastDZ=0,camY=0,peakY=0;
 const smooth=t=>t*t*(3-2*t);
 function support(x,y,z,centerOnly=false){
   // Find actual contact, including a stair tread under only one edge of a shoe.
-  let floor=0,type=1;
+  let floor=world.minY,type=1;
   for(const dx of [0,-.33,.33])for(const dz of [0,-.33,.33]){
     if(centerOnly&&(dx||dz))continue;
     const a=x+dx,b=z+dz,i=Math.floor(a),k=Math.floor(b);
@@ -206,10 +210,22 @@ function step(dt){
   }else{p.y=y;ground=false}
   peakY=ground?p.y:Math.max(peakY,p.y);
   stridePose(dt);
-  if(p.y<2.05)returnToLand();
+  if(p.y<2.05&&p.y>=1&&world.wet(p.x,p.z))returnToLand();
   land=Math.max(0,land-dt*5);wave=Math.max(0,wave-dt*3.6);
 }
-let firstPerson=false
+let firstPerson=false;
+const zoom=[1,1];
+let scaleView=1,pinch=null;
+function setZoom(value,i=+firstPerson){
+  zoom[i]=T.MathUtils.clamp(value,i?0.6:0.55,i?1.55:2.2);
+  try{localStorage.setItem('island-zoom-'+i,zoom[i])}catch{}
+}
+for(let i=0;i<2;i++)try{
+  const saved=Number(localStorage.getItem('island-zoom-'+i));
+  if(Number.isFinite(saved)&&saved>0)setZoom(saved,i);
+}catch{}
+function zoomBy(delta){setZoom(zoom[+firstPerson]*Math.exp(delta))}
+function resetZoom(){setZoom(1,0);setZoom(1,1);closePanel()}
 function preference(key){
   try{return localStorage.getItem('island-'+key)==='1'}catch{return false}
 }
@@ -217,10 +233,10 @@ function rememberView(key,on){
   try{localStorage.setItem('island-'+key,on?'1':'0')}catch{}
 }
 function perspective(on){
-  firstPerson=on;avatar.root.visible=!on
+  firstPerson=on;scaleView=zoom[+on];avatar.root.visible=!on
   $('crosshair').hidden=!on
   $('perspective').setAttribute('aria-pressed',on)
-  pitch=T.MathUtils.clamp(pitch,on?-1.48:-.19,on?1.48:1.26)
+  pitch=T.MathUtils.clamp(pitch,on?-1.48:-.19,on?1.48:1.55)
   defaultAim();dirty=true
 }
 $('perspective').onclick=()=>{
@@ -228,6 +244,13 @@ $('perspective').onclick=()=>{
   say(firstPerson?'第一人稱':'第三人稱')
 }
 function follow(){
+  const desired=zoom[+firstPerson];
+  if(scaleView!==desired){
+    scaleView=Math.abs(desired-scaleView)<.001?desired:scaleView+.27*(desired-scaleView);
+    dirty=true;
+  }
+  const fov=firstPerson?55/scaleView:55;
+  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   if(firstPerson){
     // Stay inside the collision-tested body, including while climbing.
     const eye=climb&&!blocked(visual.x,visual.y,visual.z)?visual:p
@@ -239,6 +262,7 @@ function follow(){
   target.copy(visual);target.y=camY+(innerHeight<480?.78:innerWidth<580?1.03:1.32);
   const dir=camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
   let distance=innerHeight<480?6.45:camera.aspect<.52?7:6.05;
+  distance/=scaleView;
   // Sweep a small volume along the camera arm, including the near plane.
   for(let d=.04;d<distance;d+=.055){
     const x=target.x+d*dir.x,y=target.y+d*dir.y,z=target.z+d*dir.z;
@@ -248,9 +272,14 @@ function follow(){
         const i=Math.floor(x+a),j=Math.floor(y+b),k=Math.floor(z+c),code=world.raw(i,j,k);
         if(code&&world.part(code).hit.some(r=>x+a>=i+r[0]/16&&x+a<=i+r[3]/16&&y+b>=j+r[1]/16&&y+b<=j+r[4]/16&&z+c>=k+r[2]/16&&z+c<=k+r[5]/16))hit=true;
       }
-    if(hit||y<2.43){distance=d;break}
+    const seaBarrier=world.wet(x,z)&&(target.y>=2.32?y<2.43:y>2.21);
+    if(hit||seaBarrier||y<2.43&&(x<0||z<0||x>=N||z>=N)){distance=Math.max(.01,d-.055);break}
   }
-  avatar.root.visible=distance>1.65;
+  // Keep a readable third-person figure when a narrow shaft shortens the arm.
+  avatar.root.visible=true;
+  const scale=Math.min(1,distance/2.8);
+  avatar.root.scale.setScalar(scale);
+  avatar.root.position.copy(target).lerp(visual,scale);
   if(avatar.gear)for(const item of avatar.gear)if(item)item.visible=distance>2.65;
   camera.position.multiplyScalar(distance).add(target);
   camera.lookAt(target);camera.updateMatrixWorld();
@@ -271,7 +300,11 @@ function rotation(){
 function pick(){
   ray.setFromCamera(aim,camera);
   const hit=ray.intersectObjects(terrain.chunks,false)[0];
-  if(!hit||hit.point.y<2.31||hit.point.distanceTo(p)>8)return null;
+  if(!hit||hit.point.distanceTo(p)>8)return null;
+  if(hit.point.y<2.32&&camera.position.y>2.32){
+    const cross=ray.ray.at((2.32-camera.position.y)/ray.ray.direction.y,new T.Vector3());
+    if(world.wet(cross.x,cross.z))return null;
+  }
   const normal=hit.face.normal;
   const cell=hit.point.addScaledVector(normal,-.0001).floor();
   const old=world.read(cell.x,cell.y,cell.z);
@@ -289,7 +322,7 @@ function pick(){
 }
 function defaultAim(){resetAim=!firstPerson;aim.set(0,0)}
 function preview(){
-  if(room.shop()?.readonly()){placement.hide();outline.visible=false;dirty=false;return null}
+  if((!room.active&&outdated)||room.shop()?.readonly()){placement.hide();outline.visible=false;dirty=false;return null}
   if(room.visiting){placement.hide();outline.visible=false;dirty=false;const e=pick();return e&&room.can(e)?e:null}
   const e=pick(),placing=!!selected&&!removeMode&&!copying;
   const valid=!!e&&(copying||room.can(e));
@@ -308,7 +341,7 @@ function point(e){resetAim=false;aim.set(2*e.clientX/innerWidth-1,1-2*e.clientY/
 function releaseStick(){
   stickId=null;joy.set(0,0);$('stick').firstElementChild.style.transform='';
 }
-function clearInput(){run=held=lastDX=lastDZ=0;releaseStick();drag=null;extraTaps.clear();keys.clear()}
+function clearInput(){run=held=lastDX=lastDZ=0;releaseStick();pinch=drag=null;extraTaps.clear();keys.clear()}
 $('stick').onpointerdown=e=>{
   if(stickId!==null)return;
   stickId=e.pointerId;$('stick').setPointerCapture(stickId);stickMove(e);
@@ -321,21 +354,48 @@ function stickMove(e){
 }
 $('stick').onpointermove=stickMove;
 $('jump').onpointerdown=jump;
+function separation(a,b){return Math.hypot(a.cx-b.cx,a.cy-b.cy)}
+function endPinch(id){
+  if(!pinch||id!==pinch.a.id&&id!==pinch.b.id)return;
+  const {a,active}=pinch;
+  if(a.id!==id&&active)Object.assign(a,{x:a.cx,y:a.cy,yaw,pitch,moved:true});
+  pinch=null;
+}
 view.onpointerdown=e=>{
   if(e.button!==0)return;
   placement.settle();placement.hideCard();
   if(drag){
     if(e.pointerType==='touch'){
       view.setPointerCapture(e.pointerId);
-      extraTaps.set(e.pointerId,{id:e.pointerId,x:e.clientX,y:e.clientY,moved:false});point(e);
+      const b={id:e.pointerId,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,moved:!!pinch?.active};
+      extraTaps.set(b.id,b);
+      if(!pinch&&drag.touch)pinch={a:drag,b,start:separation(drag,b),initial:zoom[+firstPerson],yaw,pitch};
     }
     return;
   }
   view.setPointerCapture(e.pointerId);point(e);
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,moved:false};
+  drag={id:e.pointerId,touch:e.pointerType==='touch',cx:e.clientX,cy:e.clientY,x:e.clientX,y:e.clientY,yaw,pitch,moved:false};
 };
 view.onpointermove=e=>{
   const extraTap=extraTaps.get(e.pointerId);
+  const finger=extraTap||drag;
+  if(finger?.id===e.pointerId){
+    finger.cx=e.clientX;finger.cy=e.clientY;
+    if(pinch&&(finger===pinch.a||finger===pinch.b)){
+      const {a,b,start,initial}=pinch,d=separation(a,b);
+      // Preserve an established one-finger pan while another finger taps.
+      if(!pinch.active&&Math.abs(d-start)>12&&(!a.moved||Math.hypot(b.cx-b.x,b.cy-b.y)>8)){
+        pinch.active=a.moved=b.moved=true;
+        yaw=pinch.yaw;pitch=pinch.pitch;defaultAim();dirty=true;
+        for(const tap of extraTaps.values())tap.moved=true;
+      }
+      if(pinch.active){setZoom(initial*d/Math.max(1,start));return}
+      if(!a.moved){
+        if(finger===b&&Math.hypot(b.cx-b.x,b.cy-b.y)>8)b.moved=true;
+        return;
+      }
+    }
+  }
   if(extraTap){
     if(Math.hypot(e.clientX-extraTap.x,e.clientY-extraTap.y)>8)extraTap.moved=true;
     return;
@@ -346,13 +406,14 @@ view.onpointermove=e=>{
   if(Math.hypot(dx,dy)>8)drag.moved=true;
   if(drag.moved){
     const sensitivity=e.pointerType==='mouse'?1:controls.sensitivity;
-    yaw=drag.yaw-dx*.008*sensitivity;pitch=T.MathUtils.clamp(drag.pitch+dy*.006*sensitivity,firstPerson?-1.48:-.19,firstPerson?1.48:1.26);
+    yaw=drag.yaw-dx*.008*sensitivity;pitch=T.MathUtils.clamp(drag.pitch+dy*.006*sensitivity,firstPerson?-1.48:-.19,firstPerson?1.48:1.55);
     defaultAim();dirty=true;
   }
 };
 view.onpointerup=e=>{
   const pointer=extraTaps.get(e.pointerId)||drag;
   if(!pointer||pointer.id!==e.pointerId)return;
+  endPinch(e.pointerId);
   if(pointer===drag)drag=null;else extraTaps.delete(e.pointerId);
   if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
     point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
@@ -368,6 +429,7 @@ view.onpointerup=e=>{
   }
 };
 function cancel(e){
+  endPinch(e.pointerId);
   extraTaps.delete(e.pointerId);
   if(stickId===e.pointerId)releaseStick();
   if(drag?.id===e.pointerId)drag=null;
@@ -533,7 +595,7 @@ function islandMap(scale=6){
   const g=c.getContext('2d');
   for(let z=0;z<N;z++)for(let x=0;x<N;x++){
     const h=world.top(x,z),t=world.get(x,h-1,z);
-    g.fillStyle=h<3?'#55c4df':t===6?'#1b8055':t===1?'hsl('+ (95-h*1.4)+' 53% '+(51+h*2)+'%)':paints[t-1];
+    g.fillStyle=h<3&&world.wet(x,z)?'#55c4df':t===6?'#1b8055':t===1?'hsl('+ (95-h*1.4)+' 53% '+Math.max(25,51+h*2)+'%)':paints[t-1];
     g.fillRect(x*scale,z*scale,scale,scale);
     if(h>=3&&z&&world.top(x,z-1)>h){g.fillStyle='#18364c30';g.fillRect(x*scale,z*scale,scale,scale)}
   }
@@ -541,7 +603,7 @@ function islandMap(scale=6){
 }
 $('mapBtn').onclick=()=>{
   panel('小島地圖 · 上方是北邊','橘色箭頭是你的視線，紫圈是出生點。',[
-    ['收起地圖',closePanel],['回到出生點',()=>{spawn();defaultAim();dirty=true;closePanel()},'primary']]);
+    ['收起地圖',closePanel],['恢復預設遠近',resetZoom],['回到出生點',()=>{spawn();defaultAim();dirty=true;closePanel()},'primary']]);
   overlay.className='map';
   const c=islandMap(),g=c.getContext('2d');
   g.lineWidth=6;g.strokeStyle='#7224bc';g.beginPath();const [x,z]=home();g.arc((x+.5)*6,(z+.5)*6,26,0,Math.PI*2);g.stroke();
@@ -556,15 +618,19 @@ $('undo').onclick=()=>{
   if(!drift&&world.undo()){fx('undo');wave=1;dirty=true}
   else say(world.history.length?'先走開一點再復原。':'還沒有可以復原的方塊。');
 };
-function typing(e){
-  return e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||controls.editing||document.querySelector('dialog[open]')
+function typing(e,zoomKey=false){
+  return (!zoomKey&&e.ctrlKey)||e.metaKey||e.altKey||e.isComposing||e.target.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||controls.editing||document.querySelector('dialog[open]')
 }
 onkeydown=e=>{
-  if(typing(e))return
   const k=e.code
+  const zoomKey=['Equal','Minus','NumpadAdd','NumpadSubtract'].includes(k)||e.key==='+'||e.key==='-'
+  if(typing(e,zoomKey))return
   if(!overlay.hidden){
     if(k==='KeyE'&&!e.repeat&&overlay.classList.contains('catalog'))closePanel()
     return
+  }
+  if(zoomKey){
+    e.preventDefault();zoomBy(k==='Minus'||k==='NumpadSubtract'||e.key==='-'?-.13:.13);return
   }
   if(k==='Space'){e.preventDefault();if(!e.repeat)jump()}
   else if(k==='KeyV'&&!e.repeat)$('perspective').click()
@@ -574,7 +640,9 @@ onkeydown=e=>{
 }
 let wheelAt=-Infinity
 addEventListener('wheel',e=>{
-  if(!overlay.hidden||room.visiting||typing(e)||!e.deltaY)return
+  if(!overlay.hidden||typing(e,true)||!e.deltaY)return
+  if(e.ctrlKey){e.preventDefault();zoomBy(T.MathUtils.clamp(-e.deltaY*.002,-.3,.3));return}
+  if(room.visiting)return
   e.preventDefault()
   if(performance.now()-wheelAt<90)return
   wheelAt=performance.now();choose((slot+Math.sign(e.deltaY)+10)%10)
@@ -610,6 +678,7 @@ $('look').onclick=()=>{
   });
 };
 function restart(confirming=false){
+  if(outdated)return say(warning)
   panel(confirming?'最後一次確認':'重新開始？',confirming?'確定清掉你蓋的所有方塊嗎？清掉後就不能復原了。':'小島會變回一開始的樣子。',[
     ['取消',closePanel],[confirming?'確定清掉':'繼續',()=>{
       if(!confirming)return restart(true);
@@ -619,8 +688,9 @@ function restart(confirming=false){
 function guide(i=0){
   const steps=[
     ['走走看','左手推搖桿走路，右手按「跳」。搖桿推到底一秒就能小跑。電腦用方向鍵或 WASD 走路，按住 Shift 小跑，按空白鍵跳。'],
-    ['看看四周','右手在空白處滑動，就能轉頭。也可以按住滑鼠拖曳。按「地圖」可以回到出生點，按小喇叭能開關聲音。'],
+    ['看看四周','右手在空白處滑動，就能轉頭。兩指張開看近，合起來看遠。電腦用滑鼠拖曳轉頭，按 ＋、－ 或 Ctrl 加滾輪調遠近。按「地圖」可以回到出生點，按小喇叭能開關聲音。'],
     ['換視角和工具','按「視角」或 V，切換第一人稱和第三人稱。按「收起」藏起工具，再點手上的東西展開。按背包或 E，先選格子再選物品。可以連續換好 10 格，再按「回小島」或 E。按 1 到 9、0 或滾輪換格。再點一次選好的格子就能空手開門，按「拆」才會拆。'],
+    ...(world.minY<0?[['往下挖','新挖的地道不會進水。帶盞燈，往下看，跳起來在腳下放方塊，就可以爬回地面。也可以打開地圖回到出生點。']]:[]),
     ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿同款。想看範例，按「靈感」選作品，再按「開始蓋」。']
   ];
   if(room.shop())steps.push(['邀同學一起玩','每人能建一座島，已有兩座都會保留。新島只有你和夥伴能進。想讓大家來參觀，到「島主設定」打開「開放參觀」，再把「小島選單」裡的 4 碼房號告訴同學。'])
@@ -628,9 +698,9 @@ function guide(i=0){
   panel('第 '+(i+1)+' 步　'+steps[i][0],steps[i][1],[
     ...(last?[]:[['略過',closePanel]]),[last?'開始玩':'下一步',last?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('方塊島 · 更新說明',room.shop()?
+$('info').onclick=()=>panel('方塊島 · 更新說明',(world.minY===0?'這座島還在用舊版地基，現在只能挖三層。':'可以往下多挖 24 層！新挖的地道是乾的，帶盞燈照亮路。往下看，跳起來在腳下放方塊，就能一層一層爬回來。')+'兩指張開或合起來調遠近，電腦用 Ctrl 加滾輪或 ＋、－。在地圖可恢復預設遠近。'+(room.shop()?
   '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時只能看和開關門。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝。大廳逛衣櫃不計時，進島後會繼續計時。':
-  '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。自己玩的作品存在這台裝置。',[
+  '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。自己玩的作品存在這台裝置。'),[
   ['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
 const book=ideaBook();
 const wardrobe=createWardrobe();
@@ -656,7 +726,7 @@ function pose(t){
   avatar.root.position.copy(visual);
   avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI),run,climb);
   const {floor}=support(visual.x,visual.y,visual.z,true);
-  shadow.position.set(visual.x,floor+.012,visual.z);shadow.visible=floor>=3;
+  shadow.position.set(visual.x,floor+.012,visual.z);shadow.visible=floor>=3||floor<1||!world.wet(visual.x,visual.z);
 }
 let prev=performance.now();
 function frame(now){
@@ -674,6 +744,7 @@ function frame(now){
   }
   if(dirty||walk||!ground||drift||land>0)preview();
   placement.update(now,yaw,camera);
+  if(maskVersion!==world.waterVersion){maskVersion=world.waterVersion;waterMask.needsUpdate=true}
   sea.material.uniforms.clock.value=t;
   renderer.render(scene,camera);
 }

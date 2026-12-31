@@ -7,7 +7,7 @@ function ideaModel(card){
     const code=IslandBlocks.list[type].code+rot,v=IslandBlocks.variants[code]
     v.parts.forEach((_,i)=>{
       const [a,b,c]=v.offset,X=x+a*i,Y=y+b*i,Z=z+c*i
-      cells.set(key(X,Y,Z),{x:X,y:Y,z:Z,type,code:code|i<<7})
+      cells.set(key(X,Y,Z),{x:X,y:Y,z:Z,type,code:code|i<<12})
     })
   }
   for(const {x,y,z,type,code} of cells.values()){

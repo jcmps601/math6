@@ -46,7 +46,7 @@ function islandRoom(){
   const limit=256,full='網路還在追趕，修改已排滿。等一下就能繼續蓋了。'
   let pumpTimer,nextSend=0,connectedAt=0,offlineUntil=0
   let pending=[],lastPose='',sent=0,lastPing=0,lastReply=0,lastSound=0
-  const cell=e=>e.x+N*(e.z+N*e.y),read=e=>world.read(e.x,e.y,e.z)
+  const cell=e=>world.index(e.x,e.y,e.z),read=e=>world.read(e.x,e.y,e.z)
   const probes=new Set()
   const embedded=parent!==window
   let key=''
@@ -82,7 +82,7 @@ function islandRoom(){
   function title(){
     if(school)return school.list()
     panel('601 方塊島',badLink?invalid:'自己蓋一座島，或和同學一起蓋！',[
-      ['自己玩',()=>first?guide():closePanel(),'primary'],['一起玩',()=>lobby()]])
+      ['自己玩',()=>{if(world.legacySave)save();first?guide():closePanel()},'primary'],['一起玩',()=>lobby()]])
   }
   function lobby(note=''){
     if(school)return school.list()
@@ -137,7 +137,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path,['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -196,6 +196,7 @@ function islandRoom(){
       if(ready)offlineUntil=performance.now()+20000
       socket=null;ready=false;clearTimeout(watch);clearTimeout(pumpTimer);s.close()
       controls.cancel();school?.pause()
+      if(k===4023){leave(true);return panel('請更新方塊島','請重新整理，更新後再進島。',[['返回',title]])}
       if(school&&k===4022){leave(true);return school.list('島主關閉了參觀')}
       if(school&&k===4001&&!renewed){
         renewed=true
@@ -217,7 +218,11 @@ function islandRoom(){
       if(socket!==s)return
       lastReply=performance.now()
       if(typeof e.data!=='string'){
-        clearTimeout(timeout);restore(e.data)
+        clearTimeout(timeout)
+        try{restore(e.data)}catch{
+          leave(true);panel('請更新方塊島','這座島有新版方塊，請重新整理後再進島。',[['返回',title]])
+          return
+        }
         function check(){
           if(socket!==s)return
           if(document.hidden){watch=setTimeout(check,4000);return}
@@ -265,7 +270,7 @@ function islandRoom(){
       color=hue;suit()
     }
     const v=new DataView(buf),n=v.getUint32(0,true)
-    world.unpack(new Uint8Array(buf,4,n));owners.clear()
+    world.unpack(new Uint8Array(buf,4,n),true);owners.clear()
     for(let i=4+n;i<buf.byteLength;i+=4){
       const word=v.getUint32(i,true);owners.set(word%524288,word>>>19)
     }
@@ -349,6 +354,10 @@ function islandRoom(){
     return pending.some(q=>q.edit&&(!q.applied||[q.old,q.edit].some(a=>world.entries(a).some(([i])=>cells.has(i)))))
   }
   function reconcile(m){
+    if(m.edit&&!world.entries(m.edit)){
+      leave(true);panel('請更新方塊島','發現新版方塊，請重新整理後再進島。',[['返回',title]])
+      return
+    }
     const deny=m.kind==='deny'
     if(!deny&&m.seq!==seq+1){ready=false;status();send(['sync']);return}
     const own=deny||m.id===me,front=pending[0]
@@ -455,7 +464,7 @@ function islandRoom(){
     const near=occupied.filter(q=>Math.abs(q.y-y)<1.8&&Math.hypot(x-q.x,z-q.z)<3.8)
     function safe(a,b){
       return a>=.34&&b>=.34&&a<=N-.34&&b<=N-.34&&!blocked(a,y,b)&&
-        floor>=3&&support(a,y,b,true).floor===floor
+        support(a,y,b,true).floor===floor
     }
     let tx=x,tz=z,best=Infinity
     let edgeX=false,edgeZ=false
@@ -525,7 +534,7 @@ function islandRoom(){
     f.lastX=x;f.lastZ=z
     pos.set(tx,y,tz);f.placed=true
     occupied.push(pos)
-    f.shadow.visible=floor>=3;f.shadow.position.y=floor+.012-y
+    f.shadow.visible=floor>=3||floor<1||!world.wet(tx,tz);f.shadow.position.y=floor+.012-y
     // Keep the local avatar readable even when a wall leaves no way around.
     screen.set(tx,y+1.25,tz).applyMatrix4(camera.matrixWorldInverse)
     const fade=screen.z>-.95||screen.z<0&&screen.z>-camera.position.distanceTo(target)-.15&&
@@ -546,6 +555,19 @@ function islandRoom(){
   const screen=new T.Vector3()
   const crowded=document.createElement('div')
   crowded.id='islandCrowd';crowded.hidden=true;document.body.append(crowded)
+  // The screen-space labels must not show through the roof of a tunnel.
+  function buried(pos){
+    const a=camera.position;
+    if(a.y>=3&&pos.y>=3)return false;
+    const dx=pos.x-a.x,dy=pos.y+1.5-a.y,dz=pos.z-a.z;
+    const steps=Math.ceil(Math.hypot(dx,dy,dz)*3);
+    for(let i=1;i<steps;i++){
+      const t=i/steps;
+      const type=world.get(Math.floor(a.x+t*dx),Math.floor(a.y+t*dy),Math.floor(a.z+t*dz));
+      if(type!==8&&list[type]?.solid)return true;
+    }
+    return false;
+  }
   function labels(){
     if(!solo)return
     let hidden=0,column=0
@@ -587,6 +609,7 @@ function islandRoom(){
         }
         boxes.push(cx)
       }
+      if(buried(root.position)){label.visible=false;continue}
       screen.copy(root.position);screen.y+=(f.outfit?.[0]?2.68:2.16)*root.scale.y
       screen.applyMatrix4(camera.matrixWorldInverse)
       const width=-screen.z*2*Math.tan(camera.fov*Math.PI/360)*96/innerHeight

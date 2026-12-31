@@ -159,7 +159,7 @@ function islandSound(button,listener){
     nextAir=ctx.currentTime+.5;
     let near=0;
     for(let x=-5;x<=5;x+=2)for(let z=-5;z<=5;z+=2)
-      if(!world.get(Math.floor(p.x+x),2,Math.floor(p.z+z)))near=Math.max(near,1-Math.min(1,Math.hypot(x,z)/7));
+      if(p.y>=1&&world.wet(p.x+x,p.z+z)&&!world.get(Math.floor(p.x+x),2,Math.floor(p.z+z)))near=Math.max(near,1-Math.min(1,Math.hypot(x,z)/7));
     mixer.ambience(near);
     if(ctx.currentTime>=nextBird){play('bird');nextBird=ctx.currentTime+14+Math.random()*24}
   }

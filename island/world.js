@@ -1,16 +1,22 @@
 'use strict';
 const catalog=typeof module!=='undefined'?require('./blocks.js'):IslandBlocks;
-const islandSize=Object.freeze({size:96,height:32,chunk:6});
+const islandSize=Object.freeze({size:96,height:32,minY:-24,chunk:6});
+// Negative layers follow the unchanged 32 layers. Adjacent Y need not be adjacent in memory.
+function islandIndex(x,y,z){
+  const {size,height}=islandSize;
+  return x+size*(z+size*(y<0?height-1-y:y));
+}
 function createIsland(player, changed=()=>{},visual=null) {
-  const {size:N,height:H,chunk:C}=islandSize,A=N*N,R=N/C,shift=(N-48)/2;
-  const key='island-trial401', cells=new Uint8Array(A*H);
-  const index=(x,y,z)=>x+N*(z+N*y);
+  const {size:N,height:H,chunk:C,minY:L}=islandSize,A=N*N,R=N/C,shift=(N-48)/2;
+  const key='island-trial401', cells=new Uint16Array(A*(H-L));
+  const index=islandIndex, deep=A*H, layers=new Uint32Array(R*R),lit=new Uint8Array(R*R);
+  let min=L,endLayer=deep;
+  cells.fill(2,deep,deep+4*A);cells.fill(3,deep+4*A);
   const inside=(x,y,z)=>Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&
-    x>=0&&x<N&&z>=0&&z<N&&y>=0&&y<H;
+    x>=0&&x<N&&z>=0&&z<N&&y>=min&&y<H;
   const {list,variants,door}=catalog;
   const raw=(x,y,z)=>inside(x,y,z)?cells[index(x,y,z)]:0;
-  const get=(x,y,z)=>variants[raw(x,y,z)&127]?.type||0;
-  // Read-only chunk traversal for mesh building. Avoid a second dense scan.
+  const get=(x,y,z)=>variants[raw(x,y,z)&4095]?.type||0;
   function home(){
     const x=N/2,z=x+5;
     if(top(x,z)>=3)return [x,z];
@@ -21,18 +27,23 @@ function createIsland(player, changed=()=>{},visual=null) {
     }
     return spot;
   }
+  // Skip untouched subterranean layers, including those above a horizontal tunnel.
   function scan(X,Z,buffer){
     let n=0;
-    for(let y=0;y<H;y++)for(let z=Z;z<Z+C;z++){
-      const start=index(X,y,z);
-      for(let x=X,i=start;x<X+C;x++,i++)if(cells[i]){
-        buffer[n++]=x;buffer[n++]=y;buffer[n++]=z;buffer[n++]=cells[i];
+    const mask=layers[X/C+R*Z/C];
+    for(let y=mask?L:0;y<H;y++){
+      if(y<0&&!(mask&(1<<-y)))continue;
+      for(let z=Z;z<Z+C;z++){
+        const start=index(X,y,z);
+        for(let x=X,i=start;x<X+C;x++,i++)if(cells[i]){
+          buffer[n++]=x;buffer[n++]=y;buffer[n++]=z;buffer[n++]=cells[i];
+        }
       }
     }
     return n;
   }
   function top(x,z){
-    for(let y=H-1;y>=0;y--)if(get(x,y,z))return y+1;
+    for(let y=H-1;y>=min;y--)if(get(x,y,z))return y+1;
     return 0;
   }
   // The entire legacy square, including water and empty space, is reserved.
@@ -75,27 +86,58 @@ function createIsland(player, changed=()=>{},visual=null) {
     for(let y=3;y<=5;y++)for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)
       if(a*a+b*b<=(y===5?2:5))cells[index(x+a,h+y,z+b)]=6;
   }
-  const base=cells.slice(),history=[];
-  const coords=i=>({x:i%N,y:Math.floor(i/A),z:Math.floor(i/N)%N});
-  const variant=c=>variants[c&127];
-  const part=c=>variant(c).parts[c>>7];
-  const delta=v=>index(...v.offset);
+  // The generated terrain uses only the original six terrain codes.
+  const base=Uint8Array.from(cells),history=[];
+  let waterVersion=0;
+  const water=new Uint8Array(A);
+  function freezeWater(){
+    waterVersion++;
+    for(let i=0;i<A;i++){
+      // Old pools can contain coral and other open models at the waterline.
+      const code=cells[i+2*A]&4095;
+      water[i]=min===0||!base[i+2*A]||!code||!list[variants[code].type].solid?255:0;
+    }
+  }
+  freezeWater();
+  function wet(x,z){return x<0||z<0||x>=N||z>=N||!!water[Math.floor(x)+N*Math.floor(z)]}
+  function markLamp(x,z,dirty){
+    for(let a=Math.floor(Math.max(0,x-2)/C);a<=Math.floor(Math.min(N-1,x+2)/C);a++)
+      for(let b=Math.floor(Math.max(0,z-2)/C);b<=Math.floor(Math.min(N-1,z+2)/C);b++){
+        lit[a+R*b]=1;dirty?.add(a+R*b);
+      }
+  }
+  function mark(x,y,z){
+    if(y>0)return;
+    endLayer=Math.max(endLayer,(H-y)*A);
+    const mask=y===0?2:7<<(-y-1);
+    // Include the solid boundary around excavations, also across chunk seams.
+    for(let a=Math.max(0,x-1);a<=Math.min(N-1,x+1);a++)
+      for(let b=Math.max(0,z-1);b<=Math.min(N-1,z+1);b++){
+        const k=Math.floor(a/C)+R*Math.floor(b/C);
+        layers[k]|=mask;
+      }
+  }
+  const coords=i=>({x:i%N,y:i<deep?Math.floor(i/A):H-1-Math.floor(i/A),z:Math.floor(i/N)%N});
+  const variant=c=>variants[c&4095];
+  const part=c=>variant(c).parts[(c>>12)&3];
+
   function read(x,y,z){
     const c=raw(x,y,z);
     if(!c)return {x,y,z,type:0,rot:0,state:0};
     const v=variant(c),{type,rot,state}=v;
-    return {...coords(index(x,y,z)-(c>>7)*delta(v)),type,rot,state};
+    const [a,b,d]=v.offset,n=(c>>12)&3;
+    return {x:x-n*a,y:y-n*b,z:z-n*d,type,rot,state};
   }
   function entries(e){
     if(!e)return;
     const {x,y,z,type,rot=0,state=0}=e,d=list[type];
-    if(!inside(x,y,z)||!y||!Number.isInteger(type)||type<0||type>=list.length||
+    if(!inside(x,y,z)||y===min||!Number.isInteger(type)||type<0||type>=list.length||
        !Number.isInteger(rot)||rot<0||rot>(d?.dir?3:0)||
        !Number.isInteger(state)||state<0||state>+(type===door))return;
     const i=index(x,y,z),code=type?d.code+rot+4*state:0;
     if(!d?.pair)return [[i,code]];
     const v=variant(code),[a,b,c]=v.offset;
-    if(inside(x+a,y+b,z+c))return [[i,code],[i+delta(v),code|128]];
+    if(inside(x+a,y+b,z+c))return [[i,code],[index(x+a,y+b,z+c),code|4096]];
   }
   function touches(b,x,y,z,p){
     return p.x+.3399>x+b[0]/16&&p.x-.3399<x+b[3]/16&&
@@ -132,9 +174,9 @@ function createIsland(player, changed=()=>{},visual=null) {
         if(Math.max(Math.abs(i),Math.abs(k))!==radius)continue;
         const a=Math.floor(x)+i+.5,b=Math.floor(z)+k+.5;
         if(a<0||a>=N||b<0||b>=N)continue;
-        for(let j=Math.min(H-1,Math.floor(y+distance));j>=Math.max(0,y-distance-1);j--){
+        for(let j=Math.min(H-1,Math.floor(y+distance));j>=Math.max(min,y-distance-1);j--){
           const t=surface(a,j,b);
-          if(t<3||blocked(a,t,b))continue;
+          if(!Number.isFinite(t)||t<3&&t>=1&&wet(a,b)||blocked(a,t,b))continue;
           const d=Math.hypot(a-x,b-z,t-y);
           if(d<distance){best=[a,t,b];distance=d}
         }
@@ -172,102 +214,134 @@ function createIsland(player, changed=()=>{},visual=null) {
     for(const [i,c] of op.changes){
       cells[i]=c;
       const {x,y,z}=coords(i),chunk=Math.floor(x/C)+R*Math.floor(z/C);
-      dirty.add(chunk);
+      mark(x,y,z);dirty.add(chunk);
       const affects=(a,b)=>get(a,y,b)||get(a,y-1,b);
       if(!(x%C)&&x&&affects(x-1,z))dirty.add(chunk-1);
       if(x%C===C-1&&x<N-1&&affects(x+1,z))dirty.add(chunk+1);
       if(!(z%C)&&z&&affects(x,z-1))dirty.add(chunk-R);
       if(z%C===C-1&&z<N-1&&affects(x,z+1))dirty.add(chunk+R);
     }
-    const old=op.old,low=Math.min(old.y,edit.y);
+    const old=op.old;
+    if(edit.y<2&&(list[old.type]?.glow||list[edit.type]?.glow)){
+      markLamp(edit.x,edit.z,dirty);
+      changed([...dirty],{from:Math.max(min,edit.y-2),to:Math.min(H,edit.y+3)});
+      return true;
+    }
+    const low=Math.min(old.y,edit.y);
     // Faces at the layer above and below can change. Leaves cast shade up to six layers down.
-    changed([...dirty],{from:Math.max(0,low-(old.type===6||edit.type===6?6:1)),
+    changed([...dirty],{from:Math.max(min,low-(old.type===6||edit.type===6?6:1)),
       to:Math.min(H,Math.max(...op.changes.map(([i])=>coords(i).y))+2)});return true;
   }
   function undo(){
     if(!applyEdit(history[history.length-1],undefined,false))return false;
     history.pop();return true;
   }
-  function reset(){cells.set(base);history.length=0}
-  // v3: skip immutable floor, implicit paired cells. Choose raw 7-bit stream
-  // or runs of unchanged terrain, repeated values and literal bytes.
+  function reset(){cells.set(base);min=L;endLayer=deep;layers.fill(0);lit.fill(0);freezeWater();history.length=0}
+  // v4: bits 0..11 fixed variant (including rotation/state), 12..13 part,
+  // 14 reserved state, 15 liquid source. Derived parts and flow are never stored.
   function pack(){
-    const data=cells.slice(A),out=[3,0];
-    for(let i=0;i<data.length;i++)if(data[i]&128)data[i]=0;
-    const same=i=>data[i]===base[i+A];
+    const out=[4,0,0,0];
+    for(let i=0;i<A;i++)if(water[i]&&base[i+2*A])out.push(i&255,i>>8);
+    const count=(out.length-4)/2;
+    out[2]=count&255;out[3]=count>>8;
+    const header=out.length,limit=endLayer;
+    const value=i=>cells[i]&0x3000?0:cells[i];
     function run(tag,n){
       let v=(n-1)*4+tag;
       while(v>=128){out.push(128|(v&127));v>>=7}
       out.push(v);
     }
-    for(let i=0;i<data.length;){
-      const start=i++;
-      if(same(start)){
-        while(i<data.length&&same(i))i++;
-        if(i===data.length)break;
+    for(let i=0;i<limit;){
+      const start=i++,c=value(start);
+      if(c===base[start]){
+        while(i<limit&&value(i)===base[i])i++;
+        if(i===limit)break;
         run(0,i-start);
-      }else if(data[i]===data[start]&&data[i+1]===data[start]){
-        while(data[i]===data[start])i++;
-        run(1,i-start);out.push(data[start]);
       }else{
-        while(i<data.length&&!same(i)&&!(data[i]===data[i+1]&&data[i]===data[i+2]))i++;
-        run(2,i-start);
-        for(let j=start;j<i;j++)out.push(data[j]);
+        while(i<limit&&value(i)===c)i++;
+        if(i-start>=3){run(1,i-start);out.push(c&255,c>>8);continue}
+        let wide=c>255;
+        while(i<limit&&value(i)!==base[i]&&!(i+2<limit&&value(i)===value(i+1)&&value(i)===value(i+2))){
+          if(value(i++)>255)wide=true;
+        }
+        run(wide?3:2,i-start);
+        for(let j=start;j<i;j++){out.push(value(j)&255);if(wide)out.push(value(j)>>8)}
       }
     }
-    if(out.length<=2+data.length*7/8)return Uint8Array.from(out);
-    const dense=new Uint8Array(2+data.length*7/8);dense.set([3,1]);
-    for(let i=0;i<data.length;i++){
-      const j=2+(7*i>>3),s=7*i%8;
-      dense[j]|=data[i]<<s;if(s>1)dense[j+1]|=data[i]>>(8-s);
-    }
+    if(out.length<=header+2*(cells.length-A))return Uint8Array.from(out);
+    const dense=new Uint8Array(header+2*(cells.length-A));
+    dense.set(out.slice(0,header));dense[1]=1;
+    for(let i=0;i<cells.length-A;i++){dense[header+2*i]=value(i);dense[header+2*i+1]=value(i)>>8}
     return dense;
   }
   function check(ok){if(!ok)throw Error('存檔格式錯誤')}
   const migrate=i=>index(i%48+shift,Math.floor(i/2304),Math.floor(i/48)%48+shift);
-  function unpack(bytes){
-    check(bytes instanceof Uint8Array&&(bytes[0]===2||bytes[0]===3));
-    const old=bytes[0]===2,side=old?48:N,plane=side*side,volume=plane*(old?24:H);
-    const limit=2+(volume-plane)*7/8;
-    check(bytes.length<=limit);
-    const tmp=old?new Uint8Array(volume):base.slice();
+  function unpack(bytes,legacyServer=false){
+    check(bytes instanceof Uint8Array);
+    if(![2,3,4].includes(bytes[0]))throw Error('請更新方塊島再開啟作品。');
+    const old=bytes[0]===2,modern=bytes[0]===4,side=old?48:N,plane=side*side;
+    const volume=old?plane*24:modern?cells.length-A:deep;
+    const tmp=old?new Uint16Array(volume):Uint16Array.from(base),extra=[];
     if(old)for(let i=0;i<volume;i++)tmp[i]=base[migrate(i)];
+    let j=2,start=modern?0:plane;
+    function word(){check(j+2<=bytes.length);return bytes[j++]|bytes[j++]<<8}
+    if(modern){
+      const count=word();check(count<=A);
+      for(let k=0;k<count;k++){const i=word();check(i<A);extra.push(i)}
+    }
+    const limit=j+(modern?volume*2:(volume-plane)*7/8);
+    check(bytes.length<=limit);
     if(bytes[1]===1){
       check(bytes.length===limit);
-      for(let i=0;i<volume-plane;i++){
-        const j=2+(7*i>>3);
-        tmp[plane+i]=((bytes[j]|bytes[j+1]<<8)>>(7*i%8))&127;
+      if(modern)for(let i=0;i<volume;i++)tmp[i]=word();
+      else for(let i=0;i<volume-plane;i++){
+        const k=2+(7*i>>3);
+        tmp[plane+i]=((bytes[k]|bytes[k+1]<<8)>>(7*i%8))&127;
       }
     }else{
       check(bytes[1]===0);
-      let i=plane,j=2;
+      let i=start;
       while(j<bytes.length){
         let v=0,s=0,b;
         do{check(j<bytes.length&&s<=14);b=bytes[j++];v|=(b&127)<<s;s+=7}while(b&128);
         const end=i+(v>>2)+1,tag=v&3;
-        check(end<=tmp.length&&tag!==3);
-        if(tag===1){check(j<bytes.length);tmp.fill(bytes[j++],i,end)}
+        check(end<=volume&&(modern||tag!==3));
+        if(tag===1){check(j<bytes.length);tmp.fill(modern?word():bytes[j++],i,end)}
         if(tag===2){check(j+end-i<=bytes.length);tmp.set(bytes.subarray(j,j+end-i),i);j+=end-i}
+        if(tag===3)while(i<end)tmp[i++]=word();
         i=end;
       }
     }
-    for(const c of tmp)check(c<variants.length);
-    for(let i=plane;i<tmp.length;i++){
-      const c=tmp[i];if(!c||c&128||!list[variant(c).type].pair)continue;
-      const [dx,dy,dz]=variant(c).offset;
-      const x=i%side+dx,z=Math.floor(i/side)%side+dz,j=i+dx+dz*side+dy*plane;
-      check(x>=0&&x<side&&z>=0&&z<side&&j<volume&&!tmp[j]);tmp[j]=c|128;
+    const pairs=[],lamps=[];
+    for(let i=start;i<volume;i++){
+      const c=tmp[i];
+      if(!c||(!old&&c===base[i]))continue;
+      if(!variants[c]||!modern&&c>127)throw Error('請更新方塊島再開啟作品。');
+      if(list[variants[c].type].glow&&(i>=deep||i<plane*5))lamps.push(old?migrate(i):i);
+      if(list[variants[c].type].pair)pairs.push(i);
     }
-    if(old){
-      cells.set(base);
-      for(let i=plane;i<volume;i++)cells[migrate(i)]=tmp[i];
-    }else cells.set(tmp);history.length=0;
+    for(const i of pairs){
+      const c=tmp[i],[dx,dy,dz]=variant(c).offset;
+      const x=i%side+dx,z=Math.floor(i/side)%side+dz;
+      const k=old?i+dx+dz*side+dy*plane:index(x,coords(i).y+dy,z);
+      check(x>=0&&x<side&&z>=0&&z<side&&k<volume&&!tmp[k]&&(old||coords(i).y+dy<H));
+      tmp[k]=c|4096;
+    }
+    reset();
+    if(old){for(let i=plane;i<volume;i++)cells[migrate(i)]=tmp[i]}
+    else cells.set(tmp);
+    for(const i of lamps)markLamp(i%N,Math.floor(i/N)%N);
+    if(modern){
+      for(const i of extra)water[i]=255;
+      for(let i=deep;i<volume;i++)if(tmp[i]!==base[i])mark(i%N,H-1-Math.floor(i/A),Math.floor(i/N)%N);
+      for(let i=0;i<A;i++)if(tmp[i]!==base[i])mark(i%N,0,Math.floor(i/N));
+    }else{if(legacyServer)min=0;freezeWater()}
   }
-  let loaded=null,asked=false,conflict;
+  let loaded=null,asked=false,conflict,legacySave=false;
   function save(storage,color,replace=false){
     const bytes=pack();let str='';
     for(let i=0;i<bytes.length;i+=4096)str+=String.fromCharCode(...bytes.subarray(i,i+4096));
-    const next=JSON.stringify({version:3,color,data:btoa(str)});
+    const next=JSON.stringify({version:4,color,data:btoa(str)});
     const current=storage.getItem(key);
     if(current!==loaded&&current!==next){
       const accepted=replace&&conflict===current;
@@ -279,28 +353,34 @@ function createIsland(player, changed=()=>{},visual=null) {
       }
       if(storage.getItem(key)!==current)return false;
     }
-    storage.setItem(key,next);loaded=next;return true;
+    storage.setItem(key,next);legacySave=false;loaded=next;return true;
   }
   function load(storage){
     const str=loaded=storage.getItem(key);if(str===null)return 0;
     const {color,blocks,version,data}=JSON.parse(str);
     check(Number.isInteger(color)&&color>=0&&color<6);
-    if(version===2||version===3){
-      check(typeof data==='string'&&data.length<=4*Math.ceil((2+(H-1)*A*7/8)/3)&&atob(data).charCodeAt(0)===version);
+    if(version>4)throw Error("請更新方塊島再開啟作品。");
+    if([2,3,4].includes(version)){
+      check(typeof data==='string'&&data.length<=4*Math.ceil((4+cells.byteLength)/3)&&atob(data).charCodeAt(0)===version);
       unpack(Uint8Array.from(atob(data),c=>c.charCodeAt(0)));
     }else{
       check(version===undefined&&Array.isArray(blocks)&&blocks.length<=55296);
-      const tmp=base.slice();
+      const tmp=Uint16Array.from(base);
       for(const pair of blocks){
         check(Array.isArray(pair)&&pair.length===2);
         const [i,t]=pair;
         check(Number.isInteger(i)&&i>=2304&&i<55296&&Number.isInteger(t)&&t>=0&&t<=12);
         tmp[migrate(i)]=t;
       }
-      cells.set(tmp);history.length=0;
+      cells.set(tmp);freezeWater();history.length=0;
     }
+    legacySave=version!==4;
     return color;
   }
-  return {...islandSize,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};
+  return {...islandSize,get minY(){return min},volume:cells.length,index,lit,
+    get waterVersion(){return waterVersion},water,wet,freezeWater,
+    home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
+    get legacySave(){return legacySave},undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};
 }
+createIsland.index=islandIndex;
 if(typeof module!=='undefined')module.exports=createIsland;

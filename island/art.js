@@ -70,7 +70,7 @@ function createTerrain(scene,world){
   const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;
   map.magFilter=T.NearestFilter;map.minFilter=T.LinearFilter;map.generateMipmaps=false;
   const material=new T.MeshBasicMaterial({map,vertexColors:true,alphaTest:.45,side:T.DoubleSide});
-  const {size,height,chunk:C}=world,R=size/C;
+  const {size,height,chunk:C}=world,R=size/C,bottom=islandSize.minY,depth=height-bottom;
   const chunks=[],lights=Array.from({length:R*R},()=>[]);
   // One batch for the soft halos, independent of the number of lamps.
   const halos=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
@@ -98,9 +98,10 @@ function createTerrain(scene,world){
     [0,0,-1, -1,0,0, 0,1,0, 1,0,0, .61]
   ];
   // Bake local quads once. Skip covered full faces at chunk boundaries.
+  const lampOffsets=[[0,0,0],...faces.map(f=>f.slice(0,3))];
   const templates=new Map();
   function bake(c){
-    const d=IslandBlocks.list[IslandBlocks.variants[c&127].type],quads=[];
+    const d=IslandBlocks.list[IslandBlocks.variants[c&4095].type],quads=[];
     for(const b of world.part(c).model)for(let f=0;f<6;f++){
       const a=faces[f],row=f===0?0:f===1?2:1,verts=[];
       const axis=[1,1,0,0,2,2][f],outer=f%2?b[axis]===0:b[axis+3]===16;
@@ -121,21 +122,21 @@ function createTerrain(scene,world){
     rgb=new Uint8Array(max*3);idx=new Uint32Array(max*1.5);
     for(let i=0;i<max;i+=4)idx.set([i,i+1,i+2,i,i+2,i+3],i*1.5);
   }
-  const {get}=world,occupied=new Uint16Array(C*C*height*4);
+  const {get}=world,occupied=new Int16Array(C*C*depth*4);
   // scan() returns cells in ascending Y. Reuse the unchanged prefix/suffix
   // of the previous mesh, including when the edit creates an empty layer.
   const layers=[];
   function rebuild(id,range){
     const old=chunks[id]?.geometry;
     const cached=old&&range&&!pending.includes(id);
-    const from=cached?range.from:0,to=cached?range.to:height;
-    const offsets=layers[id]??=new Uint32Array(height+1);
-    const X=id%R*C,Z=Math.floor(id/R)*C;
+    const from=cached?range.from:bottom,to=cached?range.to:height;
+    const offsets=layers[id]??=new Uint32Array(depth+1);
+    const X=id%R*C,Z=Math.floor(id/R)*C,minY=world.minY,side=world.size,lit=world.lit[id];
     let n=0,size=0,high=0;
     const length=world.scan(X,Z,occupied),previous=lights[id];
     lights[id]=[];
     for(let i=3;i<length;i+=4){
-      const c=occupied[i];size+=(templates.get(c)||bake(c)).length*4;
+      const c=occupied[i]&65535;size+=(templates.get(c)||bake(c)).length*4;
       high=Math.max(high,occupied[i-2]+1);
     }
     reserve(size);
@@ -147,20 +148,28 @@ function createTerrain(scene,world){
       }
       n+=end-start;
     }
-    if(cached)copyVertices(0,offsets[from]);
+    if(cached)copyVertices(0,offsets[from-bottom]);
     let layer=from;
     for(let i=0;i<length;i+=4){
-      const x=occupied[i],y=occupied[i+1],z=occupied[i+2],c=occupied[i+3];
-      const type=IslandBlocks.variants[c&127].type;
+      const x=occupied[i],y=occupied[i+1],z=occupied[i+2],c=occupied[i+3]&65535;
+      const type=IslandBlocks.variants[c&4095].type;
       if(IslandBlocks.list[type].glow)lights[id].push(x+.5,y+.5,z+.5);
       if(y<from||y>=to)continue;
-      while(layer<=y)offsets[layer++]=n;
+      while(layer<=y)offsets[(layer++)-bottom]=n;
       const variation=1-((x*71+z*31+y*43)%11)*.009;
       for(const q of templates.get(c)){
         const a=q.a,b=q.verts;
         if(q.outer){
           const other=get(x+a[0],y+a[1],z+a[2]);
-          if(y+a[1]<0||other&&IslandBlocks.list[other].solid&&(other!==8||type===8))continue;
+          if(y+a[1]<minY||other&&IslandBlocks.list[other].solid&&(other!==8||type===8))continue;
+          if(y<0&&(x+a[0]<0||z+a[2]<0||x+a[0]>=side||z+a[2]>=side))continue;
+        }
+        let shade=1;
+        if(y<0&&!IslandBlocks.list[type].glow){
+          shade=Math.max(.55,.95+.02*y);
+          // Light the exposed face from lamps in the adjoining air cell or its neighbours.
+          const u=x+a[0],v=y+a[1],w=z+a[2];
+          if(lit)for(const [i,j,k] of lampOffsets)if(IslandBlocks.list[get(u+i,v+j,w+k)]?.glow){shade=1.28;break}
         }
         for(let k=0;k<24;k+=6,n++){
           pos[n*3]=x+b[k];pos[n*3+1]=y+b[k+1];pos[n*3+2]=z+b[k+2];
@@ -171,16 +180,16 @@ function createTerrain(scene,world){
             if(adj)light*=adj===12?1.35:.77;
             if(type===1)for(let dy=2;dy<=6;dy++)if(get(x,y+dy,z)===6){light*=.79;break}
           }
-          rgb[3*n]=rgb[3*n+1]=rgb[3*n+2]=light*255;
+          rgb[3*n]=rgb[3*n+1]=rgb[3*n+2]=Math.min(255,light*shade*255);
         }
       }
     }
-    while(layer<to)offsets[layer++]=n;
+    while(layer<to)offsets[(layer++)-bottom]=n;
     if(cached){
-      const shift=n-offsets[to];
-      copyVertices(offsets[to],offsets[height]);
-      for(let j=to;j<=height;j++)offsets[j]+=shift;
-    }else offsets[height]=n;
+      const shift=n-offsets[to-bottom];
+      copyVertices(offsets[to-bottom],offsets[depth]);
+      for(let j=to;j<=height;j++)offsets[j-bottom]+=shift;
+    }else offsets[depth]=n;
     // Reuse CPU/GPU buffers when editing an existing chunk. drawRange also
     // limits ray picking to live triangles after a deletion.
     let mesh=chunks[id],g=mesh?.geometry;
@@ -201,7 +210,7 @@ function createTerrain(scene,world){
       else {chunks[id]=new T.Mesh(g,material);scene.add(chunks[id])}
     }
     g.setDrawRange(0,n*1.5);
-    g.boundingBox.max.y=high;g.boundingBox.getBoundingSphere(g.boundingSphere);
+    g.boundingBox.min.y=length?Math.min(0,occupied[1]):0;g.boundingBox.max.y=high;g.boundingBox.getBoundingSphere(g.boundingSphere);
     function upload(attr,data){
       attr.array.set(data.subarray(0,n*attr.itemSize));attr.needsUpdate=true;
     }
