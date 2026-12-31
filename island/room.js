@@ -215,16 +215,22 @@ function islandRoom(){
       if(school&&k===4001&&!renewed){
         renewed=true
         const v=round
-        try{await school.login(true);if(v===round)connect(path);return}catch{if(v!==round)return}
+        try{await school.login(true);if(v===round)connect(path);return}catch(e){if(v!==round)return;k=e}
       }
-      if(school&&(!solo||[4001,4003,4004,4006,4007,4008,4011,4012,4013,4018,4019].includes(k))){
+      if(school&&(k===1006||k===1011)&&(!solo||attempt>0)){
+        const v=round
+        if(await school.unavailable?.())k=503
+        if(v!==round||socket)return
+      }
+      if(school&&(!solo||[503,4001,4003,4004,4006,4007,4008,4011,4012,4013,4018,4019].includes(k))){
         const note=pending.length?'有修改還沒確認存好，請回島檢查。':''
-        leave(true);return school.fail(k,note)
+        const ticket=school.ticketNote?.()
+        leave(true);return school.fail(k,note,ticket)
       }
       if(!solo)return lobby(errors[k]||busy)
       status()
       if([4001,4004,4007].includes(k)){leave();return lobby(errors[k])}
-      say(errors[k]||'連線中斷，計時已暫停。正在找回小島。',6000)
+      say(errors[k]||'連線中斷，請檢查網路。正在找回小島。',6000)
       retry=setTimeout(()=>connect(code),Math.min(30000,(k===4029?3000:1000)*2**Math.min(5,attempt++)) + Math.random()*500)
     }
     s.onclose=e=>disconnect(e.code)
@@ -480,10 +486,13 @@ function islandRoom(){
   function tick(now,dt){
     if(!solo)return
     school?.tick();displayDt=dt
-    if(ready&&now-lastPing>9000){lastPing=now;send(['ping',now])}
-    if(ready&&now-sent>=(start.fast?190:225)&&!pending.some(q=>!q.sent))position(poseNow())
+    if(ready&&now-lastPing>9000&&!school?.usesMeterPing?.()){lastPing=now;send(['ping',now])}
+    if(ready&&now-sent>=(start.fast?190:225)&&!pending.some(q=>!q.sent)){
+      const interval=start.instant&&!climb&&!climbing&&!world.hot(p.x,p.y,p.z,resting,climbing)?215:190
+      if(now-sent>=interval)position(poseNow())
+    }
     for(const f of friends.values()){
-      const u=Math.min(1,(performance.now()-f.since)/145)
+      const u=Math.min(1,(performance.now()-f.since)/(start.instant?210:145))
       for(let i=0;i<f.pose.length;i++)f.pose[i]=f.from[i]+(f.to[i]-f.from[i])*u
       const [,,,x,y,z,angle,a,w,air,down,stride,t,h,remaining,travel]=f.pose
       f.root.rotation.set(0,angle,0)

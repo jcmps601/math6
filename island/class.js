@@ -7,7 +7,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
   const label=s=>s==null?'自由島':s===0?'老師':s>=98?'小幫手 '+(100-s):s+' 號'
   const name=r=>r.owner?adj[r.a]+nouns[r.n]+'島':'自由島'
   const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
-  const errors={4021:'夥伴名單變了，請重新開啟設定。',4011:'小島暫時連不上。計時已暫停，已存好的作品會保留，請稍後再試。',4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島。可能打錯房號，或島主沒有開放參觀。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'每人只能建立一座島。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
+  const errors={4021:'夥伴名單變了，請重新開啟設定。',429:'小島暫時連不上。計時已暫停，已存好的作品會保留，請稍後再試。',4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島。可能打錯房號，或島主沒有開放參觀。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'每人只能建立一座島。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
   let auth,view=0,poll,cache,pass,until=0,expired=false,charging=false,lastSave=0,notice=false
   const teacher=()=>auth?.role==='teacher'
   const back=()=>{
@@ -15,9 +15,14 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     try{sessionStorage.removeItem('isleTeacher')}catch{}
     location.reload()
   }
-  function stop(){clearTimeout(poll);return ++view}
+  let wakeList,stored=false,paying=false,used=false
+  const idlePoll=180000
+  function activity(e){wakeList?.(e.type==='visibilitychange'||e.type==='pageshow'||e.type==='focus')}
+  for(const type of ['pointerdown','touchstart','keydown','wheel','focus','pageshow'])addEventListener(type,activity,{passive:true})
+  document.addEventListener('visibilitychange',activity)
+  function stop(){wakeList=null;clearTimeout(poll);return ++view}
   function show(t,s,buttons=[]){
-    picker=null;stop();panel(t,s,buttons);overlay.className='classIsland'
+    picker=null;stop();panel(t,s,buttons);$('message').style.textWrap='';overlay.className='classIsland'
     overlay.querySelector('section').scrollTop=0
     const box=document.createElement('div');box.className='isleRows';$('message').append(box)
     return box
@@ -30,15 +35,38 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     const l=document.createElement('label'),el=document.createElement('select')
     l.append(title,el);box.append(l);options.forEach(x=>el.add(new Option(x)));el.selectedIndex=i;return el
   }
-  function fail(k,extra=''){
+  function ticketNote(){
+    if(key||trial()||paying)return ''
+    if(pass)return stored&&pass.left>0?'計時已暫停，剩下的時間會留著。':''
+    return used?'':'遊戲券還沒扣。'
+  }
+  function fail(k,extra='',note=ticketNote()){
+    if(k===503||k===4011){
+      const until=Date.now()+5000+Math.floor(Math.random()*4000)
+      const actions=[['返回',back]]
+      // Use the platform's existing solo entry, including its per-seat storage.
+      if(!paying&&bridge&&parent.gameList395&&parent.islandFrame?.(window)){
+        const solo=parent.gameList395(0).solo.find(item=>item.file==='island-trial401.html?solo=1'&&!item.disabled)
+        if(solo)actions.push(['自己玩',solo.play])
+      }
+      actions.push(['再試一次',()=>{if(Date.now()>=until&&box.isConnected)list()},'primary'])
+      const box=show('方塊島更新中','小島正在更新，晚一點再來玩。蓋好的作品都在。',actions)
+      $('message').style.textWrap='balance'
+      for(const line of [note,extra])if(line){const row=document.createElement('div');row.textContent=line;box.append(row)}
+      const retry=$('actions').lastElementChild
+      retry.disabled=true
+      setTimeout(()=>{retry.disabled=false},until-Date.now())
+      return
+    }
     show('一起玩',extra+(errors[k]||'現在連不上，請檢查網路。'),[['返回',back],['再試一次',list,'primary']])
   }
-  async function post(path,data,ticket){
+  async function post(path,data,ticket,timeout=10000){
     const controller=new AbortController()
-    const timer=setTimeout(()=>controller.abort(),10000)
+    const timer=setTimeout(()=>controller.abort(),timeout)
     try{
       const r=await fetch(ISLAND_SERVER+'/'+path+(path==='list'||path==='wardrobe'?'?format=4&items=410&flow=411&looks=412&titles=414&fish=416':''),{method:'POST',headers:{'Content-Type':'application/json',...(ticket?{Authorization:'Bearer '+ticket}:{})},body:JSON.stringify(data),signal:controller.signal,credentials:'omit',redirect:'error'})
-      if(r.status>=500||r.status===429)throw 4011
+      if(r.status>=500)throw 503
+      if(r.status===429)throw 429
       const result=await r.json()
       if(!r.ok)throw result.error
       return result
@@ -55,10 +83,44 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     try{return await post(path,data,auth.ticket)}
     catch(e){if(e!==4001)throw e;await login(true);return post(path,data,auth.ticket)}
   }
+  // A browser masks failed WebSocket upgrades as 1006. Only an explicit
+  // HTTP 5xx warrants the update notice. Bound the check and its frequency.
+  let checked=-Infinity
+  async function unavailable(){
+    if(!navigator.onLine||!auth||performance.now()-checked<30000)return false
+    checked=performance.now()
+    try{await post('list',{},auth.ticket,1500)}
+    catch(e){return e===503}
+    return false
+  }
+  function updating(){
+    if(!live()){wardrobe.close();return fail(503)}
+    const finish=()=>{
+      pause()
+      const note=ticketNote()
+      exit(true)
+      fail(503,'',note)
+    }
+    if(waiting())waitForSave(finish)
+    else finish()
+  }
+  async function closet(data){
+    const v=view
+    try{return await api('wardrobe',data)}
+    catch(e){
+      if(e===503&&view===v)updating()
+      throw e
+    }
+  }
   async function run(path,b,next=list){
     const v=view
     try{const result=await api(path,b);if(view===v)next(result)}
-    catch(e){if(view===v){if(live())say(errors[e]||'設定沒存好，請再試一次。');else fail(e)}}
+    catch(e){
+      if(view!==v)return
+      if(e===503)return updating()
+      if(live())say(errors[e]||'設定沒存好，請再試一次。')
+      else fail(e)
+    }
   }
   function list(note){
     bridge?.islandPresence?.(window,false)
@@ -113,7 +175,12 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
         if(admin){
           const u=data.usage
           toggle.textContent=data.policy.open?'暫停開放':'恢復開放'
-          hint.textContent=(data.open?'開放中':'休息中')+'　今日估計連線 '+u.connections+' 次，寫入 '+u.writes+' 次。'+(Math.max(u.requests,u.writes)>=80000?'已接近免費額度！':'')
+          const pct=[u.requests/1000,u.writes/1000,(u.awake||0)/1040000]
+          hint.textContent=(data.open?'開放中':'休息中')+'　今日連線 '+u.connections+' 次'
+          const line=document.createElement('div')
+          line.textContent='今日估計（08:00 重置）　請求 '+pct[0].toFixed(1)+'%　寫入 '+pct[1].toFixed(1)+'%　島上時間 '+(u.awake===undefined?'未提供':pct[2].toFixed(1)+'%')
+          if(Math.max(...pct)>=80)line.style.color='#b84900'
+          hint.append(line)
         }else create.hidden=data.hasIsland||subset(0).length>0
         filter.hidden=!admin&&tab!==2
         const query=filter.hidden?'':filter.value.trim().replace(/號$/,'').trim()
@@ -144,13 +211,26 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
         }
         rows.textContent='';rows.append(fragment);rows.scrollTop=top
       }
-      async function update(){
-        if(view!==v||overlay.hidden||!rows.isConnected)return
-        try{const next=await api('list');if(view===v)render(next)}
-        catch(e){if(view===v&&errors[e]&&e!==4011)return fail(e)}
-        if(view===v)poll=setTimeout(update,20000)
+      let active=Date.now(),fetching=false
+      function schedule(){
+        clearTimeout(poll)
+        if(view===v&&!document.hidden)poll=setTimeout(update,Date.now()-active>=60000?idlePoll:20000)
       }
-      render(data);poll=setTimeout(update,20000)
+      async function update(){
+        if(fetching||document.hidden||view!==v||overlay.hidden||!rows.isConnected)return
+        fetching=true
+        try{const next=await api('list');if(view===v)render(next)}
+        catch(e){if(view===v&&(e===503||errors[e]&&e!==429))return fail(e)}
+        finally{fetching=false}
+        schedule()
+      }
+      wakeList=force=>{
+        if(document.hidden){clearTimeout(poll);return}
+        const idle=Date.now()-active>=60000
+        active=Date.now()
+        if(idle||force){clearTimeout(poll);update()}
+      }
+      render(data);schedule()
     })
   }
   function noTicket(){
@@ -294,7 +374,11 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
           if(room.owner===i||room.invites?.includes(i))return
           return '已邀請 '+label(i)+'。'+(room.invites?'':'如果他還不是夥伴，')+'他會以參觀的方式進來，要一起蓋請到島主設定加為夥伴。'
         }})
-    }catch{if(view===version)box.textContent='連不上小島，請檢查網路後重新整理。'}
+    }catch(e){
+      if(view!==version)return
+      if(e===503)return updating()
+      box.textContent='連不上小島，請檢查網路後重新整理。'
+    }
   }
   function roomMenu(code,host,people,visitor,number){
     const box=show(number?'房號 '+number:'小島選單',(teacher()?(managing?'老師管理中':'老師觀看中'):visitor?'參觀中':host?'我是島主':'我是夥伴')+'。島上有'+people.join('、')+'。',[['離開小島',()=>leave()],['繼續玩',closePanel,'primary']])
@@ -337,7 +421,9 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     // A suspended tab cannot keep spending beyond the last server lease.
     const elapsedTo=modern&&lease?Math.min(performance.now(),lease+2000):performance.now()
     const left=Math.max(0,Math.floor(until-elapsedTo))
-    pass.left=bridge.islandSave(window,pass.round,left,upload)??left
+    const saved=bridge.islandSave(window,pass.round,left,upload)
+    stored=Number.isSafeInteger(saved)
+    pass.left=saved??left
     if(upload)lastUpload=performance.now()
     until=performance.now()+pass.left;lastSave=performance.now()
   }
@@ -395,15 +481,17 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     const valid=()=>view===v&&live()&&!document.hidden
     let result
     if(modern&&!trial()){
-      try{await api('wardrobe',{own:[],harvest:0})}catch{
+      try{await api('wardrobe',{own:[],harvest:0})}catch(e){
         charging=false
-        if(valid()){exit(true);fail(4011)}
+        if(valid()){exit(true);fail(e)}
         return
       }
       if(!valid()){charging=false;return}
     }
+    paying=true
     try{result=teacher()?{free:true}:await bridge.islandStart(window,valid)}catch{}
-    charging=false
+    paying=false;charging=false
+    if(result&&!result.free)used=true
     if(!valid())return
     if(!result){
       exit(true)
@@ -436,7 +524,12 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     if(!pass){start();return}
     if(!until)return
     if(modern&&lease&&performance.now()>lease+2000){
-      pause();exit(true);fail(4011);return
+      pause()
+      const note=ticketNote(),extra=waiting()?'有修改還沒確認存好，請回島檢查。':''
+      exit(true);fail(0,extra)
+      const v=view
+      unavailable().then(down=>{if(down&&view===v)fail(503,extra,note)})
+      return
     }
     if(modern&&performance.now()>=nextBeat)beat()
     if(until<=performance.now())return finish()
@@ -453,13 +546,13 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
   function canSend(){
     return !!pass&&!expired&&(pass.free||until>performance.now()&&(!modern||lease>performance.now()))
   }
-  return {release,rosterChanged:()=>picker?.draw(),connected,message,trial,
+  return {ticketNote,unavailable,usesMeterPing:()=>modern&&!!until&&!pass?.free,release,rosterChanged:()=>picker?.draw(),connected,message,trial,
     fish:()=>bridge?.islandFish?.(window),
     titles:()=>bridge?.islandTitles?.(window),
     wallet:()=>bridge?.islandWallet?.(window),
     buy:(id,balance)=>bridge.islandBuy(window,id,balance),
     grant:ids=>bridge.islandGrant(window,ids),
-    closet:data=>api('wardrobe',data),seat:()=>auth?.seat,readonly:()=>teacher()&&!managing,list,fail,reset,pause,start,tick,leave,checkExit,roomMenu,teacher,login,
+    closet,seat:()=>auth?.seat,readonly:()=>teacher()&&!managing,list,fail,reset,pause,start,tick,leave,checkExit,roomMenu,teacher,login,
     clock:()=>until?'　'+Math.max(0,Math.ceil((until-performance.now())/60000))+' 分鐘':'',
     // Local previews may continue while paused. Only a live lease can send them.
     previewAllowed:()=>!intent&&!!pass&&!expired&&(pass.free||pass.left>0),

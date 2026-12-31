@@ -4656,6 +4656,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v418',d:'1/1',it:[['','方塊島更新時會提醒你，等一下再試，也可以先自己玩！','img/ui/vs-island.svg']]},
 {v:'v417',d:'12/31',it:[['','排行榜會跟著畫面大小排好，寵物不會擋住分數了！照顧寵物的按鈕搬到房間下面，農場的田也看得更清楚了。','img/ui/nav-pet.webp']]},
 {v:'v416',d:'12/31',it:[['','方塊島的背包「收藏」有三種新魚缸！把養過或釣過的魚放進去，還能做魚拓，展示自己釣過的最大紀錄。魚都會留在原來的地方。','img/aqua/fish-clown.webp']]},
   {v:'v415',d:'12/31',it:[['','網路斷一下，遊戲可以繼續玩！先按「帶回家準備」，沒網路也能玩跑酷、節奏跳躍、雲階、40 排和挑戰樂園。每台平板最多再用 3 張券，連線同步後就能再用。','img/ui/st-offline.webp'],['','方塊島選「自己玩」不用券，作品存在這台平板。和同學一起玩要有網路。','img/ui/vs-island.svg']]},
@@ -9254,7 +9255,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v417';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v418';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
