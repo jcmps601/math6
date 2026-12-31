@@ -61,7 +61,7 @@ const IslandBlocks=(()=>{
     活板門:[228,1536],木梯:[229,1544],鐵梯:[230,1552],藤蔓:[231,1560],
     煤礦:[232,1568],鐵礦:[233,1576],金礦:[234,1584],藍寶石礦:[235,1592],
     彩虹礦:[236,1600],水桶:[237,1608],岩漿桶:[238,1616],獎盃座:[239,1624],獎狀框:[240,1632],展示櫃:[241,1640],
-    收藏小魚缸:[242,1648],收藏中魚缸:[243,1656],收藏大魚缸:[244,1664],魚拓:[245,1672],大魚拓:[246,1680],
+    收藏小魚缸:[242,1648],收藏中魚缸:[243,1656],收藏大魚缸:[244,1664],魚拓:[245,1672],大魚拓:[246,1680],寵物窩:[247,1688],
   };
   function add(name,group,paint,model,options={}){
     const [type,code]=ids[name];
@@ -271,6 +271,42 @@ const IslandBlocks=(()=>{
     add(name,15,print?'edd09b':'48cce5',part,{dir:true,slots,width,fish:print?'print':'tank',pass:!!print,
       ...(width>1?{more:Array.from({length:width-1},(_,i)=>[i+1,0,0,part])}:{})})
   }
+  const cloth=color=>67+textures.push({color})
+  const rose=cloth('#f59789'),peach=cloth('#ffb6a0'),milk=cloth('#fff0c8'),ink=cloth('#9d504b')
+  add('寵物窩',15,'ffac91',[
+    B(-1,0,-1,18,2.6,18,rose),B(.6,1.1,1,14.8,1.9,15.2,milk),
+    B(-.7,1,-1.5,17.4,5.5,4,peach),
+    ...both(i=>[B(-1.5+15*i,1,0,4,4.5,16,peach),B(-.6+11.6*i,1,13,5.6,3,4,rose)]),
+    B(5.8,.1,16.6,4.4,3.35,.7,milk),B(7.1,.5,17.3,1.8,1.35,.2,ink),
+    ...[-1,0,1].map(i=>B(7.64+1.06*i,2.25-.45*i*i,17.3,.72,.8,.2,ink))
+  ],{dir:true,slots:1,nest:true,pass:true})
+  // Stable platform IDs. Only send a name index, never arbitrary text.
+  const petNames=["小布丁","麻糬","湯圓","小餅乾","奶茶","豆花","芒果","布布","泡芙","棉花糖","小可","多多","咪咪","球球","嘟嘟","樂樂","皮皮","丸子","小星","月月","雲朵","珍珠","可樂","花生","小米","橘橘","莓莓","蜜蜜","豆豆","糖糖","阿福","旺旺","跳跳","小熊","奇奇","妞妞"]
+  const pets=new Map([
+    ["chick",{"name":"啾啾鳥","forms":["啾啾","啾翼","晴空鳥"]}],
+    ["cat",{"name":"喵喵貓","forms":["喵喵","星喵","月光喵"]}],
+    ["dragon",{"name":"火火龍","forms":["火火","焰焰","炎龍王"]}],
+    ["bunny",{"name":"跳跳兔","forms":["跳跳","蹦蹦","花冠兔"]}],
+    ["blob",{"name":"QQ 果凍","forms":["QQ","布丁 QQ","彩虹 QQ"]}],
+    ["bear",{"name":"圓圓熊","forms":["圓圓","森森","大樹熊"]}],
+    ["dog",{"name":"汪汪狗","forms":["汪汪","勇勇","守護犬"]}],
+    ["penguin",{"name":"咕咕企鵝","forms":["咕咕","滑滑","冰晶企鵝"]}],
+    ["otter",{"name":"波波海獺","forms":["波波","浪浪","海潮獺"]}],
+    ["fox",{"name":"燈燈狐","forms":["小燈","燈燈狐","千燈狐"]}],
+    ["hedgehog",{"name":"栗栗蝟","forms":["栗栗","栗刺刺","栗子騎士"]}],
+    ["deer",{"name":"星角鹿","forms":["小星鹿","星角鹿","銀河鹿"]}],
+    ["panda",{"name":"竹竹貓熊","forms":["竹竹","拳拳","竹林大師"]}],
+    ["octopus",{"name":"墨墨章魚","forms":["墨墨","彩墨","畫家章魚"]}],
+    ["robot",{"name":"齒輪寶","forms":["齒輪寶","螺絲俠","超算機器人"]}],
+    ["mushroom",{"name":"菇菇","forms":["菇菇","傘傘菇","森林菇王"]}],
+    ["wolf",{"name":"霜刃狼","forms":["霜霜狼","冰牙狼","霜刃狼王"]}],
+    ["axolotl",{"name":"琉璃螈","forms":["小晶螈","星彩螈","琉璃螈王"]}],
+    ["griffin",{"name":"雷翼獅鷲","forms":["小雷羽","迅雷獅鷲","雷翼獅鷲王","天雷聖獅鷲"]}],
+    ["whale",{"name":"星空鯨","forms":["小星鯨","夜光鯨","銀河鯨王","星河天鯨"]}],
+    ["lion",{"name":"福氣獅","forms":["獅獅","守門獅","福氣獅王","金福瑞獅"]}],
+    ["unicorn",{"name":"彩虹馬","forms":["小彩","彩虹駒","天馬獨角獸","虹光聖天馬"]}],
+    ["turtle",{"name":"智慧龜","forms":["算算龜","學者龜","智慧神龜","翠晶賢者龜"]}]
+  ])
   // Fixed display IDs. Length is the recorded z, including the star rod bonus.
   const fish=new Map([
     ["guppy",{"name":"孔雀魚","tier":0,"category":"水族箱"}],
@@ -382,6 +418,6 @@ const IslandBlocks=(()=>{
     variants.push({...v,derived:true,parts:[{hit:m,model:m}]});
     connections.set(key,code);return code;
   }
-  return {fish,textures,connected,dirs,codeOf,list,groups,variants,door,bed};
+  return {pets,petNames,fish,textures,connected,dirs,codeOf,list,groups,variants,door,bed};
 })();
 if(typeof module!=='undefined')module.exports=IslandBlocks;

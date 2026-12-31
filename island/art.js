@@ -1,11 +1,12 @@
 'use strict';
 const T=THREE, paints=IslandBlocks.list.slice(1,68).map(d=>d.paint);
-for(const {t,ore} of IslandBlocks.textures)paints.push(paints[(ore?3:t)-1]);
+for(const {t,ore,color} of IslandBlocks.textures)paints.push(color||paints[(ore?3:t)-1]);
 function tile(type,side){
   const c=document.createElement('canvas');c.width=c.height=32;
   const g=c.getContext('2d');
   function rect(color,...args){g.fillStyle=color;g.fillRect(...args)}
   rect(paints[type-1],0,0,32,32);
+  if(IslandBlocks.textures[type-68]?.color)return c;
   if(type===1&&side)rect(paints[1],0,side===2?0:9,32,32);
   for(let i=0;i<35;i++){
     const x=(i*19+type*7)%32,y=(i*i*7+i*13+type)%31;
@@ -115,6 +116,17 @@ function cubeIcon(type,rot=0){
   const depth=b=>b[0]+b[3]+b[1]+b[4]+1.35*(b[2]+b[5]);
   for(const [x,y,z,X,Y,Z,t] of parts.sort((a,b)=>depth(a)-depth(b))){
     function face(row,shade,p,u,v){
+      if(d.nest){
+        g.save()
+        const radius=t===count?.055:Math.min(.92,Math.hypot(...u)*.32,Math.hypot(...v)*.32)
+        g.beginPath()
+        for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+          g.lineTo(p[0]+a*u[0]+b*v[0],p[1]+a*u[1]+b*v[1])
+        }
+        g.closePath();g.lineJoin='round';g.lineWidth=radius*2
+        const color=new T.Color(paints[t-1]).multiplyScalar(1-shade*1.8)
+        g.strokeStyle=g.fillStyle=color.getStyle();g.stroke();g.fill();g.restore();return
+      }
       g.save();g.transform(...u,...v,...p);
       g.drawImage(atlas,(t-1)*32,row*32,32,32,0,0,1,1);
       g.fillStyle='rgba(20,32,65,'+shade+')';g.fillRect(0,0,1,1);g.restore();
@@ -124,7 +136,7 @@ function cubeIcon(type,rot=0){
     face(0,0,project(x,Y,z),project(X-x,0,0),project(0,0,Z-z));
   }
   // Paint the inset details last so the isometric front cannot cover them.
-  if(d.slots&&rot===0){
+  if(d.slots&&!d.nest&&rot===0){
     const front=(x,y,z,w,h,color)=>{
       g.save();g.transform(...project(w,0,0),...project(0,-h,0),...project(x,y,z))
       g.fillStyle=color;g.fillRect(0,0,1,1);g.restore()
@@ -199,6 +211,26 @@ function createTerrain(scene,world){
         const u=+(k===1||k===2),v=+(k>=2);
         for(let j=0;j<3;j++)verts.push((a[9+j]+a[3+j]*u+a[6+j]*v?b[j+3]:b[j])/16);
         verts.push((b[6]-1+.02+.96*u)/count,1-(row+.98-.96*v)/3,luminous(c)?1:a[12]*(row&&!v?.84:1));
+      }
+      if(d.nest){
+        // Rounded rails baked once into the existing terrain batch.
+        const radius=Math.min(1.95,...[0,1,2].map(j=>(b[j+3]-b[j])*.48))
+        function corner(u,v){
+          const point=[],normal=[]
+          for(let j=0;j<3;j++){
+            const t=a[9+j]+a[3+j]*u+a[6+j]*v
+            const x=b[j]+(b[j+3]-b[j])*t
+            point.push(x);normal.push(x-Math.max(b[j]+radius,Math.min(b[j+3]-radius,x)))
+          }
+          const len=Math.hypot(...normal)
+          for(let j=0;j<3;j++)point[j]=(point[j]+normal[j]*(radius/len-1))/16
+          // Encode the local footprint in the solid swatch for picking overhanging rails.
+          return [...point,(b[6]-.75+.5*point[0])/count,.42+.16*point[2],.81+(.18*normal[1]-.09*normal[0]+.045*normal[2])/len]
+        }
+        const stops=[0,.18,.82,1],grid=stops.map(v=>stops.map(u=>corner(u,v)))
+        for(let j=0;j<3;j++)for(let i=0;i<3;i++)
+          quads.push({a,outer:false,verts:[...grid[j][i],...grid[j][i+1],...grid[j+1][i+1],...grid[j+1][i]]})
+        continue
       }
       quads.push({a,outer,verts,top:!row&&d.solid&&!d.glow});
     }

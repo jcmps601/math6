@@ -86,7 +86,104 @@ function islandCollection(scene){
       aquarium?.dispose();aquarium=next
     }catch(err){if(version===generation){console.error(err);say('魚缸載入失敗，請重新進島。')}}
   }
-  function reset(data,account,version){
+  let pets=false,walkers,revision=0
+  const showing=()=>!preference('hidePets')
+  const isNest=d=>list[world.get(d.x,d.y,d.z)]?.nest
+  async function rebuildPets(){
+    const ticket=++revision
+    const entries=pets&&showing()?Object.entries(rows).filter(([,d])=>isNest(d)&&d.ids[0]):[]
+    if(!entries.length){walkers?.dispose();walkers=null;return}
+    try{
+      const {createWalkers}=await import('./petwalk.js')
+      if(ticket!==revision)return
+      if(!walkers)walkers=createWalkers(scene,world)
+      walkers.sync(entries)
+    }catch(err){
+      if(ticket===revision){console.error(err);say('寵物載入失敗，請重新進島。')}
+    }
+  }
+  function catalogPets(){
+    const owned=new Map()
+    for(const [id,k,n,x] of school.pets?.()||[]){
+      const spec=IslandBlocks.pets.get(id)
+      if(spec)owned.set(id,[id,Math.min(k,spec.forms.length-1),IslandBlocks.petNames[n]?n:null,x>=0&&x<=4?x:0])
+    }
+    if(school.trial())for(const [id,s] of IslandBlocks.pets)if(!owned.has(id))owned.set(id,[id,s.forms.length-1,null,0])
+    return owned
+  }
+  function refreshPets(only){
+    if(!pets||school.readonly()||room.visiting)return
+    const owned=catalogPets()
+    for(const [i,d] of Object.entries(rows)){
+      if(only!=null&&+i!==only||d.seat!==school.seat()||!isNest(d)||!d.ids[0])continue
+      const old=d.ids[0],v=owned.get(old[0])
+      if(!v)continue
+      v[1]=Math.max(old[1],v[1])
+      if(v.some((x,j)=>x!==old[j])){
+        const update=[+i,d.stamp,[v]]
+        if(only==null)room.grow(update)
+        else room.display(update)
+      }
+      if(only!=null)return v
+    }
+  }
+  function petPanel(i,d,mine,choose=false){
+    const current=(!choose&&mine&&refreshPets(i))||d.ids[0]
+    const picking=mine&&(choose||!current),owned=catalogPets()
+    const title=owner(d)+'的寵物'+(trial(d)?' · 試放':'')
+    const name=v=>IslandBlocks.petNames[v[2]]||IslandBlocks.pets.get(v[0]).name
+    const icon=v=>{
+      const img=image('img/pet/'+v[0]+'-'+v[1]+'.webp')
+      if(v[3])img.style.filter=['','hue-rotate(-28deg) saturate(1.25)','hue-rotate(80deg) saturate(1.05)','hue-rotate(205deg) saturate(.95) brightness(.96)','sepia(.6) saturate(2.2) hue-rotate(-12deg) brightness(1.08)'][v[3]]
+      return img
+    }
+    let selectedPet=null
+    function save(v){
+      if(rows?.[i]?.stamp!==d.stamp){closePanel();say('這個窩剛剛變了，請再點一次。');return}
+      if(v&&current?.[0]===v[0])v[1]=Math.max(current[1],v[1])
+      if(room.display([i,d.stamp,[v]]))closePanel()
+    }
+    panel(picking?'選擇寵物'+(trial(d)?' · 試放':''):title,'',picking?
+      [['取消',closePanel],['住進來',()=>selectedPet?save(selectedPet):say('請先選一隻寵物。'),'primary']]:
+      [['回小島',closePanel],...(mine?[['收起',()=>save(null)],['換寵物',()=>{
+        if(rows?.[i]?.stamp!==d.stamp){closePanel();return}
+        petPanel(i,rows[i],true,true)
+      },'primary']]:[])])
+    overlay.className='awards fishAwards petAwards'
+    active=performance.now()
+    const message=$('message')
+    message.className=picking?'':'fishInfo'
+    function add(parent,tag,text){
+      const el=document.createElement(tag)
+      el.textContent=text||'';parent.append(el);return el
+    }
+    if(!picking){
+      if(!current){message.textContent='還沒有寵物住進來。';return}
+      const article=add(message,'article')
+      article.append(icon(current));add(article,'strong',name(current))
+      add(article,'span',IslandBlocks.pets.get(current[0]).forms[current[1]])
+      return
+    }
+    const used=new Set(Object.entries(rows).filter(([j,r])=>+j!==i&&r.seat===d.seat&&isNest(r)).map(([,r])=>r.ids[0]?.[0]))
+    const hint=add(message,'div',owned.size?'選一隻住進來，牠也會留在寵物屋。':'等寵物孵出來，就可以住進來了！')
+    const grid=add(message,'div');grid.className='awardGrid'
+    for(const id of new Set([...owned.keys(),...IslandBlocks.pets.keys()])){
+      const v=owned.get(id),b=add(grid,'button')
+      b.style.setProperty('--tier','#a4d9cd')
+      b.append(icon(v||[id,0]))
+      if(!v)b.append(image('img/ui/ic-lock-closed.webp'))
+      add(b,'span',v?name(v):'？？？')
+      if(v)add(b,'small',used.has(id)?'已入住':IslandBlocks.pets.get(id).forms[v[1]])
+      b.disabled=!v
+      b.onclick=()=>{
+        if(used.has(id)){say('牠已經住在另一個窩了。');return}
+        selectedPet=v;hint.textContent='選好了：'+name(v)
+        for(const el of grid.children)el.setAttribute('aria-pressed',el===b)
+      }
+    }
+  }
+  function reset(data,account,version,petVersion){
+    revision++;walkers?.dispose();walkers=null;pets=!!data&&petVersion===418
     generation++;aquarium?.dispose();aquarium=null;fishes.clear();targets.clear()
     fishing=!!data&&version===416
     if(fishing){school=account;catalogFish()}
@@ -211,7 +308,7 @@ function islandCollection(scene){
     if(!d){delete rows[i];return}
     rows[i]=d
     const {x,y,z}=d,{type,rot}=world.read(x,y,z)
-    if(!list[type]?.slots||list[type].fish)return
+    if(!list[type]?.slots||list[type].nest||list[type].fish)return
     const group=new T.Group()
     group.position.set(x+.5,y,z+.5);group.rotation.y=rot*Math.PI/2
     models.set(i,group)
@@ -330,6 +427,7 @@ function islandCollection(scene){
     const i=world.index(e.x,e.y,e.z),d=rows[i]
     if(!d)return
     const mine=!room.visiting&&!school.readonly()&&d.seat===school.seat()
+    if(pets&&isNest(d))return petPanel(i,d,mine)
     const kind=list[e.type||world.read(e.x,e.y,e.z).type]?.fish,print=kind==='print'
     if(kind)catalogFish()
     const source=kind?fishes:titles
@@ -414,13 +512,16 @@ function islandCollection(scene){
       e.preventDefault();e.stopImmediatePropagation()
     }
   },{capture:true,passive:false})
-  return {reset,open,pick,get fishing(){return fishing},supports:d=>d.fish?fishing:!!rows,
-    tick:camera=>aquarium?.tick(camera),
+  return {reset,open,pick,get fishing(){return fishing},get pets(){return pets},refreshPets,showing,
+    togglePets(){rememberView('hidePets',showing());rebuildPets()},
+    petHit:(ray,chunks)=>walkers?.hit(ray,pick(ray,ray.intersectObjects(chunks,false)[0])?.distance??Infinity),
+    supports:d=>d.nest?pets:d.fish?fishing:!!rows,
+    tick(camera){aquarium?.tick(camera);walkers?.tick(camera)},
     change(i,d){
       const before=targets.has(i)
-      model(i,d);batch()
+      model(i,d);batch();if(pets)rebuildPets()
       if(fishing&&(targets.has(i)||before))rebuildFish()
     },
-    build(){if(rows)for(const [i,d] of Object.entries(rows))model(+i,d);batch();rebuildFish()},
+    build(){if(rows)for(const [i,d] of Object.entries(rows))model(+i,d);batch();rebuildFish();rebuildPets()},
     get enabled(){return !!rows}}
 }

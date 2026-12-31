@@ -533,3 +533,9 @@ body.inPanel #islandFind,body.arranging #islandFind{display:none}
 @media (max-height:480px){
  .fishAwards #message .awardSlots button{font-size:14px;padding:3px}
 }
+
+.petAwards #message:not(.fishInfo){grid-template-rows:auto minmax(0,1fr)}
+.petAwards #message .awardGrid button[aria-pressed=true]{border-color:#dc8d1f;background:#fff0bb}
+.petAwards small{font-size:14px;color:#43646c}
+.petAwards article{background:#e2f5ed}
+@media(max-height:480px){.petAwards #message:not(.fishInfo){grid-template-rows:auto auto}}
