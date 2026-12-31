@@ -1,12 +1,15 @@
 'use strict'
-const outfitSlots=[[1,2,3,13,14,15,16,17,18,19,20,21],[4,5,22,23,24,25],[6,7,8,26,27,28,29,30],[9,10,31,32,33,34,35,36],[11,12,37,38,39,40]]
+const outfitSlots=IslandStyles.slots
 const outfitNames=['脫下','雙芽盆栽','玉兔耳機','日出王冠','深海蛙鏡','莓果星鏡','晴空飛翼','夕陽蝶翼','小小火箭','檸檬雨衣','海灣水手','冰棒隊長','星光魔杖','虎斑貓耳','鯊魚鰭','荷包蛋','法師尖帽','消防帽','棒球帽','聖誕帽','鹿角樹','杯麵頭','圓框眼鏡','海盜眼罩','八字鬍','閃電面紋','貓掌背包','恐龍背刺','潛水氣瓶','彩虹披風','太空衛星','黃蜂條紋','西瓜背心','企鵝禮服','太空裝','籃球球衣','森林吊帶','蘿蔔棒','網球拍','海王三叉戟','小紅傘']
+for(const row of IslandStyles.themes)outfitNames.push(...row.slice(1))
+const fabric=[null,0xf44352,0xff8a27,0xffce38,0x7ebc35,0x15b793,0x37ceee,0x3475e0,0x8352d8,0xf665ad,0x915634,0xfffaf0,0x273450]
+const skinTones=[null,0xffe6d1,0xfbc999,0xdf9b6c,0xb9724c,0x854d36]
 function cleanOutfit(items){
   return outfitSlots.map((ids,i)=>Array.isArray(items)&&ids.includes(items[i])?items[i]:0)
 }
 // Bake painted boxes into one vertex-coloured mesh per occupied slot.
 const outfitCube=new T.BoxGeometry().toNonIndexed()
-function accessory(a,i){
+function accessory(a,i,dye){
   const {body:B,head:H,crown:C,rightHand:R}=a.joints
   const gold=0xffb317,cream=0xfff7e0,ink=0x203054,red=0xff3449,ice=0x40e6ec,pink=0xff5693
   let parent
@@ -164,30 +167,174 @@ function accessory(a,i){
       break
     }
   }
+  if(id>40){
+    const k=Math.floor((id-41)/5),slot=(id-41)%5
+    const main=[cream,0xd59a4b,gold,0x16bfae,white,0x313260,0x8354dc,0xb76a36,red,0x30344e,0x439ae7,0x146baa][k]
+    const trim=[red,0x347355,ink,pink,blue,red,gold,0xffca58,white,0xff4dba,cream,ice][k]
+    const band=(c,w,h,y,d=.84)=>hat(c,0,y,0,w,h,d)
+    const badge=(c,x,y,w,h,r=0)=>shell(c,x,y,.327,w,h,.045,r)
+    const back=(c,x,y,w,h,r=0,z=-.53,d=.12)=>shell(c,x,y,z,w,h,d,r)
+    const gem=(c,x,y,z,w)=>hat(c,x,y,z,w,w,.08,.785)
+    const lens=(c,x,y,w,h,r=0)=>face(c,x,y,.54,w,h,.054,r)
+    const prop=(c,x,y,w,h,r=0,d=.17,z=.09)=>tool(c,.49+x,y,z,w,h,d,r)
+    if(slot===0)switch(k){
+      case 0:
+        band(cream,.81,.26,.12,.7);band(red,.84,.07,.04,.73)
+        for(let j=-1;j<=1;j++)hat(white,j*.32,.35-.055*Math.abs(j),0,.39,.29,.77,j*-.13)
+        break
+      case 1:
+        band(main,1.35,.08,0,1.16);band(main,.88,.29,.17);band(trim,.92,.1,.1,.88)
+        hat(green,.39,.29,.41,.12,.39,.08,-.55);break
+      case 2:
+        band(main,1.1,.09,0,1);band(main,.96,.26,.16);band(orange,.68,.08,.32,.68)
+        hat(ink,0,.17,.49,.34,.28,.19);hat(cream,0,.17,.6,.23,.19,.06);break
+      case 3:
+        band(gold,.96,.08,.04,.72)
+        for(let j=-2;j<=2;j++)hat(j%2?cream:pink,.135*j,.19-.04*Math.abs(j),.29,.13,.36-.045*Math.abs(j),.13,-j*.32)
+        gem(ice,0,.11,.4,.15);break
+      case 4:
+        band(main,1.04,.19,.06,.96);band(trim,.78,.07,.18,.72)
+        pair(s=>hat(white,s*.53,-.25,0,.15,.55,.53))
+        hat(ink,.49,.23,0,.055,.38,.06);hat(red,.49,.44,0,.135,.135,.135);break
+      case 5:
+        band(main,1.07,.17,-.09,.96);gem(trim,0,-.09,.5,.12)
+        pair(s=>hat(trim,-.61,.06+s*.11,-.3,.52,.1,.15,-.4+s*.36));break
+      case 6:
+        band(gold,.96,.1,.04,.74)
+        pair(s=>{hat(gold,s*.31,.17,.28,.14,.34,.14,-s*.4);gem(ice,s*.38,.34,.29,.11)})
+        gem(gold,0,.24,.36,.37);gem(blue,0,.24,.42,.23);break
+      case 7:
+        pair(s=>{hat(main,s*.4,.1,0,.35,.34,.24);hat(trim,s*.4,.1,.13,.2,.18,.04)});break
+      case 8:
+        band(main,1.07,.14,-.12,.98);band(trim,1.08,.035,-.09,.99)
+        pair(s=>hat(gold,s*.075,-.11,.51,.15,.05,.04,s*.65));break
+      case 9:
+        band(main,1.05,.1,.03,.25)
+        pair(s=>{hat(main,s*.53,-.22,0,.1,.54,.24);hat(trim,s*.58,-.4,0,.19,.42,.4);star(C,s*.58,-.38,.21,.42,gold)});break
+      case 10:
+        band(cream,1.12,.16,.02,.99);band(main,.98,.19,.18);band(main,.69,.12,.32,.6)
+        hat(cream,0,.46,0,.23,.23,.23);pair(s=>hat(trim,s*.28,.18,.43,.08,.18,.03));break
+      case 11:
+        band(ice,1.16,.11,.03,1);band(0x957aff,.97,.2,.17);band(pink,.68,.1,.31,.65)
+        pair(s=>{hat(ink,.16*s,.17,.43,.07,.1,.04);hat(ice,.55*s,-.22,-.26,.08,.48,.09,s*.12)})
+    }
+    if(slot===1)switch(k){
+      case 0:pair(s=>{lens(red,s*.31,-.095,.13,.05,s*.43);lens(gold,s*.34,-.03,.06,.035)});break
+      case 1:
+        for(let j=0;j<8;j++)lens(gold,.18+.166*Math.sin(j*.785),.166*Math.cos(j*.785),.15,.04,-j*.785)
+        lens(red,.37,-.13,.06,.2,.45);break
+      case 2:pair(s=>{lens(ink,s*.32,-.09,.15,.04,s*.2);lens(ink,s*.3,-.16,.11,.035,s*.2)});break
+      case 3:pair(s=>{for(let j=0;j<4;j++)face(j===3?pink:cream,.49*s,.09-j*.099,.35,.1,.1,.11,.785)});break
+      case 4:lens(ink,0,.02,.94,.35);lens(ice,0,.035,.84,.25);pair(s=>face(white,s*.27,.065,.58,.14,.04,.032,.69));break
+      case 5:lens(main,0,-.187,.87,.21);lens(trim,.26,-.19,.13,.045,.7);break
+      case 6:pair(s=>{face(gold,s*.52,-.12,.28,.075,.22,.1);face(ice,s*.52,-.265,.28,.15,.15,.1,.78)});break
+      case 7:lens(cream,0,-.12,.31,.18);face(ink,0,-.075,.58,.135,.08,.055);break
+      case 8:pair(s=>{lens(red,s*.32,-.06,.055,.16,-.35);lens(white,s*.405,-.06,.055,.16,-.35)});break
+      case 9:face(ink,-.52,-.09,.17,.08,.1,.69);lens(ink,-.35,-.14,.36,.04,-.25);face(trim,-.17,-.18,.54,.12,.1,.12);break
+      case 10:lens(ink,0,0,.89,.16);pair(s=>{lens(cream,s*.21,.015,.44,.31,-s*.11);face(blue,s*.21,.015,.58,.35,.23,.04,-s*.11);face(ice,s*.21,.03,.61,.13,.045,.025,.7)});break
+      case 11:face(gold,.49,.11,.41,.09,.65,.1);face(orange,.49,.41,.41,.13,.12,.14);lens(ink,.24,-.16,.55,.086);lens(ice,0,-.16,.21,.15)
+    }
+    if(slot===2){
+      back(k===3?green:k===10?ink:main,0,.02,k===10?.5:.65,k===10?.22:.58,0,-.38,.28)
+      switch(k){
+        case 0:
+          back(pink,0,0,.74,.19);back(cream,0,.16,.78,.13)
+          pair(s=>back(red,s*.18,.28,.14,.16,.78));break
+        case 1:
+          back(trim,0,.26,.96,.22,0,-.5,.25)
+          pair(s=>back(0x743f25,s*.23,.07,.08,.63,0,-.64));back(gold,0,-.08,.26,.18);break
+        case 2:
+          for(let j=-1;j<=1;j++){back(j?ice:plum,j*.21,.19,.19,.51,-j*.37);back(0x915231,0,-.19+.117*(j+1),.78,.09,0,-.62)}
+          break
+        case 3:pair(s=>{back(main,s*.37,.06,.32,.19,s*.47);back(main,s*.33,-.21,.22,.12,-s*.53)})
+          back(cream,0,.02,.43,.43,.785);back(green,0,.02,.34,.34,.785,-.61);break
+        case 4:pair(s=>{back(white,s*.34,.02,.27,.6,0,-.5,.28);back(trim,s*.34,-.19,.29,.1,0,-.5,.32);back(ink,0,.09,.23,.25);back(ice,0,.1,.13,.12,0,-.61);back(orange,s*.34,-.35,.13,.21)});break
+        case 5:back(cream,0,.05,.96,.24,.32);pair(s=>back(red,s*.31,.05+.1*s,.08,.27,.32,-.53,.16));break
+        case 6:pair(s=>{back(pink,s*.38,.1,.56,.43,s*.33);back(plum,s*.27,-.26,.21,.59,s*.48)})
+          back(gold,0,.04,.27,.27,.78,-.64);break
+        case 7:back(gold,0,.02,.72,.54);back(cream,0,.02,.41,.25,0,-.62);back(main,0,.34,.62,.11);break
+        case 8:back(ink,0,-.13,.78,.25);pair(s=>back(white,s*.23,.04,.075,.51,0,-.63));break
+        case 9:
+          back(ink,0,.02,1.15,.47)
+          for(let j=-4;j<=4;j++){back(white,j*.115,-.02,.103,.29,0,-.61);if(j%3)back(ink,j*.115+.05,.05,.05,.16,0,-.68)}
+          break
+        case 10:pair(s=>{back(main,s*.23,.03,.18,1.1,-s*.46);back(cream,s*.4,.38,.2,.09,-s*.46,-.61)});break
+        case 11:pair(s=>{for(let j=0;j<3;j++)back(j===2?ice:main,s*(.43+j*.18),.03+j*.075,.26,.61-.155*j,-s*.38)})
+          back(ice,0,-.31,.077,.4);break
+      }
+    }
+    if(slot===3){
+      shell(dye||main,0,.035,0,.73,.56,.59)
+      shell(trim,0,-.207,0,.76,.085,.61)
+      switch(k){
+        case 0:pair(s=>{for(let j=0;j<3;j++)badge(ink,s*.12,.16-.125*j,.059,.06)});break
+        case 1:pair(s=>{badge(trim,s*.19,.02,.24,.21);badge(gold,s*.19,.12,.26,.058)});break
+        case 2:pair(s=>badge(cream,s*.21,.04,.09,.52));badge(orange,0,-.065,.72,.085);break
+        case 3:for(let j=-2;j<=2;j++)badge(j%2?ice:cream,j*.14,.055,.18,.083,j%2?.52:-.52);break
+        case 4:badge(blue,0,.05,.18,.41);star(B,.02,.08,.39,.56,gold);break
+        case 5:pair(s=>badge(s?red:cream,.11*s,.1,.06,.45,s*.64));break
+        case 6:pair(s=>badge(gold,s*.18,.15,.35,.085,s*.45));badge(ice,0,.055,.14,.14,.78);shell(trim,0,-.275,0,.84,.08,.65);break
+        case 7:badge(cream,0,-.043,.25,.16);for(let j=-1;j<=1;j++)badge(cream,j*.139,.14-Math.abs(j)*.044,.095,.097);break
+        case 8:pair(s=>badge(white,s*.21,.04,.04,.48));badge(white,0,.04,.08,.31);badge(white,-.04,.16,.15,.064);break
+        case 9:for(let j=-2;j<=2;j++)badge(j%2?ice:pink,j*.113,0,.073,[.18,.32,.14,.28,.1][j+2]);break
+        case 10:for(let j=0;j<3;j++)badge(white,0,.04,.42,.056,j*Math.PI/3);break
+        case 11:pair(s=>{badge(ice,s*.25,.04,.085,.5,s*.23);badge(ink,s*.11,.04,.066,.48)});break
+      }
+    }
+    if(slot===4){
+      tool(k===0?red:ink,.17,-.245,.09,.086,.75,.09,-.9)
+      switch(k){
+        case 0:for(let j=-1;j<=1;j++)prop(0xb0ccdc,.06*j,-.06*j,.055,.43,-.9)
+          prop(ink,.17,.14,.21,.045,-.9);break
+        case 1:prop(cream,0,0,.43,.47);pair(s=>prop(main,.22*s,0,.1,.53));prop(red,0,0,.14,.14,.78,.04,.19);break
+        case 2:prop(gold,0,0,.32,.35,0,.31);pair(s=>prop(ink,0,s*.21,.42,.09,0,.39));prop(cream,0,0,.18,.25,0,.035,.25);break
+        case 3:
+          prop(pink,0,.08,.09,.42,-.17)
+          pair(s=>{
+            prop(red,s*.12,.08,.26,.075,s*.52)
+            prop(pink,s*.22,.18+s*.05,.075,.21,-s*.32)
+            prop(orange,s*.26,.29+s*.05,.11,.1,.78)
+          })
+          prop(cream,.045,.31,.12,.12,.78);break
+        case 4:prop(blue,0,.06,.4,.4,.34,.36);prop(gold,0,.06,.69,.074,-.42,.43);break
+        case 5:for(let j=-2;j<=2;j++)prop(j%2?red:cream,.19*Math.sin(j*.45),.19*Math.cos(j*.45),.18,.41,-j*.45);break
+        case 6:for(let j=0;j<4;j++)prop(pink,0,.08,.53,.16,j*.785)
+          prop(gold,0,.08,.17,.17,.78,.2);break
+        case 7:for(let j=0;j<8;j++)prop(j%2?pink:main,.2*Math.sin(j*.785),.2*Math.cos(j*.785),.2,.14,-j*.785);break
+        case 8:prop(red,.01,.03,.18,.59,-.9);pair(s=>prop(white,.01+s*.14,.03+s*.11,.19,.06,-.9,.19));break
+        case 9:prop(trim,0,.03,.32,.43,-.9,.32);prop(gold,0,.03,.34,.11,-.9,.34);break
+        case 10:prop(white,0,0,.34,.36,0,.32);prop(white,0,.28,.28,.26,0,.26);prop(red,0,.15,.36,.08,0,.34)
+          pair(s=>prop(ink,s*.071,.3,.042,.05,0,.04,.23));break
+        case 11:prop(orange,0,.05,.47,.28);prop(orange,-.28,.05,.21,.21,.78);pair(s=>prop(white,.1*s,.05,.063,.29,0,.18));prop(ink,.18,.1,.05,.05,0,.03,.18);break
+      }
+    }
+  }
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   geometry.computeVertexNormals()
   const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true}))
+  if(a.opacity<1){mesh.material.transparent=true;mesh.material.opacity=a.opacity}
   parent.add(mesh);a.materials?.add(mesh.material)
   return mesh
 }
-function dress(a,items){
+function dress(a,items,dyes=[0,0,0]){
+  a.tint(fabric[dyes[0]],fabric[dyes[1]],skinTones[dyes[2]])
   const next=cleanOutfit(items)
   if(!a.gear)a.gear=[]
   next.forEach((id,j)=>{
-    if(id===(a.outfit?.[j]||0))return
+    if(id===(a.outfit?.[j]||0)&&!(j===3&&id>40&&a.shade!==dyes[0]))return
     const old=a.gear[j]
     if(old){
       a.materials?.delete(old.material);old.removeFromParent()
       old.geometry.dispose();old.material.dispose()
     }
-    a.gear[j]=id?accessory(a,id-1):null
+    a.gear[j]=id?accessory(a,id-1,fabric[dyes[0]]):null
   })
-  a.outfit=next
+  a.shade=dyes[0];a.outfit=next
 }
 function createWardrobe(){
-  let storageKey='',items=cleanOutfit(),preview,modal,scene3,cam,gl
+  let dyes=[0,0,0],storageKey='',items=cleanOutfit(),preview,modal,scene3,cam,gl
   let state=null,generation=0,queue=Promise.resolve(),refresh,notice
   function makeDialog(){
     const el=document.createElement('dialog')
@@ -201,12 +348,17 @@ function createWardrobe(){
     }
     return el
   }
-  function close(){modal?.close();notice?.close()}
-  function clear(){generation++;state=null;close();storageKey='';items=cleanOutfit();dress(avatar,items)}
+  function close(){dismiss();modal?.close();notice?.close()}
+  function clear(){generation++;state=null;earned=[];badge();close();storageKey='';dyes=[0,0,0];items=cleanOutfit();dress(avatar,items)}
   function load(seat){
     storageKey='island-fitting-v1-'+seat
     try{items=cleanOutfit(JSON.parse(localStorage.getItem(storageKey)))}catch{items=cleanOutfit()}
-    dress(avatar,items)
+    dyes=[0,0,0]
+    try{
+      const v=JSON.parse(localStorage.getItem(storageKey+'-colors'))
+      if(IslandStyles.valid(v))dyes=v
+    }catch{}
+    dress(avatar,items,dyes)
   }
   function studio(){
     if(gl)return
@@ -218,10 +370,10 @@ function createWardrobe(){
     scene3.add(preview.root,light,new T.HemisphereLight(0xfffbf5,0xffe2ed,1.85))
     gl=new T.WebGLRenderer({alpha:true,antialias:true})
   }
-  function icon(id,size){
+  function icon(id,size,set){
     studio()
     preview.setColor(color)
-    dress(preview,outfitSlots.map(ids=>ids.includes(id)?id:0))
+    dress(preview,set||outfitSlots.map(ids=>ids.includes(id)?id:0))
     preview.root.rotation.y=outfitSlots[2].includes(id)?2.65:.25
     cam.left=-1.65;cam.right=1.65;cam.top=1.55;cam.bottom=-1.55;cam.updateProjectionMatrix()
     const thumb=document.createElement('canvas')
@@ -230,45 +382,148 @@ function createWardrobe(){
     thumb.getContext('2d').drawImage(gl.domElement,0,0)
     return thumb
   }
-  function announce(ids){
-    if(!ids.length)return
+  let toast,hideTimer,enableTimer,guard,pendingSeat,earned=[]
+  function badge(button){
+    if(button)button.dataset.closet=''
+    const waiting=!!state?.offer||earned.length>0||!!pendingSeat&&pendingSeat===room.shop()?.seat()
+    for(const el of document.querySelectorAll('#look,[data-closet]'))el.classList.toggle('hasGift',waiting)
+  }
+  function dismiss(){
+    clearTimeout(hideTimer);clearTimeout(enableTimer);toast?.remove();toast=null
+  }
+  // Let rapid taps continue to reach the world until the player pauses.
+  function deferButton(){
+    if(!toast)return
+    clearTimeout(enableTimer)
+    const b=toast.querySelector('button')
+    b.disabled=true
+    enableTimer=setTimeout(()=>{b.disabled=false},600)
+  }
+  view.addEventListener('pointerdown',deferButton)
+  function hint(id,furniture=false){
+    dismiss()
+    fx('lamp')
+    toast=document.createElement('div');toast.id='islandFind'
+    const b=document.createElement('button')
+    b.textContent='打開看看'
+    b.onclick=()=>{
+      dismiss()
+      if(furniture)announce([],null,id)
+      else pending()
+    }
+    toast.append(furniture?cubeIcon(id):icon(id,96),furniture?'發現家具！':'造型驚喜！',b)
+    document.body.append(toast);deferButton()
+    hideTimer=setTimeout(dismiss,6500)
+  }
+  function pending(){
+    dismiss()
+    if(state?.offer)announce([-state.offer[0]],state.offer)
+    else if(earned.length){announce(earned);earned=[];badge()}
+  }
+  function announce(ids,offer,furniture){
+    const epoch=generation
     if(!notice){
       notice=makeDialog();notice.id='islandGift'
       if(!notice.parentNode)document.body.append(notice)
     }
+    const id=ids[0]
     notice.textContent=''
-    for(const text of ['得到新造型！',ids.map(id=>outfitNames[id]).join('、')]){
-      const el=document.createElement('p');el.textContent=text;notice.append(el)
+    function add(tag,text=''){
+      const el=document.createElement(tag);el.textContent=text;notice.append(el);return el
     }
-    notice.firstChild.after(icon(ids[0],360))
-    const ok=document.createElement('button');ok.className='primary';ok.textContent='收下';ok.onclick=()=>notice.close();notice.append(ok)
+    const title=add('p',offer?'選一個驚喜':furniture?'發現新家具！':'得到新造型！')
+    let busy=false,chosen=null,confirm
+    const until=performance.now()+600
+    function action(label,run){
+      const b=add('button',label)
+      b.onclick=async()=>{
+        if(busy||performance.now()<until||epoch!==generation)return
+        busy=true
+        const done=await run()
+        busy=false
+        if(epoch!==generation||!notice.open)return
+        if(!done){title.textContent='請重新連線再試';return}
+        if(done==='stay')return
+        if(done==='next'&&(state?.offer||earned.length))pending()
+        else notice.close()
+      }
+      return b
+    }
+    if(offer){
+      const cards=add('div');cards.className='giftCards'
+      for(const value of offer){
+        const card=action('',()=>{
+          chosen=value
+          for(const el of cards.children)el.setAttribute('aria-pressed',el===card)
+          confirm.disabled=false
+          return 'stay'
+        })
+        card.setAttribute('aria-pressed','false')
+        card.append(value<0?icon(-value,300):cubeIcon(value),value<0?outfitNames[-value]:list[value].name)
+        cards.append(card)
+      }
+      if(offer.length>1)add('p','另一個以後還有機會遇到')
+      confirm=action('領這個',async()=>{
+        if(!chosen||!await sync(null,null,chosen))return false
+        if(chosen<0){announce([-chosen]);return 'stay'}
+        return 'next'
+      })
+      confirm.className='primary'
+      action('下次再選',()=>true)
+    }else{
+      notice.append(furniture?cubeIcon(furniture):icon(id,360))
+      add('p',furniture?list[furniture].name:ids.map(n=>outfitNames[n]).join('、'))
+      if(furniture&&available(furniture))action('放進攜帶列',()=>{select(furniture);return true}).className='primary'
+      if(id>40)action('馬上穿',async()=>{
+        const next=items.slice()
+        next[(id-41)%5]=id
+        if(!await sync(next,dyes))return false
+        modal?.close()
+        return 'next'
+      }).className='primary'
+      action('收下',()=>furniture?true:'next')
+    }
+    const buttons=notice.querySelectorAll('button')
+    buttons.forEach(b=>b.disabled=true)
+    clearTimeout(guard)
+    guard=setTimeout(()=>buttons.forEach(b=>b.disabled=b===confirm),600)
+    notice.oncancel=e=>{if(busy||performance.now()<until)e.preventDefault()}
     if(!notice.open)notice.showModal()
   }
-  function sync(wear){
+  function sync(wear,tints,claim){
     const school=room.shop(),epoch=generation
     if(!school?.seat()&&!school?.teacher())return Promise.resolve(false)
     if(school.trial()){
       if(!storageKey)load(school.seat())
       if(wear){
-        items=wear.slice()
-        try{localStorage.setItem(storageKey,JSON.stringify(items))}catch{say('這次穿搭只保留到離島。')}
-        if(room.active)room.wear(items)
+        items=wear.slice();dyes=tints.slice()
+        try{localStorage.setItem(storageKey,JSON.stringify(items));localStorage.setItem(storageKey+'-colors',JSON.stringify(dyes))}catch{say('這次穿搭只保留到離島。')}
+        if(room.active)room.wear(items,dyes)
       }
       state={free:true,own:outfitSlots.flat()}
-      if(room.active)dress(avatar,items)
+      if(room.active)dress(avatar,items,dyes)
       return Promise.resolve(true)
     }
     async function run(){
       if(epoch!==generation)return false
       const w=school.wallet()
       if(!w)return false
-      const profile=await school.closet({own:w.own,harvest:w.harvest,code:room.shopCode(),...(wear?{wear}:{})})
+      const profile=await school.closet({own:w.own,harvest:w.harvest,code:room.shopCode(),claim,...(wear?{wear,dye:tints}:{})})
       if(epoch!==generation)return false
       items=cleanOutfit(profile.wear)
-      if(room.active)dress(avatar,items)
-      state={...w,...profile}
+      dyes=IslandStyles.valid(profile.dye)?profile.dye:[0,0,0]
+      if(room.active)dress(avatar,items,dyes)
+      const previous=state?.offer?.[0]
+      state={...w,...profile,own:profile.own.concat(profile.extras||[])}
+      pendingSeat=profile.offer?school.seat():null
+      badge()
+      if(claim>0&&!room.active)say('得到'+list[claim].name+'！')
+      if(!claim&&profile.offer&&previous!==profile.offer[0]&&!notice?.open&&!modal?.open)hint(-profile.offer[0])
       const gifts=profile.own.filter(id=>!w.prices[id]&&!w.own.includes(id))
-      if(gifts.length&&await school.grant(gifts)&&epoch===generation)announce(gifts)
+      if(gifts.length&&await school.grant(gifts)&&epoch===generation){
+        earned.push(...gifts);badge()
+        if(!profile.offer&&!notice?.open&&!modal?.open)hint(gifts[0])
+      }
       if(modal?.open)refresh?.()
       return true
     }
@@ -277,27 +532,32 @@ function createWardrobe(){
   }
   function progress(id){
     if(!id||state.own.includes(id))return '已擁有'
+    if(id>40)return '挖地、蓋東西、一起玩都有機會！'
     if(state.prices[id])return state.prices[id]+' 金幣'
     const goal=(s,n,total)=>s+' '+Math.min(n||0,total)+'／'+total
     const team={7:[2,10],17:[2,20],29:[4,25],34:[3,30]}[id]
     if(team)return goal(team[0]+' 人一起蓋，各留 ',state.coop[id],team[1])
-    return ({5:goal('累積新格',state.total,100),20:goal('收集造型',state.own.length,10),
+    return ({5:goal('累積新格',state.total,100),20:goal('收集造型',state.own.filter(n=>n<=40).length,10),
       25:goal('穿上不同的兩件以上搭配',state.mixes,5),36:goal('農場收成',state.harvest,30)})[id]||
       '建造驚喜 · 已蓋 '+state.total+' 個新格'
   }
-  async function open(){
+  async function open(resume){
     const school=room.shop()
     if(!school)return
     const epoch=generation
-    if(!await sync()&&!state){say('請連線後再打開衣櫃。');return}
+    if(resume!==true&&!await sync()&&!state){say('請連線後再打開衣櫃。');return}
     if(epoch!==generation||modal?.open)return
-    if(notice?.open){notice.addEventListener('close',()=>{if(epoch===generation)open()},{once:true});return}
+    if(resume!==true&&!notice?.open)pending()
+    if(notice?.open){
+      notice.addEventListener('close',()=>{if(epoch===generation&&!notice.open&&state)open(true)},{once:true})
+      return
+    }
     if(!modal){
       modal=makeDialog();modal.id='fitting'
       if(!modal.parentNode)document.body.append(modal)
       studio()
     }
-    let draft=items.slice(),slot=0,angle=.32,x
+    let draft=items.slice(),tints=dyes.slice(),slot=0,angle=.32,x
     preview.setColor(color)
     modal.textContent=''
     function add(tag,parent=modal,text=''){
@@ -308,7 +568,7 @@ function createWardrobe(){
     }
     const top=add('div')
     button(top,'返回',()=>modal.close());add('strong',top,'小島衣櫃')
-    button(top,'全脫下',()=>{draft=cleanOutfit();update()})
+    button(top,'全脫下',()=>{draft=cleanOutfit();tints=[0,0,0];update()})
     const status=add('small')
     function clock(){
       if(epoch!==generation)return
@@ -334,7 +594,7 @@ function createWardrobe(){
       const id=draft[slot],locked=draft.some(n=>n&&!state.own.includes(n))
       const price=state.prices?.[id]||0,balance=state.coins
       const buying=price&&!state.own.includes(id)
-      description.textContent=!id?'這個位置先空著':progress(id)
+      description.textContent=slot===5?(locked?'還有驚喜款沒解鎖，可以先試穿':'整套穿上，也可以再換單件'):slot===6?'選一種顏色試試看':!id?'這個位置先空著':progress(id)
       actions.textContent=''
       if(buying&&price>balance)description.textContent+=' · 還差 '+(price-balance)+' 金幣'
       if(buying&&!school.wallet()?.online)description.textContent+=' · 連線後才能購買'
@@ -359,7 +619,7 @@ function createWardrobe(){
           return
         }
         busy=true;btn.disabled=true
-        const saved=await sync(draft.slice())
+        const saved=await sync(draft.slice(),tints.slice())
         if(epoch!==generation||!modal.open)return
         if(saved){
           modal.close();if(room.active)closePanel()
@@ -376,30 +636,66 @@ function createWardrobe(){
       preview.root.rotation.y=angle
       gl.setSize(w*1.5,h*1.5,false);gl.render(scene3,cam)
     }
+    const parts=['衣服','頭部','膚色']
+    const labels=['原色','紅','橙','黃','草綠','薄荷','晴空','海藍','紫','粉','棕','白','墨藍']
+    const seenKey='island-seen-412'
+    const seen=new Set()
+    try{for(const n of JSON.parse(localStorage.getItem(seenKey)||'[]'))seen.add(n)}catch{}
+    function rank(id){return state.own.includes(id)?0:state.prices?.[id]?1:2}
+    const skinNames=['原色','杏白','淺杏','蜜桃','琥珀','棕褐']
+    let channel=0
     function update(){
       const offset=choices.scrollTop
-      title.textContent=outfitNames[draft[slot]]+(draft[slot]?'':'這一件')
-      dress(preview,draft)
+      const setIndex=IslandStyles.sets.findIndex(set=>set.every((n,j)=>n===draft[j]))
+      title.textContent=slot===6?parts[channel]+'配色':slot===5?(IslandStyles.themes[setIndex]?.[0]||'自由搭配'):outfitNames[draft[slot]]+(draft[slot]?'':'這一件')
       Array.from(tabs.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===slot))
       choices.textContent=''
-      for(const id of [...outfitSlots[slot],0]){
-        const b=button(choices,'',()=>{draft[slot]=id;update()})
-        if(id&&!thumbnails.has(id)){
-          const thumb=icon(id,144)
-          b.append(thumb)
-          thumbnails.set(id,thumb)
-        }else if(id)b.append(thumbnails.get(id))
-        add('span',b,outfitNames[id]);if(id)add('small',b,state.own.includes(id)?'已擁有':state.prices[id]?progress(id):'怎麼拿');b.setAttribute('aria-pressed',draft[slot]===id)
+      function tile(key,id,name,on,pick,set){
+        const b=button(choices,'',()=>{
+          for(const n of set||[id])if(n>40)seen.add(n)
+          try{localStorage.setItem(seenKey,JSON.stringify([...seen]))}catch{}
+          pick()
+        })
+        if(id>40&&(set||[id]).some(n=>!seen.has(n)))add('em',b,'新')
+        const locked=set?set.some(n=>!state.own.includes(n)):id&&!state.own.includes(id)
+        if(id){
+          if(!thumbnails.has(key))thumbnails.set(key,icon(id,144,set))
+          b.append(thumbnails.get(key))
+        }
+        add('span',b,name)
+        if(locked&&!state.prices?.[id])b.className='locked'
+        if(id)add('small',b,!locked?(id>40&&IslandStyles.free.includes(id)&&!set?'直接穿':'已擁有'):state.prices?.[id]?progress(id):id>40?'驚喜款':'怎麼拿')
+        b.setAttribute('aria-pressed',on)
+      }
+      choices.classList.toggle('palette',slot===6)
+      if(slot===6){
+        parts.forEach((name,j)=>button(choices,name,()=>{channel=j;choices.scrollTop=0;update()}).setAttribute('aria-pressed',j===channel))
+        const row=channel===2?skinTones:fabric
+        row.forEach((c,j)=>{
+          const b=button(choices,'',()=>{tints[channel]=j;update()});b.className='swatch'
+          if(c)add('i',b).style.background='#'+c.toString(16).padStart(6,'0')
+          add('span',b,channel===2?skinNames[j]:labels[j])
+          b.setAttribute('aria-pressed',tints[channel]===j)
+        })
+      }else if(slot===5){
+        const order=IslandStyles.sets.map((set,k)=>({set,k,rank:Math.max(...set.map(rank))}))
+        order.sort((a,b)=>a.rank-b.rank).forEach(({set,k})=>tile('s'+k,set[0],IslandStyles.themes[k][0],setIndex===k,()=>{draft=set.slice();update()},set))
+      }else{
+        for(const id of [...outfitSlots[slot].filter(id=>id<=40||state.free||state.extras).sort((a,b)=>rank(a)-rank(b)),0])tile(id,id,outfitNames[id],draft[slot]===id,()=>{draft[slot]=id;update()})
       }
       choices.scrollTop=offset
-      dress(preview,draft);draw();controls()
+      dress(preview,draft,tints);draw();controls()
     }
-    ;['頭飾','臉部','背部','服裝','手拿'].forEach((label,j)=>button(tabs,label,()=>{slot=j;angle=j===2?2.65:.32;choices.scrollTop=0;update();choices.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}))
+    const names=['頭飾','臉部','背部','服裝','手拿']
+    if(state.free||state.extras)names.push('整套','配色')
+    names.forEach((label,j)=>button(tabs,label,()=>{
+      slot=j;angle=j===2?2.65:.32;choices.scrollTop=0;update()
+    }))
     refresh=()=>{clock();update()}
     stage.onpointerdown=e=>{x=e.clientX;stage.setPointerCapture(e.pointerId)}
     stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){angle+=(e.clientX-x)*.021;x=e.clientX;draw()}}
     modal.showModal();update()
     const observer=new ResizeObserver(draw);observer.observe(stage);modal.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();refresh=null},{once:true})
   }
-  return {load,clear,open,sync,close,current:()=>items}
+  return {load,clear,open,sync,close,badge,hint,current:()=>[items,dyes]}
 }

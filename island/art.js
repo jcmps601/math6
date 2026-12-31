@@ -324,15 +324,16 @@ function createAvatar(options={}){
   const body=joint('body',root,0,.58,0),head=joint('head',body,0,.76,0);
   joint('crown',head,0,.44,0);
   toy(body,0,.1,0,.68,.59,.53,.16);
-  toy(head,0,0,0,1.04,.87,.92,.22);
-  toy(head,0,-.03,.375,.89,.64,.23,.113,'#fff2cf');
-  const eyes=[],hands=[],feet=[];
+  const hood=toy(head,0,0,0,1.04,.87,.92,.22);
+  hood.material=paint.clone();
+  const face=toy(head,0,-.03,.375,.89,.64,.23,.113,'#fff2cf');
+  const eyes=[],hands=[],feet=[],palms=[];
   for(const s of [-1,1]){
     eyes.push(toy(head,s*.185,0,.49,.09,.145,.05,.024,'#222b49'));
     toy(head,s*.28,-.11,.487,.105,.052,.024,.011,'#ff957e');
     const hand=joint(s<0?'leftHand':'rightHand',body,s*.423,.25,0);
     hands.push(hand);toy(hand,0,-.19,0,.215,.46,.29,.105);
-    toy(hand,0,-.37,0,.218,.188,.285,.09,'#fff3d9');
+    palms.push(toy(hand,0,-.37,0,.218,.188,.285,.09,'#fff3d9'));
     const foot=joint(s<0?'leftFoot':'rightFoot',root,s*.19,0,0);
     feet.push(foot);foot.leg=toy(root,s*.19,.3,0,.26,.33,.295,.095,'#34436b');
     toy(foot,0,.105,.045,.307,.21,.425,.087,'#fff9e9');
@@ -344,6 +345,12 @@ function createAvatar(options={}){
     const lean=lift*Math.sin(u*Math.PI),dip=lift*Math.sin(Math.min(1,u*2.8)*Math.PI);
     body.rotation.x=.18*lean+.075*stride*walk;
     const asleep=!!(rest&&IslandBlocks.list[rest.type].lie);
+    // Fold the new packs flat against the torso on beds and chair backs.
+    if(this.outfit?.[2]>40){
+      const pack=this.gear[2];
+      pack.scale.z=asleep?.18:rest?.58:1;
+      pack.position.z=rest?-.26*(1-pack.scale.z):0;
+    }
     body.position.z=asleep?-.26:.04*lean;
     head.position.z=asleep?.26:0;
     body.position.y=.58+.017*Math.sin(t*3)+(step?-(.037-.029*stride)*dip:walk*.035*Math.abs(Math.cos(phase)))-.115*land;
@@ -396,5 +403,14 @@ function createAvatar(options={}){
       if(i)hands[i].rotation.x-=wave*1.95;
     });
   }
-  return {root,joints,animate,setColor:i=>paint.color.set(colors[i])};
+  let base=options.color||0,shirt,hair;
+  function setColor(i){
+    base=i;paint.color.set(shirt||colors[i]);hood.material.color.set(hair||colors[i]);
+  }
+  function tint(c,h,skin){
+    shirt=c;hair=h;setColor(base);
+    face.material.color.set(skin||'#fff2cf');
+    for(const palm of palms)palm.material.color.set(skin||'#fff3d9');
+  }
+  return {root,joints,animate,setColor,tint};
 }

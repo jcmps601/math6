@@ -152,7 +152,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -318,7 +318,7 @@ function islandRoom(){
     school?.connected(start.features,visitor,code)
     if(school?.trial()){
       wardrobe.load(school.seat())
-      if(start.features===2)send(['wear',wardrobe.current()])
+      if(start.features===2)send(['wear',...wardrobe.current()])
     }
     // Ticket and gift writes share pay330. Finish admission before claiming rewards.
     school?.start().then(()=>{
@@ -435,7 +435,7 @@ function islandRoom(){
   function clearFriends(){for(const id of friends.keys())drop(id)}
   function people(items){
     for(const id of friends.keys())if(!items.some(x=>x.id===id))drop(id)
-    for(const {id,color,name,pose,wear,rest,ladder} of items)if(id!==me){
+    for(const {id,color,name,pose,wear,dye,rest,ladder} of items)if(id!==me){
       let f=friends.get(id)
       if(f&&f.name!==name){drop(id);f=null}
       if(!f){
@@ -455,7 +455,7 @@ function islandRoom(){
         friends.set(id,f);scene.add(f.root)
       }
       f.rest=rest;f.ladder=ladder
-      dress(f,wear)
+      dress(f,wear,dye)
       f.setColor(color);movePeer(id,pose)
     }
   }
@@ -699,7 +699,7 @@ function islandRoom(){
   return {title,lobby,panelRoom,tick,labels,
     shop:()=>school,shopCode:()=>solo&&ready?code:null,
     trial:()=>!!solo&&ready&&!!school,
-    wear:items=>{if(start?.features===2&&school?.trial())send(['wear',items])},get visiting(){return visitor},get active(){return !!solo},
+    wear:(items,dye)=>{if(start?.features===2&&school?.trial())send(['wear',items,dye])},get visiting(){return visitor},get active(){return !!solo},
     can:e=>{
       if(e.stream)return false
       if(!solo)return world.canEdit(e)

@@ -670,11 +670,7 @@ function rememberItem(t){
   recent=[t,...recent.filter(i=>i!==t)].slice(0,18);
   try{localStorage.setItem(beltKey+'-recent',JSON.stringify(recent))}catch{}
 }
-function discovery(t){
-  fx('lamp');say('發現了'+list[t].name+'！',6500);
-  const b=document.createElement('button');b.textContent='放進攜帶列';b.style.pointerEvents='auto';
-  b.onclick=()=>{if(available(t))select(t);say()};$('notice').append(b);
-}
+function discovery(t){wardrobe.hint(t,true)}
 let thumbnails;
 function menu(group,index=slot){
   // Swapping preserves the other nine slots, including intentional gaps.
@@ -831,7 +827,7 @@ $('look').onclick=()=>{
   panel('選一個你喜歡的顏色','',[['回小島',closePanel,'primary']]);
   if(room.trial()){
     const tryOn=document.createElement('button')
-    tryOn.textContent='衣櫃';tryOn.onclick=wardrobe.open;$('actions').prepend(tryOn)
+    tryOn.textContent='衣櫃';tryOn.onclick=wardrobe.open;wardrobe.badge(tryOn);$('actions').prepend(tryOn)
   }
   colors.forEach((value,i)=>{
     const btn=document.createElement('button');btn.style.background=value;
