@@ -572,7 +572,14 @@ body{background:url(img/ui/bg-platform.webp) center/cover fixed,#fff8ec}   /* �
 .nv.on{background:var(--cb,#fff);transform:translateX(4px)}
 .nv:active{transform:scale(.96)}
 .sidebtns{display:flex;gap:.35rem}.sidebtns button{flex:1;padding:.3rem .2rem;font-size:.9rem}
-#sndBtn{border:3px solid #d0ebff;background:#fff;border-radius:14px;color:#1c7ed6;font-weight:900}
+#sndBtn,.sideHelp button{border:3px solid #d0ebff;background:#fff;border-radius:14px;color:#1c7ed6;font-weight:900}
+@media (min-width:901px) and (orientation:landscape){
+ #side>:not(.sp),#navs>*{flex-shrink:0}
+ .sideHelp button{white-space:nowrap;padding-inline:0}
+ .sideHelp .ico{width:1.15em;height:1.15em;vertical-align:middle;margin-right:.1em}
+ #newsBtn{position:relative}
+ #newsBtn.unread::after{content:"";position:absolute;top:-5px;right:0;width:9px;height:9px;background:#e03131;border:2px solid white;border-radius:50%}
+}
 /* 首頁 */
 .hello{display:flex;align-items:center;gap:.8rem;margin:.1rem 0 .9rem}
 .hello .hi{font-size:2rem;font-weight:900;margin-bottom:.3rem}
@@ -1585,6 +1592,7 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
   <div class="sp"></div>
   <div id="sync"></div>
   <div class="sidebtns"><button class="fsb" id="fsBtn">⛶ 全螢幕</button><button id="sndBtn">🔊 音效</button></div>
+  <div class="sidebtns sideHelp"><button id="newsBtn" aria-label="更新說明">更新說明</button><button id="rewardBtn" aria-label="獎勵說明">獎勵說明</button></div>
   <button id="offBtn">🎒 帶回家準備</button>
   <button id="pwBtn"><img class="ico bi" src="img/ui/ic-lock-closed.webp" alt="">改密碼</button>
   <button id="logout"><img class="ico bi" src="img/ui/nav-out.webp" alt="">登出</button>
@@ -3701,6 +3709,7 @@ function studyRelease(){
 setTimeout(studyRefresh,0);addEventListener('offline',studyRefresh);addEventListener('online',studyRefresh);
 function goView(k,tab){if(k==='game'){if(tab)LS.set('learn601_tab_'+user.seat,tab);trialInvResume()}view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
 function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';const cur=navKey(view),wbn=wbLive().length;
+  paintNewsDot();
   const mk=(u,cls)=>{const b=el('button','nv'+(cls?' '+cls:'')+(u.key==='xmas'?' xm-nav':'')+(cur===u.key?' on':''),`<b class="im">${ico(xmasNavImg(u.key,u.img==='unit-wb'?'nav-wb':u.img))}</b><span>${u.nav}</span>`);b.style.setProperty('--c',u.c);b.style.setProperty('--cb',u.cb||'#f1f3f5');tap(b,()=>goView(u.key));return b};
   NAVMAIN().forEach(u=>N2.appendChild(mk(u)));
   N2.appendChild(el('div','nvsec','其他'));const w=mk(WB,'sub');if(wbn)w.insertAdjacentHTML('beforeend',`<i class="nvn">${wbn}</i>`);N2.appendChild(w);
@@ -4656,6 +4665,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v419',d:'1/1',it:[['','平板和電腦左邊的選單，也能看更新說明和獎勵說明了。','img/ui/rw-star.webp']]},
 {v:'v418',d:'1/1',it:[['','方塊島更新時會提醒你，等一下再試，也可以先自己玩！','img/ui/vs-island.svg']]},
 {v:'v417',d:'12/31',it:[['','排行榜會跟著畫面大小排好，寵物不會擋住分數了！照顧寵物的按鈕搬到房間下面，農場的田也看得更清楚了。','img/ui/nav-pet.webp']]},
 {v:'v416',d:'12/31',it:[['','方塊島的背包「收藏」有三種新魚缸！把養過或釣過的魚放進去，還能做魚拓，展示自己釣過的最大紀錄。魚都會留在原來的地方。','img/aqua/fish-clown.webp']]},
@@ -4881,6 +4891,13 @@ const NEWS=[
   {v:'v180',d:'11/23',it:[['💥','一起打王：三隻魔王都有新招式（地震重踏、岩牆、連鎖閃電、雷暴、火焰吐息、末日隕石）。看到地上的警告範圍，下一輪就是大招，快開走！'],['🧍','可以 1 個人打王了：每天 2 場，打贏的金幣是多人的一半，跟多人的場數分開算']]},
   {v:'v179',d:'11/22',it:[['🛡️','坦克車庫新增 9 台坦克，砲彈造型也不一樣']]}];
 const newsK=()=>'learn601_news_'+(user?user.seat:0);
+const newsUnread=()=>user&&sum&&LS.get(newsK(),null)!==NEWS[0].v;
+function paintNewsDot(){const b=$('#newsBtn'),unread=!!newsUnread();b.classList.toggle('unread',unread);b.setAttribute('aria-label',unread?'更新說明，有未讀更新':'更新說明')}
+function newsRead(){LS.set(newsK(),NEWS[0].v);paintNewsDot()}
+$('#newsBtn').insertAdjacentHTML('afterbegin',ico('rw-star','','news'));
+$('#rewardBtn').insertAdjacentHTML('afterbegin',ico('pr-hint','','reward'));
+tap($('#newsBtn'),()=>{if(user&&sum)newsShow(true)});
+tap($('#rewardBtn'),()=>{if(user&&sum)rewardHelp()});
 /* 2026-11-27 更新說明改成「每一版一格」：新的在上面、沒看過的標「新」；跳出來時只放還沒看過的（最多 3 版），下面有「看全部更新說明」。
    不小心點到旁邊關掉不算看過，回首頁會再跳一次；按「我知道了」才記成看過。全部的說明隨時在「更多 → 更新說明」 */
 function newsShow(all,uo){if(document.getElementById('newsm'))return;const seen=LS.get(newsK(),null),si=NEWS.findIndex(n=>n.v===seen),unseen=uo!=null?uo:si<0?(seen?NEWS.length:1):si;
@@ -4890,12 +4907,12 @@ function newsShow(all,uo){if(document.getElementById('newsm'))return;const seen=
   m.innerHTML=`<div class="pmc"><div class="pmh">${all?'更新說明':'🎉 平台更新了！'}</div>${all?`<div class="nwsub">每一次改版都在這裡，點日期可以打開、收起來</div>`:''}`+list.map(ver).join('')+
     (!all&&NEWS.length>list.length?`<button class="nwall">看全部更新說明（共 ${NEWS.length} 次）</button>`:'')+`<button class="go nwok">我知道了</button></div>`;
   document.body.appendChild(m);
-  const done=()=>{m.remove();LS.set(newsK(),NEWS[0].v)};tap(m.querySelector('.nwok'),done);
-  const all2=m.querySelector('.nwall');if(all2)tap(all2,()=>{m.remove();newsShow(true,unseen);LS.set(newsK(),NEWS[0].v)});
+  const done=()=>{m.remove();newsRead()};tap(m.querySelector('.nwok'),done);
+  const all2=m.querySelector('.nwall');if(all2)tap(all2,()=>{m.remove();newsShow(true,unseen);newsRead()});
   /* 2026-12-07 點旁邊關掉：改用一般的 click。以前用 tap 綁在整個視窗上，平板、手機點日期時也會觸發「擋掉接下來的點擊」，日期就打不開也收不起來 */
-  m.addEventListener('click',e=>{if(e.target===m){m.remove();if(all)LS.set(newsK(),NEWS[0].v)}})}   // 跳出來的那一次點旁邊關掉＝還沒看，回首頁會再跳
+  m.addEventListener('click',e=>{if(e.target===m){m.remove();if(all)newsRead()}})}   // 跳出來的那一次點旁邊關掉＝還沒看，回首頁會再跳
 /* 進首頁 4 秒後：沒有其他視窗（老師送禮物、教學…）才跳，不要疊在一起 */
-function newsCheck(){if(!user||!sum||LS.get(newsK(),null)===NEWS[0].v)return;if(document.querySelector('.pmod,#giftm')||!(document.getElementById('home')||{classList:{contains:()=>0}}).classList.contains('on'))return setTimeout(newsCheck,5000);newsShow(false)}
+function newsCheck(){if(!newsUnread())return;if(document.querySelector('.pmod,#giftm')||!(document.getElementById('home')||{classList:{contains:()=>0}}).classList.contains('on'))return setTimeout(newsCheck,5000);newsShow(false)}
 
 /* Shared short guides, independent of the optional aquarium module. */
 const LP_GUIDES={
@@ -9255,7 +9272,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v418';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v419';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
