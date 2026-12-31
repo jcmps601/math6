@@ -419,7 +419,7 @@
   }
   function fuStyle(id, z, Z, U) {
     const [, x, y, h] = Z[z], k = FU[id][3] || 1, [dx = 0, dy = 0, s = 1, r = 0, f = 0] = U || [];
-    const L = Z[z][5] === 'i' ? `calc(50% + ${x - 50} * max(1cqw, 1.5006cqh) + ${dx}%)` : `calc(${x}% + ${dx}%)`;   // 房間圖寬＝max(場景寬, 場景高×1.5)
+    const L = Z[z][5] === 'i' ? `calc(50% + ${x - 50} * var(--room-unit, max(1cqw, 1.5006cqh)) + ${dx}%)` : `calc(${x}% + ${dx}%)`;   // 房間圖寬＝max(場景寬, 場景高×1.5)
     const base = z === 'w' || z === 's' ? 'translate(-50%,50%)' : 'translate(-50%,6.25%)';
     return `left:${L};bottom:${(y - dy).toFixed(2)}%;height:${(h * k * s).toFixed(1)}%${U ? `;transform:${base}${r ? ` rotate(${r}deg)` : ''}${f ? ' scaleX(-1)' : ''}` : ''}`;
   }
@@ -1325,13 +1325,23 @@
     if (checkAch(p)) save(p);Pn.appendChild(nextEggCard(p));   // 打開寵物頁也檢查一次：條件是練習結束後才達成的（例如最後一回拿到 3 顆星），不用再答一題才拿得到蛋
     const L = lvOf(p.xp || 0), st = artStage(p.sp, L.lv, p.bts?.[p.sp]), S = SPECIES[p.sp];
     const Sg = el('div', 'cd pstage' + (night() ? ' night' : '') + (SKILL[p.sp] ? ' leg' : '')); Sg.id = 'pstage'; Sg.dataset.xmRoom = p.room || 'home';
-    Sg.innerHTML = `${roomArt(p.room)}${furLayer(p, p.room || 'home')}<div class="ptag"><b>${nameOf(p)}</b><small>${S.f[st]}（${S.n}）${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pcoin">🪙 <b id="pcoin">${p.coin || 0}</b></div>
+    Sg.innerHTML = `${roomArt(p.room)}${furLayer(p, p.room || 'home')}<div class="proomhead"><div class="ptag"><b>${nameOf(p)}</b><small>${S.f[st]}（${S.n}）${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pcoin">🪙 <b id="pcoin">${p.coin || 0}</b></div></div>
       <div class="pbub" id="pbub">${moodLine(p)}</div><div class="ppet" id="ppet">${petArt(look(p, { mood: moodOf(p), cls: 'big' }))}</div><div id="pfx"></div><div id="plikes"></div>`;
-    /* 寬版：左邊場景（約 60%）、右邊照顧資訊（約 40%）；窄版上下排 */
+    /* 名牌與對話依文字高度排列，寵物留在下方的正方形內。 */
+    const head = Sg.querySelector('.proomhead'), bubble = Sg.querySelector('.pbub');
+    const sizeRoom = new ResizeObserver(() => {
+      const w = Sg.clientWidth, h = Sg.clientHeight;
+      if (!w) return;
+      const cover = Math.max(w, h * 1.5006);
+      Sg.style.setProperty('--room-unit', cover / 100 + 'px');
+      Sg.style.setProperty('--room-height', cover / 1.5006 + 'px');
+      const free = h * .98 - bubble.offsetTop - bubble.offsetHeight - 18;
+      Sg.style.setProperty('--pet-size', Math.max(0, Math.min(w * .9, free)) + 'px');
+    });
+    [Sg, head, bubble].forEach(e => sizeRoom.observe(e));
     const bt = breakthroughCard(p);
-    const TOP = el('div', 'ptop' + (canEarnCrystal(p) ? ' break-ready' : '')), R = el('div', 'pright');
-    TOP.appendChild(Sg); TOP.appendChild(R); Pn.appendChild(TOP); Pn.appendChild(wishCard(true));
-    if (bt) R.appendChild(bt);
+    const TOP = el('div', 'ptop'), left = el('div', 'pleft'), R = el('div', 'pright');
+    left.appendChild(Sg); TOP.appendChild(left); TOP.appendChild(R); Pn.appendChild(TOP); Pn.appendChild(wishCard(true));
     tap(Sg.querySelector('#ppet'), () => act('pat'));
     /* 狀態 */
     const nx = EVO.find(v => v > L.lv), today = dkey(), dn = p.dd === today ? p.dn || 0 : 0;
@@ -1343,7 +1353,7 @@
       <div class="pcare" id="pcare">${careLine(p)}</div>
       <div class="pdec">白天每小時：🍙 -3、💖 -2（晚上睡覺不會變少）</div>
       <div class="pday"><span>⚡ 今日全額經驗 <b>${Math.min(dn, BOOST_N)}</b> / ${BOOST_N}</span></div>`;
-    R.appendChild(B);
+    R.appendChild(B); if (bt) R.appendChild(bt);
     if (SKILL[p.sp]||RARE_SKILL[p.sp]) { skPreload(p.sp); const K = SKILL[p.sp]||RARE_SKILL[p.sp], c = el('div', 'cd pskc'); c.style.setProperty('--c', K.c); c.innerHTML = `<div class="pskt">✨ ${SKILL[p.sp]?'傳說技能':'稀有技能'}「${K.n}」<small>帶在身邊才有效</small></div><div class="pskd">${skillText(p.sp, st === 3)}</div><button class="go pskb">看技能</button>`; tap(c.querySelector('.pskb'), () => skillFx(p.sp, skillText(p.sp, st === 3))); R.appendChild(c); }
     const A = el('div', 'pacts');
     [['pat', '🖐️', '摸摸頭'], ['play', '⚽', '一起玩'], ['food', '🍽️', '餵點心'], ['wear', '👒', '換造型'], ['name', '✏️', '改名字']].forEach(([k, i, n]) => {
@@ -1351,7 +1361,7 @@
       tap(b, () => { if (k === 'food' || k === 'wear') { tab = k; paintTab(); document.getElementById('ptabs').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else if (k === 'name') pickName(null); else act(k); });
       A.appendChild(b);
     });
-    R.appendChild(A); paintPlay();
+    left.appendChild(A); paintPlay();
     /* 分頁：點心、衣櫃、寵物屋、全班的寵物 */
     const er = p.eggs[0] && (p.eggs[0].ex || 0) >= EGG_NEED[p.eggs[0].t | 0];
     const T = el('div', 'ptabs'); T.id = 'ptabs';
@@ -2148,14 +2158,20 @@
   @keyframes pevl{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
   .pevt{font-size:1.5rem;font-weight:900;color:#fff;min-height:3.4rem}.pevt b{color:#ffe066}.pevt small{display:block;font-size:1rem;color:#d0bfff;margin-top:.3rem}
   .petend{color:#e67700}.pboost{display:block;font-size:.95rem;color:#f08c00;margin-top:.2rem}
-  .ptop{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,4fr);gap:1rem;align-items:start}
-  .ptop .pright{display:flex;flex-direction:column;gap:.8rem}.ptop .pstat,.ptop .pacts{margin-top:0}
-  .ptop .pacts{grid-template-columns:repeat(3,minmax(0,1fr))}.ptop .pact{min-height:4.6rem;justify-content:center}
-  @media (max-width:1099px){.ptop{grid-template-columns:minmax(0,1fr)}.ptop .pacts{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  @media (min-width:820px) and (max-width:1099px) and (orientation:landscape){
-    .ptop.break-ready{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  }
-  @media (max-width:700px){.ptop .pstage{height:15rem}}
+  .ptop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem}
+  .ptop .pright,.ptop .pleft{display:flex;flex-direction:column;gap:.8rem;min-width:0}
+  .ptop .pstat,.ptop .pacts{margin-top:0}
+  .ptop .pacts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ptop .pact{min-height:4.6rem;justify-content:center}
+  .ptop .pstage{flex:1 0 auto;height:clamp(19rem,min(52vh,65vw),29rem)}
+  .ptop .proomhead{display:flex;align-items:flex-start;justify-content:space-between;gap:.4rem;padding:.7rem}
+  .ptop .ptag,.ptop .pcoin{position:relative;inset:auto;max-width:none;padding:.3rem .5rem}
+  .ptop .ptag{min-width:0;overflow-wrap:anywhere}
+  .ptop .pcoin{white-space:nowrap;font-size:1.1rem}
+  .ptop .pbub{position:relative;left:auto;top:auto;transform:none;width:fit-content;margin:0 auto;font-size:1rem}
+  .ptop .pstage .ppet{width:var(--pet-size);height:var(--pet-size);max-width:none}
+  .ptop .xe-pet-sleigh{position:relative;display:block;top:auto;right:auto;width:21%;height:12%;margin:.4rem 4% 0 auto}
+  .ptop .pfur{height:var(--room-height,100%)}
   @media (max-width:700px){.pacts{grid-template-columns:repeat(3,minmax(0,1fr))}.pstage{height:min(22rem,48vh)}.pstage .ppet{height:calc(100% - 8.2rem)}.pbub{font-size:1rem;top:4.6rem}.ptag b{font-size:1.2rem}.pcoin{font-size:1.1rem}
     .pspg{grid-template-columns:repeat(2,minmax(0,1fr))}.pspg .pa{width:5.4rem;height:5.4rem}.ptabs button{font-size:1rem;padding:.6rem .15rem}.pdex{grid-template-columns:repeat(auto-fill,minmax(6.6rem,1fr))}}`;
   const S = document.createElement('style'); S.textContent = css + `

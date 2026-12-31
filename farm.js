@@ -829,7 +829,8 @@
 
   /* ───────── 我的農場 ───────── */
   let curK = -1, tickT = 0, activeZone = 0, farmSeat;
-  const zoomOn = () => activeZone === 0 && LS.get('learn601_fzoom', innerWidth < 760), zoomSet = v => LS.set('learn601_fzoom', v);   // 手機預設放大
+  let narrowField = false;
+  const zoomOn = () => activeZone === 0 && LS.get('learn601_fzoom', narrowField), zoomSet = v => LS.set('learn601_fzoom', v);   // 手機預設放大
   // 首頁與農場共用第一次等待。重畫不重設期限，逾時後收件仍在背景繼續。
   let firstFarm=null;
   function waitForFarm(){
@@ -877,12 +878,25 @@
       <div id="skyShow"></div>
       <div class="fbar" id="fbar"></div></div>
       <div class="frow2"><div class="cd fstore" id="fstore"></div><div class="cd flog" id="flog"></div></div>`;
+    const field = C.querySelector('#fbox');
+    const main = field.parentElement;
+    const isNarrow = () => main.clientWidth < 40 * parseFloat(getComputedStyle(main).fontSize);
+    narrowField = isNarrow();
+    const layout = new ResizeObserver(() => {
+      if (!field.isConnected) return;
+      const wasZoomed = zoomOn();
+      narrowField = isNarrow();
+      if (wasZoomed !== zoomOn()) { paint(); paintZoom(); WK?.place(); }
+      field.classList.toggle('compact', field.clientWidth < 24 * parseFloat(getComputedStyle(field).fontSize));
+    });
+    layout.observe(main);
+    layout.observe(field);
     WK = null;
     paint(); paintStore(); paintLog(); info(curK);
     tap(C.querySelector('#fzoom'), () => { zoomSet(!zoomOn()); paint(); paintZoom(); if (WK) WK.place(); }); paintZoom();
     tap(C.querySelector('#fstore'), storeModal); tap(C.querySelector('#fphelp'), () => petTap()); tap(C.querySelector('#fsm'), smToggle);
-    WK = walker(C.querySelector('#fbox'), () => { const p = PET.P(); return p && p.st === 'pet' ? p : null; }, { own: 1, zoom: zoomOn, zone: () => activeZone, auto: () => autoHelp() }); paintPetInfo();
-    tap(C.querySelector('#fbox'), e => {   // tap：用手指捲動畫面時不會按到田
+    WK = walker(field, () => { const p = PET.P(); return p && p.st === 'pet' ? p : null; }, { own: 1, zoom: zoomOn, zone: () => activeZone, auto: () => autoHelp() }); paintPetInfo();
+    tap(field, async e => {   // tap：用手指捲動畫面時不會按到田
       if (e.target.closest('.xe-farm-snowman')) return e.target.closest('.xe-farm-snowman').clickSnow();
       if (!e.target.closest('button,[data-k],#fbarn') && WK) {
         const r=WK.el.getBoundingClientRect(), pt=e.changedTouches?.[0]||e;
@@ -890,7 +904,13 @@
       }
       if (!e.target.closest('button,[data-k],#fbarn') && window.XMAS_EGG?.snowAt?.(e)) return;
       if (e.target.closest('#fbarn')) return lvOf(F().xp).lv >= 30 ? orderModal() : storeModal();
-      const g = e.target.closest('[data-k]'); if (!g) return; tapPlot(+g.dataset.k);
+      const g = e.target.closest('[data-k]'); if (!g) return;
+      const k = +g.dataset.k;
+      // 空田直接開選種視窗。等澆水等操作更新說明後，再避開固定導覽列。
+      await tapPlot(k);
+      if (!C.isConnected || curK !== k || document.querySelector('.fseeds')) return;
+      const actions = C.querySelector('#finfo .fact');
+      if (actions) actions.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
     clearInterval(tickT); tickT = setInterval(() => { if (!document.getElementById('fbox')) return clearInterval(tickT); paint(); paintPetInfo(); if (curK >= 0) info(curK); }, 15000);
     applyInbox().catch(()=>{});
@@ -922,6 +942,11 @@
       paintBar();
     }
   }
+  // 限制外框寬度以保留 SVG 比例，走動與點選仍使用同一座標系。
+  function fitField(box) {
+    const vb = box.querySelector('svg.farm').viewBox.baseVal;
+    box.parentElement.style.setProperty('--field-ratio', vb.width / vb.height);
+  }
   function paint() {
     const box = document.getElementById('fsvg'); if (!box) return;
     if (lvOf(F().xp).lv < zones[activeZone].level) { activeZone = 0; curK = -1; paintZoom(); }
@@ -931,6 +956,7 @@
     if (box._farmScene !== scene || !box.firstElementChild) {
       const old = box.querySelector('#ffx'), kids = old ? [...old.childNodes] : [];
       box.innerHTML = scene;
+      fitField(box);
       box._farmScene = scene;
       const nf = box.querySelector('#ffx'); if (nf) kids.forEach(k => nf.appendChild(k));
     }
@@ -1671,7 +1697,7 @@
     const e = document.getElementById('fpinfo'); if (!e) return; const p = PET.P();
     const hb = document.getElementById('fphelp');
     if (hb) { if (!p || p.st !== 'pet') hb.hidden = true; else { const st0 = PET.stageOf(PET.lvOf(p.xp).lv), l0 = helpLeft(F(), st0), can = st0 >= 1 && l0 > 0 && !night(); hb.hidden = false; hb.classList.toggle('off', st0 >= 1 && !can);
-      hb.innerHTML = `<span class="fphi">${PET.petArt(PET.look(p, { mood: 'happy' }))}</span>${st0 >= 1 ? `請${PET.nameOf(p)}幫忙 <b>${l0}</b>` : `摸摸${PET.nameOf(p)}`}`; } }
+      hb.innerHTML = `<span class="fphi">${PET.petArt(PET.look(p, { mood: 'happy' }))}</span>${st0 >= 1 ? `<span class="fhelper-name">請${PET.nameOf(p)}</span>幫忙 <b>${l0}</b>` : `摸摸<span class="fhelper-name">${PET.nameOf(p)}</span>`}`; } }
     if (!p || p.st !== 'pet') { e.innerHTML = '🥚 孵出寵物以後，牠會來農場陪你、幫你顧田！'; return; }
     const st = PET.stageOf(PET.lvOf(p.xp).lv), nm = PET.nameOf(p), left = helpLeft(F(), st);
     const lv=PET.lvOf(p.xp).lv, mode=modeOf(F(),lv);
@@ -2133,7 +2159,7 @@
     let Fm=effectiveFarm(s,visitRows(session?.rows||rows382||R.v),undefined,inbox);
     const m = modal(`<div class="pmh fvtitle">🌾 ${window.lkName ? lkName(s, seatName(s), pv, true) : seatName(s)}的農場　<small id="fvlevel">Lv.${lvOf(Fm.xp).lv}</small></div>${zoneButtons(lvOf(Fm.xp).lv, 0)}<div class="fbox vis" id="fvbox"><div id="fvsvg"></div></div><div class="finfo" id="fvinfo">👆 點有 💧🌿🐛 的田幫忙${currentStealOn() && Fm.sm ? '，點 ✨ 的田可以偷摘 1 個 🥷' : ''}</div><div class="fres c"><span>💧 <b id="fvw">${F().water || 0}</b></span><span>🪙 <b id="fvc">${coins()}</b></span></div><button class="pmx">回去</button>`);
     let visitZone = 0,key=visitKey(Fm,currentStealOn());
-    const paintV = () => { m.querySelector('#fvsvg').innerHTML = farmSVG(Fm, { zone: visitZone,visit:true,steal:Fm.sm&&currentStealOn() });try{if(visitZone!==3)window.XMAS_THEME?.farm(m.querySelector('#fvsvg svg'))}catch(_){} m.querySelector('#fvw').textContent = F().water || 0; m.querySelector('#fvc').textContent = coins(); };
+    const paintV = () => { m.querySelector('#fvsvg').innerHTML = farmSVG(Fm, { zone: visitZone,visit:true,steal:Fm.sm&&currentStealOn() });fitField(m.querySelector('#fvsvg'));try{if(visitZone!==3)window.XMAS_THEME?.farm(m.querySelector('#fvsvg svg'))}catch(_){} m.querySelector('#fvw').textContent = F().water || 0; m.querySelector('#fvc').textContent = coins(); };
     paintV();
     const VW = pv && PET.SPECIES[pv.sp] ? walker(m.querySelector('#fvbox'), () => Object.assign({}, pv, { mood: 'happy' }), { zoom: () => false, zone: () => visitZone, F: () => Fm }) : null;
     const msg = t => m.querySelector('#fvinfo').innerHTML = t;
@@ -2377,7 +2403,7 @@
   .fvid .lkplate,.fvtitle .lkplate{width:min(100%,10rem)}.fvtitle .lkplate{display:inline-grid;vertical-align:middle}
   .fvg button>span{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:center;margin-top:.2rem}
   .fvg i{font-style:normal;font-size:.85rem;font-weight:900;border-radius:10px;padding:.1rem .45rem;background:#f1f3f5;color:#888}.fvg i.h{background:#e7f5ff;color:#1c7ed6}.fvg i.r{background:#fff9db;color:#e67700}
-  .fbox.vis{max-width:40rem;margin:0 auto}
+  .fbox.vis{max-width:min(40rem,calc(72vh * var(--field-ratio,1.5)));margin:0 auto}
   #farmmini{display:flex;align-items:center;gap:.9rem;width:100%;margin-top:1rem;text-align:left;border:0;background:linear-gradient(135deg,#fff,#f4fce3);cursor:pointer;font-family:inherit}
   #farmmini .fmv{width:7.5rem;flex:none}#farmmini .fmi{flex:1;min-width:0}#farmmini .fmt{font-size:1.4rem;font-weight:900;color:#5c940d}#farmmini .fmt small{font-size:1rem;color:#94d82d}#farmmini .fms{font-size:1.05rem;color:#666;font-weight:800;margin-top:.2rem}#farmmini .pgo{font-size:1.6rem;color:#94d82d}
   .farmend{color:#5c940d}
@@ -2396,9 +2422,19 @@
   .fpinfo{margin-top:.5rem;background:#fff0f6;border-radius:14px;padding:.5rem .8rem;font-size:1.05rem;font-weight:900;color:#d6336c}.fpinfo b{color:#ae3ec9}.fpinfo small{display:block;color:#90345c;font-size:.95rem;margin-top:.15rem}
   .fsi .fpf{background:#ffdeeb;color:#d6336c}
 
-  .fmain{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:.8rem;align-items:start}
-  .fside{display:flex;flex-direction:column;gap:.5rem}.fside .finfo,.fside .fpinfo{margin-top:0}
+  .fmain{display:flex;flex-wrap:wrap;gap:.8rem;align-items:flex-start;justify-content:center}
+  .fmain>.fbox{flex:999 1 52rem;min-width:0;max-width:calc(var(--field-height, 85vh) * var(--field-ratio,1.5));isolation:isolate}
+  @media (max-width:900px),(orientation:portrait){
+    .fmain{--field-height:calc(100vh - 9.5rem - env(safe-area-inset-bottom))}
+    .fmain>.fbox{scroll-margin-top:4.5rem}
+    .fmain .fside .fact{scroll-margin-top:4.5rem;scroll-margin-bottom:calc(5rem + env(safe-area-inset-bottom))}
+  }
+  .fside{flex:1 1 18rem;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.5rem}
+  .fside .fact{scroll-margin:1rem 0}
+  .fside .finfo,.fside .fpinfo{margin-top:0}
   .fzoom{position:absolute;right:.6rem;top:.6rem;z-index:3;border:0;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 2px 6px rgba(0,0,0,.12);font-size:1rem;font-weight:900;color:#2e7554;padding:.3rem .7rem;font-family:inherit}
+  .fbox.compact .fhelper-name{display:none}
+  .fbox.compact .fphelp,.fbox.compact .fzoom{padding:.25rem .45rem;gap:.2rem}
   .finfo{background:#fff;border:3px solid #eaf4de;color:#33443b}
   .fsh{font-size:1.35rem;font-weight:900;color:#2e7554}.fss{font-size:1rem;color:#657065;font-weight:800;margin-top:.15rem}
   .fsel2{display:flex;gap:.6rem;align-items:center}.fsel2 .fsci{width:4.6rem;height:4.6rem;object-fit:contain;flex:none}
@@ -2416,8 +2452,8 @@
   .fok{color:#5c940d;font-weight:900}
   .farm [data-k].fhint{filter:drop-shadow(0 0 4px #f59f00) drop-shadow(0 0 4px #f59f00) drop-shadow(0 0 8px #ffd43b);transition:filter .3s}
   .fbtn .fbi{font-size:1.4rem}
-  .fmain>.fsum,.fmain>.fbar{grid-column:1/-1;margin-top:0}   /* 摘要、全部收成／澆水按鈕放在 .fmain 裡：電腦在田地下方整排，手機緊接在田地下面（說明框排到後面） */
-  @media (max-width:900px),(orientation:portrait){.fmain>.fside{order:3}.fmain{grid-template-columns:minmax(0,1fr)}.fbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .fmain>.fsum,.fmain>.fbar,.fmain>#skyShow{flex:0 0 100%;min-width:0;margin-top:0}
+  @media (max-width:900px),(orientation:portrait){.fbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .pmod.pask.fdtry{z-index:70}.fdtry .pmc{max-width:34rem}.fdtry .ptryi{text-align:center;font-weight:800;margin:.3rem 0 .6rem}.fdpv{border-radius:16px;overflow:hidden;margin-bottom:.5rem;background:#a5d8ff}.fdpv svg{display:block;width:100%;height:auto}.fdslot{cursor:pointer}
   .fdsl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem;margin-bottom:.35rem}
   .fdsl button{border:3px solid #d8f5a2;background:#fff;border-radius:14px;padding:.25rem .1rem;font:800 .85rem/1.2 inherit;font-family:inherit;color:#5c940d;display:flex;flex-direction:column;align-items:center;min-width:0}
