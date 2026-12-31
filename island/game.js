@@ -68,6 +68,7 @@ for(let axis=0;axis<3;axis++)for(const u of [-.507,.507])for(const v of [-.507,.
 scene.add(outline);
 const placement=createPlacement(scene,terrain);
 const keys=new Set(),joy=new T.Vector2(),ray=new T.Raycaster(),aim=new T.Vector2(),target=new T.Vector3();
+let resetAim=true;
 let yaw=.22,pitch=.32,vy=0,ground=true,phase=0,walk=0,land=0,wave=0,drift=null;
 let stickId=null,extraTap=null,drag=null,lost=false,selected=1,removeMode=false;
 const audioFX=islandSound($('sound'),()=>({p,yaw})),fx=audioFX.play;
@@ -99,6 +100,7 @@ function tread(volume=1){
 }
 const home=world.home;
 function spawn(){
+  resetAim=true;
   const [x,z]=home();
   p.set(x+.5,world.top(x,z),z+.5);
   visual.copy(p);camY=peakY=p.y;climb=null;held=run=walk=land=0;
@@ -206,10 +208,36 @@ function step(dt){
   if(p.y<2.05)returnToLand();
   land=Math.max(0,land-dt*5);wave=Math.max(0,wave-dt*3.6);
 }
+let firstPerson=false
+function preference(key){
+  try{return localStorage.getItem('island-'+key)==='1'}catch{return false}
+}
+function rememberView(key,on){
+  try{localStorage.setItem('island-'+key,on?'1':'0')}catch{}
+}
+function perspective(on){
+  firstPerson=on;avatar.root.visible=!on
+  $('crosshair').hidden=!on
+  $('perspective').setAttribute('aria-pressed',on)
+  pitch=T.MathUtils.clamp(pitch,on?-1.48:-.19,on?1.48:1.26)
+  defaultAim();dirty=true
+}
+$('perspective').onclick=()=>{
+  perspective(!firstPerson);rememberView('eyes',firstPerson)
+  say(firstPerson?'第一人稱':'第三人稱')
+}
 function follow(){
-  target.copy(visual);target.y=camY+1.67;
+  if(firstPerson){
+    // Stay inside the collision-tested body, including while climbing.
+    const eye=climb&&!blocked(visual.x,visual.y,visual.z)?visual:p
+    camera.position.copy(eye);camera.position.y+=1.55
+    target.copy(camera.position)
+    camera.rotation.set(-pitch,yaw,0,'YXZ')
+    camera.updateMatrixWorld();avatar.root.visible=false;return
+  }
+  target.copy(visual);target.y=camY+(innerHeight<480?.78:innerWidth<580?1.03:1.32);
   const dir=camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-  let distance=innerHeight<480?6.45:6.05;
+  let distance=innerHeight<480?6.45:camera.aspect<.52?7:6.05;
   // Sweep a small volume along the camera arm, including the near plane.
   for(let d=.04;d<distance;d+=.055){
     const x=target.x+d*dir.x,y=target.y+d*dir.y,z=target.z+d*dir.z;
@@ -225,11 +253,19 @@ function follow(){
   if(avatar.gear)for(const item of avatar.gear)if(item)item.visible=distance>2.65;
   camera.position.multiplyScalar(distance).add(target);
   camera.lookAt(target);camera.updateMatrixWorld();
+  if(resetAim){
+    // Keep the whole preview beside the avatar even on narrow portrait screens.
+    const side=camera.aspect<1?1.4:2
+    const ahead=1.7
+    const spot=new T.Vector3(p.x+side*Math.cos(yaw)-ahead*Math.sin(yaw),p.y,p.z-side*Math.sin(yaw)-ahead*Math.cos(yaw)).project(camera)
+    aim.set(T.MathUtils.clamp(spot.x,-.82,.82),spot.y)
+    resetAim=false
+  }
 }
 let copying=false,turn=0,dirty=true;
 const {list,groups,door}=IslandBlocks;
 function rotation(){
-  return list[selected].dir?(Math.round(yaw/(Math.PI/2))+turn & 3):0;
+  return selected&&list[selected].dir?(Math.round(yaw/(Math.PI/2))+turn & 3):0;
 }
 function pick(){
   ray.setFromCamera(aim,camera);
@@ -244,15 +280,17 @@ function pick(){
   if(removeMode)e={...cell,type:0,rot:0,state:0};
   else if(old.type===door)e={...old,state:1-old.state};
   else{
+    if(!selected)return null
     cell.add(normal).round();
     e={...cell,type:selected,rot:rotation(),state:0};
   }
   return e;
 }
-function defaultAim(){aim.set(Math.min(.66,.31*innerHeight/innerWidth),-.045)}
+function defaultAim(){resetAim=!firstPerson;aim.set(0,0)}
 function preview(){
+  if(room.shop()?.readonly()){placement.hide();outline.visible=false;dirty=false;return null}
   if(room.visiting){placement.hide();outline.visible=false;dirty=false;const e=pick();return e&&room.can(e)?e:null}
-  const e=pick(),placing=!removeMode&&!copying;
+  const e=pick(),placing=!!selected&&!removeMode&&!copying;
   const valid=!!e&&(copying||room.can(e));
   if(placing&&e)placement.show(e,valid);else placement.hide();
   outline.visible=!placing&&valid;
@@ -265,7 +303,7 @@ function preview(){
   }
   dirty=false;return valid?e:null;
 }
-function point(e){aim.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);dirty=true}
+function point(e){resetAim=false;aim.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);dirty=true}
 function releaseStick(){
   stickId=null;joy.set(0,0);$('stick').firstElementChild.style.transform='';
 }
@@ -300,13 +338,13 @@ view.onpointermove=e=>{
     if(Math.hypot(e.clientX-extraTap.x,e.clientY-extraTap.y)>8)extraTap.moved=true;
     return;
   }
-  if(!drag){if(e.pointerType==='mouse')point(e);return}
+  if(!drag){if(e.pointerType==='mouse'&&!firstPerson)point(e);return}
   if(e.pointerId!==drag.id)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(Math.hypot(dx,dy)>8)drag.moved=true;
   if(drag.moved){
     const sensitivity=e.pointerType==='mouse'?1:controls.sensitivity;
-    yaw=drag.yaw-dx*.008*sensitivity;pitch=T.MathUtils.clamp(drag.pitch+dy*.006*sensitivity,-.19,1.26);
+    yaw=drag.yaw-dx*.008*sensitivity;pitch=T.MathUtils.clamp(drag.pitch+dy*.006*sensitivity,firstPerson?-1.48:-.19,firstPerson?1.48:1.26);
     defaultAim();dirty=true;
   }
 };
@@ -317,13 +355,14 @@ view.onpointerup=e=>{
   if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
     point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
     const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
-    if(edit&&copying&&!room.visiting){select(edit.type,true);fx('copy');say('拿到'+list[edit.type].name+'了！')}
+    if(edit&&copying&&!room.visiting){select(edit.type,true);fx('copy');showItem()}
     else if(edit&&room.apply(edit)){
       const t=edit.type||prior;
       fx(edit.type===door&&prior===door?(edit.state?'doorOpen':'doorClose'):edit.type?'put':'cut',t);
       if(t===63)fx('fountain');else if(list[t].glow)fx('lamp');
       wave=1;dirty=true;
-    }else{fx('deny');say(room.deny(pick()))}
+    }else if(selected||copying||removeMode||edit){fx('deny');say(room.deny(pick()))}
+    if(firstPerson){defaultAim();dirty=true}
   }
 };
 function cancel(e){
@@ -337,32 +376,108 @@ for(const event of ['contextmenu','dblclick','gesturestart','selectstart'])addEv
 document.onvisibilitychange=onpagehide=()=>{clearInput();if(saveTimer)save()};
 
 function mode(cut,copy=false){
-  placement.hideCard();if(cut||copy)placement.hide();
-  copying=copy;removeMode=cut;
+  placement.hideCard();if(cut||copy||!selected)placement.hide();
+  copying=copy;removeMode=cut;displayTool();
   $('copy').setAttribute('aria-pressed',copy);
-  $('put').setAttribute('aria-pressed',!cut&&!copy);$('cut').setAttribute('aria-pressed',cut);
+  $('hand').setAttribute('aria-pressed',!selected&&!cut&&!copy);
+  $('put').setAttribute('aria-pressed',!!selected&&!cut&&!copy);$('cut').setAttribute('aria-pressed',cut);
   stroke.color.set(cut?0xff3838:0xffffff);tint.color.set(cut?0xff3030:0xffef75);dirty=true;
 }
-const recentKey='island-trial401-recent';
-let recent=[1,5,7,8,37,45,47,12],shownRot;
-try{
-  const a=JSON.parse(localStorage.getItem(recentKey));
-  if(Array.isArray(a)&&a.length===8&&new Set(a).size===8&&a.every(i=>Number.isInteger(i)&&list[i]))recent=a;
-}catch{}
-function select(type,quiet=false){
-  if(!quiet)fx('select');
-  selected=type;turn=0;mode(false);
-  recent=[type,...recent.filter(t=>t!==type)].slice(0,8);
-  try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
-  $('rotate').disabled=!list[type].dir;
-  shownRot=rotation();
-  $('tray').textContent='';$('tray').append(...recent.map((t,i)=>{
-    const btn=document.createElement('button');btn.append(cubeIcon(t,i?0:shownRot),list[t].name);
-    btn.setAttribute('aria-pressed',!i);btn.onclick=()=>select(t);return btn;
-  }));
-  $('tray').scrollLeft=0;
+const beltDefaults=[1,5,7,8,37,45,47,12,2,3]
+let belt,beltKey,slot=0,shownRot
+function loadBelt(seat){
+  beltKey='island-belt-'+seat
+  belt=beltDefaults.slice()
+  try{
+    const stored=localStorage.getItem(beltKey)
+    const a=JSON.parse(stored??localStorage.getItem('island-trial401-recent'))
+    const valid=t=>Number.isInteger(t)&&t>0&&!!list[t]
+    if(Array.isArray(a)&&a.length===(stored===null?8:10)&&
+       a.every(t=>valid(t)||stored!==null&&t===0)&&new Set(a.filter(Boolean)).size===a.filter(Boolean).length){
+      belt=a.concat([2,3,...beltDefaults.filter(t=>t!==2&&t!==3)].filter(t=>!a.includes(t))).slice(0,10)
+    }
+  }catch{}
+  choose(Math.max(0,belt.findIndex(Boolean)),true)
 }
-select(recent[0]);
+function saveBelt(){
+  try{localStorage.setItem(beltKey,JSON.stringify(belt))}catch{}
+}
+function slots(box,active,click){
+  box.textContent=''
+  belt.forEach((t,i)=>{
+    const b=document.createElement('button')
+    b.title=(i+1)+'　'+(t?list[t].name:'空格')
+    b.setAttribute('aria-label',b.title)
+    b.setAttribute('aria-pressed',i===active)
+    if(t)b.append(cubeIcon(t,box===$('tray')&&active===i?shownRot:0))
+    else b.textContent='空'
+    b.onclick=()=>click(i);box.append(b)
+  })
+}
+function choose(i,quiet=false){
+  if(!quiet)fx('select')
+  if(i>=0)slot=i
+  selected=i<0?0:belt[slot];turn=0;mode(false)
+  $('rotate').disabled=!selected||!list[selected].dir
+  shownRot=rotation()
+  slots($('tray'),i,j=>choose(j===slot&&selected&&!copying&&!removeMode?-1:j))
+  if(!quiet&&overlay.hidden)showItem()
+}
+const itemLabel=document.createElement('div')
+itemLabel.id='itemLabel';itemLabel.hidden=true;document.body.append(itemLabel)
+let itemTimer
+function showItem(){
+  clearTimeout(itemTimer)
+  const folded=document.body.classList.contains('compact')
+  const anchor=$(folded?'collapse':'dock').getBoundingClientRect()
+  const obstacles=[...document.querySelectorAll('header,#roomStatus,#stick,#jump,#dock,#collapse,#perspective,#modes button')].map(el=>el.getBoundingClientRect()).filter(r=>r.width)
+  itemLabel.textContent=selected?list[selected].name:'空手'
+  itemLabel.hidden=false
+  const {width,height}=itemLabel.getBoundingClientRect()
+  const x=Math.max(6,Math.min(innerWidth-width-6,anchor.left+(anchor.width-width)/2))
+  const candidates=[anchor.top,...obstacles.map(r=>r.top)].sort((a,b)=>b-a)
+  for(const top of candidates){
+    const y=top-height-7
+    if(top>anchor.top||y<5||obstacles.some(r=>x<r.right&&x+width>r.left&&y<r.bottom&&y+height>r.top))continue
+    itemLabel.style.left=x+'px';itemLabel.style.top=y+'px'
+    itemTimer=setTimeout(()=>itemLabel.hidden=true,1500)
+    return
+  }
+  itemLabel.hidden=true
+}
+function displayTool(){
+  const b=$('collapse')
+  const folded=document.body.classList.contains('compact')
+  const name=removeMode?'拆':copying?'吸取':selected?list[selected].name:'空手'
+  b.classList.toggle('cutting',folded&&removeMode)
+  b.textContent=folded?'':'收起'
+  if(folded){
+    if(removeMode)b.append($('cut').querySelector('svg').cloneNode(true))
+    b.append(!removeMode&&!copying&&selected?cubeIcon(selected):name)
+  }
+  b.title=name+' · '+(folded?'展開':'收起')+'工具列'
+  b.setAttribute('aria-label',b.title)
+}
+function select(type,quiet=false){
+  let i=belt.indexOf(type)
+  if(i<0){
+    i=!selected&&belt.includes(0)?belt.indexOf(0):slot
+    belt[i]=type;saveBelt()
+  }
+  choose(i,quiet)
+}
+function compact(on){
+  document.body.classList.toggle('compact',on)
+  $('collapse').setAttribute('aria-expanded',!on)
+  itemLabel.hidden=true
+}
+compact(preference('compact'));perspective(preference('eyes'));loadBelt('solo')
+$('collapse').onclick=()=>{
+  const on=!document.body.classList.contains('compact')
+  compact(on);rememberView('compact',on)
+  displayTool();book.position()
+}
+$('hand').onclick=()=>choose(-1)
 $('copy').onclick=()=>{mode(false,!copying);if(copying)say('點一下，拿到同款方塊！')};
 // A touch after dragging the camera may not synthesize a click.
 let rotateTouch=null;
@@ -384,22 +499,33 @@ function rotatePreview(){
   if(placing)placement.spin(from);
   if(!e||!placing)placement.showCard(selected,rotation());
 }
-function menu(group){
-  panel('想蓋什麼？','',[['回小島',closePanel,'primary']]);
+function menu(group,index=slot){
+  // Swapping preserves the other nine slots, including intentional gaps.
+  function assign(t){
+    const old=belt.indexOf(t)
+    if(t&&old>=0)belt[old]=belt[index]
+    belt[index]=t;saveBelt();choose(index);drawSlots()
+  }
+  panel('背包 · 先選格子，再選物品','',[['清空這格',()=>assign(0)],['回小島',closePanel,'primary']])
+  const bar=document.createElement('div');bar.className='bagSlots'
+  function drawSlots(){
+    slots(bar,index,i=>{index=i;drawSlots()})
+  }
+  drawSlots();$('message').append(bar)
   overlay.className='catalog';
   const tabs=document.createElement('div'),grid=document.createElement('div');
   tabs.className='tabs';grid.className='grid';
   groups.forEach((name,i)=>{
     const b=document.createElement('button');b.textContent=name;
-    b.setAttribute('aria-pressed',i===group);b.onclick=()=>menu(i);tabs.append(b);
+    b.setAttribute('aria-pressed',i===group);b.onclick=()=>{if(i!==group)menu(i,index)};tabs.append(b);
   });
   for(const d of list.slice(1))if(d.group===group){
     const b=document.createElement('button');b.append(cubeIcon(d.type),d.name);
-    b.onclick=()=>{select(d.type);closePanel()};grid.append(b);
+    b.onclick=()=>assign(d.type);grid.append(b);
   }
   $('message').append(tabs,grid);
 }
-$('more').onclick=()=>menu(list[selected].group);
+$('more').onclick=()=>menu(list[selected]?.group??0);
 function islandMap(scale=6){
   const c=document.createElement('canvas');c.width=c.height=N*scale;
   const g=c.getContext('2d');
@@ -422,24 +548,41 @@ $('mapBtn').onclick=()=>{
   $('message').prepend(c);
 };
 $('idea').onclick=()=>{fx('idea');book.gallery()};
-$('put').onclick=()=>mode(false);$('cut').onclick=()=>mode(true);
+$('put').onclick=()=>selected?mode(false):choose(slot);$('cut').onclick=()=>mode(true);
 $('undo').onclick=()=>{
   if(!drift&&room.active)return room.undo();
   if(!drift&&world.undo()){fx('undo');wave=1;dirty=true}
   else say(world.history.length?'先走開一點再復原。':'還沒有可以復原的方塊。');
 };
+function typing(e){
+  return e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||controls.editing||document.querySelector('dialog[open]')
+}
 onkeydown=e=>{
-  if(!overlay.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
-  const k=e.code;
+  if(typing(e))return
+  const k=e.code
+  if(!overlay.hidden){
+    if(k==='KeyE'&&!e.repeat&&overlay.classList.contains('catalog'))closePanel()
+    return
+  }
   if(k==='Space'){e.preventDefault();if(!e.repeat)jump()}
-  else if(/^Digit/.test(k)||k==='Minus'||k==='Equal')select(k==='Minus'?11:k==='Equal'?12:+k[5]||10);
-  else keys.add(k);
-};
+  else if(k==='KeyV'&&!e.repeat)$('perspective').click()
+  else if(k==='KeyE'&&!e.repeat&&!room.visiting)$('more').click()
+  else if(/^Digit[0-9]$/.test(k)&&!room.visiting&&!e.repeat)choose((+k[5]+9)%10)
+  else keys.add(k)
+}
+let wheelAt=-Infinity
+addEventListener('wheel',e=>{
+  if(!overlay.hidden||room.visiting||typing(e)||!e.deltaY)return
+  e.preventDefault()
+  if(performance.now()-wheelAt<90)return
+  wheelAt=performance.now();choose((slot+Math.sign(e.deltaY)+10)%10)
+},{passive:false})
 onkeyup=e=>keys.delete(e.code);
-function closePanel(){book.release();fx('close');overlay.hidden=true;book.position();if(first)save();first=false}
+function closePanel(){dirty=true;document.body.classList.remove('inPanel');book.release();fx('close');overlay.hidden=true;book.position();if(first)save();first=false}
 function panel(title,msg,actions){
   book.release();
   if(overlay.hidden&&title!=='靈感卡')fx('open');
+  itemLabel.hidden=true;document.body.classList.add('inPanel')
   placement.hideCard();clearInput();overlay.className='';overlay.hidden=false;
   document.querySelector('h2').textContent=title;
   $('message').textContent=msg;$('actions').textContent='';
@@ -475,19 +618,23 @@ function guide(i=0){
   const steps=[
     ['走走看','左手推搖桿走路，右手按「跳」。搖桿推到底一秒就能小跑。電腦用方向鍵或 WASD 走路，按住 Shift 小跑，按空白鍵跳。'],
     ['看看四周','右手在空白處滑動，就能轉頭。也可以按住滑鼠拖曳。按「地圖」可以回到出生點，按小喇叭能開關聲音。'],
+    ['換視角和工具','按「視角」或 V，切換第一人稱和第三人稱。按「收起」藏起工具，再點手上的東西展開。按背包或 E，先選格子再選物品。可以連續換好 10 格，再按「回小島」或 E。按 1 到 9、0 或滾輪換格。再點一次選好的格子就能空手開門，按「拆」才會拆。'],
     ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿同款。想看範例，按「靈感」選作品，再按「開始蓋」。']
   ];
-  panel((i+1)+' / 3　'+steps[i][0],steps[i][1],[
-    ...(i<2?[['略過',closePanel]]:[]),[i===2?'開始玩':'下一步',i===2?closePanel:()=>guide(i+1),'primary']]);
+  if(room.shop())steps.push(['邀同學一起玩','每人能建一座島，已有兩座都會保留。新島只有你和夥伴能進。想讓大家來參觀，到「島主設定」打開「開放參觀」，再把「小島選單」裡的 4 碼房號告訴同學。'])
+  const last=i===steps.length-1
+  panel('第 '+(i+1)+' 步　'+steps[i][0],steps[i][1],[
+    ...(last?[]:[['略過',closePanel]]),[last?'開始玩':'下一步',last?closePanel:()=>guide(i+1),'primary']]);
 }
 $('info').onclick=()=>panel('方塊島 · 更新說明',room.shop()?
-  '在大廳建立島，邀請夥伴一起蓋！進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時只能看和開關門。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝。大廳逛衣櫃不計時，進島後會繼續計時。':
+  '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時只能看和開關門。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝。大廳逛衣櫃不計時，進島後會繼續計時。':
   '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。自己玩的作品存在這台裝置。',[
   ['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
 const book=ideaBook();
 const wardrobe=createWardrobe();
 const room=islandRoom();room.title();
 function resize(){
+  itemLabel.hidden=true;
   placement.hideCard();clearInput();controls.resize();
   const w=innerWidth,h=innerHeight,light=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4&&navigator.maxTouchPoints>0;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt((light?1450000:1800000)/(w*h)))));
@@ -521,7 +668,7 @@ function frame(now){
   pose(t);audioFX.update(world,p);
   follow();room.labels();terrain.update(camera);
   if(shownRot!==rotation()){
-    shownRot=rotation();$('tray').firstChild.firstChild.replaceWith(cubeIcon(selected,shownRot));
+    shownRot=rotation();$('tray').children[slot].firstChild.replaceWith(cubeIcon(selected,shownRot));
   }
   if(dirty||walk||!ground||drift||land>0)preview();
   placement.update(now,yaw,camera);

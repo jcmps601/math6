@@ -5,9 +5,9 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
   const adj='快樂 勇敢 夢幻 明亮 閃耀 繽紛 幸福 溫暖 神奇 自在 友善 美好 悠閒 開心 萌萌 活力'.split(' ')
   const nouns='星球 城堡 森林 花園 小屋 山谷 樂園 雲朵 海灣 草原 燈塔 港口 彩虹 櫻花 月亮 海豚'.split(' ')
   const label=s=>s==null?'自由島':s===0?'老師':s>=98?'小幫手 '+(100-s):s+' 號'
-  const name=r=>r.owner?adj[r.a]+nouns[r.n]+'島':r.code
+  const name=r=>r.owner?adj[r.a]+nouns[r.n]+'島':'自由島'
   const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
-  const errors={4021:'夥伴名單變了，請重新開啟設定。',4011:'小島暫時連不上。計時已暫停，已存好的作品會保留，請稍後再試。',4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島，請確認房號。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'你已經有兩座島了。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
+  const errors={4021:'夥伴名單變了，請重新開啟設定。',4011:'小島暫時連不上。計時已暫停，已存好的作品會保留，請稍後再試。',4001:'登入時間到了，請重新登入。',4003:'這個操作沒有成功。',4004:'找不到這座島。可能打錯房號，或島主沒有開放參觀。',4006:'島上已經有六個人了。',4007:'你的座號已經在另一頁進島。',4008:'老師暫停了你的多人遊戲，請問問老師。',4012:'方塊島休息中。',4013:'老師暫時關閉了這座島。',4016:'每人只能建立一座島。',4017:'作品剛剛變了，請重新預覽。',4018:'老師剛還原了作品，請重新進島。',4019:'島主或夥伴回來了，請先讓個位置。',4029:'請等一分鐘再試。'}
   let auth,view=0,poll,cache,pass,until=0,expired=false,charging=false,lastSave=0,notice=false
   const teacher=()=>auth?.role==='teacher'
   const back=()=>{
@@ -60,7 +60,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
     try{const result=await api(path,b);if(view===v)next(result)}
     catch(e){if(view===v){if(live())say(errors[e]||'設定沒存好，請再試一次。');else fail(e)}}
   }
-  function list(){
+  function list(note){
     bridge?.islandPresence?.(window,false)
     if(!bridge&&!key)return show('一起玩','請從學習平台進入。')
     if(!ISLAND_SERVER)return show('一起玩','方塊島還沒開放。',[['返回',back]])
@@ -70,46 +70,89 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
       cache=data
       const target=!admin&&bridge?.islandTarget?.(window,data.list)
       if(target?.code)return join(target.code)
-      const rows=show(admin?'老師管理':'一起玩',admin?'':label(auth.seat)+(auth.seat>=98?'　免扣券。':'　每張券玩十五分鐘。進島才計時。'),[
-        [bridge?'回到平台':'返回',back],...(admin?[]:[['用房號進入',byCode],['建立島',()=>settings(),'primary']])])
-      if(target)rows.before(target.possible.length?'請確認島名，選有「可能是這座」的島。':'找不到受邀的小島，請同學再邀一次。')
-      const v=view
-      const menu=document.createElement('div');menu.className='isleMenu';rows.before(menu)
+      const rows=show(admin?'老師管理':'一起玩','',[[bridge?'回到平台':'返回',back],...(admin?[]:[['用房號進入',byCode]])])
+      overlay.classList.add('directory')
+      const v=view,actions=$('actions')
+      const create=admin?null:button(actions,'建立我的島',()=>settings(),'primary')
+      function bar(cls){
+        const el=document.createElement('div');el.className=cls;rows.before(el);return el
+      }
+      const menu=bar('isleMenu'),hint=bar('isleHint'),tabs=bar('isleTabs')
       button(menu,'衣櫃',wardrobe.open)
+      let toggle
       if(admin){
         button(menu,'開放時段',schedule);button(menu,'座號管理',accounts)
+        toggle=button(menu,'',()=>{
+          const change=()=>run('policy',{...cache.policy,open:!cache.policy.open})
+          if(cache.policy.open)show('暫停開放？','會先存好作品，再請同學離開小島。',[['取消',list],['確定暫停',change,'danger']])
+          else change()
+        })
       }else{
         const c=select(menu,'顏色',['橘色','黃色','綠色','藍色','紫色','粉色'],paint())
         c.onchange=()=>paint(c.selectedIndex)
+        menu.prepend(label(auth.seat)+(auth.seat>=98?' 免扣券':' 一張券 15 分鐘'))
       }
-      function render(data){
-        cache=data;rows.textContent=''
+      const possible=r=>!!target?.possible?.includes(r.code)
+      const rank=r=>admin?(r.archived?3:r.closed?2:1):r.owner===auth.seat?0:r.partner?1:2
+      const match=data.list.find(possible)
+      let tab=match?rank(match):0
+      const titles=admin?['全部','使用中','已關閉','已封存']:['我的島','當夥伴','可參觀']
+      const buttons=titles.map((t,i)=>button(tabs,t,()=>{tab=i;render(cache,true)}))
+      const filter=document.createElement('input')
+      filter.placeholder='輸入座號或島名';filter.type='search';filter.setAttribute('aria-label',filter.placeholder)
+      filter.oninput=()=>render(cache,true);rows.before(filter)
+      if(target)hint.textContent=match?'請確認島名，選有「可能是這座」的島。':'找不到受邀的小島。請島主加你為夥伴，或開放參觀。'
+      if(typeof note==='string')hint.textContent=note
+      let previous
+      function render(data,reset=false){
+        cache=data
+        const top=reset?0:rows.scrollTop
+        const subset=i=>data.list.filter(r=>admin&&i===0||rank(r)===i)
+        buttons.forEach((b,i)=>{
+          b.textContent=titles[i]+' '+subset(i).length
+          b.setAttribute('aria-pressed',i===tab)
+        })
         if(admin){
           const u=data.usage
-          rows.append('目前狀態　'+(data.open?'開放中':'休息中'))
-          const change=()=>run('policy',{...data.policy,open:!data.policy.open})
-          button(rows,data.policy.open?'暫停開放':'恢復開放',()=>data.policy.open?
-            show('暫停開放？','會先存好作品，再請同學離開小島。',[['取消',list],['確定暫停',change,'danger']]):change(),'primary')
-          rows.append('今日估計　連線 '+u.connections+' 次，寫入 '+u.writes+' 次。'+(Math.max(u.requests,u.writes)>=80000?'已接近免費額度！':''))
-        }
-        const rank=r=>r.owner===auth.seat?0:r.partner?1:2
-        if(!data.list.length)rows.append('還沒有島。')
-        for(const r of data.list.sort((a,b)=>rank(a)-rank(b)||b.last-a.last)){
-          const line=document.createElement('div');line.className='isleLine';rows.append(line)
-          const tag=admin?(r.archived?'已封存':r.closed?'已關閉':''):rank(r)===0?'我的島':r.partner?'我是夥伴':'參觀'
+          toggle.textContent=data.policy.open?'暫停開放':'恢復開放'
+          hint.textContent=(data.open?'開放中':'休息中')+'　今日估計連線 '+u.connections+' 次，寫入 '+u.writes+' 次。'+(Math.max(u.requests,u.writes)>=80000?'已接近免費額度！':'')
+        }else create.hidden=data.hasIsland||subset(0).length>0
+        filter.hidden=!admin&&tab!==2
+        const query=filter.hidden?'':filter.value.trim().replace(/號$/,'').trim()
+        const items=subset(tab).filter(r=>!query||name(r).includes(query)||Number(query)===r.owner)
+        items.sort((a,b)=>possible(b)-possible(a)||(!admin&&tab===2&&((b.count>0)-(a.count>0)))||b.last-a.last)
+        const fingerprint=JSON.stringify([items,data.hasIsland])
+        if(!reset&&fingerprint===previous)return
+        previous=fingerprint
+        const fragment=document.createDocumentFragment()
+        if(!items.length)fragment.append(!admin&&tab===0?(create.hidden?'老師暫時關閉了你的島。':'還沒有島，按上方「建立我的島」開始吧！'):'目前沒有符合的小島。')
+        for(const r of items){
+          const line=document.createElement('div');line.className='isleLine';fragment.append(line)
           const card=button(line,'',()=>admin?manage(r):join(r.code),'isleCard')
-          const heading=document.createElement('span');heading.textContent=(target?.possible.includes(r.code)?'可能是這座・':'')+name(r)
-          if(tag){
-            const badge=document.createElement('span')
-            badge.className='isleTag tag'+rank(r);badge.textContent=tag;heading.append(badge)
-          }
+          const heading=document.createElement('span')
+          heading.textContent=(possible(r)?'可能是這座・':'')+name(r)+'　'+(r.number||'')
+          const badge=document.createElement('span')
+          badge.className='isleTag tag'+rank(r)
+          badge.textContent=admin?titles[rank(r)]:r.count?'正在玩':'休息中'
+          heading.append(badge)
           card.append(heading,label(r.owner)+'　'+r.count+'／6 人　'+(admin?r.blocks+' 塊　':'')+when(r.last))
+          if(admin||rank(r)===0){
+            const access=document.createElement('span')
+            access.textContent=r.visits===false?'未開放參觀':'開放參觀'
+            card.append(access)
+          }
           if(!admin&&rank(r)===0)button(line,'設定',()=>settings(r))
           if(!admin&&r.partner)button(line,'退出',()=>quit(r))
         }
-        poll=setTimeout(()=>{if(view===v&&!overlay.hidden&&rows.isConnected)run('list',{},render)},20000)
+        rows.textContent='';rows.append(fragment);rows.scrollTop=top
       }
-      render(data)
+      async function update(){
+        if(view!==v||overlay.hidden||!rows.isConnected)return
+        try{const next=await api('list');if(view===v)render(next)}
+        catch(e){if(view===v&&errors[e]&&e!==4011)return fail(e)}
+        if(view===v)poll=setTimeout(update,20000)
+      }
+      render(data);poll=setTimeout(update,20000)
     })
   }
   function noTicket(){
@@ -119,19 +162,20 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
   function join(code){
     currentCode=code
     if(!teacher()&&!bridge.islandCredit(window))return noTicket()
-    if(!/^[NS][A-HJ-NP-Z2-9]{9}$/.test(code))return fail(4004)
+    if(!/^[1-9]\d{3}$/.test(code)&&!/^[NS][A-HJ-NP-Z2-9]{9}$/.test(code))return fail(4004)
     show('一起玩','正在進島…',[['取消',exit]])
     bridge?.islandPresence?.(window,true)
     enter(code)
   }
   function byCode(){
-    const el=document.createElement('input');el.placeholder='請輸入房號';el.maxLength=10
-    show('用房號進入','',[['返回',list],['進島',()=>join(el.value.trim().toUpperCase()),'primary']]).append(el)
+    const el=document.createElement('input');el.inputMode='numeric';el.placeholder='輸入 4 碼房號';el.maxLength=10
+    show('用房號進入','也可以貼上以前的長房號。',[['返回',list],['進島',()=>join(el.value.trim().toUpperCase()),'primary']]).append(el)
   }
   function quit(r){
-    show('退出夥伴',name(r)+'的作品會留下來。退出後只能參觀。',[['取消',list],['確定退出',()=>run('quit',{code:r.code})]])
+    show('退出夥伴',name(r)+'的作品會留下來。退出後，島主開放參觀才能再進來。',[['取消',list],['確定退出',()=>run('quit',{code:r.code})]])
   }
   function settings(r,done=list){
+    if(!r&&(cache.hasIsland||cache.list.some(x=>x.owner===auth.seat)))return fail(4016)
     const choices=new Set(r?.invites||[])
     const box=show(r?'島主設定':'建立島','選兩個詞，幫小島取名字。',[['取消',done],[r?'儲存':'建立',async()=>{
       let region='S'
@@ -147,10 +191,14 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
         if(v!==view)return
         if(north<south)region='N'
       }
-      run(r?'settings':'create',{...(r?{code:r.code,revision:r.revision}:{region}),a:a.selectedIndex,n:n.selectedIndex,shared:!!share.selectedIndex,invites:[...choices]},done)
+      run(r?'settings':'create',{...(r?{code:r.code,revision:r.revision}:{region}),a:a.selectedIndex,n:n.selectedIndex,...(visits?{visits:!!visits.selectedIndex}:{}),shared:!!share.selectedIndex,invites:[...choices]},done)
     },'primary']])
     const a=select(box,'形容詞',adj,r?.a),n=select(box,'島名',nouns,r?.n)
     const share=select(box,'夥伴互相拆',['關閉','開放'],+!!r?.shared)
+    overlay.classList.add('ownerSettings')
+    const visits=cache.numbered?select(box,'開放參觀',['關閉','開放'],r&&r.visits!==false?1:0):null
+    if(visits)box.append('關閉後，只有你和夥伴能進來。')
+    else box.append('伺服器更新後就能設定開放參觀。')
     const more=button(box,'邀請夥伴（'+choices.size+'）',async()=>{
       grid.hidden=!grid.hidden;overlay.classList.toggle('choosingPartners',!grid.hidden)
       if(grid.hidden)return
@@ -177,7 +225,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
   }
   function manage(r){
     const code=r.code
-    const box=show(name(r),label(r.owner)+'　'+r.blocks+' 塊　'+code,[['返回',list],['進島觀看',()=>join(code),'primary']])
+    const box=show(name(r),label(r.owner)+'　'+r.blocks+' 塊　'+(r.number||''),[['返回',list],['進島觀看',()=>join(code),'primary']])
     button(box,r.closed?'重新開啟':'關閉這座島',()=>run('close',{code,closed:!r.closed}))
     button(box,r.archived?'取消封存':'封存這座島',()=>run('archive',{code,archived:!r.archived}))
     button(box,'修改紀錄',()=>run('log',{code},({log})=>{
@@ -234,9 +282,13 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
       const room=data.list.find(r=>r.code===code)
       if(!room){box.textContent='找不到這座島，請重新整理。';return}
       const grid=document.createElement('div');box.append(grid)
-      picker=inviteList(grid,bridge,{sent,inside:i=>occupants().includes(label(i)),
+      const inviteBridge=Object.create(bridge)
+      inviteBridge.invErr=e=>e.message==='private'?'先把他加為夥伴，或打開開放參觀':bridge.invErr(e)
+      picker=inviteList(grid,inviteBridge,{sent,inside:i=>occupants().includes(label(i)),
         send:async i=>{
           if(!live())throw Error('offline')
+          if(data.numbered&&!(await api('list',{code,to:+i})).allowed)throw Error('private')
+          if(!live()||view!==version)throw Error('offline')
           await bridge.islandInvite(window,i,code,data.list,text=>{
             if(grid.isConnected&&!overlay.hidden&&picker)picker.note(text)
             else say(text,5000)
@@ -246,12 +298,13 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
         }})
     }catch{if(view===version)box.textContent='連不上小島，請檢查網路後重新整理。'}
   }
-  function roomMenu(code,host,people,visitor){
-    const box=show(code,(teacher()?(managing?'老師管理中':'老師觀看中'):visitor?'參觀中':host?'我是島主':'我是夥伴')+'。島上有'+people.join('、')+'。',[['離開小島',()=>leave()],['繼續玩',closePanel,'primary']])
+  function roomMenu(code,host,people,visitor,number){
+    const box=show(number?'房號 '+number:'小島選單',(teacher()?(managing?'老師管理中':'老師觀看中'):visitor?'參觀中':host?'我是島主':'我是夥伴')+'。島上有'+people.join('、')+'。',[['離開小島',()=>leave()],['繼續玩',closePanel,'primary']])
+    overlay.classList.add('roomMenu')
     if(!teacher()&&bridge)button(box,'邀同學',()=>invite(code),'primary')
     if(teacher())button(box,managing?'結束管理':'開始管理',()=>{
       if(modern)send(['manage',!managing])
-      else{managing=!managing;closePanel()}
+      else{managing=!managing;dirty=true;closePanel()}
     })
     if(host)button(box,'島主設定',()=>run('list',{},data=>{
       cache=data;settings(data.list.find(r=>r.code===code),backRoom)
@@ -266,7 +319,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
     nextBeat=performance.now()+9000
   }
   function message(m){
-    if(m.kind==='manage'&&teacher()){managing=m.on;refresh();closePanel()}
+    if(m.kind==='manage'&&teacher()){managing=m.on;dirty=true;refresh();closePanel()}
     if(m.kind!=='time'||!pass||pass.free||pass.round!==m.round||!until||expired)return
     const now=performance.now()
     lease=now+18000
@@ -275,7 +328,8 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,paint,ref
     if(!pass.left)finish()
   }
   let visitorMode=false
-  function connected(features,visitor){
+  function connected(features,visitor,code){
+    currentCode=code
     visitorMode=visitor
     modern=features===2;managing=false;lease=0
     if(until)beat()

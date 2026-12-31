@@ -10,7 +10,7 @@ function islandRoom(){
   const names=['星星貓','小海豹','草莓兔','薄荷熊','月亮狐','布丁狗','小飛魚','彩虹鹿','橘子鴨','雲朵羊','小企鵝','泡泡龍']
   const hostPattern=/^[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/
   const passPattern=/^[\w-]{8,64}$/
-  const roomPattern=/^[NS][A-HJ-NP-Z2-9]{9}$/
+  const roomPattern=/^(?:[NS][A-HJ-NP-Z2-9]{9}|[1-9]\d{3})$/
   const invalid='邀請連結有地方不對，請老師再給你一次完整的連結。'
   function parse(value){
     const [server,pass,room,...extra]=value.split('~')
@@ -22,7 +22,7 @@ function islandRoom(){
   const badge=$('roomStatus'),friends=new Map(),owners=new Map()
   const busy='小島暫時連不上，請檢查網路。可以先自己玩，晚點再試。'
   const denied='只能拆自己蓋的。島主可以開放夥伴互相拆。'
-  const errors={4001:'通行碼不對，請再試一次。',4004:'找不到這個房號，請再看一次。',4006:'這間已經有六個人了。',4007:'這台裝置在另一頁進房了。',4029:'動作太快了，等一分鐘再試。'}
+  const errors={4001:'通行碼不對，請再試一次。',4004:'可能打錯房號，或島主沒有開放參觀。',4006:'這間已經有六個人了。',4007:'這台裝置在另一頁進房了。',4029:'動作太快了，等一分鐘再試。'}
   function load(k){try{return localStorage.getItem('island-room-'+k)||''}catch{return ''}}
   function keep(k,v){try{localStorage.setItem('island-room-'+k,v)}catch{say('這台裝置無法記住房間設定。')}}
   let invite=parse(load('invite')),code=invite?.room||'',askPass=false
@@ -102,7 +102,7 @@ function islandRoom(){
     paint.onchange=()=>paint.style.borderColor=colors[paint.selectedIndex]
     const pw=askPass||!invite?field('通行碼'):null,room=field('房號')
     if(pw){pw.type='password';pw.autocomplete='off';pw.maxLength=64}
-    room.value=code;room.placeholder='開房不用填';room.maxLength=10;room.autocomplete='off'
+    room.inputMode='numeric';room.value=start?.number||(/^[1-9]\d{3}$/.test(code)?code:'');room.placeholder='開房不用填';room.maxLength=10;room.autocomplete='off'
     async function join(create){
       if(!area.isConnected)return
       const pass=pw?pw.value.trim():invite.pass
@@ -153,17 +153,17 @@ function islandRoom(){
   function status(){
     badge.hidden=!solo
     if(solo&&school){badge.textContent=(visitor?'參觀中':school.teacher()?'老師':host===me?'島主':'夥伴')+'　'+count+'／6 人　'+(ready?'小島選單'+school.clock():'重連中');return}
-    if(solo)badge.textContent=code+' · '+count+'人 · '+(ready?quality+' · '+(shared?'互相拆':'只拆自己的'):'連線中，保留作品…')
+    if(solo)badge.textContent=(start?.number||'房間')+' · '+count+'人 · '+(ready?quality+' · '+(shared?'互相拆':'只拆自己的'):'連線中，保留作品…')
   }
   function panelRoom(){
     if(school&&!ready)return panel('正在重連','請稍等，正在找回小島。',[['離開小島',school.leave],['返回',closePanel]])
-    if(school)return school.roomMenu(code,host===me&&!school.teacher(),roster,visitor)
-    panel(code+' · '+count+' 人',(host===me?'你是房主。':'')+(shared?'現在大家可以互相拆。':'只能拆自己的，原來的地形都可以挖。')+' ',[
+    if(school)return school.roomMenu(code,host===me&&!school.teacher(),roster,visitor,start?.number)
+    panel((start?.number||'房間')+' · '+count+' 人',(host===me?'你是房主。':'')+(shared?'現在大家可以互相拆。':'只能拆自己的，原來的地形都可以挖。')+' ',[
       ...((host===me&&ready)?[[shared?'關掉互相拆':'打開互相拆',()=>{request('rule',!shared);closePanel()}]]:[]),
       ['邀請同學',()=>{
         panel('邀請同學','請同學先用老師的邀請連結開啟小島，再選「一起玩」，輸入這個房號。',[['返回',panelRoom],['繼續蓋',closePanel,'primary']])
         const number=document.createElement('strong')
-        number.className='roomNumber';number.textContent=code;$('message').prepend(number)
+        number.className='roomNumber';number.textContent=start?.number||'房號準備中';$('message').prepend(number)
       }],
       ['離開房間',leave,'danger'],['繼續蓋',closePanel,'primary']])
   }
@@ -192,6 +192,7 @@ function islandRoom(){
       if(socket!==s)return
       socket=null;ready=false;clearTimeout(watch);s.close()
       controls.cancel();school?.pause()
+      if(school&&k===4022){leave(true);return school.list('島主關閉了參觀')}
       if(school&&k===4001&&!renewed){
         renewed=true
         const v=round
@@ -222,7 +223,12 @@ function islandRoom(){
         clearTimeout(watch);check();return
       }
       const m=JSON.parse(e.data)
-      if(m.kind==='time'||m.kind==='manage'){school?.message(m);return}
+      if(m.kind==='time'||m.kind==='manage'){
+        const allowed=school?.allowed()
+        school?.message(m)
+        if(!allowed&&school?.allowed())dirty=true
+        return
+      }
       if(m.kind==='gift'){wardrobe.sync();return}
       if(m.kind==='end'&&m.released&&school)return school.release(code)
       if(m.kind==='end')return disconnect(m.code)
@@ -242,6 +248,7 @@ function islandRoom(){
   }
   function restore(buf){
     if(!solo){
+      loadBelt(school?.seat()??'solo')
       if(saveTimer)save()
       solo={data:world.pack(),history:world.history.slice(),color,first}
       color=hue;suit()
@@ -259,7 +266,7 @@ function islandRoom(){
     pending=pending.filter(q=>q.msg[1]>start.last);num=Math.max(start.last,...pending.map(q=>q.msg[1]))
     terrain.all();spawn();p.set(...start.at);visual.copy(p);camY=peakY=p.y;dirty=true;ready=true;lastPose='';lastPing=-Infinity
     clearFriends();closePanel();status()
-    school?.connected(start.features,visitor)
+    school?.connected(start.features,visitor,code)
     if(school?.trial()){
       wardrobe.load(school.seat())
       if(start.features===2)send(['wear',wardrobe.current()])
@@ -496,7 +503,7 @@ function islandRoom(){
     if(!solo)return
     let hidden=0,column=0
     const placed=[],occupied=[visual],boxes=[]
-    const obstacles=friends.size?['stick','jump','dock','modes','roomStatus'].map(id=>$(id).getBoundingClientRect()):[]
+    const obstacles=friends.size?['stick','jump','dock','put','cut','copy','rotate','hand','collapse','perspective','roomStatus'].map(id=>$(id).getBoundingClientRect()):[]
     const covered=(x,y,w,h)=>obstacles.some(b=>b.width&&x+w>b.left&&x-w<b.right&&y+h>b.top&&y-h<b.bottom)
     if(avatar.root.visible){
       screen.copy(visual);screen.y+=1.34;screen.project(camera)
@@ -511,7 +518,7 @@ function islandRoom(){
         root.visible=false;label.visible=false;hidden++;continue
       }
       const together=Math.hypot(f.pose[3]-visual.x,f.pose[5]-visual.z)<1.22&&Math.abs(f.pose[4]-visual.y)<1.8
-      if(together){
+      if(together&&!firstPerson){
         // A compact row for a shared spawn. Only the visual root is displaced.
         if(innerWidth>=700&&friends.size>=3){
           const narrow=camera.aspect<1.9

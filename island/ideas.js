@@ -135,7 +135,7 @@ function ideaBook(){
   }
   function position(){
     if(!mini||!overlay.hidden)return
-    const boxes=['header','#roomStatus','#stick','#jump','#modes','#dock'].map(s=>document.querySelector(s).getBoundingClientRect())
+    const boxes=[...document.querySelectorAll('header,#roomStatus,#stick,#jump,#modes button,#dock,#perspective,#collapse')].map(el=>el.getBoundingClientRect())
     mini.hidden=false
     for(const width of [Math.min(164,Math.round(innerWidth*.29)),98,76]){
       mini.style.width=width+'px'

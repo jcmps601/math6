@@ -3,8 +3,8 @@ function createControls(){
   const key='island-trial401-controls-v1';
   const $=id=>document.getElementById(id);
   const modeIds=[...$('modes').querySelectorAll('button[id]')].map(b=>b.id);
-  const ids=['stick','jump',...modeIds,'dock'];
-  const names={stick:'搖桿',jump:'跳',dock:'常用方塊列'};
+  const ids=['stick','jump',...modeIds,'dock','perspective','collapse'];
+  const names={stick:'搖桿',jump:'跳',dock:'攜帶列與背包',perspective:'視角',collapse:'收合工具列'};
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
   const empty=()=>({portrait:null,landscape:null});
@@ -20,6 +20,9 @@ function createControls(){
   function load(){
     try{
       const data=JSON.parse(localStorage.getItem(key));
+      for(const v of [data?.portrait,data?.landscape])if(v?.items){
+        for(const id of ['hand','perspective','collapse'])if(!v.items[id])v.items[id]=defaults().items[id]
+      }
       if(data&&validate(data.portrait)&&validate(data.landscape))return data;
       if(data!==null)localStorage.removeItem(key);
     }catch{try{localStorage.removeItem(key)}catch{}}
@@ -32,7 +35,7 @@ function createControls(){
   const sliders=[$('scaleBtn'),$('alphaBtn'),$('sense')];
   const intersects=(a,b)=>a.x<b.x+b.w-.1&&b.x<a.x+a.w-.1&&a.y<b.y+b.h-.1&&b.y<a.y+a.h-.1;
   function measure(){
-    document.body.classList.remove('placed');
+    document.body.classList.remove('placed');document.body.classList.add('measuring');
     const header=document.querySelector('header').getBoundingClientRect();
     const bottom=parseFloat(getComputedStyle($('dock')).bottom);
     area={x:Math.ceil(header.left),y:Math.ceil(header.bottom)+10,
@@ -42,18 +45,16 @@ function createControls(){
       const r=$(id).getBoundingClientRect();
       base[id]={x:r.left,y:r.top,w:r.width,h:r.height};
     }
+    document.body.classList.remove('measuring');
   }
   function sizes(id,scale){
     const b=base[id],s=scale/100;
     const r={w:clamp(Math.round(b.w*s),44,area.w),h:clamp(Math.round(b.h*s),44,area.h)};
     if(id==='dock'){
-      r.h=Math.max(57,r.h);
-      const more=clamp(Math.round(54*s),46,90);
-      const count=clamp(Math.floor((r.w-more-9)/Math.max(58,63*s)),1,8);
-      const cell=(r.w-more-13-4*(count-1))/count;
-      const text=clamp(Math.floor(cell/4.1),13,Math.min(19,Math.round(14*s)+1));
-      const pic=Math.min(r.h-11-Math.ceil(1.5*text),Math.round(36*s));
-      Object.assign(r,{more,cell,text,pic});
+      const cols=base.dock.h>=94?5:10
+      r.w=Math.max(r.w,cols*46+52)
+      r.h=Math.max(r.h,cols===5?94:48)
+      r.pic=Math.min(46,Math.floor((r.w-54)/cols)-8,Math.floor((r.h-4)*cols/10)-6)
     }
     return r;
   }
@@ -64,7 +65,7 @@ function createControls(){
       const item=profile.items[id],r=out[id]=sizes(id,item.scale),b=base[id];
       r.x=b.x+(b.w-r.w)/2;r.y=b.y+b.h-r.h;
       if(mirror)r.x=innerWidth-r.x-r.w;
-      if(id==='dock')r.x=(innerWidth-r.w)/2;
+      if(id==='dock'&&innerWidth>=660)r.x=(innerWidth-r.w)/2;
     }
     const row=modeIds.reduce((n,id)=>n+out[id].w+5,-5);
     if(large){
@@ -115,7 +116,7 @@ function createControls(){
   // For a narrower window, search the edges of already placed controls
   // before falling back to the standard layout. Never rewrite saved anchors.
   function fitWindow(){
-    const placed=[];
+    const placed=[{x:area.x,y:area.y,w:Math.min(250,area.w-64),h:48}];
     const order=[...ids].sort((a,b)=>rects[b].w*rects[b].h-rects[a].w*rects[a].h);
     for(const id of order){
       const r=rects[id];
@@ -144,7 +145,7 @@ function createControls(){
       const c=profile.items[id];return c.x===null&&c.scale===100&&c.alpha===100;
     }))){document.body.classList.remove('placed');return}
     rects=arrange(profile);
-    if(conflicts()&&!draft&&!fitWindow()){
+    if(!draft&&!fitWindow()){
       // A valid layout may no longer fit a smaller split-screen window.
       // Keep the saved coordinates for when the original window returns.
       document.body.classList.remove('placed');return;
@@ -261,7 +262,7 @@ function createControls(){
       for(const id of ids)p.items[id].scale=modeIds.includes(id)?
         clamp(Math.floor((area.w-5*(modeIds.length-1))/modeIds.length/base[id].w*100),75,130):130;
     }
-    draft[orientation]=p;render();select(active);fold(true);
+    draft[orientation]=p;render();if(conflicts()&&fitWindow()){ids.forEach(paint);conflicts()}select(active);fold(true);
   }
   for(const name of ['normal','mirror','larger'])$(name).onclick=()=>preset(name);
   $('restore').onclick=()=>{draft=empty();resize();select('stick');fold(true)};

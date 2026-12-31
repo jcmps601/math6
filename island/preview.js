@@ -69,7 +69,7 @@ function createPlacement(scene,terrain){
   function hideCard(){clearTimeout(timer);card.hidden=true}
   function showCard(type,rot){
     hideCard();
-    const occupied=[...document.querySelectorAll('header,#stick,#jump,#dock,#modes button')].map(el=>el.getBoundingClientRect());
+    const occupied=[...document.querySelectorAll('header,#stick,#jump,#dock,#modes button,#perspective,#collapse,#roomStatus')].map(el=>el.getBoundingClientRect());
     const header=occupied[0];
     for(const side of [164,144,120,100,80]){
       const h=side+20;

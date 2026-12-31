@@ -4595,6 +4595,10 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v407',d:'12/31',it:[
+['','方塊島的攜帶列有 10 格了！打開背包，先點格子再選方塊，全部換好再按「回小島」。收起工具列時，看到鎚子和「拆」就要小心喔！再點一次手上的方塊就能空手開門，不怕誤蓋。','img/ui/vs-island.svg'],
+['','按「視角」可以換成第一人稱，用自己的眼睛看小島。想看清楚風景，按「收起」就能藏起工具列。'],
+['','小島有 4 碼數字房號了！新島只讓島主和夥伴進來，想請大家來玩，請在島主設定打開「開放參觀」。每人可以建一座島，已經有兩座的都會保留。']]},
 {v:'v406',d:'12/31',it:[['','節奏跳躍更清楚了：飛行方向反過來時，角色也會跟著上下顛倒。第 39 關也加上「躲進藍框」的提示，跑出去就會重來。']]},
 {v:'v405',d:'12/31',it:[['','今晚跨年！想看零點煙火，記得先打開首頁的「你好，2027」。過了午夜就能拆新年禮物，1/10 前都可以領。','img/ny27/gift.webp']]},
 {v:'v404',d:'12/31',it:[
@@ -7101,7 +7105,7 @@ window.__learn601={
     const {f,p,t}=vt.invitation;delete vt.invitation;
     const candidates=rooms.filter(r=>r.owner===Number(p.slice(1,3)));
     const hits=candidates.filter(r=>!p.endsWith('9')&&islandPin(r,f,user.seat,t)===p);
-    return hits.length===1&&hits[0].active?{code:hits[0].code}:{possible:candidates.map(r=>r.code)}
+    return hits.length===1&&hits[0].active?{code:hits[0].code}:{possible:(p.endsWith('9')?candidates:hits).map(r=>r.code)}
   },
   async islandInvite(win,to,code,list,reply){
     const room=list.find(r=>r.code===code);
@@ -9004,7 +9008,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v406';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v407';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
