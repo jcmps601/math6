@@ -272,7 +272,7 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
    if(!/^[a-zA-Z0-9_-]{6,80}$/.test(v.rid||'')||!Number.isSafeInteger(v.ts)||!['distance','coins','score','base'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0&&v[k]<=1e9)||!v.distance)return archiveResult(slot351,v);
    const before=num(read().pk.e[DEV]);
    if(before<v.base)return archiveResult(slot351,v);
-   if(typeof studyConnected==='function'&&!studyConnected())return false;
+
    active={rid:v.rid,ctx:{},base351:v.base};
    // Older snapshots include bonuses only in the final score.
    const score=Number.isSafeInteger(v.bonusScore)&&v.bonusScore>=0?num(v.distance+10*v.coins+v.bonusScore):v.score;
@@ -395,13 +395,13 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
   const validRun=()=>!pk&&!test&&!blocked()&&!next&&active===run&&run?.ctx.mode==='level'&&
    run.ctx.level===level&&run.ctx.playClock323&&Number.isSafeInteger(expired)&&expired>0&&expired<=Date.now()&&!readPass();
   if(renewing333||!validRun())return {ok:false,message:'無法接續這一局，請回平台確認。'};
-  if(!studyConnected())return {ok:false,message:'進度已暫停，請連線後再試。'};
+  if(!studyConnected()&&run.order333)return {ok:false,message:'請先連線確認上一筆續玩。'};
   if(!run.order333&&num(sum.tk)<cfg.cost)return {ok:false,message:'遊戲券不足。練習 10 題答對 8 題就能拿 1 張！'};
   renewing333=true;
   // Reuse the payment receipt on a lost reply. No new game or score record.
-  const order=run.order333 ||= 'jz-'+run.rid+'-'+uid();
+  const order=studyConnected()?(run.order333 ||= 'jz-'+run.rid+'-'+uid()):'';
   try{
-   if(!await ticket330(cfg.cost,validRun,order)||!validRun())
+   if(!await soloTicket415(cfg.cost,validRun,order)||!validRun())
     return {ok:false,message:'續玩尚未確認，請檢查連線和遊戲券再試。'};
    writePass(-300000);run.order333=null;
    return {ok:true,...status()}
@@ -424,7 +424,6 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
    if(blocked())return false
    if(!rid||!v||v.game!=='jie-zou-tiao-yue'||!['level','endless'].includes(v.mode)||v.mode==='level'&&(!Number.isInteger(v.level)||v.level<1||v.level>stageCount)||!Number.isSafeInteger(base)||base<0||num(read().coins[DEV])<base)return archiveResult(resultKey,pendingResult)
    if(active&&active.rid!==rid)return archiveResult(resultKey,pendingResult)
-   if(typeof studyConnected==='function'&&!studyConnected())return false
    active={rid,coinBase:base,ctx:{mode:v.mode,level:v.level}}
    return replaySaved(resultKey,pendingResult,v)
   }
@@ -436,7 +435,14 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
    active=null
    return true
   }
- async function check(ctx){if(typeof studyConnected==='function'&&!studyConnected())return {ok:false,message:'請連線後再玩'};
+ let checking415=false;
+ async function check(ctx){
+   if(checking415)return {ok:false,message:'正在確認這一局的遊戲券'};
+   checking415=true;
+   try{return await checkRun415(ctx)}finally{checking415=false}
+ }
+ async function checkRun415(ctx){
+   if(!studyConnected()&&(!solo415(vt?.f)||w.pkInRoom?.()))return {ok:false,message:'請連線後再玩'};
    if(pk&&(!await ready351||closed351))return {ok:false,message:'請先關閉其他跑酷分頁，再回平台重新進入'};
    if(blocked()||next||renewing333)return {ok:false,message:'請回平台重新進入'};
    if((pk&&!test&&!restore351())||!retryResult())return {ok:false,message:'上一局還沒存好，請稍後再試。'}
@@ -455,7 +461,7 @@ r.perfect334=num(a.perfect334,7)|num(b.perfect334,7);
    if(!test&&!reuse&&!reserved&&num(sum.tk)<cfg.cost)return {ok:false,message:'還差 '+(cfg.cost-num(sum.tk))+' 張遊戲券，去練習每 10 題答對 8 題就能拿 1 張！'};
    const run={rid:uid(),ctx};
    if(!test&&!reuse&&!reserved){
-    if(!await ticket330(cfg.cost,()=>!blocked()&&!next)||blocked())return {ok:false,message:'請確認遊戲券和連線'};
+    if(!await soloTicket415(cfg.cost,()=>!blocked()&&!next)||blocked())return {ok:false,message:'請確認遊戲券和連線'};
     if(timed){saveMasks({});writePass(ctx.playClock323?-300000:Date.now()+300000)}
     saveSum(true);logPush({k:'g',game:id,diff:ctx.level||0},run.rid+'_start')}
    if(pk&&reserved)LS.del(reserveKey);

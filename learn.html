@@ -1479,6 +1479,12 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
   .home373 .sc-entry b{grid-area:3/1/4/-1}
  }
 }
+#home #sync.off415{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0;line-height:1.35}
+#home #sync.off415 .ii{flex:none}
+@media(max-width:600px){
+  #home #sync.off415{flex-direction:column;gap:0}
+  #home #sync.off415::after{content:"離線中";font-size:13px;white-space:nowrap;color:#76532c}
+}
 .games395{color:#644628;font-weight:800;overflow-wrap:anywhere}
 .games395 button{min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .games395 .h1{font-size:1.55rem;gap:.45rem;margin:0 0 .5rem}
@@ -2559,15 +2565,25 @@ function trialSignIn306(){
   if(!trialAuth306)trialAuth306=fauth.signInAnonymously().catch(()=>null).finally(()=>{trialAuth306=null});
   return trialAuth306
 }
-const fbReady=(async()=>{try{
-  await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),15000);
-  await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),15000);
-  await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),15000);
-  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();fauth=firebase.auth();
+async function connectSDK415(){try{
+  if(!window.firebase?.app)await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),15000);
+  if(!window.firebase?.database)await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'),15000);
+  if(!window.firebase?.auth)await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),15000);
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  db=firebase.database();fauth=firebase.auth();
   if(testEntrance)trialSignIn306();else fauth.signInAnonymously().catch(()=>{});
   db.ref('.info/connected').on('value',s=>{online=!!s.val();if(!online)resetStats329();studyRefresh();paintSync();if(window.PET)PET.refreshBreakthrough();if(online){flush();if(presBeat)presBeat();if(user){acctSync();listenSum();if(acctSync.ok===user){checkOnline362(user);if(!verForce&&!qVerHold&&!isTest(user.seat)&&sum?.xm)statPush()}}}});   // 平台先打開、雲端後連上：補讀進度、開始即時同步   // 一連上（或斷線後重新連上）就馬上報到「在線上」
   db.ref('.info/serverTimeOffset').on('value',s=>{const o=s.val();if(!Number.isFinite(o))return;SRV_O=o;if(online&&window.__timeFix){__timeFix(o);cardsMidnight359()}});
- }catch(e){db=null}paintSync();return !!db})();
+ }catch(e){db=null}paintSync();return !!db}
+// 冷啟動時 SDK 也可能沒存到。只在載入失敗時重試，已啟動的 SDK 自行重連。
+let fbReady=connectSDK415();
+async function retrySDK415(){
+  const pending=fbReady;
+  if(db||navigator.onLine===false||await pending)return;
+  if(pending===fbReady&&!db)fbReady=connectSDK415()
+}
+addEventListener('online',retrySDK415);
+setInterval(()=>{if(!db&&user&&document.visibilityState==='visible')retrySDK415()},30000);
 /* 要讀雲端時:等連上線(最多 ms 毫秒)。剛打開網頁時 SDK 載好了但還沒連上,直接讀會被當成「離線」 */
 async function fbOnline(ms=6000){if(!(await fbReady)||!db)return false;const t0=performance.now();while(!online&&performance.now()-t0<ms)await new Promise(r=>setTimeout(r,150));return online}
 let Q=LS.get('learn601_q',[]);
@@ -2817,7 +2833,7 @@ async function flush(){repFlush().catch(()=>{});if(!db||!online||flushing||!user
         if(mergeFailed){if(!same())break;qErr(it,'merge');qStuck.add(it);continue}
         if(!result.committed){if(user===account){qVerHold=true;verMust()}break}
         it._ok=1;drop();qfObsolete(it);
-        if(same()){const latest=readSum337(result.snapshot.val());mergeSum(latest);LS.set('learn601_sum_'+user.seat,sum);bkDaily(latest);try{wkConfirm(latest)}catch(e){}pubSync()}
+        if(same()){const latest=readSum337(result.snapshot.val());synced415(latest);mergeSum(latest);LS.set('learn601_sum_'+user.seat,sum);bkDaily(latest);try{wkConfirm(latest)}catch(e){}pubSync()}
         continue;
       }
       if(it.p===ROOT+'/farm/'+account.seat){
@@ -2862,11 +2878,12 @@ addEventListener('online',()=>flush());
 setInterval(()=>{if(qPend().length&&db&&online&&!flushing&&document.visibilityState==='visible')flush()},20000);   // 上傳失敗（網路慢、逾時）時每 20 秒自動再試，不用等下一次作答才重傳
 /* 同步狀態：等待上傳／有紀錄沒同步／已同步，三種分開，不會在有失敗紀錄時說「已同步」 */
 function paintSync(){const s=document.getElementById('sync');if(!s)return;
-  const {n,f}=qCounts(),net=!!(db&&online),bad=f>0||qStoreBad;
+  const {n,f}=qCounts(),net=studyConnected(),bad=f>0||qStoreBad;
+  if(!net&&!offline415&&!bad){if(!s.textContent)s.textContent="連線中…";return}
   const tail=f?`，${f} 筆沒有同步`:'';
-  s.classList.toggle('bad',bad);s.setAttribute('role','status');
+  s.classList.toggle('off415',!net&&offline415);s.classList.toggle('bad',bad);s.setAttribute('role','status');
   s.innerHTML=qIdbBusy?'正在確認本機備份…':qStoreBad?`${ico('ic-sync-fail','ii')}這台裝置空間不夠，紀錄可能存不下，請告訴老師`
-    :!net?`${ico(f?'ic-sync-fail':'st-offline','ii')}${xmpText('offline','離線中，進度先存在這台裝置')}${n?`（${n} 筆等待上傳）`:''}${f?`（${f} 筆沒有同步）`:''}`
+    :!net?`${ico(f?'ic-sync-fail':'st-offline','ii')}離線中，進度先存本機${n?`（${n} 筆等待上傳）`:''}${f?`（${f} 筆沒有同步）`:''}`
     :qVerHold&&n?`${ico('ic-update-ready','ii')}平台要更新，進度才能上傳`
     :n?`${ico(f?'ic-sync-fail':'ic-sync-pending','ii')}${window.XMAS_POLISH?.active()?'雪橇正在送進度…（'+n+' 筆等待上傳）':'還有 '+n+' 筆進度等待上傳'}${tail}`
     :f?`${ico('ic-sync-fail','ii')}有 ${f} 筆紀錄沒有同步，點這裡處理`
@@ -3507,10 +3524,10 @@ let giftBusy=0;
 async function giftClaim(L,owner){
   const path=base()+'/gift/',stamp=Date.now(),rows=[];
   for(const [id] of L){
-    if(user!==owner)return false;
+    if(user!==owner||!studyConnected())return false;
     const ref=db.ref(path+id);
     const tx=await timeout(ref.transaction(g=>{
-      if(owner!==user)return;
+      if(owner!==user||!studyConnected())return;
       if(!g)return null;
       return g.got?g:{...g,got:stamp}
     },undefined,false),10000);
@@ -3556,7 +3573,7 @@ function giftShow(L){if(document.getElementById('giftm'))return;const tc=L.reduc
   const owner=user,btn=m.querySelector('.gget');
   tap(btn,async()=>{
     if(owner!==user)return m.remove();
-    if(btn.disabled)return;
+    if(btn.disabled||!needConnection())return;
     btn.disabled=true;
     try{
       const result=await giftClaim(L,owner);if(!result)throw Error();
@@ -3604,11 +3621,11 @@ function needConnection(){if(studyConnected())return true;toast('離線學習中
 const dragonAccess316=()=>!!(testEntrance&&user&&[98,99].includes(+user.seat));
 function gameFile(f){return /^(?:[.][/])?(?:dragon-trial316|game|sky|paoku|jiezou|fish-tide352|fish|chess|party|coop|draw|sling|blocks)(?:-trial\d+)?\.html(?:[?#]|$)/.test(f||'')}
 function studyView(P){
-  const names={farm:'農場',game:'挑戰樂園',pet:'我的寵物',aqua:'水族箱'};
-  if(!names[view]||studyConnected())return false;
+  const names={farm:'農場',pet:'我的寵物',aqua:'水族箱'};
+  if(!names[view]||!offline415||studyConnected())return false;
   const card=el('section','cd');card.id='studyOnly';card.setAttribute('role','status');
-  const detail={farm:'作物會繼續生長，連上網路後再回來照顧。',game:'連上網路後就能玩遊戲。離線練習也能累積遊戲券。',pet:'可以看自己的寵物，連線後再餵食、互動或換裝。',aqua:'可以看魚缸和圖鑑，連線後再照顧魚兒。'};
-  card.innerHTML='<h2>'+ico('st-offline','ii')+' 離線學習模式</h2><p>'+names[view]+(view==='farm'||view==='game'?'需要網路連線。':'暫時只能查看。')+detail[view]+'</p><p>答題進度和獎勵會先存在這台裝置，連線後自動上傳。</p>';
+  const detail={farm:'作物會繼續生長，連上網路後再回來照顧。',pet:'可以看自己的寵物，連線後再餵食、互動或換裝。',aqua:'可以看魚缸和圖鑑，連線後再照顧魚兒。'};
+  card.innerHTML='<h2>'+ico('st-offline','ii')+' 離線學習模式</h2><p>'+names[view]+(view==='farm'?'需要網路連線。':'暫時只能查看。')+detail[view]+'</p><p>答題進度和獎勵會先存在這台裝置，連線後自動上傳。</p>';
   const b=el('button','go','去學習');tap(b,()=>goView('learn'));card.appendChild(b);P.appendChild(card);
   if(view==='pet'&&!economyPaused){
     const p=PET.homeCard();p.disabled=true;p.style.opacity='1';p.querySelector('.pgo')?.remove();
@@ -3622,7 +3639,21 @@ function studyView(P){
   }
   return true;
 }
-let pkHold351=null;
+// 只延後畫面切換。交易仍讀取即時連線。
+let offline415=false,delay415=null;
+function studyRefresh(){
+  if(studyConnected()){
+    clearTimeout(delay415);delay415=null;
+    if(!offline415){paintSync();return}
+    offline415=false;paintStudy415(true)
+  }else if(!offline415&&delay415===null){
+    delay415=setTimeout(()=>{
+      delay415=null;
+      if(studyConnected())return;
+      offline415=true;paintStudy415(false)
+    },10000)
+  }
+}
 function disconnectGame351(fr){
   if(document.getElementById('vframe')!==fr||!fr?.isConnected||!vt||!gameFile(vt.f)||studyConnected())return;
   try{fr.contentDocument?.dispatchEvent(new Event('study-pause'))}catch(_){}
@@ -3635,21 +3666,13 @@ function disconnectGame351(fr){
   }
 }
 function holdGame351(fr){
-  const tool=vt,owner=user,doc=fr?.contentDocument;
-  if(tool.id==='paoku'&&fr?.contentWindow?.pkInRoom?.())return;
-  if(tool.id!=='paoku'||fr?.contentWindow?.ShenMiaoGame?.getState?.().state!=='playing')return disconnectGame351(fr);
-  clearTimeout(pkHold351);
-  pkHold351=setTimeout(()=>{
-    pkHold351=null;
-    if(user===owner&&vt===tool&&fr.contentDocument===doc)disconnectGame351(fr);
-  },3000);
+  const w=fr?.contentWindow;
+  if(vt.id==='paoku'&&w?.pkInRoom?.())return;
+  if(!solo415(vt.f)||w?.__sr?.pin||w?.__bk?.mode==='net')disconnectGame351(fr)
 }
-
-
-function studyRefresh(){
-  const ok=studyConnected();
-  if(studyRefresh.last===ok)return;
-  studyRefresh.last=ok;
+function paintStudy415(ok){
+  paintSync();
+  updateSolo415();
   if(!user||!sum)return;
   if(!ok){
     document.getElementById('garage')?.studyClose?.();
@@ -3664,11 +3687,11 @@ function studyRefresh(){
   }
 }
 function studyRelease(){
-  clearTimeout(pkHold351);pkHold351=null;
+
   document.getElementById('studyHold')?.remove();
   const fr=document.getElementById('vframe');if(fr){fr.inert=false;fr.style.pointerEvents='';fr.style.display=''}
 }
-addEventListener('offline',studyRefresh);addEventListener('online',studyRefresh);
+setTimeout(studyRefresh,0);addEventListener('offline',studyRefresh);addEventListener('online',studyRefresh);
 function goView(k,tab){if(k==='game'){if(tab)LS.set('learn601_tab_'+user.seat,tab);trialInvResume()}view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
 function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';const cur=navKey(view),wbn=wbLive().length;
   const mk=(u,cls)=>{const b=el('button','nv'+(cls?' '+cls:'')+(u.key==='xmas'?' xm-nav':'')+(cur===u.key?' on':''),`<b class="im">${ico(xmasNavImg(u.key,u.img==='unit-wb'?'nav-wb':u.img))}</b><span>${u.nav}</span>`);b.style.setProperty('--c',u.c);b.style.setProperty('--cb',u.cb||'#f1f3f5');tap(b,()=>goView(u.key));return b};
@@ -3704,7 +3727,7 @@ async function offList(){let L;try{L=(await (await fetch('offline.json',{cache:'
   return [...S]}
 async function offRun(onp,stop){if(!('caches' in window))return {err:'這個瀏覽器不能存離線資料'};const L=await offList();if(!L)return {err:'讀不到檔案清單，請確認有網路'};
   const [ca,cc]=await Promise.all([caches.open(OFF_ASSETS),caches.open(APP_VER)]);let i=0,done=0;const fail=[];
-  const work=async()=>{while(i<L.length&&!stop.v){const p=L[i++],c=/\.(html|js|webmanifest)$/i.test(p)?cc:ca;
+  const work=async()=>{while(i<L.length&&!stop.v){const p=L[i++],c=/\.(html|js|css|webmanifest)$/i.test(p)?cc:ca;
       try{if(!(await c.match(p,{ignoreSearch:true}))){const r=await timeout(fetch(p,{cache:'no-cache'}),20000);if(!r.ok)throw 0;await c.put(p,r)}}catch(e){fail.push(p)}
       onp(++done,L.length)}};
   await Promise.all([1,2,3,4].map(work));
@@ -3730,7 +3753,7 @@ function offPrep(){const m=el('div','pmod','');m.id='offm';
   const paint=()=>{const net=navigator.onLine&&!!db&&online,ios=isIOS(),home=!ios||isStandalone(),r=LS.get(OFF_K,null),busy=!!OFFJ&&!OFFJ.res;
     const row=(ok,t,s)=>`<div class="offr ${ok?'ok':'no'}"><b>${ok?'✅':'❗'} ${t}</b>${s?`<small>${s}</small>`:''}</div>`;
     const d=r&&new Date(r.t);
-    m.innerHTML=`<div class="pmc offc"><div class="rmt">帶回家前準備</div><div class="rms">在學校有網路時先準備好，回家沒有網路也能練習。答題獎勵會照常累積，農場、遊戲和購買要等連線後才能使用。<br>做的題目會先存在 iPad 裡，回學校連上網路、打開平台就會自動上傳。</div>
+    m.innerHTML=`<div class="pmc offc"><div class="rmt">帶回家前準備</div><div class="rms">在學校有網路時先準備好，回家沒有網路也能練習。答題獎勵會照常累積，單人遊戲最多可以再用 3 張券，農場、對戰和購買要等連線。<br>做的題目會先存在 iPad 裡，回學校連上網路、打開平台就會自動上傳。</div>
       ${row(home,'從主畫面打開',home?'':'請先在 Safari 按「分享 → 加入主畫面」，再從主畫面的「601學習」打開、登入，然後回來這裡準備')}
       ${row(net,net?'現在有網路':'現在沒有網路',net?'':'要在學校有網路的地方準備')}
       ${(()=>{const {n,f}=qCounts();return row(!n&&!f,n?`還有 ${n} 筆進度等待上傳`:f?`有 ${f} 筆紀錄沒有同步`:'進度都同步了',n?'連上網路會自動上傳':f?'按右上角的紅色雲朵處理，或告訴老師':'')})()}
@@ -3896,6 +3919,37 @@ async function pay330(change,valid=()=>true,order=''){
   return result||!!order
  }catch(e){if(user===owner)toast('交易尚未確認，請連線核對餘額與商品');return false}
  finally{clearTimeout(timer);paying330=false}
+}
+// 本機額度只認這台裝置的支出欄，換日、登入和其他裝置同步都不重置。
+function quotaKey415(){return 'learn601_offTickets_'+user.seat+'_'+DEV}
+function quota415(){return LS.get(quotaKey415(),{used:0,target:0})}
+function remaining415(){return Math.max(0,Math.min(3-quota415().used,sum.tk||0))}
+function synced415(snapshot){
+  const q=quota415();
+  if(q.used&&studyConnected()&&snapshot?.tl?.s?.[DEV]>=q.target)LS.del(quotaKey415())
+}
+function localTicket415(n,valid,timed=false){
+  if(studyConnected()||!user||!sum||!valid()||!solo415(vt?.f)||unitCommitting||paying330||
+     verForce||qVerHold||economyPaused||qStoreBad||!runSafe354(sum)||!Number.isSafeInteger(n)||n<1)return false;
+  if(n>remaining415()){toast(sum.tk<n?'遊戲券不夠':'離線已用滿 3 張券，請連線同步');return false}
+  const key='learn601_sum_'+user.seat,q=quota415(),spent=sum.tl?.s?.[DEV]||0;
+  if(LS.get('learn601_dev',null)!==DEV||spent<q.target||(LS.get(key,null)?.tl?.s?.[DEV]||0)>spent){
+    toast('請先連線同步這台裝置的進度');return false
+  }
+  const prior={tl:sum.tl,tk:sum.tk,se:sum.se};
+  if(sum.tl)sum.tl={...sum.tl,s:{...sum.tl.s}};
+  tkUse(n);
+  if(timed)sum.se=Date.now()+PLAY_MS;
+  if(!LS.set(quotaKey415(),{used:q.used+n,target:spent+n})||!LS.set(key,sum)){
+    Object.assign(sum,prior);
+    if(q.used)LS.set(quotaKey415(),q);else LS.del(quotaKey415());
+    toast('儲存空間不足，這次沒有用券');return false
+  }
+  saveSum(true);updateSolo415();return true
+}
+function soloTicket415(n,valid,order){
+  if(studyConnected())return ticket330(n,valid,order);
+  return !order&&localTicket415(n,valid)
 }
 function ticket330(n=1,valid,order){
  return pay330(()=>{if(!Number.isSafeInteger(n)||n<1||!(sum.tk>=n))return false;tkUse(n);return true},valid,order)
@@ -4595,6 +4649,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v415',d:'12/31',it:[['','網路斷一下，遊戲可以繼續玩！先按「帶回家準備」，沒網路也能玩跑酷、節奏跳躍、雲階、40 排和挑戰樂園。每台平板最多再用 3 張券，連線同步後就能再用。','img/ui/st-offline.webp'],['','方塊島選「自己玩」不用券，作品存在這台平板。和同學一起玩要有網路。','img/ui/vs-island.svg']]},
 {v:'v413',d:'12/31',it:[
 ['','方塊島換裝更方便了！點右上角的笑臉就能打開衣櫃。想換顏色就點「配色」，選「原色」就能換回你原來的顏色。','img/ui/vs-island.svg'],
 ]},
@@ -5629,7 +5684,7 @@ function rvPrune(){if(sum?.rv!=null)sum.rv=trimRv339(cleanRv339(sum.rv))}
 /* ===================== 遊戲＋排行榜 ===================== */
 
 const gOf=g=>GLIST.find(x=>x[0]===g);
-const playLeft=()=>sum&&sum.se?Math.max(0,sum.se-Date.now()):0;
+const playLeft=()=>{const ms=(sum?.se||0)-Date.now();return ms>0&&ms<=PLAY_MS+120000?Math.min(ms,PLAY_MS):0};
 const mmss=ms=>{const t=Math.ceil(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
 const DIDX={easy:0,normal:1,hard:2,boss:3};
 const DCOL=['#2fb36d','#2f8cf0','#f28a1c','#9b3fe0'];   // 和挑戰樂園的難度顏色一樣
@@ -5680,10 +5735,66 @@ function recentGame395(file){
  const key='learn601_recent_'+user.seat,old=LS.get(key,[]);
  LS.set(key,[file,...(Array.isArray(old)?old:[]).filter(f=>f!==file)].slice(0,3))
 }
+const missing415='這個遊戲還沒存到平板，請在有網路時按『帶回家準備』';
+const files415={
+  'game.html':[
+    'img/ui/pr-ok.webp','img/ui/ic-close.webp','img/ui/rw-star.webp','img/ui/rw-star0.webp',
+    'img/ui/rw-fire.webp','img/ui/rw-trophy.webp','img/ui/ic-medal-gold.webp','img/ui/rw-silver.webp',
+    'img/ui/rw-bronze.webp','img/ui/rw-gift.webp','img/ui/ic-energy-bolt.webp','img/ui/ic-pet-ball.webp',
+    'img/ui/ic-moon-sleep.webp','img/ui/ic-party-popper.webp','img/ui/ic-sound-off.webp','img/ui/st-offline.webp',
+    'img/ui/ic-seed-sprout.webp','img/ui/ic-sparkle.webp','img/ui/ic-pet-dex.webp','img/ui/pr-hint.webp',
+    'img/ui/ic-reduce-motion.webp','img/ui/ic-crown.webp','img/game/device-touch.webp','img/game/game-clock.webp',
+    'img/ui/ic-palette.webp','img/game/game-melon.webp','img/game/game-2048.webp','img/ui/pr-hand.webp',
+    'img/ui/ic-thumbs-up.webp',
+    'ico.js','img/ui/ic-music-on.webp','img/ui/ic-music-off.webp','img/ui/rw-ticket.webp',
+    ...'tower cups flappy hunt num simon color react spot bridge mole slice hold'.split(' ').map(k=>'img/ui/game-'+k+'.webp')],
+  'paoku.html':['run296.js','invite-list.js','bank/zh.js','bank/m6.js'],
+  'jiezou.html':['run296.js','armor392.js','workshop341.js','jiezou-isles353.html','jiezou-sky401.html',
+    ...[31,32,33,34,35,36,37,38,39,40,'boss'].map(k=>'sky/'+k+'.js')],
+  'sky.html':['sky.js','sky-items.js','skyrace.js','img/ui/sky-gold.webp'],
+  'blocks.html':[
+    'img/ui/ic-water-drop.webp','img/ui/ic-arrow-next.webp','img/ui/rw-star.webp','img/ui/rw-trophy.webp',
+    'img/ui/ic-medal-gold.webp','img/ui/rw-silver.webp','img/ui/rw-bronze.webp','img/ui/ic-hourglass.webp',
+    'img/ui/ic-party-popper.webp','img/ui/nav-game.webp','img/ui/ic-sync-fail.webp','img/ui/pr-hand.webp',
+    'img/ui/ic-reduce-motion.webp','img/ui/ic-crown.webp','img/game/bomb.webp','img/ui/ic-rematch.webp',
+    'img/ui/rw-star0.webp','img/ui/ic-seed-sprout.webp','img/co/gem-front.webp',
+    'bk.js','ico.js','img/game/game-clock.webp','img/ui/ic-pet-dex.webp','img/ui/rw-ticket.webp'],
+  'island-trial401.html?solo=1':['solo-island415.js','invite-list.js','island/style.css','island/ideas.css',
+    ...'boot room config class three blocks flow world art sound controls preview styles wardrobe designs ideas liquid game'.split(' ').map(k=>'island/'+k+'.js')]
+};
+function solo415(f){return Object.prototype.hasOwnProperty.call(files415,f)}
+async function cached415(f){
+  try{
+    if(!navigator.serviceWorker?.controller)return false;
+    const cache=await caches.open(APP_VER);
+    for(const path of [f,...files415[f]]){
+      const hit=await cache.match(path,{ignoreSearch:true})||
+        (path.startsWith('img/')&&await caches.match(path,{ignoreSearch:true}));
+      if(!hit?.ok)return false
+    }
+    return true
+  }catch{return false}
+}
+function updateSolo415(){
+  const fr=document.getElementById('vframe');
+  if(!user||!sum||!fr||!solo415(vt?.f))return;
+  const offline=offline415&&!studyConnected();
+  const title=document.getElementById('vtitle');
+  title.textContent=offline?'離線中・'+(vt.id==='island'?'免券':'還可用 '+remaining415()+' 張券'):vt.n;
+  const doc=fr.contentDocument;
+  if(!doc)return;
+  for(const b of doc.querySelectorAll('button.ghostBtn')){
+    if(b.textContent==='同學 PK')b.dataset.lobby415='1'
+  }
+  for(const b of doc.querySelectorAll('[data-lobby415],#raceBtn,#pkCreate,#pkJoin,#bNew,#bJoin,#bInv')){
+    if(offline&&!b.disabled){b.dataset.net415='1';b.disabled=true}
+    if(!offline&&b.dataset.net415){b.disabled=false;delete b.dataset.net415}
+  }
+}
 function gameList395(left){
  const solo=[],duel=[],party=[],coop=[],test=isTest(user.seat);
  const add=(list,tool,img,name,rule,info='',action,disabled=false)=>{
-   list.push({file:tool.recent395||tool.f,img,name,rule,info,disabled,play:action||(()=>openTool(tool))})
+   list.push({solo:list===solo&&solo415(tool.f),file:tool.recent395||tool.f,img,name,rule,info,disabled,play:action||(()=>openTool(tool))})
  };
  const can=left>0||sum.tk>0||test;
  add(solo,GAME_TOOL,'nav-game','挑戰樂園','1 張玩 5 分鐘',left?'繼續玩':can?'挑戰各種小遊戲':'沒有券，先去練習',can?null:()=>startPractice('mix'));
@@ -5702,6 +5813,8 @@ function gameList395(left){
  }
  for(const k of ['xq','aq','pd'])vs(duel,k,'chess.html?g='+k,'2 人・輸用 1 張');
  vs(party,'pm','party.html','2～4 人・輸用 1 張');
+ if(BK_OPEN||test)add(solo,{id:'xq',f:'blocks.html',n:'方塊 40 排'},GAMES.bk.img,'方塊 40 排','每局 1 張券');
+ if(ISLAND_OPEN||test)add(solo,{id:'island',n:'方塊島',f:'island-trial401.html?solo=1',owner:user},'vs-island','方塊島・自己玩','免券・存在這台裝置','一起玩要有網路');
  vs(party,'bk','blocks.html','2～4 人・第 1 名免券',BK_OPEN);
  vs(party,'dr','draw.html','3～8 人<br>接龍每人 1 張<br>其他玩法前幾名免券',DR_OPEN);
  if(pkAllowed())add(party,{id:'paoku',n:'601 跑酷',f:'paoku.html',pkJoin:'lobby',recent395:'paoku.html?pk=1'},'run-entry',GAMES.pk.n,'2～4 人<br>第 1 名免券<br>其他人各用 1 張');
@@ -5714,17 +5827,44 @@ function tile395(item,mini=false){
  const {img,name,rule,info,play,disabled}=item;
  const picture=img==='td-barn'?'<img src="img/td/barn.webp" alt="">':img==='vs-island'?'<img src="img/ui/vs-island.svg" alt="">':ico(img);
  const b=el('button',mini?'mini395':'tile395',picture+'<strong>'+(mini?name.replace(/^601 /,''):name)+'</strong>'+(mini?'':'<span>'+rule+'</span>'+(info?'<small>'+info+'</small>':'')));
- b.disabled=disabled;tap(b,play);return b
+ b.disabled=disabled;
+ // 裝置已斷網時，即使還在緩衝期也先檢查檔案，不閃出離線頁。
+ if(item.solo&&!offline415&&navigator.onLine===false){
+   b.disabled=true;
+   cached415(item.file).then(ok=>{
+     if(!b.isConnected)return;
+     if(ok||studyConnected())b.disabled=disabled;
+     else{
+       const msg=el('small','',missing415);b.append(msg);
+       addEventListener('online',()=>{msg.remove();b.disabled=disabled},{once:true})
+     }
+   })
+ }
+ if(offline415&&!studyConnected()){
+   const status=el('small','','要有網路');b.append(status);b.disabled=true;
+   if(!item.solo)b.style.opacity='.62';
+   else{
+     status.textContent='檢查平板裡的檔案…';
+     const owner=user;
+     cached415(item.file).then(ok=>{
+       if(user!==owner||!b.isConnected)return;
+       status.textContent=ok?'離線可玩\n'+(item.file.includes('island')?'免券':'還可用 '+remaining415()+' 張券'):missing415;
+       status.style.whiteSpace='pre-line';
+       status.style.color=ok?'#186041':'#9f3518';b.disabled=!ok||disabled
+     })
+   }
+ }
+ tap(b,play);return b
 }
 function renderGame(P){
  const page=el('section','games395');P.append(page);P=page;
  const h=el('div','h1',ico('nav-game','hi2')+'601 挑戰樂園');h.style.setProperty('--c',GM.c);P.append(h);
  const c=el('div','cd');c.id='tkcard';
  const left=playLeft(),lists=gameList395(left);
- c.innerHTML=ico('rw-ticket','hi2')+'<div class="tickets395"><b>遊戲券 × '+tkN()+'</b><span>1 張玩 5 分鐘</span></div>';
+ c.innerHTML=ico('rw-ticket','hi2')+'<div class="tickets395"><b>遊戲券 × '+tkN()+'</b> <span>'+(offline415?'離線最多用 3 張':'1 張玩 5 分鐘')+'</span></div>';
  const hint=el('div','hint395',left?'現在還可以玩 '+mmss(left):'每 10 題答對 8 題拿 1 張・'+tkInfo());
   /* 不想玩遊戲的同學：遊戲券可以賣掉換金幣，1 張 🪙10，不限張數（只能賣，不能用金幣買回券） */
-  const tn=sum.tk||0;if(!isTest(user.seat)&&tn>0){const sr=el('div','tksell',`<span>不想玩遊戲？遊戲券可以換金幣：1 張 ${ico('rw-coin','ii')}${TK_SELL}</span>`);
+  const tn=sum.tk||0;if(!offline415&&!isTest(user.seat)&&tn>0){const sr=el('div','tksell',`<span>不想玩遊戲？遊戲券可以換金幣：1 張 ${ico('rw-coin','ii')}${TK_SELL}</span>`);
     /* 自己選要賣幾張：－ 數字 ＋、「全部」直接選最多 */
     let sn=1;const st=el('div','tkst'),mi=el('button','tkpm','－'),nv=el('b','tknv','1'),pl=el('button','tkpm','＋'),al=el('button','tkall','全部'),go=el('button','tkgo','');
     const upd=()=>{sn=Math.max(1,Math.min(tn,sn));nv.textContent=sn;go.innerHTML=`賣掉 ${sn} 張　${ico('rw-coin','ii')}+${sn*TK_SELL}`;mi.classList.toggle('off',sn<=1);pl.classList.toggle('off',sn>=tn)};
@@ -5738,7 +5878,7 @@ function renderGame(P){
     items.push({file,img,name:'試玩・'+label,play:()=>playTrial395(label,file)})
   }
   const picks=Array.isArray(recent)?recent.map(f=>items.find(i=>i.file===f&&!i.disabled)).filter(Boolean):[];
-  if(picks.length){
+  if(picks.length&&!offline415){
     const row=el('div','recent395');row.append(...picks.map(i=>tile395(i,true)));
     P.append(el('h3','','最近玩過'),row)
   }
@@ -5769,6 +5909,7 @@ function friends395(P,{duel,party,coop}){
   tap(invite,()=>openTool({...XQ_TOOL,f:'chess.html?pick=1'}));
   const dn=invDnd(),dnd=el('button','minor395',ico('vs-vs','ii')+(dn?'暫停邀請中<small>剩 '+invMin(dn)+' 分・按我打開</small>':'接受邀請中<small>按我暫停 40 分</small>'));
   tap(dnd,()=>{const off=invDnd()>0;invSetDnd(!off);toast(off?'可以收到同學的邀請了':'接下來 40 分鐘不會收到邀請');render()});
+  if(offline415){invite.disabled=dnd.disabled=true;invite.textContent='邀請同學要有網路'}
   actions.append(invite,dnd);P.append(actions,el('div','hint395','對戰輸的人用 1 張券，中途離開算輸。'));
   const group=(name,list)=>{
     if(!list.length)return;
@@ -7115,6 +7256,7 @@ async function islandTransaction(win,id,balance,gifts){
 }
 let islandPayment=null;
 window.__learn601={
+  soloIsland415:win=>islandFrame(win)&&vt.f==='island-trial401.html?solo=1'?user.seat:null,
   islandWallet,
   islandPresence(win,on){if(islandFrame(win))vt.inIsland=on},
   islandTarget(win,rooms){
@@ -7200,15 +7342,15 @@ window.__learn601={
   left:()=>playLeft(),
   snd:()=>sndOn,   // 平台「設定 → 音效」有沒有開（無盡雲階的音效跟著它）
   /* 無盡雲階：最佳高度、記錄高度、排行榜 */
-  skyBest:()=>skyGet(), skyRec:m=>skyRec(m), skyBoard:()=>skyBoard(),
+  skyBest:()=>skyGet(), skyRec:m=>skyRec(m), skyBoard:()=>studyConnected()?skyBoard():Promise.resolve(null),
   xmasPark:(frame,host)=>{if(vt?.id==='game'&&$('#vframe')?.contentWindow===frame&&host?.ownerDocument===frame.document)window.XMAS_EGG?.park(host,()=>vt?.id==='game'&&$('#vframe')?.contentWindow===frame&&host.closest('#home.on')&&window.XMAS_EGG?.parkClaim())},
   xmasFish:(id,frame,claim=false)=>{const S=fishSession;if(S&&id===S.id&&S.owner===user&&!S.settled&&S.frame===frame&&fishFrame(frame))return claim?window.XMAS_EGG?.fishClaim(S.spot):window.XMAS_EGG?.fishOffer(S.spot);return false},
   fishPet:()=>fishPet(),fishPeers:()=>fishPeers(),fishExit:frame=>{if(fishFrame(frame))history.back()},fishInfo:()=>fishInfo(),fishStart:(bait,spot,frame,rule)=>fishStart(bait,spot,frame,rule),fishCatch:(result,frame)=>fishCatch(result,frame),fishRecord:(id,raw,miss,frame,sellAll,meta)=>fishRecord(id,raw,miss,frame,sellAll,meta),fishEggs:(id,raw,frame)=>fishEggs(id,raw,frame),fishBuy:(kind,k,n)=>fishBuy(kind,k,n),fishEquip:(kind,k)=>fishEquip(kind,k),fishBoard:()=>fishBoard(),fishSound:id=>{try{if(sndOn&&typeof sfx[id]==='function')sfx[id]()}catch(e){}},
   /* 無盡雲階暫停時，剩下的時間另外記在這台平板（2026-12-02）：
      自己按返回離開＝作廢（frameGo 會清掉）；iPad 在背景把畫面清掉（沒經過返回）＝下次打開雲階可以接回來（12 小時內、只限這台） */
   skyHold(ms){if(!user)return;if(ms>0)LS.set('learn601_skyhold_'+user.seat,{r:Math.round(ms),t:Date.now()});else LS.del('learn601_skyhold_'+user.seat)},
-  skyResume(){if(!studyConnected()||!user)return 0;const k='learn601_skyhold_'+user.seat,h=LS.get(k,null);LS.del(k);return h&&h.r>0&&Date.now()-h.t<12*3600e3?Math.min(h.r,PLAY_MS):0},
-  holdSkyPass(frame){if(!studyConnected())return 0;
+  skyResume(){if(!user)return 0;const k='learn601_skyhold_'+user.seat,h=LS.get(k,null);LS.del(k);return h&&h.r>0&&Date.now()-h.t<12*3600e3?Math.min(h.r,PLAY_MS):0},
+  holdSkyPass(frame){
     if(!user||!sum||vt?.id!=='sky'||document.getElementById('vframe')?.contentWindow!==frame)return 0;
     const left=playLeft();if(!left)return 0;
     // 剩餘時間交給這個雲階畫面，關掉 iframe 後無法再使用。
@@ -7217,10 +7359,17 @@ window.__learn601={
   },
   skyEgg(){if(!user||!sum||isTest(user.seat))return false;const E=eggMe();if(E.s601)return false;E.s601=1;E.u=Date.now();saveSum(true);lkAch();return true},   // 隱藏成就：站上 601 公尺
   /* 開一局:5 分鐘還沒用完就直接玩;用完了才扣 1 張券、重新給 5 分鐘 */
-  async startPlay(g,d){if(!studyConnected()||!user||!sum)return {ok:false};const dedicated=g==='fish';if(!dedicated&&playLeft()>0)return {ok:true};
+  async startPlay(g,d){
+    const dedicated=g==='fish',solo=g==='sky'?vt?.f==='sky.html':!dedicated&&vt?.f==='game.html';
+    if(!user||!sum||!studyConnected()&&!solo)return {ok:false};
+    if(!dedicated&&playLeft()>0)return {ok:true};
     // 釣魚獨立一場五分鐘，既有樂園剩餘時間不消耗或覆蓋。
     if(isTest(user.seat)){if(!dedicated)sum.se=Date.now()+PLAY_MS;saveSum(true);return {ok:true,ms:PLAY_MS}}
     const tool=vt;
+    if(!studyConnected()){
+      if(!localTicket415(1,()=>vt===tool,true))return {ok:false};
+      logPush({k:'g',game:g,diff:d});return {ok:true,fresh:true,ms:PLAY_MS}
+    }
     const paid=await pay330(()=>{if(!dedicated&&playLeft()>0)return {reuse:true};if(!(sum.tk>0))return false;tkUse(1);if(!dedicated)sum.se=Date.now()+PLAY_MS;return true},()=>vt===tool);if(!paid)return {ok:false};if(paid.reuse)return {ok:true};saveSum(true);logPush({k:'g',game:g,diff:d});return {ok:true,fresh:true,ms:PLAY_MS}},
   /* 象棋:連線對戰輸的人用 1 張、同一台平板一局用 1 張(老師測試帳號不用) */
   myPet:()=>{try{const p=PET.P();return p&&p.st==='pet'&&p.sp?{sp:p.sp,st:skyStage(p)}:null}catch(e){return null}},
@@ -7231,7 +7380,7 @@ window.__learn601={
     enqueue(`${ROOT}/lb/bkrank/${user.seat}`,{d:0,s:a,t:sum.bksAt??sum.last??0},true);return {before:bkTier(b),after:bkTier(a)}},
   bkSprint(ms){if(!user||!sum||!(ms>0))return {best:false};ms=Math.round(ms);const old=sum.bksp||0;if(old&&old<=ms)return {best:false,old};
     sum.bksp=ms;saveSum(true);if(!isTest(user.seat))enqueue(`${ROOT}/lb/bksprint/${user.seat}`,{d:0,s:ms,t:Date.now()},true);return {best:true,old}},
-  bkBest:()=>(sum&&sum.bksp)||0, bkBoards:()=>bkBoards(), bkMs:ms=>bkMs(ms), bkStarTxt:st=>bkStarTxt(st),
+  bkBest:()=>(sum&&sum.bksp)||0, bkBoards:()=>studyConnected()?bkBoards():Promise.resolve(null), bkMs:ms=>bkMs(ms), bkStarTxt:st=>bkStarTxt(st),
   coBest:()=>user&&sum&&!isTest(user.seat)?sum.co||0:0,
   coRecord(n,g){if(!user||!sum||isTest(user.seat))return;const s=Math.round(+n||0)*100+Math.min(99,Math.round(+g||0));if(!(s>(sum.co||0)))return;
     sum.co=s;saveSum(true);enqueue(`${ROOT}/lb/coop/${user.seat}`,{d:0,s,t:Date.now()},true)},
@@ -7261,14 +7410,23 @@ window.__learn601={
     if(k)LS.set(key,[...seen.slice(-15),k])
   },
   drLog(v){if(!user||!v)return;logPush({k:'dv',rk:String(v.rk||'').slice(0,60),dr:+v.dr||0,w:String(v.w||'').slice(0,20),by:String(v.by||'').slice(0,40),gn:+v.gn||0,me:v.me==='dr'?'dr':'rp'})},
-  async useTicket(g,order){if(!studyConnected()||!user||!sum)return false;if(isTest(user.seat))return true;if(!order&&!(sum.tk>0))return false;
+  async useTicket(g,order){if(!user||!sum)return false;
+    if(!studyConnected()){
+      if(g!=='bk'||order||!vt?.f?.startsWith('blocks.html')||document.getElementById('vframe')?.contentWindow?.__bk?.mode==='net')return false;
+      if(isTest(user.seat))return true;
+      if(!localTicket415(1,()=>true))return false;
+      logPush({k:'g',game:g});return true
+    }
+    if(isTest(user.seat))return true;if(!order&&!(sum.tk>0))return false;
     if(!await ticket330(1,undefined,order))return false;saveSum(true);logPush({k:'g',game:g});return true},
-  board:g=>g==='paoku'||g==='jiezou'?window.Run296?.standings(()=>readStats329(user)):lbAll().catch(()=>null),
+  board:g=>!studyConnected()?Promise.resolve(null):g==='paoku'||g==='jiezou'?window.Run296?.standings(()=>readStats329(user)):lbAll().catch(()=>null),
   async score(g,dk,s){
     if(g==='paoku'||g==='jiezou')return window.Run296?.submit(g,dk,s);
     if(!user||!sum||typeof s!=='number'||!isFinite(s)||!(dk in DIDX))return null;boards375.delete(ROOT+'/lb/'+bKey(g,DIDX[dk]));
     const d=DIDX[dk],k=bKey(g,d);logPush({k:'gs',game:g,diff:dk,score:s});sum.gb3=sum.gb3||{};
-    let all=null;try{all=await lbAll()}catch(e){}
+    const owner415=user;
+    let all=null;try{if(studyConnected())all=await lbAll()}catch(e){}
+    if(user!==owner415)return null;
     /* 先以雲端上自己的紀錄為準(換平板、清過資料時不會用比較差的成績蓋掉) */
     const rm=all&&(all[g][d]||[]).find(r=>r.seat===user.seat);if(rm&&(sum.gb3[k]==null||sBetter(g,rm.s,sum.gb3[k])))sum.gb3[k]=rm.s;
     if(s>0&&(sum.gb3[k]==null||sBetter(g,s,sum.gb3[k]))){sum.gb3[k]=s;saveSum(true);if(!isTest(user.seat))enqueue(`${ROOT}/lb/${k}/${user.seat}`,{d,s,t:Date.now()},true)}
@@ -7298,14 +7456,35 @@ function fitDragonTrial(enabled){
    host.style.removeProperty('--trialH');fitDragonTrial.release=null;
  };
 }
-function frameGo(u){if(gameFile(u)&&!needConnection())return;studyRelease();fishSession=null;const sj=String(u||"").match(/^sky\.html\?[^#]*\bjoin=(\d{4})\b/);srJoinGrace=sj?{pin:sj[1],until:Date.now()+60000}:null;if(user&&!/^sky\.html/.test(u||''))LS.del('learn601_skyhold_'+user.seat);   // 離開無盡雲階（回平台、換別的遊戲）：暫停保留的時間作廢（老師的規則）
+function frameGo(u){
+  if(gameFile(u)&&!solo415(u)&&!needConnection())return;
+  studyRelease();fishSession=null;const sj=String(u||"").match(/^sky\.html\?[^#]*\bjoin=(\d{4})\b/);srJoinGrace=sj?{pin:sj[1],until:Date.now()+60000}:null;if(user&&!/^sky\.html/.test(u||''))LS.del('learn601_skyhold_'+user.seat);   // 離開無盡雲階（回平台、換別的遊戲）：暫停保留的時間作廢（老師的規則）
 fitDragonTrial(/^dragon-trial316[.]html(?:[?#]|$)/.test(u||''));
 const back=document.getElementById('vback');if(!back.dataset.original)back.dataset.original=back.textContent;
 back.textContent=/^(paoku|jiezou)\.html$/.test(u)?'回學習平台':back.dataset.original;
 const old=document.getElementById('vframe'),fr=document.createElement('iframe');fr.id='vframe';fr.title='教具';
 if(old.getAttribute('src')==='farm-td.html')old.contentDocument?.dispatchEvent(new Event('game-release331'));
-fr.addEventListener('load',()=>lockFrameSelection(fr));
-if(u&&u!=='about:blank')fr.src=u;old.replaceWith(fr);vLoad(u&&u!=='about:blank'?u:'',fr)}
+fr.addEventListener('load',()=>{
+  lockFrameSelection(fr);
+  if(!solo415(u)||fr!==document.getElementById('vframe'))return;
+  updateSolo415();
+
+  // 非必要插圖載入失敗仍保留按鈕文字與位置。
+  const hideBroken=img=>{
+    if(img?.tagName==='IMG'&&img.complete&&!img.naturalWidth){
+      img.style.visibility='hidden';
+      img.addEventListener('load',()=>img.style.removeProperty('visibility'),{once:true})
+    }
+  };
+  for(const img of fr.contentDocument?.images||[])hideBroken(img);
+  fr.contentDocument?.addEventListener('error',e=>hideBroken(e.target),true);
+  fr.contentDocument?.addEventListener('click',e=>{
+    if(!studyConnected()&&e.target.closest?.('[data-lobby415],#raceBtn,#pkCreate,#pkJoin,#bNew,#bJoin,#bInv')){
+      e.stopImmediatePropagation();e.preventDefault();toast('一起玩要有網路')
+    }
+  },true)
+});
+if(u&&u!=='about:blank')fr.src=u==='blocks.html'&&!studyConnected()?'blocks.html?solo=1':u;old.replaceWith(fr);vLoad(u&&u!=='about:blank'?u:'',fr)}
 // iframe 換頁後會有新的 document。讓子元素繼承選字設定，保留各頁指定的可選文字。
 function lockFrameSelection(fr){
  try{
@@ -7357,7 +7536,18 @@ function openTool(t,from){
     const g={'chess.html?g=pd':'pd','party.html':'pm','party.html?boss=1':'pb'}[t.f];
     if(g)t=tankTool(g)
   }
-  if(t.id==='dragon316'&&!dragonAccess316()||t.id==='tide352'&&!tideAccess())return;if(gameFile(t.f)&&!needConnection())return;document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||t.id==='tide352'||moduleFailures.has('tank-look.js')&&/^(chess|party)(-trial306)?\.html/.test(t.f)))return failedModuleModal(t.n);recentGame395(t.recent395||t.f);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);window.Run296?.chase367?.(t);
+  if(t.id==='dragon316'&&!dragonAccess316()||t.id==='tide352'&&!tideAccess())return;
+  if(!studyConnected()&&(gameFile(t.f)||t.id==='island'||t.id==='farm-td')){
+    if(!solo415(t.f)||t.pkJoin){needConnection();return}
+    if(!t.checked415){
+      const owner=user,previous=vt,origin=view;
+      cached415(t.f).then(ok=>{
+        if(user!==owner||vt!==previous||view!==origin)return;
+        if(ok)openTool({...t,checked415:true},from);else toast(missing415)
+      });return
+    }
+  }
+  document.getElementById('fish-exit-receipt')?.remove();if(economyPaused&&(t.id==='fish'||t.id==='tide352'||moduleFailures.has('tank-look.js')&&/^(chess|party)(-trial306)?\.html/.test(t.f)))return failedModuleModal(t.n);recentGame395(t.recent395||t.f);vt=t;vtStart=Date.now();vtFrom=from||'home';document.getElementById('vtitle').textContent=t.n;frameGo(t.f);window.Run296?.chase367?.(t);
   document.getElementById('viewer').classList.add('on');document.body.classList.add('vw');xmasVisualSync();history.pushState({v:1},'')}
 function fishExitReceipt(r){
  const old=document.getElementById('fish-exit-receipt');if(old)old.remove();
@@ -9025,7 +9215,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v413';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v415';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

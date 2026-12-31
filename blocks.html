@@ -228,6 +228,7 @@ function localNet(){
 }
 let Net=null;
 const netReady=(async()=>{
+  if(Q.has('solo'))return {mode:'solo'};
   if(Q.has('local'))return Net=localNet();
   try{
     await timeout(loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),10000);
@@ -260,14 +261,26 @@ const payTicket=order=>!inPlat()||P.useTicket('bk',order);
 const mySeat=()=>inPlat()?P.seat():0;
 const NO_TK='要有 1 張遊戲券才能玩（只有第一名不用，其他人各用 1 張）。回平台練習 10 題答對 8 題就能拿到！';
 const escN=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function paintMe(){const n=myName();$('#me').innerHTML=(n?`我是 <b>${escN(n)}</b>`+(inPlat()?'':' <button id="bName">改名字</button>'):'<button id="bName">先輸入你的名字</button>')
+function paintMe(){
+  if(Q.has('solo')&&inPlat()){
+    $('#me').textContent='遊戲券 × '+P.tickets();
+    return
+  }
+  const n=myName();$('#me').innerHTML=(n?`我是 <b>${escN(n)}</b>`+(inPlat()?'':' <button id="bName">改名字</button>'):'<button id="bName">先輸入你的名字</button>')
     +(inPlat()?`<div style="margin-top:.3rem"><img class="ti" src="img/ui/rw-ticket.webp" alt="">遊戲券 × ${P.tickets()||0}　<small>（第一名不用，其他人用 1 張）</small></div>`:'');
   const b=$('#bName');if(b)b.onclick=askName}
 function askName(){const v=(prompt('你的名字或座號：',LS.get('xq_name',''))||'').trim().slice(0,10);if(v){LS.set('xq_name',v);paintMe()}return v}
-async function paintRec(){const e=$('#rec');if(!inPlat()||!P.xqStats){e.textContent='';return}
+async function paintRec(){const e=$('#rec');
+  if(Q.has('solo')&&inPlat()){
+    const ms=P.bkBest();
+    e.textContent=ms?'我的最佳時間 '+P.bkMs(ms):'完成 40 排後，這裡會記下最快時間。';
+    return
+  }
+  if(!inPlat()||!P.xqStats){e.textContent='';return}
   try{const s=await P.xqStats('bk'),t=tierOf(myHS());e.innerHTML=(t?`我的段位：${tierHTML(myHS())} ${P.bkStarTxt(t.stars)}<br>`:'')+(s.n?`我的方塊對戰戰績：<b>${escN(s.w)}</b> 次第一名（共 ${escN(s.n)} 局）`:'還沒有玩過方塊對戰，快找同學一起來！')}catch(x){}}
 /* 首頁的排行榜：段位前 5 名、40 排競速前 5 名（我不在前 5 也會列出來） */
-async function paintBrd(){const e=$('#brd');if(!inPlat()||!P.bkBoards){e.innerHTML='';return}let B;try{B=await P.bkBoards()}catch(x){return}
+async function paintBrd(){const e=$('#brd');if(Q.has('solo')){e.hidden=true;paintRec();return}if(!inPlat()||!P.bkBoards){e.innerHTML='';return}let B;try{B=await P.bkBoards()}catch(x){return}
+  if(!B){e.textContent='連上網路後就能看排行';return}
   const me=P.seat(),col=(t,arr,f,emp)=>`<div class="bb"><div class="bt">${t}</div>${arr.length?arr.filter((r,i)=>i<5||r.seat===me).map(r=>`<div class="br${r.seat===me?' me':''}"><em>${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:escN(r.rank)}</em><span>${escN(P.seatName(r.seat))}</span><i>${f(r)}</i></div>`).join(''):`<div class="br">${emp}</div>`}</div>`;
   e.innerHTML=col('🏆 段位排行',B.rank,r=>tierHTML(r.s),'還沒有人上榜')+col('⏱ 40 排最快',B.sprint,r=>P.bkMs(r.s),'還沒有人挑戰');paintRec()}
 
@@ -787,6 +800,17 @@ window.addEventListener('pagehide',()=>{if(G.inv.size&&inPlat()&&P.uninvite)G.in
 /* ═════════════ 開始 ═════════════ */
 paintMe();paintRec();paintBrd();if(inPlat()&&P.invite)$('#bInv').hidden=false;$('#bTest').hidden=!(isTestMe()||(!inPlat()&&Q.has('test')));
 (async()=>{await netReady;
+  if(Q.has('solo')){
+    for(const b of document.querySelectorAll('#bNew,#bInv,.join'))b.style.display='none';
+    document.title='方塊 40 排';
+    $('#home .logo').lastChild.textContent=document.title;
+    $('#home .note').textContent='排滿一整排就能消掉。消完 40 排就過關，時間越短越好。堆到頂就結束。';
+    const help=$('#helpBox .hl');
+    const breaks=help.querySelectorAll('br');
+    while(breaks[1]?.nextSibling)breaks[1].nextSibling.remove();
+    help.append('消完 40 排就過關，時間越短越好。方塊堆到頂就結束。');
+    return
+  }
   if(Net.mode==='local'){$('#mode').hidden=false;$('#mode').textContent='⚠ 連不上雲端：現在是本機模式，只能在同一台電腦的不同分頁之間一起玩。'}
   if(Q.get('join')){$('#pinIn').value=Q.get('join');join(Q.get('join'))}
   else if(Q.has('pick')&&inPlat())$('#bInv').onclick()})();

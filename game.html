@@ -858,7 +858,25 @@ function gInfo(g,d){
 }
 
 /* 最佳紀錄：只存在這台電腦的瀏覽器裡 */
-const BEST_KEY='cg601_best';
+const BEST_KEY=(()=>{
+  try{
+    const seat=parent!==window&&parent.__learn601?.seat();
+    if(!seat)return 'cg601_best';
+    const key='cg601_best_'+seat;
+    // 保留單機原檔。先記下唯一承接人，空間不足時也只讓本人重試。
+    if(![98,99].includes(+seat)){
+      try{
+        const legacy=localStorage.getItem('cg601_best'),claim='cg601_best_owner415';
+        if(legacy){
+          if(localStorage.getItem(claim)===null)localStorage.setItem(claim,String(seat));
+          if(localStorage.getItem(claim)===String(seat)&&localStorage.getItem(key)===null)localStorage.setItem(key,legacy)
+        }
+      }catch{}
+    }
+    return key
+  }catch{}
+  return 'cg601_best'
+})();
 let best={};
 try{ const b=JSON.parse(localStorage.getItem(BEST_KEY)||'null'); if(b&&typeof b==='object') best=b; }catch(e){}
 GAME_KEYS.forEach(g=>{ if(!best[g]||typeof best[g]!=='object') best[g]={}; });
