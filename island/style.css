@@ -497,3 +497,26 @@ body.inPanel #islandFind,body.arranging #islandFind{display:none}
 #fitting aside em{position:absolute;left:3px;top:3px;font:bold 12px/18px sans-serif;color:#fff;background:#ad4031;border-radius:7px;padding:0 4px}
 #fitting .palette .swatch[aria-pressed=true]{background:#12685f;color:white;font-weight:bold}
 #fitting .palette .swatch[aria-pressed=true] i{border:2px solid white}
+/* Title displays */
+#overlay.awards section{width:min(700px,100%);display:flex;flex-direction:column;gap:10px;padding:14px}
+.awards h2,.awards #actions{margin:0}
+.awards #message{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);overflow:auto;justify-items:stretch;gap:8px;margin:0}
+.awards #message button,.awards select{border-radius:13px;font-size:16px;line-height:1.35;height:auto;white-space:normal;padding:6px;color:inherit}
+.awards select{background:white;border:2px solid #b8d7de;font-weight:bold}
+.awardSlots{display:flex;gap:6px;align-items:stretch}
+.awards #message .awardSlots button{flex:1;border:2px solid #dae5eb;min-width:0}
+.awards #message .awardSlots button[aria-pressed=true]{background:#fff0b7;border-color:#efa332}
+.awardGrid{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px;overflow:auto;padding:4px 4px 9px;align-content:start}
+.awards #message .awardGrid button{min-height:126px;border:2px solid var(--tier);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;background:white;max-width:170px;gap:4px}
+.awardGrid img{width:58px;height:58px;object-fit:contain}
+.awardGrid button:disabled img:first-child{filter:brightness(.22);opacity:.68}
+.awardGrid img+img{position:absolute;top:32px;left:51%;width:30px;height:30px}
+.awards article{background:#f5eee0;border-radius:16px;padding:10px;display:grid;grid-template-columns:70px 1fr;text-align:left;align-items:center}
+.awards article img{width:62px;height:62px;object-fit:contain;grid-row:1/3}
+.awards article span{font-size:16px}
+@media(max-height:480px){
+ #overlay.awards section{gap:5px;padding:7px 12px}
+ .awards h2{font-size:19px}
+ .awards #message{gap:5px;grid-template-rows:auto auto auto}
+ .awards .awardGrid{overflow:visible;grid-auto-rows:max-content}
+}

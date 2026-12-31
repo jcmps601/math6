@@ -82,10 +82,29 @@ function tile(type,side){
 const atlas=document.createElement('canvas'),count=paints.length;
 atlas.width=count*32;atlas.height=96;
 for(let i=0;i<count;i++)for(let j=0;j<3;j++)atlas.getContext('2d').drawImage(tile(i+1,j),32*i,32*j);
+// Visual pieces only. Keep the shared world hit boxes unchanged.
+function displayPieces(v,model,thumbnail=false){
+  if(v.type===239){
+    const pieces=[[2,0,6.55,14,2,9.45,32],[2,1.8,6.55,14,2.2,9.45,10],
+      [6.6,2.2,7,9.4,5,9,10],[5,4,7,11,6,9,10],[4.5,6,7,11.5,13,9,10]]
+    if(thumbnail)pieces.push([3,12,7,13,14,9,10],[1,11,7,15,12,9,10],
+      [1,8,7,2,11,9,10],[14,8,7,15,11,9,10],[2,7,7,14,8,9,10],[5,6,6.8,11,12,9.2,13])
+    return pieces.map(b=>{
+      let [x,y,z,X,Y,Z,t]=b
+      for(let j=0;j<v.rot;j++)[x,z,X,Z]=[z,16-X,Z,16-x]
+      return [x,y,z,X,Y,Z,t]
+    })
+  }
+  if(v.type===240||v.type===241){
+    const wood=model.map(b=>[...b.slice(0,6),[34,5].includes(b[6])?20:b[6]])
+    return wood
+  }
+  return model
+}
 function cubeIcon(type,rot=0){
   const c=document.createElement('canvas');c.width=c.height=144;
   const g=c.getContext('2d'),d=IslandBlocks.list[type],v=IslandBlocks.variants[IslandBlocks.codeOf(d,rot%4,rot>>2)];
-  const parts=v.parts.flatMap(({model},i)=>model.map(b=>{
+  const parts=v.parts.flatMap(({model},i)=>displayPieces(v,model,true).map(b=>{
     const a=b.slice();for(let j=0;j<6;j++)a[j]+=16*v.offsets[i][j%3];return a;
   }));
   const project=(x,y,z)=>[x*.95-z*.69,x*.38+z*.5-y*1.14];
@@ -103,6 +122,22 @@ function cubeIcon(type,rot=0){
     face(1,.09,project(x,Y,Z),project(X-x,0,0),project(0,y-Y,0));
     face(1,.28,project(X,Y,Z),project(0,0,z-Z),project(0,y-Y,0));
     face(0,0,project(x,Y,z),project(X-x,0,0),project(0,0,Z-z));
+  }
+  // Paint the inset details last so the isometric front cannot cover them.
+  if(d.slots&&rot===0){
+    const front=(x,y,z,w,h,color)=>{
+      g.save();g.transform(...project(w,0,0),...project(0,-h,0),...project(x,y,z))
+      g.fillStyle=color;g.fillRect(0,0,1,1);g.restore()
+    }
+    if(type===239)front(5.3,12,9.3,5.4,5.4,'#ffedb5')
+    if(type===240){
+      front(1,15,2,14,14,'#fff7d7');front(5,13,2,6,6,'#eab844')
+      front(3,6,2,10,1.3,'#884e33');front(5,3.8,2,6,1.6,'#382640')
+    }
+    if(type===241)for(let j=0;j<3;j++){
+      front(2+j*10,13.7,14,8,8,'#ffe7ab')
+      front(2+j*10,5.7,14,8,1.6,['#74c0fc','#7243bf','#921632'][j])
+    }
   }
   return c;
 }
@@ -146,7 +181,7 @@ function createTerrain(scene,world){
   };
   function bake(c){
     const d=IslandBlocks.list[IslandBlocks.variants[c&4095].type],quads=[];
-    for(const b of world.part(c).model)for(let f=0;f<6;f++){
+    for(const b of displayPieces(IslandBlocks.variants[c&4095],world.part(c).model))for(let f=0;f<6;f++){
       const a=faces[f],row=f===0?0:f===1?2:1,verts=[];
       const axis=[1,1,0,0,2,2][f],outer=f%2?b[axis]===0:b[axis+3]===16;
       for(let k=0;k<4;k++){

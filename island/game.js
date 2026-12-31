@@ -42,6 +42,7 @@ function save(replace=false){
 function queueSave(){if(room.active)return;clearTimeout(saveTimer);saveTimer=setTimeout(save,300)}
 const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:devicePixelRatio<1.75});
 const terrain=createTerrain(scene,world), avatar=createAvatar({color});
+const collection=islandCollection(scene);
 const liquids=liquidView(scene,world,terrain.halo);
 scene.add(avatar.root,new T.HemisphereLight(0xfffaf1,0xffe4db,1.95));
 const sun=new T.DirectionalLight(0xfff5dc,2.05);sun.position.set(-6,10,5);scene.add(sun);
@@ -391,6 +392,7 @@ function pick(){
     oreLabel.hidden=false;
   }
   const d=list[old.type];
+  if(d?.slots&&(room.visiting||room.shop()?.readonly()||!selected&&!copying&&!removeMode))return {...old,display:true};
   if(modernItems&&(room.visiting||!selected&&!copying&&!removeMode)&&(d?.sit||d?.lie))return {...old,rest:[cell.x,cell.y,cell.z]};
   if(room.visiting)return old.type===door||modernItems&&['柵欄門','活板門'].includes(d?.name)?{...old,state:1-old.state}:null
   if(copying)return old.type?{...old,...cell,type:mineral||old.type}:null;
@@ -409,9 +411,9 @@ function pick(){
 function defaultAim(){resetAim=!firstPerson;aim.set(0,0)}
 function preview(){
   if((!room.active&&outdated)||room.shop()?.readonly()){placement.hide();outline.visible=false;dirty=false;return null}
-  if(room.visiting){placement.hide();outline.visible=false;dirty=false;const e=pick();return e&&(e.rest||room.can(e))?e:null}
+  if(room.visiting){placement.hide();outline.visible=false;dirty=false;const e=pick();return e&&(e.display||e.rest||room.can(e))?e:null}
   const e=pick(),placing=!!selected&&!removeMode&&!copying;
-  const valid=!!e&&(e.rest||copying||room.can(e));
+  const valid=!!e&&(e.display||e.rest||copying||room.can(e));
   if(placing&&e)placement.show(e,valid);else placement.hide();
   outline.visible=!resting&&!placing&&valid;
   if(outline.visible){
@@ -504,7 +506,10 @@ view.onpointerup=e=>{
   if(pointer===drag)drag=null;else extraTaps.delete(e.pointerId);
   if(!pointer.moved&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=8&&!drift&&!lost&&overlay.hidden){
     point(e.pointerType==='touch'?{clientX:pointer.x,clientY:pointer.y}:e);follow();
-    const edit=preview(),prior=edit&&world.get(edit.x,edit.y,edit.z);
+    const edit=room.shop()?.readonly()?pick():preview();
+    if(edit?.display){collection.open(edit);return}
+    if(room.shop()?.readonly())return;
+    const prior=edit&&world.get(edit.x,edit.y,edit.z);
     if(!edit&&!room.visiting){
       const e=pick(),kind=list[e?.type]?.liquid;
       const hint=e?.stream?'沿著水或岩漿找源頭，再按拆！':kind&&flowHints[world.flow.issue(e.x,e.y,e.z,kind)];
@@ -664,7 +669,7 @@ function rotatePreview(){
 }
 const lockedHint='挖地或蓋東西時有機會發現';
 function available(t){
-  return !!list[t]&&(list[t].liquid?buckets:t<=67||modernItems&&(!list[t].rare||unlocked.has(t)));
+  return !!list[t]&&(list[t].slots?collection.enabled:list[t].liquid?buckets:t<=67||modernItems&&(!list[t].rare||unlocked.has(t)));
 }
 function rememberItem(t){
   recent=[t,...recent.filter(i=>i!==t)].slice(0,18);
@@ -693,8 +698,8 @@ function menu(group,index=slot){
     search.type='search';search.placeholder='找名稱、顏色';search.setAttribute('aria-label','搜尋背包');
     categories.className='categories';
     categories.setAttribute('aria-label','分類');
-    const icons=[98,1,7,11,37,49,59,72,81,90,127,110,116,83,191,234];
-    ['最近用過',...groups].forEach((n,i)=>{
+    const icons=[98,1,7,11,37,49,59,72,81,90,127,110,116,83,191,234,239];
+    ['最近用過',...groups.slice(0,collection.enabled?16:15)].forEach((n,i)=>{
       const b=document.createElement('button');
       b.dataset.group=i-1;b.append(cubeIcon(icons[i]),n);
       b.onclick=()=>{group=i-1;search.value='';draw();centerCategory()};
@@ -717,6 +722,7 @@ function menu(group,index=slot){
       }
       const items=g<0&&!q?recent.map(t=>list[t]):list.slice(1);
       for(const d of items){
+        if(d.slots&&!collection.enabled)continue;
         if(d.liquid&&!buckets)continue;
         if(family?d.family!==family:q?!d.name.includes(q)&&!d.family?.includes(q):g>=0&&d.group!==g)continue;
         const folded=!family&&!q&&g>=0&&d.family;
@@ -843,6 +849,7 @@ function guide(i=0){
     ...(world.minY<0?[['往下挖','新挖的地道不會進水。帶盞燈，往下看，跳起來在腳下放方塊，就可以爬回地面。也可以打開地圖回到出生點。']]:[]),
     ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿已經解鎖的款式。想看範例，按「靈感」選作品，再按「開始蓋」。']
   ];
+  if(collection.enabled)steps.push(['展示稱號','打開背包的「收藏」，放下獎盃座、獎狀框或展示櫃。選自己得到的稱號，也可以先留空。空手點自己的就能更換，點同學的能看介紹。稱號留在平台，不花金幣。每座島最多放 30 個，展示櫃算 3 個，空位也算。'])
   if(room.shop())steps.push(['邀同學一起玩','每人能建一座島，已有兩座都會保留。新島只有你和夥伴能進。想讓大家來參觀，到「島主設定」打開「開放參觀」，再把「小島選單」裡的 4 碼房號告訴同學。'])
   const last=i===steps.length-1
   panel('第 '+(i+1)+' 步　'+steps[i][0],steps[i][1],[

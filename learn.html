@@ -4595,6 +4595,8 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v414',d:'12/31',it:[
+['','方塊島背包多了「收藏」！放下獎盃座、獎狀框或展示櫃，選自己得到的稱號。空手點一下就能換，也能看看同學的收藏。稱號會留在平台，不花金幣。每一級的獎盃都不一樣，王者獎盃還戴著皇冠！','img/ui/vs-island.svg']]},
 {v:'v413',d:'12/31',it:[
 ['','方塊島換裝更方便了！點右上角的笑臉就能打開衣櫃。想換顏色就點「配色」，選「原色」就能換回你原來的顏色。','img/ui/vs-island.svg'],
 ]},
@@ -7075,6 +7077,22 @@ async function fishPeers(){try{if(!fishFrame()||!(await fbOnline()))return {peer
 function islandFrame(win){
   return user&&vt?.id==='island'&&user===vt.owner&&document.getElementById('vframe')?.contentWindow===win
 }
+// Return detached values only. lkMe and lkAch can initialize or write the profile.
+const islandMythConditions={
+  't-myth1':'認真答對 7,000 題，完成今日任務 40 天',
+  't-myth2':'34 個滿分單元並訂正 1,000 題，或達到 38 個滿分單元',
+  't-myth3':'數學和國語各有 5 個三星單元，再達成 38 個三星單元，或有 34 個三星單元和 35 個一般成就',
+  't-myth4':'集齊三套神話收藏、認真答對 10,000 題，完成今日任務 50 天'
+}
+function islandTitles(win){
+  if(!islandFrame(win)||!sum)return [];
+  return LK_TT.map(([id,name,tier,c,how,,,img])=>({
+    id,name,tier,category:LK_CAT.find(a=>a[0]===c)[1],
+    icon:img.startsWith('img/')?img:'img/look/ach-'+img+'.webp',
+    ...(c==='egg'?{}:{how:['xmas','ny27'].includes(c)?'限定':islandMythConditions[id]||how}),
+    earned:!lkFishLocked(id)&&!!sum.look?.ach?.[id]
+  }))
+}
 // Permanent, non-repeatable items. Never use a price provided by the iframe.
 const islandPrices=Object.freeze([0,80,500,0,200,0,900,0,1500,200,500,100,0,200,350,100,0,0,200,500,0,0,120,350,80,0,500,0,350,0,1500,120,200,500,0,200,0,100,300,0,350]);
 const islandItem=id=>'isl'+String(id).padStart(2,'0');
@@ -7115,7 +7133,7 @@ async function islandTransaction(win,id,balance,gifts){
 }
 let islandPayment=null;
 window.__learn601={
-  islandWallet,
+  islandWallet,islandTitles,
   islandPresence(win,on){if(islandFrame(win))vt.inIsland=on},
   islandTarget(win,rooms){
     if(!islandFrame(win)||!vt.invitation)return;
@@ -9025,7 +9043,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v413';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v414';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
