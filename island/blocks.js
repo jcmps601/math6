@@ -61,6 +61,7 @@ const IslandBlocks=(()=>{
     活板門:[228,1536],木梯:[229,1544],鐵梯:[230,1552],藤蔓:[231,1560],
     煤礦:[232,1568],鐵礦:[233,1576],金礦:[234,1584],藍寶石礦:[235,1592],
     彩虹礦:[236,1600],水桶:[237,1608],岩漿桶:[238,1616],獎盃座:[239,1624],獎狀框:[240,1632],展示櫃:[241,1640],
+    收藏小魚缸:[242,1648],收藏中魚缸:[243,1656],收藏大魚缸:[244,1664],魚拓:[245,1672],大魚拓:[246,1680],
   };
   function add(name,group,paint,model,options={}){
     const [type,code]=ids[name];
@@ -264,6 +265,66 @@ const IslandBlocks=(()=>{
   const caseHalf=x=>[B(0,0,2,16,3,12,34),B(0,3,2,16,1,12,20),B(0,4,2,16,11,1,5),
     B(x,4,3,1,11,10,34),B(0,15,2,16,1,12,20),B(x,13,12,1,2,1,10)];
   add('展示櫃',15,'ba824c',caseHalf(0),{dir:true,slots:3,more:[[1,0,0,caseHalf(15)]]});
+  // The hit model occupies one layer. The artwork is batched by aquarium.js.
+  for(const [name,width,slots,print] of [['收藏小魚缸',1,1],['收藏中魚缸',2,3],['收藏大魚缸',4,6],['魚拓',1,1,true],['大魚拓',2,1,true]]){
+    const part=print?[B(0,0,0,16,16,2,20)]:[B(0,0,.5,16,16,15,8)]
+    add(name,15,print?'edd09b':'48cce5',part,{dir:true,slots,width,fish:print?'print':'tank',pass:!!print,
+      ...(width>1?{more:Array.from({length:width-1},(_,i)=>[i+1,0,0,part])}:{})})
+  }
+  // Fixed display IDs. Length is the recorded z, including the star rod bonus.
+  const fish=new Map([
+    ["guppy",{"name":"孔雀魚","tier":0,"category":"水族箱"}],
+    ["neon",{"name":"霓虹燈魚","tier":0,"category":"水族箱"}],
+    ["ryukin",{"name":"琉金金魚","tier":0,"category":"水族箱"}],
+    ["zebra",{"name":"斑馬魚","tier":0,"category":"水族箱"}],
+    ["medaka",{"name":"青鱂魚","tier":0,"category":"水族箱"}],
+    ["cory",{"name":"鼠魚","tier":0,"category":"水族箱"}],
+    ["clown",{"name":"小丑魚","tier":0,"category":"水族箱"}],
+    ["butterfly",{"name":"蝴蝶魚","tier":0,"category":"水族箱"}],
+    ["puffer",{"name":"小河豚","tier":0,"category":"水族箱"}],
+    ["gourami",{"name":"珍珠馬甲","tier":0,"category":"水族箱"}],
+    ["angel",{"name":"神仙魚","tier":1,"category":"水族箱"}],
+    ["tw-betta",{"name":"台灣鬥魚","tier":1,"category":"水族箱"}],
+    ["seahorse",{"name":"海馬","tier":1,"category":"水族箱"}],
+    ["lionfish",{"name":"獅子魚","tier":1,"category":"水族箱"}],
+    ["discus",{"name":"七彩神仙","tier":1,"category":"水族箱"}],
+    ["lantern",{"name":"燈籠魚","tier":1,"category":"水族箱"}],
+    ["salmon",{"name":"櫻花鉤吻鮭","tier":2,"category":"水族箱"}],
+    ["manta",{"name":"小鬼蝠魟","tier":2,"category":"水族箱"}],
+    ["moray",{"name":"雪花鰻","tier":2,"category":"水族箱"}],
+    ["crystal-dragon",{"name":"晨曦琉璃龍魚","tier":3,"category":"水族箱"}],
+    ["perfect-king",{"name":"滿分金魚王","tier":4,"category":"水族箱"}],
+    ["sunrise-flyer",{"name":"日出飛魚","tier":4,"category":"水族箱"}],
+    ["brave-marlin",{"name":"破浪旗魚","tier":4,"category":"水族箱"}],
+    ["lantern-601",{"name":"六〇一燈籠魚","tier":4,"category":"水族箱"}],
+    ["w-zacco",{"name":"溪哥","tier":0,"category":"溪流","min":6,"max":17}],
+    ["w-acrossocheilus",{"name":"臺灣石𩼧","tier":0,"category":"溪流","min":7,"max":21}],
+    ["w-kuhua",{"name":"苦花（臺灣鏟頜魚）","tier":1,"category":"溪流","min":12,"max":32}],
+    ["w-ayu",{"name":"香魚","tier":1,"category":"溪流","min":12,"max":26}],
+    ["w-formosania",{"name":"臺灣纓口鰍","tier":2,"category":"溪流","min":5,"max":16}],
+    ["w-spinibarbus",{"name":"何氏棘魞","tier":2,"category":"溪流","min":20,"max":53}],
+    ["w-legend-stream",{"name":"翡翠溪龍","tier":3,"category":"溪流","min":35,"max":89}],
+    ["w-tilapia",{"name":"吳郭魚","tier":0,"category":"埤塘","min":15,"max":42}],
+    ["w-carp",{"name":"鯉魚","tier":0,"category":"埤塘","min":25,"max":63}],
+    ["w-grasscarp",{"name":"草魚","tier":1,"category":"埤塘","min":30,"max":89}],
+    ["w-snakehead",{"name":"斑鱧","tier":1,"category":"埤塘","min":10,"max":37}],
+    ["w-koi",{"name":"錦鯉","tier":2,"category":"埤塘","min":20,"max":74}],
+    ["w-bighead",{"name":"大頭鰱","tier":2,"category":"埤塘","min":35,"max":95}],
+    ["w-legend-pond",{"name":"月光錦鯉王","tier":3,"category":"埤塘","min":40,"max":105}],
+    ["w-jack",{"name":"竹莢魚","tier":0,"category":"漁港","min":15,"max":37}],
+    ["w-hairtail",{"name":"白帶魚","tier":0,"category":"漁港","min":40,"max":126}],
+    ["w-blackbream",{"name":"黑鯛","tier":1,"category":"漁港","min":18,"max":42}],
+    ["w-grouper",{"name":"石斑","tier":1,"category":"漁港","min":25,"max":58}],
+    ["w-mahimahi",{"name":"鬼頭刀","tier":2,"category":"漁港","min":50,"max":131}],
+    ["w-sunfish",{"name":"翻車魚","tier":2,"category":"漁港","min":60,"max":210}],
+    ["w-legend-sea",{"name":"星海旗魚王","tier":3,"category":"漁港","min":90,"max":210}],
+    ["w-mythic-stream",{"name":"蒼雷龍鱘","tier":4,"category":"溪流","min":70,"max":168}],
+    ["w-mythic-pond",{"name":"焰凰金鯉","tier":4,"category":"埤塘","min":80,"max":189}],
+    ["w-mythic-sea",{"name":"星淵晶甲魚","tier":4,"category":"漁港","min":150,"max":336}],
+    ["w-xmas-snowtrout",{"name":"雪花鱒","tier":1,"category":"限定","min":24,"max":56}],
+    ["w-xmas-hollykoi",{"name":"聖誕紅鯉","tier":1,"category":"限定","min":24,"max":68}],
+    ["w-xmas-antlershrimp",{"name":"麋鹿角蝦","tier":1,"category":"限定","min":9,"max":23}]
+  ])
   // Optional open states use reserved extension codes, keeping closed IDs unchanged.
   list[52].flipCode=2460;
   list[52].on=[list[52].model[0],B(2,0,13,1,16,3,31),B(4,3,13,9,1,2,23),B(5,4,13,3,4,2,11),B(9,4,13,3,3,2,28)];
@@ -321,6 +382,6 @@ const IslandBlocks=(()=>{
     variants.push({...v,derived:true,parts:[{hit:m,model:m}]});
     connections.set(key,code);return code;
   }
-  return {textures,connected,dirs,codeOf,list,groups,variants,door,bed};
+  return {fish,textures,connected,dirs,codeOf,list,groups,variants,door,bed};
 })();
 if(typeof module!=='undefined')module.exports=IslandBlocks;

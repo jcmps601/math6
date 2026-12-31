@@ -129,6 +129,17 @@ function cubeIcon(type,rot=0){
       g.save();g.transform(...project(w,0,0),...project(0,-h,0),...project(x,y,z))
       g.fillStyle=color;g.fillRect(0,0,1,1);g.restore()
     }
+    if(d.fish){
+      const w=d.width*16,print=d.fish==='print',z=print?2:15.5
+      front(0,16,z,w,16,print?'#643921':'#243653')
+      front(.8,15,z,w-1.6,print?14:11,print?'#fff0bd':'#28b7d6')
+      if(print)front(w-4,5,z,2,2,'#c73c26')
+      else {front(0,4,z,w,1,'#ffc057');front(1,15,z,w-2,1,'#bcffff')}
+      for(let i=0;i<d.slots;i++){
+        const x=w*(i+.5)/d.slots,c=print?'#313437':i%2?'#fff5ac':'#ff8c32'
+        front(x-2,11,z,5,3,c);front(x-3.6,11,z,1.6,3,c);front(x+1,10.5,z,.75,.75,print?'white':'#242338')
+      }
+    }
     if(type===239)front(5.3,12,9.3,5.4,5.4,'#ffedb5')
     if(type===240){
       front(1,15,2,14,14,'#fff7d7');front(5,13,2,6,6,'#eab844')
@@ -236,7 +247,7 @@ function createTerrain(scene,world){
       const x=occupied[i],y=occupied[i+1],z=occupied[i+2],c=occupied[i+3]&65535;
       const type=IslandBlocks.variants[c&4095].type;
       if(luminous(c))lights[id].push(x+.5,y+.5,z+.5);
-      if(y<from||y>=to)continue;
+      if(y<from||y>=to||IslandBlocks.list[type].fish)continue;
       while(layer<=y)offsets[(layer++)-bottom]=n;
       const variation=1-((x*71+z*31+y*43)%11)*.009;
       // Substitute only the cached surface template, after layer culling.

@@ -149,7 +149,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414&fish=416',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -285,8 +285,8 @@ function islandRoom(){
     climb=drift=null;vy=0;ground=true;dirty=true;lastPose=''
   }
   function restore(buf){
-    const capabilitiesChanged=buckets!==(start.flow===411)||collection.enabled!==!!(school&&start.displays)
-    collection.reset(school&&start.displays,school)
+    const capabilitiesChanged=buckets!==(start.flow===411)||collection.fishing!==!!(school&&start.fish===416)||collection.enabled!==!!(school&&start.displays)
+    collection.reset(school&&start.displays,school,start.fish)
     buckets=start.flow===411;modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
     resting=null;climbing=false
     const reconnect=!!solo
@@ -403,7 +403,7 @@ function islandRoom(){
     }
     if(deny){
       if(front?.applied)placement.fade(front.edit.type?front.edit:front.old)
-      say(({...flowHints,capacity:'這座島最多展示 30 個稱號，展示櫃算 3 個，空位也算。請先拆掉一些收藏。',locked:'還沒解鎖',time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
+      say(({...flowHints,tankFull:'這座島最多放 24 條魚，空位也算。請先拆掉一些收藏魚缸。',printFull:'這座島最多放 20 張魚拓，大魚拓也算 1 張。請先拆掉一些魚拓。',capacity:'這座島最多展示 30 個稱號，展示櫃算 3 個，空位也算。請先拆掉一些收藏。',locked:'還沒解鎖',time:"遊戲時間需要重新確認，這筆修改沒有存入。",readonly:"觀看中，請先開始管理。",visit:"已改為參觀，這筆修改沒有存入。",owner:denied,empty:'還沒有可以復原的方塊。',host:'只有房主可以改規則。',far:'走近一點再試。'})[m.reason]||'這格剛剛變了，已經幫你還原。')
       fx('deny')
     }else{
       seq=m.seq

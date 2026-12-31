@@ -367,7 +367,7 @@ oreLabel.id='oreLabel';document.body.append(oreLabel);
 function pick(){
   oreLabel.hidden=true;
   ray.setFromCamera(aim,camera);
-  const hit=ray.intersectObjects(terrain.chunks,false)[0];
+  const hit=collection.pick(ray,ray.intersectObjects(terrain.chunks,false)[0]);
   if(!room.visiting&&removeMode&&liquids.shown.size){
     const c=liquids.pick(ray,hit?.distance??Infinity);
     if(c&&Math.hypot(c.x+.5-p.x,c.y+.5-p.y,c.z+.5-p.z)<=8){
@@ -669,7 +669,7 @@ function rotatePreview(){
 }
 const lockedHint='挖地或蓋東西時有機會發現';
 function available(t){
-  return !!list[t]&&(list[t].slots?collection.enabled:list[t].liquid?buckets:t<=67||modernItems&&(!list[t].rare||unlocked.has(t)));
+  return !!list[t]&&(list[t].slots?collection.supports(list[t]):list[t].liquid?buckets:t<=67||modernItems&&(!list[t].rare||unlocked.has(t)));
 }
 function rememberItem(t){
   recent=[t,...recent.filter(i=>i!==t)].slice(0,18);
@@ -722,7 +722,7 @@ function menu(group,index=slot){
       }
       const items=g<0&&!q?recent.map(t=>list[t]):list.slice(1);
       for(const d of items){
-        if(d.slots&&!collection.enabled)continue;
+        if(d.slots&&!collection.supports(d))continue;
         if(d.liquid&&!buckets)continue;
         if(family?d.family!==family:q?!d.name.includes(q)&&!d.family?.includes(q):g>=0&&d.group!==g)continue;
         const folded=!family&&!q&&g>=0&&d.family;
@@ -849,6 +849,7 @@ function guide(i=0){
     ...(world.minY<0?[['往下挖','新挖的地道不會進水。帶盞燈，往下看，跳起來在腳下放方塊，就可以爬回地面。也可以打開地圖回到出生點。']]:[]),
     ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿已經解鎖的款式。想看範例，按「靈感」選作品，再按「開始蓋」。']
   ];
+  if(collection.fishing)steps.push(['展示魚和魚拓','背包「收藏」有小、中、大魚缸，能放 1、3、6 條養過或釣過的魚。同一種可以放好幾次！每座島最多 24 條，空位也算。魚拓只能選釣過的魚，大小合計最多 20 張。破紀錄後空手點自己的魚拓，按「擺好了」就能更新。展示不會搬走魚，也不用餵。'])
   if(collection.enabled)steps.push(['展示稱號','打開背包的「收藏」，放下獎盃座、獎狀框或展示櫃。選自己得到的稱號，也可以先留空。空手點自己的就能更換，點同學的能看介紹。稱號留在平台，不花金幣。每座島最多放 30 個，展示櫃算 3 個，空位也算。'])
   if(room.shop())steps.push(['邀同學一起玩','每人能建一座島，已有兩座都會保留。新島只有你和夥伴能進。想讓大家來參觀，到「島主設定」打開「開放參觀」，再把「小島選單」裡的 4 碼房號告訴同學。'])
   const last=i===steps.length-1
@@ -876,7 +877,7 @@ function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt((light?1450000:1800000)/(w*h)))));
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();defaultAim();dirty=true;
   if(controls.editing&&!lost){
-    follow();terrain.update(camera);renderer.render(scene,camera);
+    follow();terrain.update(camera);collection.tick(camera);renderer.render(scene,camera);
   }
 }
 onresize=resize;resize();
@@ -931,6 +932,6 @@ function frame(now){
   placement.update(now,yaw,camera);
   if(maskVersion!==world.waterVersion){maskVersion=world.waterVersion;waterMask.needsUpdate=true}
   sea.material.uniforms.clock.value=t;
-  renderer.render(scene,camera);
+  collection.tick(camera);renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);

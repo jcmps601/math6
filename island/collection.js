@@ -26,8 +26,70 @@ function islandCollection(scene){
       batches.push(mesh);scene.add(mesh)
     }
   }
-  let rows,school,active
-  function reset(data,account){
+  let rows,school,active,fishing=false,aquarium,generation=0
+  const fishes=new Map(),targets=new Map()
+  // Terrain has no opaque fish cubes. Raycast their cell boxes separately,
+  // keeping world-axis normals for placement against any rotated side.
+  const targetMaterial=new T.MeshBasicMaterial({side:T.DoubleSide})
+  function target(i,d){
+    targets.delete(i)
+    if(!d)return
+    const e=world.read(d.x,d.y,d.z)
+    if(!list[e.type]?.fish)return
+    const group=[]
+    for(const [dx,dy,dz] of IslandBlocks.variants[IslandBlocks.codeOf(list[e.type],e.rot)].offsets){
+      const cell={x:e.x+dx,y:e.y+dy,z:e.z+dz}
+      const [x,y,z,X,Y,Z]=world.part(world.raw(cell.x,cell.y,cell.z)).model[0]
+      const mesh=new T.Mesh(box,targetMaterial)
+      mesh.scale.set((X-x)/16,(Y-y)/16,(Z-z)/16)
+      mesh.position.set(cell.x+(x+X)/32,cell.y+(y+Y)/32,cell.z+(z+Z)/32)
+      mesh.updateMatrixWorld();group.push(mesh)
+    }
+    targets.set(i,group)
+  }
+  function pick(ray,hit){
+    for(const group of targets.values()){
+      const candidate=ray.intersectObjects(group,false)[0]
+      if(candidate&&(!hit||candidate.distance<hit.distance))hit=candidate
+    }
+    return hit
+  }
+  function catalogFish(){
+    const data=school.fish?.()||{},trial=school.trial(),caught=data.best||{}
+    const season=data.season||Object.keys(caught).some(id=>id.startsWith('w-xmas-')&&caught[id]>0)
+    fishes.clear()
+    for(const [id,f] of IslandBlocks.fish){
+      const limited=f.category==='限定',best=caught[id]
+      const cm=Number.isInteger(best)&&best>=f.min&&best<=f.max?best:trial?f.max:null
+      const earned=trial||!!cm||data.opened?.includes(id)
+      const hidden=!earned&&(limited||f.tier===4)
+      const icon=limited&&hidden?'img/fish/xmas-fish-'+id.slice(7)+'-shadow.webp':hidden?'img/look/ach-egg-lock.webp':(limited?'img/fish/xmas-fish-'+id.slice(7):f.min?'img/fish/wild-'+id:'img/aqua/fish-'+id)+'.webp'
+      const rank=limited?'限定・稀有':f.tier===4&&!f.min?'隱藏':['普通','稀有','史詩','傳說','神話'][f.tier]
+      fishes.set(id,{id,icon,cm,rank,earned,hidden,category:f.category,tier:f.tier,
+        skip:limited&&!season&&!earned,name:hidden?'未知的魚':f.name})
+    }
+  }
+  // Only request the renderer after joining a room that actually has fish furniture.
+  async function rebuildFish(){
+    const version=++generation
+    const entries=[]
+    if(fishing)for(const d of Object.values(rows)){
+      const {x,y,z}=d,{type,rot}=world.read(x,y,z),def=list[type]
+      if(def?.fish)entries.push({...d,rot,def,label:owner(d)+(trial(d)?' 試放':'')})
+    }
+    if(!entries.length){aquarium?.dispose();aquarium=null;return}
+    try{
+      const {createAquarium}=await import('./aquarium.js')
+      if(version!==generation)return
+      const next=await createAquarium(scene,entries,new Map(fishes),world)
+      if(version!==generation){next.dispose();return}
+      aquarium?.dispose();aquarium=next
+    }catch(err){if(version===generation){console.error(err);say('魚缸載入失敗，請重新進島。')}}
+  }
+  function reset(data,account,version){
+    generation++;aquarium?.dispose();aquarium=null;fishes.clear();targets.clear()
+    fishing=!!data&&version===416
+    if(fishing){school=account;catalogFish()}
     clearBatches()
     for(const m of materials.values()){m.map?.dispose();m.dispose()}
     models.clear();materials.clear();titles.clear();active=null
@@ -144,11 +206,12 @@ function islandCollection(scene){
   const owner=d=>d.seat===0?'老師':d.seat+' 號'
   const trial=d=>d.seat===0||d.seat===98||d.seat===99
   function model(i,d){
+    target(i,d)
     models.delete(i)
     if(!d){delete rows[i];return}
     rows[i]=d
     const {x,y,z}=d,{type,rot}=world.read(x,y,z)
-    if(!list[type]?.slots)return
+    if(!list[type]?.slots||list[type].fish)return
     const group=new T.Group()
     group.position.set(x+.5,y,z+.5);group.rotation.y=rot*Math.PI/2
     models.set(i,group)
@@ -267,16 +330,27 @@ function islandCollection(scene){
     const i=world.index(e.x,e.y,e.z),d=rows[i]
     if(!d)return
     const mine=!room.visiting&&!school.readonly()&&d.seat===school.seat()
-    const ids=d.ids.slice()
+    const kind=list[e.type||world.read(e.x,e.y,e.z).type]?.fish,print=kind==='print'
+    if(kind)catalogFish()
+    const source=kind?fishes:titles
+    const ids=d.ids.map(v=>print&&v?v[0]:v)
     const save=()=>{
       if(rows?.[i]?.stamp!==d.stamp){closePanel();say('這件收藏已經換了，請再點一次。');return}
-      if(room.display([i,d.stamp,ids]))closePanel()
+      if(kind&&ids.some(id=>id&&!(print?source.get(id)?.cm:source.get(id)?.earned))){
+        say('請選自己已經收集的魚，或清空這一格。');return
+      }
+      const values=ids.map(id=>id&&print?[id,source.get(id)?.cm]:id)
+      if(room.display([i,d.stamp,values]))closePanel()
     }
-    panel(mine?'選擇稱號'+(trial(d)?' · 試放':''):owner(d)+(trial(d)?'試放':'得到的'),'',mine?
+    const mark=trial(d)?' · 試放':''
+    const heading=kind?(mine?(print?'選擇魚拓':'選擇魚'):owner(d)+'的魚')+mark:
+      mine?'選擇稱號'+mark:owner(d)+(trial(d)?'試放':'得到的')
+    panel(heading,'',mine?
       [['取消',closePanel],['擺好了',save,'primary']]:[['回小島',closePanel,'primary']])
-    overlay.className='awards'
+    overlay.className=kind?'awards fishAwards':'awards'
     active=performance.now()
     const message=$('message')
+    message.classList.remove('fishInfo')
     function add(parent,tag,text,fn){
       const el=document.createElement(tag)
       if(text)el.textContent=text
@@ -284,10 +358,16 @@ function islandCollection(scene){
       parent.append(el);return el
     }
     if(!mine){
+      if(kind)message.className='fishInfo'
       for(const id of ids){
-        const t=titles.get(id)
+        const t=source.get(id)
         if(!t)continue
         const row=add(message,'article')
+        if(kind){
+          row.append(image(t.icon));add(row,'strong',t.name)
+          add(row,'span',t.rank+(print?' · '+d.ids[0][1]+' 公分 · 個人最大紀錄':''))
+          continue
+        }
         if(!t.how){
           add(row,'strong',t.name).style.gridColumn='1 / -1'
           continue
@@ -295,19 +375,21 @@ function islandCollection(scene){
         row.append(image(t.icon));add(row,'strong',t.name)
         add(row,'span',t.how)
       }
-      if(!message.children.length)message.textContent='還沒放稱號'
+      if(!message.children.length)message.textContent=kind?'還沒放魚':'還沒放稱號'
       return
     }
     const bar=add(message,'div'),filter=add(message,'select'),grid=add(message,'div')
     bar.className='awardSlots';grid.className='awardGrid'
-    filter.setAttribute('aria-label','稱號分類')
-    const options=[...titles.values()].sort((a,b)=>Number(!!b.earned)-Number(!!a.earned))
-    for(const cat of new Set(['全部分類',...options.map(t=>t.category)]))add(filter,'option',cat)
+    filter.setAttribute('aria-label',kind?'魚的分類':'稱號分類')
+    const owned=t=>print?!!t.cm:!!t.earned
+    const options=[...source.values()].filter(t=>!kind||!t.skip&&(!print||IslandBlocks.fish.get(t.id).min))
+      .sort((a,b)=>Number(owned(b))-Number(owned(a)))
+    for(const cat of new Set(['全部分類',...(kind?['水族箱','溪流','埤塘','漁港','限定'].filter(c=>options.some(t=>t.category===c)):options.map(t=>t.category))]))add(filter,'option',cat)
     let slot=0
     function slots(){
       bar.replaceChildren()
       ids.forEach((id,n)=>{
-        const b=add(bar,'button',titles.get(id)?.name||'空位 '+(n+1),()=>{slot=n;slots()})
+        const b=add(bar,'button',id?source.get(id).name+(print?' · '+(source.get(id).cm||d.ids[0][1])+' 公分':''):'空位 '+(n+1),()=>{slot=n;slots()})
         b.setAttribute('aria-pressed',slot===n)
       })
       add(bar,'button','清空此格',()=>{ids[slot]=null;slots()})
@@ -316,12 +398,13 @@ function islandCollection(scene){
       grid.replaceChildren();grid.scrollTop=0
       for(const t of options){
         if(filter.selectedIndex&&filter.value!==t.category)continue
-        const locked=!school.trial()&&!t.earned
+        const locked=!school.trial()&&!owned(t)
         const b=add(grid,'button','',()=>{ids[slot]=t.id;slot=(slot+1)%ids.length;slots()})
         b.style.setProperty('--tier',colors[t.tier]);b.disabled=locked
-        b.append(image(locked&&!t.how?'img/look/ach-egg-lock.webp':t.icon))
+        b.append(image(locked&&!kind&&!t.how?'img/look/ach-egg-lock.webp':t.icon))
         if(locked)b.append(image('img/ui/ic-lock-closed.webp'))
-        add(b,'span',locked&&!t.how?'？？？':t.name)
+        add(b,'span',locked&&(kind||!t.how)?'？？？':t.name)
+        if(print&&!locked)add(b,'span',t.cm+' 公分').style.whiteSpace='nowrap'
       }
     }
     filter.onchange=draw;slots();draw();active=performance.now()
@@ -331,7 +414,13 @@ function islandCollection(scene){
       e.preventDefault();e.stopImmediatePropagation()
     }
   },{capture:true,passive:false})
-  return {reset,open,change(i,d){model(i,d);batch()},
-    build(){if(rows)for(const [i,d] of Object.entries(rows))model(+i,d);batch()},
+  return {reset,open,pick,get fishing(){return fishing},supports:d=>d.fish?fishing:!!rows,
+    tick:camera=>aquarium?.tick(camera),
+    change(i,d){
+      const before=targets.has(i)
+      model(i,d);batch()
+      if(fishing&&(targets.has(i)||before))rebuildFish()
+    },
+    build(){if(rows)for(const [i,d] of Object.entries(rows))model(+i,d);batch();rebuildFish()},
     get enabled(){return !!rows}}
 }

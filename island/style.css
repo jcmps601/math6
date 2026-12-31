@@ -520,3 +520,16 @@ body.inPanel #islandFind,body.arranging #islandFind{display:none}
  .awards #message{gap:5px;grid-template-rows:auto auto auto}
  .awards .awardGrid{overflow:visible;grid-auto-rows:max-content}
 }
+
+.fishAwards .awardSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fishAwards .awardSlots button:first-child:nth-last-child(2){grid-column:span 2}
+.fishAwards #message.fishInfo{grid-template-rows:none;grid-auto-rows:max-content}
+.fishAwards #message .awardGrid button{max-width:none}
+@media (min-width:600px){
+ .fishAwards .awardSlots{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .fishAwards .awardSlots button:first-child:nth-last-child(2){grid-column:span 5}
+ .fishAwards .awardSlots button:first-child:nth-last-child(2)+button{grid-column:span 2}
+}
+@media (max-height:480px){
+ .fishAwards #message .awardSlots button{font-size:14px;padding:3px}
+}
