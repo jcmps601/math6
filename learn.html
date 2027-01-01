@@ -5290,6 +5290,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v437',d:'1/2',it:[['','數學題輸入答案後按「檢查」沒有反應，已經修好了！']]},
 {v:'v436',d:'1/2',it:[['','想玩遊戲，請從 601 平台進去喔！按「立即更新」後，等新版準備好，畫面就會自己更新。','img/ui/nav-game.webp']]},
 {v:'v435',d:'1/2',it:[['','「比和比值」的詳解改好了！比值是假分數時，直接寫假分數就可以看清楚前項和後項。','img/ui/nav-wb.webp']]},
 {v:'v434',d:'1/2',it:[['','有些題目改得更清楚了！「以上皆是」會固定放在最後。只有早自修的「把假分數化成帶分數」這種題目，才要換成帶分數。「比和比值」的比值寫假分數就可以。錯題本和學習紀錄都還在。','img/ui/nav-wb.webp']]},
@@ -9900,45 +9901,45 @@ paintFS();paintSnd();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   // 預存訊息只送給已啟用的 worker，避免在交接期間喚醒舊版。
   // registration.ready 在升級中仍可回傳舊版，須追蹤這次安裝的 worker。
-  async function activation432(r){
+  const activation432=async (r)=>{
     const w=r.installing||r.waiting||r.active;
     if(!w)return;
     await new Promise(done=>{
-      function changed(){
+      const changedOffline432=()=>{
         if(w.state!=='activated'&&w.state!=='redundant')return;
-        w.removeEventListener('statechange',changed);done()
+        w.removeEventListener('statechange',changedOffline432);done()
       }
-      w.addEventListener('statechange',changed);changed()
+      w.addEventListener('statechange',changedOffline432);changedOffline432()
     })
   }
   let scheduled=false;
   const warn=()=>toast('離線練習還沒存好，請連上網路並保持平台開著。');
-  async function prepare(){
+  const prepareOffline432=async ()=>{
     scheduled=false;
     if(document.hidden||!navigator.onLine)return;
-    if(pinBusy||document.querySelector('#pinbox.on,#bankWait432,#prac.on'))return schedule();
+    if(pinBusy||document.querySelector('#pinbox.on,#bankWait432,#prac.on'))return scheduleOffline432();
     try{
       await navigator.serviceWorker.register('sw.js');
       const r=await navigator.serviceWorker.ready;
       await activation432(r);
       if(document.hidden||!navigator.onLine)return;
-      if(pinBusy||document.querySelector('#pinbox.on,#bankWait432,#prac.on'))return schedule();
+      if(pinBusy||document.querySelector('#pinbox.on,#bankWait432,#prac.on'))return scheduleOffline432();
       if(!await (await caches.open(APP_VER)).match('./.ready432'))r.active?.postMessage('warm432')
     }catch{}
   }
-  function schedule(delay=4500){
+  const scheduleOffline432=(delay=4500)=>{
     if(scheduled)return;
-    scheduled=true;setTimeout(()=>idle432(prepare),delay)
+    scheduled=true;setTimeout(()=>idle432(prepareOffline432),delay)
   }
-  function check(){
-    if(navigator.onLine)return schedule();
+  const checkOffline432=()=>{
+    if(navigator.onLine)return scheduleOffline432();
     caches.open(APP_VER).then(c=>c.match('./.ready432')).then(r=>{if(!r)warn()}).catch(warn)
   }
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.offline432>0)schedule(8000)});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>schedule());
-  addEventListener('online',()=>schedule());addEventListener('offline',check);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
-  setTimeout(check,0)
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.offline432>0)scheduleOffline432(8000)});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>scheduleOffline432());
+  addEventListener('online',()=>scheduleOffline432());addEventListener('offline',checkOffline432);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkOffline432()});
+  setTimeout(checkOffline432,0)
 }
 
 /* ===== 自動更新 =====
@@ -9946,7 +9947,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v436';let verUpdating436=false,verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v437';let verUpdating436=false,verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
