@@ -49,7 +49,7 @@ const sun=new T.DirectionalLight(0xfff5dc,2.05);sun.position.set(-6,10,5);scene.
 scene.fog=new T.Fog(0xd4f7ff,18,42);
 const waterMask=new T.DataTexture(world.water,N,N,T.RedFormat);
 let maskVersion=-1;
-const sea=new T.Mesh(new T.PlaneGeometry(210,210),new T.ShaderMaterial({
+const sea=new T.Mesh(new T.PlaneGeometry(380,380),new T.ShaderMaterial({
   uniforms:{mask:{value:waterMask},clock:{value:0}},
   vertexShader:`varying vec3 w;
   void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
@@ -118,7 +118,17 @@ function tread(volume=1){
   foot=1-foot;fx('step',t,null,volume,foot?1:-1);
 }
 const home=world.home;
+let flying=false,gliding=false,lastJump=-Infinity,launchY=0;
+const velocity=new T.Vector3();
+function flight(on=false,glide=false){
+  flying=on;gliding=glide;lastJump=-Infinity;
+  velocity.set(0,0,0);vy=held=run=walk=0;climb=null;land=0;
+  document.body.classList.toggle('flying',on);
+  keys.delete('descend');
+  if(on||glide){ground=false;visual.copy(p);camY=peakY=p.y}
+}
 function spawn(){
+  flight();
   resetAim=true;
   const [x,z]=home();
   p.set(x+.5,world.top(x,z),z+.5);
@@ -173,8 +183,37 @@ function stand(){
   resting=null;dirty=true;
   room.motion(['stand']);
 }
+// Repeated attempts to clear a step shouldn't become a takeoff.
+function jumpingStep(){
+  const x=joy.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  const z=joy.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
+  const len=Math.hypot(x,z);
+  if(len<.2)return false;
+  for(const d of [0,.45,.9]){
+    const a=p.x+d*(x*Math.cos(yaw)+z*Math.sin(yaw))/len;
+    const b=p.z+d*(z*Math.cos(yaw)-x*Math.sin(yaw))/len;
+    const h=world.surface(a,launchY,b);
+    if(h>launchY&&h<=launchY+1.5)return true;
+  }
+  return false;
+}
 function jump(){
-  jumpUntil=performance.now()+180;
+  const now=performance.now(),gap=now-lastJump;
+  if(lost||!overlay.hidden||drift)return;
+  if(flying||gliding){
+    if(gap<=300){
+      if(flying&&world.wet(p.x,p.z)&&world.top(Math.floor(p.x),Math.floor(p.z))<3)room.land();
+      else if(flying||room.canFly())flight(!flying,flying);
+    }else lastJump=now;
+    return;
+  }
+  if(room.canFly()&&!ground&&!climbing&&!resting&&!swimming&&gap<=300&&
+    vy>0&&p.y>launchY+.08&&!blocked(p.x,p.y-.03,p.z)&&world.coast(p.x,p.z)&&!jumpingStep()){
+    flight(true);fx("jump");return;
+  }
+  lastJump=ground&&!swimming&&!resting&&!climbing?now:-Infinity;
+  launchY=p.y;
+  jumpUntil=now+180;
   stand();
   if(climbing){escapeLadder=performance.now()+400;ground=true}
   if(ground&&!drift&&!lost&&overlay.hidden){vy=7.5;ground=false;fx("jump")}
@@ -188,21 +227,57 @@ function returnToLand(){
   if(drift){climb=null;fx('splash');clearInput();say('海浪把你送回岸上囉！')}
   else {p.y=2.32;vy=0}
 }
+function flyStep(dt,x,z,len,vertical){
+  const rate=dt*64,scale=(flying?6.6:4.4)/Math.max(1,len);
+  for(const axis of ['x','z','y']){
+    const goal=axis==='y'?(flying?vertical*5:-4):(axis==='x'?x:z)*scale;
+    velocity[axis]+=T.MathUtils.clamp(goal-velocity[axis],-rate,rate);
+    const delta=velocity[axis]*dt;
+    if(!delta)continue;
+    if(axis!=='y'){
+      const prev=p[axis];
+      world.move(p,axis,delta,false);
+      if(!world.coast(p.x,p.z)||p.y>=1&&p.y<3&&world.wet(p.x,p.z))p[axis]=prev;
+      if(p[axis]===prev)velocity[axis]=0;
+    }else{
+      // Hover above the shoreline until the player explicitly stops.
+      const minimum=flying&&p.y>=3&&world.wet(p.x,p.z)?3:world.minY;
+      const y=T.MathUtils.clamp(p.y+delta,minimum,world.height+8);
+      if(!blocked(p.x,y,p.z))p.y=y;
+      else if(delta<0){
+        p.y=world.surface(p.x,y,p.z);flight();ground=true;land=.35;
+      }else velocity.y=0;
+    }
+  }
+  walk=Math.min(1,Math.hypot(velocity.x,velocity.z)/6.6);
+  if(walk){
+    const angle=Math.atan2(velocity.x,velocity.z)-avatar.root.rotation.y;
+    avatar.root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*19);
+  }
+  visual.copy(p);camY=peakY=p.y;wave=Math.max(0,wave-dt*3.6);
+  if(flying&&blocked(p.x,p.y-.001,p.z)&&velocity.y<=0){
+    p.y=world.surface(p.x,p.y-.001,p.z);flight();ground=true;
+  }
+  if((flying||gliding)&&world.flow.touch(p.x,p.y,p.z,1,.24,.64,true)){room.land();return}
+  if(gliding&&p.y<3&&p.y>=1&&world.wet(p.x,p.z))room.land();
+}
 function step(dt){
   const flow=world.flow;
+  if((flying||gliding)&&blocked(p.x,p.y,p.z)){room.land();return}
   if(!room.active&&flow.counts[2]&&blocked(p.x,p.y,p.z)){
     p.set(...world.safe(p.x,p.y,p.z));visual.copy(p);camY=peakY=p.y;vy=0;climb=null;
   }
   if(!room.active&&flow.counts[2]&&performance.now()>=coolUntil&&world.hot(p.x,p.y,p.z,null,false,true)){
-    const point=world.refuge(p.x,p.y,p.z,lastDry?.toArray());
+    const point=world.refuge(p.x,p.y,p.z,lastDry?.toArray())||world.landing(p.x,p.y,p.z);
     if(point){
-      p.set(...point);visual.copy(p);climb=drift=null;camY=peakY=p.y;ground=true;vy=0;steam();
+      flight();p.set(...point);visual.copy(p);climb=drift=null;camY=peakY=p.y;ground=true;vy=0;steam();
     }
   }
   if(!room.active&&ground&&(!lastDry||p.distanceToSquared(lastDry)>.016)&&world.foothold(p.x,p.y,p.z))lastDry=p.clone();
   const water=flow.touch(p.x,p.y,p.z,1,.24,.64,true);
   if(water&&!swimming){fx('splash',5,null,.28);land=0}
   swimming=!!water;
+  if(water&&(flying||gliding)){room.land();return}
 
   if(drift){
     p.y=Math.min(drift.y,p.y+dt*5);
@@ -220,6 +295,10 @@ function step(dt){
   if(resting){
     if(!len){walk=run=0;return}
     stand();
+  }
+  if(flying||gliding){
+    flyStep(dt,dx0,dz0,len,down('Space','jumpTouch')-Math.max(down('ShiftLeft','ShiftRight'),+keys.has('descend')));
+    return;
   }
   const grip=modernItems&&performance.now()>escapeLadder&&(world.ladder(p.x,p.y,p.z)||z>0&&world.ladder(p.x,p.y-.15,p.z))&&Math.abs(x)<.55;
   if(grip&&(climbing||Math.abs(z)>.1||!ground)){
@@ -310,7 +389,8 @@ function follow(){
     scaleView=Math.abs(desired-scaleView)<.001?desired:scaleView+.27*(desired-scaleView);
     dirty=true;
   }
-  const fov=firstPerson?55/scaleView:55;
+  const wide=T.MathUtils.clamp((p.y-12)/20,0,1)*Math.max(0,(1-scaleView)/.45)*T.MathUtils.clamp((pitch-.65)/.7,0,1);
+  const fov=firstPerson?55/scaleView:55+wide*49;
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   if(firstPerson){
     // Stay inside the collision-tested body, including while climbing.
@@ -436,7 +516,7 @@ function point(e){resetAim=false;aim.set(2*e.clientX/innerWidth-1,1-2*e.clientY/
 function releaseStick(){
   stickId=null;joy.set(0,0);$('stick').firstElementChild.style.transform='';
 }
-function clearInput(){run=held=lastDX=lastDZ=0;releaseStick();pinch=drag=null;extraTaps.clear();keys.clear()}
+function clearInput(){lastJump=-Infinity;velocity.set(0,0,0);run=held=lastDX=lastDZ=0;releaseStick();pinch=drag=null;extraTaps.clear();keys.clear()}
 $('stick').onpointerdown=e=>{
   if(stickId!==null)return;
   stickId=e.pointerId;$('stick').setPointerCapture(stickId);stickMove(e);
@@ -448,7 +528,9 @@ function stickMove(e){
   $('stick').firstElementChild.style.transform='translate('+joy.x*radius+'px,'+joy.y*radius+'px)';
 }
 $('stick').onpointermove=stickMove;
-$('jump').onpointerdown=e=>{$('jump').setPointerCapture(e.pointerId);keys.add('jumpTouch');jump()};
+$('descend').onpointerdown=e=>{$('descend').setPointerCapture(e.pointerId);keys.add('descend')};
+$('descend').onpointerup=$('descend').onpointercancel=$('descend').onlostpointercapture=()=>keys.delete('descend');
+$('jump').onpointerdown=e=>{if(keys.has('jumpTouch'))return;$('jump').setPointerCapture(e.pointerId);keys.add('jumpTouch');jump()};
 $('jump').onpointerup=$('jump').onpointercancel=$('jump').onlostpointercapture=()=>keys.delete('jumpTouch');
 function separation(a,b){return Math.hypot(a.cx-b.cx,a.cy-b.cy)}
 function endPinch(id){
@@ -527,7 +609,7 @@ view.onpointerup=e=>{
       const hint=e?.stream?'沿著水或岩漿找源頭，再按拆！':kind&&flowHints[world.flow.issue(e.x,e.y,e.z,kind)];
       if(hint){say(hint);return}
     }
-    if(edit?.rest){room.motion(['rest',edit.rest]);return}
+    if(edit?.rest){room.land();room.motion(['rest',edit.rest]);return}
     if(edit&&copying&&!available(edit.type)){say('還沒解鎖');return}
     if(edit&&copying&&!room.visiting){select(edit.type,true);fx('copy');showItem()}
     else if(edit&&room.apply(edit)){
@@ -550,7 +632,7 @@ function cancel(e){
 for(const event of ['pointerup','pointercancel','lostpointercapture'])addEventListener(event,cancel);
 for(const event of ['blur','orientationchange'])addEventListener(event,clearInput);
 for(const event of ['contextmenu','dblclick','gesturestart','selectstart'])addEventListener(event,e=>e.preventDefault(),{passive:false});
-document.onvisibilitychange=onpagehide=()=>{clearInput();if(saveTimer)save()};
+document.onvisibilitychange=onpagehide=()=>{room.land();clearInput();if(saveTimer)save()};
 
 function mode(cut,copy=false){
   placement.hideCard();if(cut||copy||!selected)placement.hide();
@@ -609,7 +691,7 @@ function showItem(){
   clearTimeout(itemTimer)
   const folded=document.body.classList.contains('compact')
   const anchor=$(folded?'collapse':'dock').getBoundingClientRect()
-  const obstacles=[...document.querySelectorAll('header,#roomStatus,#stick,#jump,#dock,#collapse,#perspective,#modes button')].map(el=>el.getBoundingClientRect()).filter(r=>r.width)
+  const obstacles=[...document.querySelectorAll('header,#roomStatus,#stick,#jump,#descend,#dock,#collapse,#perspective,#modes button')].map(el=>el.getBoundingClientRect()).filter(r=>r.width)
   itemLabel.textContent=selected?list[selected].name:'空手'
   itemLabel.hidden=false
   const {width,height}=itemLabel.getBoundingClientRect()
@@ -850,11 +932,13 @@ function restart(confirming=false){
       writable=true;world.reset();terrain.all();spawn();select(1);save();closePanel();
     },'danger']]);
 }
+const flightGuide='快按兩下「跳」或空白鍵起飛。按住就上升，放手停在空中。按「下降」或 Shift 往下飛。再快按兩下「跳」就會慢慢落地。島主可以在設定裡關掉飛行。跳樓梯時若想起飛，先放開方向鍵。';
 const waterGuide='背包的「自然」有水桶和岩漿桶。水流 7 格，岩漿流 3 格，遇到方塊就繞路。兩種碰在一起會變石頭。找有小方框的源頭，按「拆」再點它，水就會退。推搖桿游泳，按住跳能爬上岸、逆游瀑布，放開慢慢下沉。碰到岩漿會冒煙彈開，東西都還在！原本的岩漿方塊不燙。';
 function guide(i=0){
   const steps=[
     ...(modernItems?[['布置小島','背包能找名字、顏色和最近用過的東西。按旋轉換方向，圓柱和半磚轉一圈還能換擺法。空手點家具就能坐、躺或開關，走路或跳起來就能站起來。靠近梯子往前爬、往後下，放手就停。挖地和合作蓋房子，每天最多發現兩款！']]:[]),
     ['走走看','左手推搖桿走路，右手按「跳」。搖桿推到底一秒就能小跑。電腦用方向鍵或 WASD 走路，按住 Shift 小跑，按空白鍵跳。'],
+    ...(room.canFly()?[['飛上天空',flightGuide]]:[]),
     ...(buckets?[['做一座瀑布',waterGuide]]:[]),
     ['看看四周','右手在空白處滑動，就能轉頭。兩指張開看近，合起來看遠。電腦用滑鼠拖曳轉頭，按 ＋、－ 或 Ctrl 加滾輪調遠近。按「地圖」可以回到出生點，按小喇叭能開關聲音。點右上角的笑臉打開衣櫃，在「配色」選「原色」就能換回原來的顏色。'],
     ['換視角和工具','按「視角」或 V，切換第一人稱和第三人稱。按「收起」藏起工具，再點手上的東西展開。按背包或 E，先選格子再選物品。可以連續換好 10 格，再按「回小島」或 E。按 1 到 9、0 或滾輪換格。再點一次選好的格子就能空手開門，按「拆」才會拆。'],
@@ -869,7 +953,7 @@ function guide(i=0){
   panel('第 '+(i+1)+' 步　'+steps[i][0],steps[i][1],[
     ...(last?[]:[['略過',closePanel]]),[last?'開始玩':'下一步',last?closePanel:()=>guide(i+1),'primary']]);
 }
-$('info').onclick=()=>panel('方塊島 · 更新說明',(buckets?waterGuide:'')+(world.minY===0?'這座島還在用舊版地基，現在只能挖三層。':'可以往下多挖 24 層！新挖的地道是乾的，帶盞燈照亮路。往下看，跳起來在腳下放方塊，就能一層一層爬回來。')+'兩指張開或合起來調遠近，電腦用 Ctrl 加滾輪或 ＋、－。在地圖可恢復預設遠近。'+(room.shop()?
+$('info').onclick=()=>panel('方塊島 · 更新說明',(room.canFly()?flightGuide:'')+(buckets?waterGuide:'')+(world.minY===0?'這座島還在用舊版地基，現在只能挖三層。':'可以往下多挖 24 層！新挖的地道是乾的，帶盞燈照亮路。往下看，跳起來在腳下放方塊，就能一層一層爬回來。')+'兩指張開或合起來調遠近，電腦用 Ctrl 加滾輪或 ＋、－。在地圖可恢復預設遠近。'+(room.shop()?
   '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時可以看、開關門'+(modernItems?'、坐下和躺下':'')+'。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝、配色。大廳逛衣櫃不計時，進島後會繼續計時。':
   '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。點笑臉進衣櫃換裝、配色。自己玩的作品存在這台裝置，舊房號房間只能試穿。'),[
   ['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
@@ -890,7 +974,7 @@ function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt((light?1450000:1800000)/(w*h)))));
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();defaultAim();dirty=true;
   if(controls.editing&&!lost){
-    follow();terrain.update(camera);collection.tick(camera);renderer.render(scene,camera);
+    follow();terrain.update(camera);skyView();collection.tick(camera);renderer.render(scene,camera);
   }
 }
 onresize=resize;resize();
@@ -914,9 +998,21 @@ function restPose(f,e){
 function pose(t){
   avatar.root.rotation.x=0;
   avatar.root.position.copy(visual);
-  avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI),run,climb,resting,climbing,swimming);
+  avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI),run,climb,resting,climbing,swimming,flying);
   const {floor}=support(visual.x,visual.y,visual.z,true);
   shadow.position.set(visual.x,floor+.012,visual.z);shadow.visible=!resting&&(floor>=3||floor<1||!world.wet(visual.x,visual.z));
+}
+// Extend the draw distance only. Leave the terrain picking list untouched.
+const skyFrustum=new T.Frustum(),skyMatrix=new T.Matrix4();
+function skyView(){
+  const lift=T.MathUtils.clamp((camera.position.y-11)/25,0,1);
+  scene.fog.near=18+lift*42;scene.fog.far=42+lift*64;
+  if(!lift)return;
+  skyFrustum.setFromProjectionMatrix(skyMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  for(const mesh of scene.children)if(!mesh.visible&&mesh.material?.map===terrain.map&&mesh.geometry?.boundingBox){
+    const box=mesh.geometry.boundingBox;
+    mesh.visible=box.distanceToPoint(camera.position)<scene.fog.far&&skyFrustum.intersectsBox(box);
+  }
 }
 let prev=performance.now();
 function frame(now){
@@ -932,16 +1028,16 @@ function frame(now){
       m.scale.setScalar(Math.max(0,1.8-age*2.5));
     });
   }
-  if(controls.editing)return;
-  if(overlay.hidden&&!wardrobe.showing)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
+  if(controls.editing&&!gliding)return;
+  if(gliding||overlay.hidden&&!wardrobe.showing)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
   const t=now*.001;
   pose(t);audioFX.update(world,p);
-  follow();room.labels();terrain.update(camera);
+  follow();room.labels();terrain.update(camera);skyView();
   if(liquids.update(now,p,camera))dirty=true;
   if(shownRot!==rotation()+(turn>=4?4:0)){
     shownRot=rotation()+(turn>=4?4:0);$('tray').children[slot].firstChild.replaceWith(cubeIcon(selected,shownRot));
   }
-  if(dirty||walk||!ground||drift||land>0)preview();
+  if(dirty||walk||!ground&&!flying||velocity.y||drift||land>0)preview();
   placement.update(now,yaw,camera);
   if(maskVersion!==world.waterVersion){maskVersion=world.waterVersion;waterMask.needsUpdate=true}
   sea.material.uniforms.clock.value=t;

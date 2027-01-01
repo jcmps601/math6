@@ -182,7 +182,13 @@ function islandRoom(){
       ['離開房間',leave,'danger'],['繼續蓋',closePanel,'primary']])
   }
   badge.onclick=panelRoom
+  function landNow(){
+    if(!flying&&!gliding)return
+    if(ready&&start?.flight!==undefined)send(['land'])
+    relocate(world.landing(p.x,p.y,p.z))
+  }
   function leave(silent=false){
+    landNow()
     collection.reset();buckets=true;modernItems=climbing=false;resting=null;unlocked.clear()
     controls.cancel();wardrobe.clear();school?.reset();permission(false);renewed=false
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
@@ -207,6 +213,7 @@ function islandRoom(){
       clearTimeout(timeout)
       if(socket!==s)return
       if(ready&&performance.now()-connectedAt>30000)attempt=0
+      landNow()
       if(ready)offlineUntil=performance.now()+20000
       socket=null;ready=false;clearTimeout(watch);clearTimeout(pumpTimer);s.close()
       controls.cancel();school?.pause()
@@ -262,7 +269,18 @@ function islandRoom(){
       if(m.kind==='end'&&m.released&&school)return school.release(code)
       if(m.kind==='end')return disconnect(m.code)
       if(m.kind==='permission'){permission(m.visitor);say(visitor?(modernItems?'參觀時可以開關門、坐下和躺下。':'現在是參觀中，可以點門開關。'):'你是夥伴了，可以一起蓋！',5000);if(!overlay.hidden&&school?.allowed())panelRoom()}
-      if(m.kind==='rules'){shared=m.shared;status()}
+      if(m.kind==='rules'){
+        shared=m.shared
+        if(typeof m.flight==='boolean'){
+          start.flight=m.flight
+          if(!m.flight&&flying&&!school?.teacher()){
+            if(world.wet(p.x,p.z))landNow()
+            else flight(false,true)
+            say('島主關掉飛行了，正在降落。')
+          }
+        }
+        status()
+      }
       if(m.kind==='start'){start=m;ready=false;return}
       if(m.kind==='taken')say('這裡有人坐了！')
       if(m.kind==='found'){
@@ -272,6 +290,7 @@ function islandRoom(){
       if(m.kind==='people'){
         const next=m.people.find(c=>c.id===me)?.rest||null
         if(next&&!resting){yaw=(next.facing??next.rot)*Math.PI/2+(firstPerson?Math.PI:0);pitch=.18}
+        if(next)landNow()
         resting=next
         host=m.host;roster=m.people.map(x=>typeof x.name==='string'?x.name:names[x.name]);count=roster.filter(n=>n!=='老師').length;people(m.people);school?.rosterChanged();status();dirty=true
       }
@@ -287,6 +306,7 @@ function islandRoom(){
     }
   }
   function relocate(point){
+    flight()
     p.set(...world.safe(...point));visual.copy(p);camY=peakY=p.y
     climb=drift=null;vy=0;ground=true;dirty=true;lastPose=''
   }
@@ -296,6 +316,7 @@ function islandRoom(){
     collection.reset(school&&start.displays,school,start.fish,start.pets)
     buckets=start.flow===411;modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
     resting=null;climbing=false
+    if(!solo)landNow()
     const reconnect=!!solo
     if(reconnect&&capabilitiesChanged)loadBelt(school?.seat()??"solo")
     if(!solo){
@@ -332,12 +353,14 @@ function islandRoom(){
       if(solo&&ready&&!school.trial())wardrobe.sync()
     })
     for(const q of pending){q.sent=false;optimistic(q)}
-    relocate(start.at);pump()
+    relocate(start.at)
+    if(reconnect)for(const q of pending)if(q.pose[9]>1)q.pose=poseNow()
+    pump()
   }
   function send(a){if(socket?.readyState===1)socket.send(JSON.stringify(a))}
   function poseNow(){
     const c=climb
-    return [p.x,p.y,p.z,visual.x,visual.y,visual.z,avatar.root.rotation.y,phase,walk,+!ground,land,run,
+    return [p.x,p.y,p.z,visual.x,visual.y,visual.z,avatar.root.rotation.y,phase,walk,flying?2:gliding?1.5:+!ground,land,run,
       c?.u||0,c?.height||0,c?.remaining||0,c?.travel||0,c?.foot||0]
   }
   function position(pose){
@@ -473,7 +496,10 @@ function islandRoom(){
   }
   function movePeer(id,pose){
     const f=friends.get(id)
-    if(f){f.to=pose;f.since=performance.now();f.from=f.pose.slice();dirty=true}
+    if(f){
+      const delta=pose[6]-f.pose[6]
+      pose[6]=f.pose[6]+Math.atan2(Math.sin(delta),Math.cos(delta))
+      f.to=pose;f.since=performance.now();f.from=f.pose.slice();dirty=true}
   }
   function action(id,e,old){
     const f=friends.get(id);if(f)f.wave=1
@@ -502,7 +528,7 @@ function islandRoom(){
       if(!f.root.visible)f.placed=false
       f.wave=Math.max(0,f.wave-dt*3.6)
       if(f.root.visible)f.animate(now*.001,a,w,air>.5,down,Math.sin(f.wave*Math.PI),stride,
-        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null,f.rest,f.ladder,!!world.flow.touch(x,y,z,1,.24,.64,true))
+        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null,f.rest,f.ladder,!!world.flow.touch(x,y,z,1,.24,.64,true),f.to[9]===2)
     }
   }
   // Only the render root moves. Reserve the local player's spot first, then
@@ -626,7 +652,7 @@ function islandRoom(){
     if(!solo)return
     let hidden=0,column=0
     const placed=[],occupied=[visual],boxes=[]
-    const obstacles=friends.size?['stick','jump','dock','put','cut','copy','rotate','hand','collapse','perspective','roomStatus'].map(id=>$(id).getBoundingClientRect()):[]
+    const obstacles=friends.size?['stick','jump','descend','dock','put','cut','copy','rotate','hand','collapse','perspective','roomStatus'].map(id=>$(id).getBoundingClientRect()):[]
     const covered=(x,y,w,h)=>obstacles.some(b=>b.width&&x+w>b.left&&x-w<b.right&&y+h>b.top&&y-h<b.bottom)
     if(avatar.root.visible){
       screen.copy(visual);screen.y+=1.34;screen.project(camera)
@@ -713,6 +739,9 @@ function islandRoom(){
     if(solo&&!document.hidden&&ready){lastPing=-Infinity;send(['ping',performance.now()])}
   })
   return {title,lobby,panelRoom,tick,labels,
+    land:landNow,
+    flightSupported:()=>!solo||typeof start?.flight==="boolean",
+    canFly:()=>!solo||ready&&typeof start?.flight==='boolean'&&(school?.teacher()||start.flight&&(!school||school.allowed())),
     shop:()=>school,shopCode:()=>solo&&ready?code:null,
     baseColor:()=>school||solo?hue:color,
     wear:(items,dye)=>{if(start?.features===2&&school?.trial())send(['wear',items,dye])},get visiting(){return visitor},get active(){return !!solo},

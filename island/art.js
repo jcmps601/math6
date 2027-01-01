@@ -418,7 +418,15 @@ function createAvatar(options={}){
   }
   const smile=new T.Mesh(new T.TorusGeometry(.078,.018,6,16,Math.PI),new T.MeshBasicMaterial({color:0x39263a}));
   smile.rotation.z=Math.PI;smile.position.set(0,-.069,.495);head.add(smile);
-  function animate(t,phase,walk,air,land,wave,stride=0,step=null,rest=null,ladder=false,swim=false){
+  const cloud=new T.Group();root.add(cloud);cloud.visible=false;
+  for(const [x,y,w] of [[-.28,-.07,.44],[.29,-.06,.48],[0,-.03,.53]]){
+    const puff=new T.Mesh(new T.BoxGeometry(w,x ? .17 : .24,x ? .44 : .56),new T.MeshBasicMaterial({color:x?0xc5f3ff:0xffffff}));
+    puff.position.set(x,y,0);cloud.add(puff);
+  }
+  function animate(t,phase,walk,air,land,wave,stride=0,step=null,rest=null,ladder=false,swim=false,fly=false){
+    cloud.visible=fly;
+    const bob=fly ? .045*Math.sin(t*3):0;
+    cloud.position.y=bob;
     const u=step?.u||0,lift=step?Math.min(1,step.height):0;
     const lean=lift*Math.sin(u*Math.PI),dip=lift*Math.sin(Math.min(1,u*2.8)*Math.PI);
     body.rotation.x=.18*lean+.075*stride*walk;
@@ -432,6 +440,7 @@ function createAvatar(options={}){
     body.position.z=asleep?-.26:.04*lean;
     head.position.z=asleep?.26:0;
     body.position.y=.58+.017*Math.sin(t*3)+(step?-(.037-.029*stride)*dip:walk*.035*Math.abs(Math.cos(phase)))-.115*land;
+    if(fly){body.rotation.x=.11+.21*walk;body.position.y=.67+bob}
     head.rotation.z=.035*Math.sin(t*2);
     eyes.forEach(e=>e.scale.y=asleep||t%3.4<.13?.08:1);
     feet.forEach((f,i)=>{
@@ -463,6 +472,10 @@ function createAvatar(options={}){
         body.rotation.x=.17+.14*walk;
         f.position.y=.13+.09*stroke;f.position.z=-.16+.13*stroke;
         hands[i].rotation.x=-1.32+.66*stroke;
+      }
+      if(fly){
+        f.position.y=.12+bob;f.position.z=-.09-.2*walk;
+        hands[i].rotation.x=-.65-.4*walk;
       }
       if(asleep){f.position.z=-.33;f.position.y=0;hands[i].rotation.x=0}
       if(rest&&IslandBlocks.list[rest.type].sit){

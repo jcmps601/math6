@@ -3,7 +3,7 @@ function createControls(){
   const key='island-trial401-controls-v1';
   const $=id=>document.getElementById(id);
   const modeIds=[...$('modes').querySelectorAll('button[id]')].map(b=>b.id);
-  const ids=['stick','jump',...modeIds,'dock','perspective','collapse'];
+  const ids=['stick','jump',...modeIds,'dock','perspective','collapse','descend'];
   const names={stick:'搖桿',jump:'跳',dock:'攜帶列與背包',perspective:'視角',collapse:'收合工具列'};
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
@@ -21,7 +21,7 @@ function createControls(){
     try{
       const data=JSON.parse(localStorage.getItem(key));
       for(const v of [data?.portrait,data?.landscape])if(v?.items){
-        for(const id of ['hand','perspective','collapse'])if(!v.items[id])v.items[id]=defaults().items[id]
+        for(const id of ['hand','perspective','collapse','descend'])if(!v.items[id])v.items[id]=defaults().items[id]
       }
       if(data&&validate(data.portrait)&&validate(data.landscape))return data;
       if(data!==null)localStorage.removeItem(key);
@@ -43,7 +43,7 @@ function createControls(){
     base={};
     for(const id of ids){
       const r=$(id).getBoundingClientRect();
-      base[id]={x:r.left,y:r.top,w:r.width,h:r.height};
+      base[id]=id==='descend'?{w:64,h:64,x:base.jump.x,y:base.jump.y-74}:{x:r.left,y:r.top,w:r.width,h:r.height};
     }
     document.body.classList.remove('measuring');
   }
@@ -83,6 +83,9 @@ function createControls(){
     }
     for(const id of ids){
       const c=profile.items[id],r=out[id];
+      if(id==='descend'&&c.x===null){
+        r.x=out.jump.x+(out.jump.w-r.w)/2;r.y=out.jump.y-r.h-10;
+      }
       // Fractions of available travel keep edge-aligned controls on the edge.
       if(c.x!==null){
         r.x=area.x+c.x*(area.w-r.w);r.y=area.y+c.y*(area.h-r.h);
@@ -105,7 +108,7 @@ function createControls(){
     return bad.size;
   }
   function paint(id){
-    const r=rects[id],c=current().items[id],s=c.scale/100;
+    const r=rects[id],c=(current()||defaults()).items[id],s=c.scale/100;
     const el=$(id),style=el.style;
     const font=clamp(Math.floor((id==='jump'?21:17)*s),14,Math.min(26,Math.floor(r.w/2.6)));
     const icon=clamp(r.w-font-7,16,Math.round(24*s));
@@ -115,12 +118,13 @@ function createControls(){
   }
   // For a narrower window, search the edges of already placed controls
   // before falling back to the standard layout. Never rewrite saved anchors.
-  function fitWindow(){
+  function fitWindow(onlyDown=false){
     const placed=[{x:area.x,y:area.y,w:Math.min(250,area.w-64),h:48}];
-    const order=[...ids].sort((a,b)=>rects[b].w*rects[b].h-rects[a].w*rects[a].h);
+    const order=ids.slice(0,-1).sort((a,b)=>rects[b].w*rects[b].h-rects[a].w*rects[a].h);
+    order.push('descend');
     for(const id of order){
       const r=rects[id];
-      if(placed.some(p=>intersects(p,r))){
+      if((!onlyDown||id==="descend")&&placed.some(p=>intersects(p,r))){
         const xs=[r.x,area.x,area.x+area.w-r.w],ys=[r.y,area.y,area.y+area.h-r.h];
         for(const p of placed){
           xs.push(p.x+p.w+4,p.x-r.w-4);
@@ -139,16 +143,27 @@ function createControls(){
     }
     return true;
   }
+  function standard(){
+    document.body.classList.remove('placed');
+    for(const id of ids)if(id!=='descend')rects[id]={...base[id]};
+    if(!fitWindow(true)){
+      rects.descend={...base.descend,w:44,h:44};
+      fitWindow(true);
+    }
+    paint('descend');
+  }
   function render(){
-    const profile=current();
-    if(!profile||(!draft&&profile.preset==='normal'&&ids.every(id=>{
-      const c=profile.items[id];return c.x===null&&c.scale===100&&c.alpha===100;
-    }))){document.body.classList.remove('placed');return}
+    const profile=current()||defaults();
     rects=arrange(profile);
+    if(!draft&&profile.preset==='normal'&&ids.slice(0,-1).every(id=>{
+      const c=profile.items[id];return c.x===null&&c.scale===100&&c.alpha===100;
+    })){
+      return standard();
+    }
     if(!draft&&!fitWindow()){
       // A valid layout may no longer fit a smaller split-screen window.
       // Keep the saved coordinates for when the original window returns.
-      document.body.classList.remove('placed');return;
+      return standard();
     }
     document.body.classList.add('placed');ids.forEach(paint);
   }
@@ -177,6 +192,10 @@ function createControls(){
     measure();render();if(draft){select(active);positionTools()}
   }
   function open(){
+    const hide=!room.flightSupported();
+    handles.descend.hidden=hide;
+    $('which').querySelector('[value="descend"]').hidden=hide;
+    $('descend').hidden=hide;
     clearInput();draft=JSON.parse(JSON.stringify(saved));
     $('adjust').hidden=false;document.body.classList.add('arranging');
     resize();
@@ -194,7 +213,7 @@ function createControls(){
       try{localStorage.setItem(key,JSON.stringify(saved))}
       catch{say('這次調整只會保留到關閉網頁。')}
     }
-    draft=null;grab=null;$('adjust').hidden=true;document.body.classList.remove('arranging');
+    $('descend').hidden=false;draft=null;grab=null;$('adjust').hidden=true;document.body.classList.remove('arranging');
     resize();clearInput();if(!forced)closePanel();dirty=true;
   }
   function place(id,x,y){

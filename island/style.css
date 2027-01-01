@@ -118,7 +118,7 @@ h2{margin:0 0 8px;font-size:22px}
 @media(max-height:480px) and (min-width:800px){#modes{left:40%}}
 /* Use real element dimensions so pointer capture, scrolling and hit areas agree. */
 body.placed #modes{display:contents;transform:none}
-body.placed #modes button,body.placed #stick,body.placed #jump,body.placed #dock{
+body.placed #modes button,body.placed #stick,body.placed #jump,body.placed #descend,body.placed #dock{
  position:absolute;transform:none;left:var(--x);top:var(--y);right:auto;bottom:auto;
  width:var(--w);height:var(--h);min-width:44px;min-height:44px;max-width:none;opacity:var(--alpha)
 }
@@ -397,7 +397,7 @@ body.visiting.placed.arranging #modes{display:contents!important}
  #overlay.catalog section{padding:9px}
 }
 
-body.inPanel:not(.arranging) :is(header,#stick,#jump,#perspective,#collapse,#dock,#modes,#roomStatus,#crosshair,#islandCrowd){visibility:hidden}
+body.inPanel:not(.arranging) :is(header,#stick,#jump,#descend,#perspective,#collapse,#dock,#modes,#roomStatus,#crosshair,#islandCrowd){visibility:hidden}
 @media(min-width:580px) and (max-width:659px) and (orientation:landscape){
  #dock{width:calc(100% - var(--l) - var(--r) - 58px);min-width:514px;height:50px}
  #tray,body.placed #dock #tray,.bagSlots{grid-template-columns:repeat(10,minmax(44px,1fr))}
@@ -539,3 +539,8 @@ body.inPanel #islandFind,body.arranging #islandFind{display:none}
 .petAwards small{font-size:14px;color:#43646c}
 .petAwards article{background:#e2f5ed}
 @media(max-height:480px){.petAwards #message:not(.fishInfo){grid-template-rows:auto auto}}
+
+#descend{position:absolute;left:var(--x);top:var(--y);width:var(--w,64px);height:var(--h,64px);border:3px solid #fffdf6dd;border-radius:50%;background:#85e6ff;box-shadow:0 4px #3492be;flex-direction:column;gap:0;padding:0;font-size:var(--font,16px);opacity:var(--alpha,1)}
+#descend svg{transform:rotate(180deg);width:20px;height:20px}
+body:not(.flying):not(.arranging) #descend{visibility:hidden}
+#handles [data-for=descend]{border-radius:50%}

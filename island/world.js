@@ -235,6 +235,34 @@ function createIsland(player, changed=()=>{},visual=null) {
     return x>=.34&&x<=N-.34&&z>=.34&&z<=N-.34&&!(wet(x,z)&&y>=1&&y<3)&&
       !blocked(x,y,z)&&!hot(x,y,z)&&Math.abs(surface(x,y-.04,z)-y)<.001;
   }
+  // The first sea cell is the shoreline. Bridges remain traversable.
+  function coast(x,z){
+    if(!wet(x,z))return true;
+    const i=Math.floor(x),k=Math.floor(z);
+    return top(i,k)>=3||!wet(i-1,k)||!wet(i+1,k)||!wet(i,k-1)||!wet(i,k+1);
+  }
+  function landing(x,y,z){
+    function floor(a,b,h){
+      for(let j=Math.min(H,Math.ceil(h));j>=min;j--){
+        const t=surface(a,j-.05,b);
+        if(Number.isFinite(t)&&t<=h+.001&&foothold(a,t,b)&&
+          !flow.touch(a,t,b,1,.34,1.77)&&(!wet(a,b)||t>=3||h<1))return [a,t,b];
+      }
+    }
+    const below=floor(x,z,y);
+    if(below)return below;
+    let best,dist=Infinity;
+    for(let r=0;r<=N&&r<=dist+1;r++){
+      for(let i=-r;i<=r;i++)for(let k=-r;k<=r;k++){
+        if(Math.max(Math.abs(i),Math.abs(k))!==r)continue;
+        const a=Math.floor(x)+i+.5,b=Math.floor(z)+k+.5,d=Math.hypot(a-x,b-z);
+        if(d>=dist||a<0||b<0||a>=N||b>=N||wet(a,b)&&top(Math.floor(a),Math.floor(b))<3)continue;
+        const spot=floor(a,b,H);
+        if(spot){best=spot;dist=d}
+      }
+    }
+    return best||safe(x,H,z);
+  }
   function refuge(x,y,z,last,excludeCenter=false){
     let best=null,dist=Infinity;
     function tryCell(i,j,k){
@@ -470,7 +498,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     legacySave=version!==4;
     return color;
   }
-  return {...islandSize,flow,hot,foothold,refuge,get minY(){return min},volume:cells.length,index,lit,
+  return {...islandSize,flow,hot,coast,landing,foothold,refuge,get minY(){return min},volume:cells.length,index,lit,
     get waterVersion(){return waterVersion},water,wet,freezeWater,
     native:e=>base[index(e.x,e.y,e.z)]===raw(e.x,e.y,e.z),ore,ladder,shape,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
     get legacySave(){return legacySave},undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};

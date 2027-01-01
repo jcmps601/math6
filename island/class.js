@@ -270,10 +270,11 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
         if(north<south)region='N'
       }
       if(petView&&!!petView.selectedIndex!==collection.showing())collection.togglePets()
-      run(r?'settings':'create',{...(r?{code:r.code,revision:r.revision}:{region}),a:a.selectedIndex,n:n.selectedIndex,...(visits?{visits:!!visits.selectedIndex}:{}),shared:!!share.selectedIndex,invites:[...choices]},done)
+      run(r?'settings':'create',{...(r?{code:r.code,revision:r.revision}:{region}),a:a.selectedIndex,n:n.selectedIndex,...(visits?{visits:!!visits.selectedIndex}:{}),...(flight?{flight:!!flight.selectedIndex}:{}),shared:!!share.selectedIndex,invites:[...choices]},done)
     },'primary']])
     const a=select(box,'形容詞',adj,r?.a),n=select(box,'島名',nouns,r?.n)
     const share=select(box,'夥伴互相拆',['關閉','開放'],+!!r?.shared)
+    const flight=cache.flight?select(box,'可以飛行',['關閉','開啟'],r?.flight===false?0:1):null
     const petView=r&&collection.pets?select(box,'顯示寵物（這台裝置）',['關閉','開啟'],+collection.showing()):null
     overlay.classList.add('ownerSettings')
     const visits=cache.numbered?select(box,'開放參觀',['關閉','開放'],r&&r.visits!==false?1:0):null
@@ -434,6 +435,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     until=performance.now()+pass.left;lastSave=performance.now()
   }
   function pause(){
+    if(live())room.land()
     if(until){save();beat(true)}
     until=lease=0
     if(pass?.left===0&&!expired&&!intent)queueMicrotask(()=>{
