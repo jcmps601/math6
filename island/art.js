@@ -6,7 +6,58 @@ function tile(type,side){
   const g=c.getContext('2d');
   function rect(color,...args){g.fillStyle=color;g.fillRect(...args)}
   rect(paints[type-1],0,0,32,32);
-  if(IslandBlocks.textures[type-68]?.color)return c;
+  const design=IslandBlocks.textures[type-68]
+  if(design?.color){
+    const p=design.pattern,shadow='#35274547',shine='#ffffff70'
+    if(!p)return c
+    if(p==='音符'){
+      if(side===1){
+        rect('#fff',7,19,10,7);rect('#fff',15,6,3,17);rect('#fff',18,7,6,4);rect('#fff',22,10,3,4)
+      }else if(!side){
+        const bits=['010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111'][design.digit-1]
+        for(let j=0;j<15;j++)if(bits[j]==='1')rect('#fff',10+j%3*4,6+Math.floor(j/3)*4,4,4)
+      }
+      return c
+    }
+    if(p.includes('木')){
+      const step=p==='木地板'?4:8
+      for(let y=0;y<32;y+=step){
+        rect('#50341945',0,y,32,1)
+        rect('#61360d24',(y*3+3)%22,y+2,9,1)
+        if(y%3===0)rect('#583a222b',(y*5+6)%32,y,1,step)
+        if(step===8)rect('#fff2',y%14,y+5,16,1)
+      }
+      return c
+    }
+    if(p==='磁磚'||p==='條紋壁紙'){
+      for(let j=0;j<32;j+=16){
+        rect('#ffffffaa',j,0,p==='磁磚'?1:8,32)
+        if(p==='磁磚')rect('#fff',0,j,32,1)
+      }
+      return c
+    }
+    if(p==='竹牆'){
+      for(let x=0;x<32;x+=8){
+        rect('#275c2540',x,0,1,32);rect('#fff3',x+2,0,2,32)
+        rect('#477925',x,x*3%32,8,2);rect('#ebff9966',x,x*3%32+2,8,1)
+      }
+      return c
+    }
+    for(let i=0;i<32;i+=8){
+      if(p==='白磚'){
+        rect(shadow,0,i,32,1);rect(shadow,i*3%32,i,1,8)
+      }else if(p==='瓦'){
+        rect(shadow,i,0,2,32);rect(shine,i+2,0,2,32)
+        rect(shadow,i,i%16,8,2)
+      }else if(p==='花壁紙'){
+        for(let j=i%16;j<32;j+=16){rect('#fff',i,j+2,7,3);rect('#fff',i+2,j,3,7);rect('#fc3',i+2,j+2,3,3)}
+      }else for(let j=0;j<8;j++){
+        const x=i+j,k=p==='葉'?4:p==='混凝土'?1:2
+        rect(j%2?shine:shadow,x,p==='大理石'?Math.floor(x*.75)+i%3:(x*x*7+5*x)%32,k,k)
+      }
+    }
+    return c
+  }
   if(type===1&&side)rect(paints[1],0,side===2?0:9,32,32);
   for(let i=0;i<35;i++){
     const x=(i*19+type*7)%32,y=(i*i*7+i*13+type)%31;
@@ -82,13 +133,33 @@ function tile(type,side){
 }
 // Keep the original atlas dimensions and UVs. Fixtures use vertex RGB over
 // the unused top row of the last solid nest swatch.
-const atlas=document.createElement('canvas'),count=IslandBlocks.list[247].model.reduce((n,b)=>Math.max(n,b[6]),0);
+const atlas=document.createElement('canvas'),count=68+IslandBlocks.textures.length;
 atlas.width=count*32;atlas.height=96;
 for(let i=0;i<count;i++)for(let j=0;j<3;j++)atlas.getContext('2d').drawImage(tile(i+1,j),32*i,32*j);
 const neutralTile=atlas.getContext('2d')
 neutralTile.fillStyle='#fff';neutralTile.fillRect((count-1)*32,0,32,32)
 // Visual pieces only. Keep the shared world hit boxes unchanged.
 function displayPieces(v,model,thumbnail=false){
+  const views=IslandBlocks.list[v.type].views
+  const d=IslandBlocks.list[v.type]
+  if(views||d.units||d.fixture||d.nest){
+    const pieces=views?.[v.rot]||model
+    // Recess only coincident, overlapping surfaces. Keep world contacts intact.
+    const result=[]
+    for(const source of pieces){
+      const b=source.slice()
+      for(const a of result){
+        for(let k=0;k<6;k++){
+          const u=(k+1)%3,w=(k+2)%3
+          if(Math.abs(a[k]-b[k])<1e-6&&b[u]<a[u+3]&&a[u]<b[u+3]&&b[w]<a[w+3]&&a[w]<b[w+3])
+            b[k]+=(k<3?1:-1)*.035
+        }
+      }
+      result.push(b)
+    }
+    if(d.food&&!thumbnail)for(const b of result)for(let k=0;k<6;k++)b[k]=b[k]*.7+(k%3===1?0:2.4)
+    return result
+  }
   if(v.type===239){
     const pieces=[[2,0,6.55,14,2,9.45,32],[2,1.8,6.55,14,2.2,9.45,10],
       [6.6,2.2,7,9.4,5,9,10],[5,4,7,11,6,9,10],[4.5,6,7,11.5,13,9,10]]
@@ -112,25 +183,30 @@ function cubeIcon(type,rot=0){
   const parts=v.parts.flatMap(({model},i)=>displayPieces(v,model,true).map(b=>{
     const a=b.slice();for(let j=0;j<6;j++)a[j]+=16*v.offsets[i][j%3];return a;
   }));
-  const project=(x,y,z)=>[x*.95-z*.69,x*.38+z*.5-y*1.14];
-  const points=parts.flatMap(([x,y,z,X,Y,Z])=>[project(x,y,Z),project(X,Y,z),project(X,y,Z),project(x,Y,z)]);
+  const project=(x,y,z)=>[x*.95-z*.69,x*.38+z*.5-y*1.14]
+  const slopePoint=(x,y,z,h)=>{
+    const u=v.rot%2?x:z
+    if(d.ridge&&h&&y)return project(x,y-Math.abs((v.rot>=2?16-u:u)-8)*.875,z)
+    return project(x,y-(h&&(!d.slope||y)?h*((v.rot>=2?16-u:u)-(d.slope?0:3))/(d.slope?16:13):0),z)
+  }
+  const points=parts.flatMap(([x,y,z,X,Y,Z,,,,,h])=>[x,X].flatMap(a=>[y,Y].flatMap(b=>[z,Z].map(c=>slopePoint(a,b,c,h)))))
   const bounds=[0,1].map(i=>[Math.min(...points.map(p=>p[i])),Math.max(...points.map(p=>p[i]))]);
   const k=130/Math.max(24,...bounds.map(([a,b])=>b-a));
   g.translate(...bounds.map(([a,b])=>72-k*(a+b)/2));g.scale(k,k);
   const depth=b=>b[0]+b[3]+b[1]+b[4]+1.35*(b[2]+b[5]);
-  for(const [x,y,z,X,Y,Z,t,,tilt] of parts.sort((a,b)=>depth(a)-depth(b))){
+  for(const [x,y,z,X,Y,Z,t,,tilt,,fall] of parts.sort((a,b)=>depth(a)-depth(b))){
     function face(row,shade,p,u,v){
-      if(d.nest||d.fixture){
+      if(d.nest||d.fixture||tilt){
         g.save()
         if(tilt){
-          const axis=v.rot%2?2:0,theta=tilt*([1,2].includes(v.rot)?-1:1)
+          const axis=rot%2?2:0,theta=tilt*([1,2].includes(rot%4)?-1:1)
           const center=project((x+X)/2,(y+Y)/2,(z+Z)/2)
           const axisX=axis===2?-.69:.95,axisY=axis===2?.5:.38
           g.translate(...center);g.transform(axisX,axisY,0,-1.14,0,0)
           g.rotate(theta);g.transform(1/axisX,axisY/(1.14*axisX),0,-1/1.14,0,0)
           g.translate(-center[0],-center[1])
         }
-        const radius=t===count?.055:Math.min(.92,Math.hypot(...u)*.32,Math.hypot(...v)*.32)
+        const radius=.035
         g.beginPath()
         for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
           g.lineTo(p[0]+a*u[0]+b*v[0],p[1]+a*u[1]+b*v[1])
@@ -142,6 +218,17 @@ function cubeIcon(type,rot=0){
       g.save();g.transform(...u,...v,...p);
       g.drawImage(atlas,(t-1)*32,row*32,32,32,0,0,1,1);
       g.fillStyle='rgba(20,32,65,'+shade+')';g.fillRect(0,0,1,1);g.restore();
+    }
+    if(fall){
+      const poly=(shade,...points)=>{
+        g.beginPath()
+        for(const pt of points)g.lineTo(...slopePoint(...pt,fall))
+        g.closePath();g.fillStyle=new T.Color(paints[t-1]).multiplyScalar(shade).getStyle();g.fill()
+      }
+      poly(.78,[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z])
+      poly(.54,[X,y,Z],[X,y,z],[X,Y,z],[X,Y,Z])
+      poly(1,[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z])
+      continue
     }
     face(1,.09,project(x,Y,Z),project(X-x,0,0),project(0,y-Y,0));
     face(1,.28,project(X,Y,Z),project(0,0,z-Z),project(0,y-Y,0));
@@ -237,28 +324,52 @@ function createTerrain(scene,world){
         for(let j=0;j<3;j++)verts.push((a[9+j]+a[3+j]*u+a[6+j]*v?b[j+3]:b[j])/16);
         verts.push((b[6]-1+.02+.96*u)/count,1-(row+.98-.96*v)/3,luminous(c)?1:a[12]*(row&&!v?.84:1));
       }
-      if(d.nest||d.fixture){
-        // Rounded rails baked once into the existing terrain batch.
-        const radius=IslandBlocks.radiusOf(b),rot=IslandBlocks.variants[c&4095].rot
-        function corner(u,v){
-          const {point,normal,len}=IslandBlocks.corner(b,rot,a,u,v,radius)
-          // Encode the local footprint in the solid swatch for picking overhanging rails.
-          return [...point,((d.fixture?count:b[6])-.75+.5*point[0])/count,(d.fixture?.75:.42)+.16*point[2],.81+(.18*normal[1]-.09*normal[0]+.045*normal[2])/len]
+      if(d.food&&b[1]===0&&Math.abs(b[3]-b[0]-9.8)<.01){
+        // Split the plate into an octagonal top and base plus eight edge strips.
+        if(f!==0)continue
+        const ring=[[1,5],[5,1],[11,1],[15,5],[15,11],[11,15],[5,15],[1,11]]
+        const vertex=(i,high)=>[(2.4+ring[i][0]*.7)/16,b[high?4:1]/16,(2.4+ring[i][1]*.7)/16]
+        const emit=(points,shade)=>quads.push({a,outer:false,verts:points.flatMap(p=>[...p,verts[3],verts[4],shade])})
+        for(let j=0;j<8;j++){
+          const k=(j+1)%8
+          emit([vertex(j,false),vertex(j,true),vertex(k,true),vertex(k,false)],.68+.13*Math.cos(j))
         }
-        const pigment=d.fixture?new T.Color(paints[b[6]-1]):null
-        const stops=d.fixture?[0,.5,1]:[0,.18,.82,1],grid=stops.map(v=>stops.map(u=>corner(u,v)))
-        for(let j=0;j<stops.length-1;j++)for(let i=0;i<stops.length-1;i++)
-          quads.push({a,outer:false,pigment,core:b[7],verts:[...grid[j][i],...grid[j][i+1],...grid[j+1][i+1],...grid[j+1][i]]})
+        for(const ids of [[0,1,2,3],[0,3,4,7],[7,4,5,6]]){
+          emit(ids.map(j=>vertex(j,true)).reverse(),1)
+          emit(ids.map(j=>vertex(j,false)),.62)
+        }
         continue
+      }
+      if(d.fixture||b[8]){
+        const pigment=d.fixture?new T.Color(paints[b[6]-1]):null
+        for(let k=0;k<24;k+=6){
+          if(d.fixture){verts[k+3]=(count-.5)/count;verts[k+4]=.85}
+          if(b[8]){
+            const rot=IslandBlocks.variants[c&4095].rot,axis=rot%2?2:0
+            const angle=b[8]*([1,2].includes(rot)?-1:1),cos=Math.cos(angle),sin=Math.sin(angle)
+            const x=(b[axis]+b[axis+3])/32,y=(b[1]+b[4])/32,u=verts[k+axis]-x,v=verts[k+1]-y
+            verts[k+axis]=x+cos*u-sin*v;verts[k+1]=y+sin*u+cos*v
+          }
+        }
+        quads.push({a,outer:false,pigment,core:b[7],verts})
+        continue
+      }
+      if(b[10]){
+        const r=IslandBlocks.variants[c&4095].rot
+        for(let k=0;k<24;k+=6){
+          const z=verts[k+(r%2?0:2)]
+          if((d.slope||d.ridge)&&verts[k+1]===0)continue
+          verts[k+1]-=Math.max(0,-b[10])/16+b[10]/16*((r>=2?1-z:z)*16-(r>=2?16-b[r%2?3:5]:b[r%2?0:2]))/(b[r%2?3:5]-b[r%2?0:2])
+        }
       }
       // For a repeated extrusion the neighbouring end cap is identical.
       // Keep decorative edges and asymmetric parts (doors, arms, handles).
-      const cap=outer&&!d.solid&&!d.fit&&b[axis]===0&&b[axis+3]===16
+      const cap=!b[10]&&outer&&!d.solid&&!d.fit&&b[axis]===0&&b[axis+3]===16
       const keys=[]
       for(let k=0;k<24;k+=6)keys[k]=lighting.anchor(0,0,0,a,verts,k)-lighting.index(0,0,0)
-      quads.push({a,outer,cap,keys,verts,top:!row&&d.solid&&!d.glow});
+      quads.push({a,outer:outer&&!b[10],cap,keys,verts,top:!row&&d.solid&&!d.glow});
     }
-    // Flatten the small rounded faces once per variant. A dense street can
+    // Flatten the pixel faces once per variant. A dense street can
     // reuse the same UVs, pigment and light anchor thousands of times.
     if(d.fixture){
       const size=quads.length*4
@@ -333,7 +444,7 @@ function createTerrain(scene,world){
       }
       const emitter=def.fixture||luminous(c)&&!def.auto||type===87?world.light(c,x,y,z):null
       if(emitter&&!def.auto&&(type!==257||c>>12===2))lights[id].push(...emitter)
-      if(y<from||y>=to||IslandBlocks.list[type].fish)continue;
+      if(y<from||y>=to||IslandBlocks.list[type].fish&&!world.localPlay)continue;
       while(layer<=y)offsets[(layer++)-bottom]=n;
       const variation=1-((x*71+z*31+y*43)%11)*.009;
       // Substitute only the cached surface template, after layer culling.
@@ -394,7 +505,7 @@ function createTerrain(scene,world){
           rgb[3*n]=rgb[3*n+1]=rgb[3*n+2]=Math.min(255,light*shade*255);
         }
       }
-      if(offset)owners.fill(1+x+128*z+16384*(y-bottom),start,n/4)
+      if(offset||def.art||def.nest||def.units)owners.fill(1+x+128*z+16384*(y-bottom),start,n/4)
     }
     while(layer<to)offsets[(layer++)-bottom]=n;
     if(cached){

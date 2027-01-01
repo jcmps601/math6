@@ -166,6 +166,7 @@ function createIsland(player, changed=()=>{},visual=null) {
   function fit(c,x,y,z){
     if(!c)return zero
     const v=variant(c),d=list[v.type]
+    if(d.lily&&y===2&&wet(x,z))return [0,.33,0]
     if(!d.fit)return zero
     const mount=d.mounts?v.state:0
     if(d.hanging||mount===2){
@@ -188,7 +189,8 @@ function createIsland(player, changed=()=>{},visual=null) {
       if(!d.floor||mount===1)return zero
     }
     const below=raw(x,y-1,z),base=list[get(x,y-1,z)]
-    if(!base?.table||([58,228].includes(base.type)&&variant(below).state))
+    const supported=base?.table||d.food&&[50,69,70,71,337,339].includes(base?.type)
+    if(!supported||([58,228].includes(base.type)&&variant(below).state))
       return d.fixture||v.type===98&&below?[0,contact(1,c,1)/16,0]:zero
     const delta=contact(below,c,1)
     if(!Number.isFinite(delta))return zero
@@ -230,7 +232,15 @@ function createIsland(player, changed=()=>{},visual=null) {
           }
     }
   }
+  const chimneys=new Map()
+  function indexChimney(i,c){
+    const v=variant(c)
+    if(v?.state&&list[v.type].smoke)chimneys.set(i,coords(i))
+    else chimneys.delete(i)
+  }
   function reindex(){
+    chimneys.clear()
+    for(let i=0;i<cells.length;i++)if(cells[i]>=2468&&cells[i]<4096)indexChimney(i,cells[i])
     for(let i=0;i<cells.length;i++)if(cells[i]&&list[variant(cells[i]).type].fit)refit(i)
   }
   const empty=[]
@@ -432,7 +442,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     if(record){history.push(op.old);if(history.length>100)history.shift()}
     const dirty=new Set();
     for(const [i,c] of op.changes){
-      cells[i]=c;
+      cells[i]=c;indexChimney(i,c);
       flow.edit(i,c&32768?list[variant(c).type].liquid:0);
       const {x,y,z}=coords(i),chunk=Math.floor(x/C)+R*Math.floor(z/C);
       mark(x,y,z);dirty.add(chunk);
@@ -479,7 +489,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     if(!applyEdit(history[history.length-1],undefined,false))return false;
     history.pop();return true;
   }
-  function reset(){moved.clear();extra.clear();flow.clear();cells.set(base);min=L;endLayer=deep;layers.fill(0);lit.fill(0);freezeWater();history.length=0}
+  function reset(){chimneys.clear();moved.clear();extra.clear();flow.clear();cells.set(base);min=L;endLayer=deep;layers.fill(0);lit.fill(0);freezeWater();history.length=0}
   // v4: bits 0..11 fixed variant (including rotation/state), 12..13 part,
   // 14 reserved state, 15 liquid source. Derived parts and flow are never stored.
   function pack(){
@@ -629,7 +639,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     legacySave=version!==4;
     return color;
   }
-  return {...islandSize,flow,hot,coast,overWater,landing,foothold,refuge,get minY(){return min},volume:cells.length,index,lit,
+  return {...islandSize,chimneys,flow,hot,coast,overWater,landing,foothold,refuge,get minY(){return min},volume:cells.length,index,lit,
     get waterVersion(){return waterVersion},water,wet,freezeWater,
     native:e=>base[index(e.x,e.y,e.z)]===raw(e.x,e.y,e.z),ore,ladder,shape,fit,light,shift:placementOffset,hits,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
     get legacySave(){return legacySave},undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};

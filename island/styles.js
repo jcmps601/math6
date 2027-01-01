@@ -23,7 +23,13 @@ const IslandStyles=(()=>{
     ;(k>=6&&(k+j)%2===0?rare:free).push(id)
     return id
   }))
+  const names='齊瀏海 斜瀏海 刺蝟頭 丸子頭 高馬尾 雙丸子 蓬蓬捲 中分長髮 雙辮子 閃電頭 牛仔褲 運動褲 工裝褲 蜜蜂褲 格紋褲 寶石褲 海洋褲 夜光褲 紅球鞋 黃雨鞋 黑皮鞋 藍跑鞋 粉花鞋 綠布鞋 探險靴 星光鞋'.split(' ')
+  for(const [start,n] of [[101,10],[111,8],[119,8]]){
+    const ids=Array.from({length:n},(_,i)=>start+i)
+    slots.push(ids)
+    for(const id of ids)([106,110,116,118,126].includes(id)?rare:free).push(id)
+  }
   const valid=v=>Array.isArray(v)&&v.length===3&&v.every((n,j)=>Number.isInteger(n)&&n>=0&&n<=(j===2?5:12))
-  return {slots,themes,sets,rare,free,valid}
+  return {names,slots,themes,sets,rare,free,valid}
 })()
 if(typeof module!=='undefined')module.exports=IslandStyles

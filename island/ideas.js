@@ -11,7 +11,7 @@ function ideaModel(card){
     })
   }
   for(const {x,y,z,type,code} of cells.values()){
-    for(const {a,outer,verts,top} of terrain.quads(code)){
+    for(const {a,outer,verts,top,pigment} of terrain.quads(code)){
       const neighbor=cells.get(key(x+a[0],y+a[1],z+a[2]))
       if(outer&&neighbor&&IslandBlocks.list[neighbor.type].solid&&(neighbor.type!==8||type===8))continue
       const n=xyz.length/3
@@ -21,7 +21,7 @@ function ideaModel(card){
         uv.push(verts[k+3],verts[k+4])
         const dim=top&&(cells.has(key(x+(k===6||k===12?1:-1),y+1,z))||cells.has(key(x,y+1,z+(k>=12?-1:1))))
         const light=verts[k+5]*(dim?.77:1)
-        rgb.push(light,light,light)
+        pigment?rgb.push(light*pigment.r,light*pigment.g,light*pigment.b):rgb.push(light,light,light)
       }
     }
   }

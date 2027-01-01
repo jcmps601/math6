@@ -2,6 +2,7 @@
 const outfitSlots=IslandStyles.slots
 const outfitNames=['脫下','雙芽盆栽','玉兔耳機','日出王冠','深海蛙鏡','莓果星鏡','晴空飛翼','夕陽蝶翼','小小火箭','檸檬雨衣','海灣水手','冰棒隊長','星光魔杖','虎斑貓耳','鯊魚鰭','荷包蛋','法師尖帽','消防帽','棒球帽','聖誕帽','鹿角樹','杯麵頭','圓框眼鏡','海盜眼罩','八字鬍','閃電面紋','貓掌背包','恐龍背刺','潛水氣瓶','彩虹披風','太空衛星','黃蜂條紋','西瓜背心','企鵝禮服','太空裝','籃球球衣','森林吊帶','蘿蔔棒','網球拍','海王三叉戟','小紅傘']
 for(const row of IslandStyles.themes)outfitNames.push(...row.slice(1))
+outfitNames.push(...IslandStyles.names)
 const fabric=[null,0xf44352,0xff8a27,0xffce38,0x7ebc35,0x15b793,0x37ceee,0x3475e0,0x8352d8,0xf665ad,0x915634,0xfffaf0,0x273450]
 const skinTones=[null,0xffe6d1,0xfbc999,0xdf9b6c,0xb9724c,0x854d36]
 function cleanOutfit(items){
@@ -9,7 +10,7 @@ function cleanOutfit(items){
 }
 // Bake painted boxes into one vertex-coloured mesh per occupied slot.
 const outfitCube=new T.BoxGeometry().toNonIndexed()
-function accessory(a,i,dye){
+function accessory(a,i,dye,hatOn){
   const {body:B,head:H,crown:C,rightHand:R}=a.joints
   const gold=0xffb317,cream=0xfff7e0,ink=0x203054,red=0xff3449,ice=0x40e6ec,pink=0xff5693
   let parent
@@ -167,7 +168,7 @@ function accessory(a,i,dye){
       break
     }
   }
-  if(id>40){
+  if(id>40&&id<=100){
     const k=Math.floor((id-41)/5),slot=(id-41)%5
     const main=[cream,0xd59a4b,gold,0x16bfae,white,0x313260,0x8354dc,0xb76a36,red,0x30344e,0x439ae7,0x146baa][k]
     const trim=[red,0x347355,ink,pink,blue,red,gold,0xffca58,white,0xff4dba,cream,ice][k]
@@ -309,6 +310,59 @@ function accessory(a,i,dye){
       }
     }
   }
+  if(i>=100&&i<110){
+    const k=i-100,c=dye||0x613928
+    const hair=(x,y,z,w,h,d,r)=>box(H,c,x,y,z,w,h,d,r)
+    if(!hatOn){
+      hair(0,.39,-.01,1.04,.22,.91)
+      hair(0,.3,.41,.94,.14,.17)
+      if(k===0)for(let j=-2;j<=2;j++)hair(j*.18,.25,.45,.16,.18,.12)
+      if(k===1)hair(-.06,.31,.48,.82,.24,.14,.28)
+      if(k===2)for(let j=-2;j<=2;j++)hair(j*.19,.56,-.05,.16,.2+.14*(j%2===0),.6,j*.13)
+      if(k===3)hair(0,.65,-.25,.44,.38,.44)
+      if(k===4)hair(0,.53,-.53,.4,.39,.46)
+      if(k===5)for(const s of [-1,1])hair(s*.44,.53,-.03,.37,.36,.44)
+      if(k===6)for(let j=-2;j<=2;j++)hair(j*.22,.41,.29,.28,.32+(j%2)*.08,.48,-j*.18)
+      if(k===7)for(const s of [-1,1])hair(s*.29,.29,.46,.39,.21,.16,-s*.32)
+      if(k===8)for(const s of [-1,1])hair(s*.51,.26,-.34,.32,.36,.32)
+      if(k===9)hair(0,.56,0,.28,.34,.9)
+    }
+    for(const s of [-1,1]){
+      if(!hatOn)hair(s*.46,.105,.23,.15,k===7?.86:.4,.39)
+      if(k===8&&!hatOn){
+        for(let j=0;j<4;j++)hair(s*(.57+j*.035),.04-j*.18,-.26,.18,.22,.22,j%2?.32:-.32)
+        box(H,ice,s*.67,-.41,-.26,.23,.07,.24)
+      }
+    }
+    if(k===4&&!hatOn){hair(0,.04,-.64,.36,.94,.4);box(H,gold,0,.37,-.64,.39,.085,.42)}
+    hair(0,-.2,-.41,.84,k===7?.68:.29,.15)
+  }
+  if(i>=110){
+    const shoes=i>=118,k=i-(shoes?118:110),foot=a.joints.leftFoot
+    const p=shoes?foot:foot.leg
+    const main=(shoes?[red,0xffba20,ink,0x1588eb,0xf976b2,0x0fb375,0x945030,0x864bce]:
+      [0x2675bf,0x354160,0x71a63d,0xffad29,0xcd4758,0x8142b3,0x36c5cf,0x303247])[k]
+    const trim=[cream,gold,cream,ink,cream,pink,cream,ice][k]
+    if(shoes){
+      box(p,main,0,.112,.045,.32,.19,.43)
+      box(p,trim,0,.033,.045,.33,.06,.44)
+      if(k===1||k===6)box(p,main,0,.24,0,.32,.17,.32)
+      if(k===0||k===3)for(let j=0;j<2;j++)box(p,trim,0,.21,.08+j*.073,.2,.02,.04)
+      if(k===2||k===7)box(p,trim,0,.135,.262,.25,.045,.02,k===2?.22:0)
+      if(k===4)box(p,trim,0,.22,.15,.19,.07,.09,.18)
+      if(k===5)box(p,cream,0,.141,.21,.32,.16,.125)
+      if(k===6)box(p,gold,0,.26,.16,.13,.065,.03)
+    }else{
+      box(p,main,0,0,0,.27,.339,.31)
+      box(p,k===1||k===7?main:trim,0,-.12,0,.281,.062,.32)
+      if(k===0||k===2)box(p,k?0x476a31:0x174881,0,.053,.16,.17,.135,.025)
+      if(k===1||k===7)for(const s of [-1,1])box(p,trim,.137*s,0,0,.015,.32,.065)
+      if(k===3||k===6)for(let j=0;j<2;j++)box(p,trim,0,.02+j*.08,0,.28,.036,.32)
+      if(k===4)for(let j=-1;j<=1;j++)box(p,ink,j*.085,0,.16,.028,.32,.02)
+      if(k===5)box(p,cream,0,.03,.16,.1,.1,.02,.785)
+      if(k===7)box(p,ice,0,0,.16,.15,.04,.02,.45)
+    }
+  }
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
@@ -317,22 +371,27 @@ function accessory(a,i,dye){
   if(a.opacity<1){mesh.material.transparent=true;mesh.material.opacity=a.opacity}
   if(a.root.userData.nightTint)islandNight.tint(mesh.material,a.root.userData.nightTint)
   parent.add(mesh);a.materials?.add(mesh.material)
+  if(i>=110){
+    mesh.mate=mesh.clone()
+    const right=a.joints.rightFoot
+    ;(i>=118?right:right.leg).add(mesh.mate)
+  }
   return mesh
 }
 function dress(a,items,dyes=[0,0,0]){
-  a.tint(fabric[dyes[0]],fabric[dyes[1]],skinTones[dyes[2]])
   const next=cleanOutfit(items)
+  a.tint(fabric[dyes[0]],fabric[dyes[1]]||(next[5]?0x613928:null),skinTones[dyes[2]])
   if(!a.gear)a.gear=[]
   next.forEach((id,j)=>{
-    if(id===(a.outfit?.[j]||0)&&!(j===3&&id>40&&a.shade!==dyes[0]))return
+    if(!(j===5&&(a.hairTint!==dyes[1]||!!next[0]!==!!a.outfit?.[0]))&&id===(a.outfit?.[j]||0)&&!(j===3&&id>40&&a.shade!==dyes[0]))return
     const old=a.gear[j]
     if(old){
-      a.materials?.delete(old.material);old.removeFromParent()
+      a.materials?.delete(old.material);old.removeFromParent();old.mate?.removeFromParent()
       old.geometry.dispose();old.material.dispose()
     }
-    a.gear[j]=id?accessory(a,id-1,fabric[dyes[0]]):null
+    a.gear[j]=id?accessory(a,id-1,fabric[j===5?dyes[1]:dyes[0]],!!next[0]):null
   })
-  a.shade=dyes[0];a.outfit=next
+  a.hairTint=dyes[1];a.shade=dyes[0];a.outfit=next
 }
 function createWardrobe(){
   let dyes=[0,0,0],storageKey='',items=cleanOutfit(),preview,modal,scene3,cam,gl
@@ -375,8 +434,9 @@ function createWardrobe(){
     studio()
     preview.setColor(room.baseColor())
     dress(preview,set||outfitSlots.map(ids=>ids.includes(id)?id:0))
-    preview.root.rotation.y=outfitSlots[2].includes(id)?2.65:.25
-    cam.left=-1.65;cam.right=1.65;cam.top=1.55;cam.bottom=-1.55;cam.updateProjectionMatrix()
+    preview.root.rotation.y=outfitSlots[2].includes(id)||id===109?2.65:id===105?1.22:.25
+    const zoom=id>110?.68:id>100?.91:1.55,offset=id>110?-.8:id>100?.32:0
+    cam.left=-zoom*1.065;cam.right=zoom*1.065;cam.top=zoom+offset;cam.bottom=-zoom+offset;cam.updateProjectionMatrix()
     const thumb=document.createElement('canvas')
     thumb.width=size;thumb.height=Math.round(size*136/144)
     gl.setSize(thumb.width,thumb.height,false);gl.render(scene3,cam)
@@ -499,9 +559,9 @@ function createWardrobe(){
       if(wear){
         items=wear.slice();dyes=tints.slice()
         try{localStorage.setItem(storageKey,JSON.stringify(items));localStorage.setItem(storageKey+'-colors',JSON.stringify(dyes))}catch{say('這次穿搭只保留到離島。')}
-        if(room.active)room.wear(items,dyes)
+        if(room.active)room.wear(items.slice(0,5),dyes)
       }
-      state={free:true,own:school?outfitSlots.flat():IslandStyles.free}
+      state={free:true,own:school?outfitSlots.flat():trialProps?[...IslandStyles.free,...IslandStyles.rare.filter(n=>n>100)]:IslandStyles.free}
       if(!school||room.active)dress(avatar,items,dyes)
       return Promise.resolve(true)
     }
@@ -509,7 +569,7 @@ function createWardrobe(){
       if(epoch!==generation)return false
       const w=school.wallet()
       if(!w)return false
-      const profile=await school.closet({own:w.own,harvest:w.harvest,code:room.shopCode(),claim,...(wear?{wear,dye:tints}:{})})
+      const profile=await school.closet({own:w.own,harvest:w.harvest,code:room.shopCode(),claim,...(wear?{wear:wear.slice(0,5),dye:tints}:{})})
       if(epoch!==generation)return false
       items=cleanOutfit(profile.wear)
       dyes=IslandStyles.valid(profile.dye)?profile.dye:[0,0,0]
@@ -606,7 +666,7 @@ function createWardrobe(){
       const id=draft[slot],locked=draft.some(n=>n&&!state.own.includes(n))
       const price=state.prices?.[id]||0,balance=state.coins
       const buying=price&&!state.own.includes(id)
-      description.textContent=slot===5?(locked?'還有驚喜款沒解鎖，可以先試穿':'整套穿上，也可以再換單件'):slot===6?'選一種顏色試試看':!id?'這個位置先空著':progress(id)
+      description.textContent=slot===8?(locked?'還有驚喜款沒解鎖，可以先試穿':'整套穿上，也可以再換單件'):slot===9?'選一種顏色試試看':!id?'這個位置先空著':progress(id)
       actions.textContent=''
       if(!school&&room.active){button(actions,'試穿完畢',()=>modal.close()).className='primary';return}
       if(buying&&price>balance)description.textContent+=' · 還差 '+(price-balance)+' 金幣'
@@ -649,7 +709,7 @@ function createWardrobe(){
       preview.root.rotation.y=angle
       gl.setSize(w*1.5,h*1.5,false);gl.render(scene3,cam)
     }
-    const parts=['衣服','頭部','膚色']
+    const parts=['衣服','髮色','膚色']
     const labels=['原色','紅','橙','黃','草綠','薄荷','晴空','海藍','紫','粉','棕','白','墨藍']
     const seenKey='island-seen-412'
     const seen=new Set()
@@ -660,7 +720,7 @@ function createWardrobe(){
     function update(){
       const offset=choices.scrollTop
       const setIndex=IslandStyles.sets.findIndex(set=>set.every((n,j)=>n===draft[j]))
-      title.textContent=slot===6?parts[channel]+'配色':slot===5?(IslandStyles.themes[setIndex]?.[0]||'自由搭配'):outfitNames[draft[slot]]+(draft[slot]?'':'這一件')
+      title.textContent=slot===9?parts[channel]+'配色':slot===8?(IslandStyles.themes[setIndex]?.[0]||'自由搭配'):outfitNames[draft[slot]]+(draft[slot]?'':'這一件')
       Array.from(tabs.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===slot))
       choices.textContent=''
       function tile(key,id,name,on,pick,set){
@@ -680,8 +740,8 @@ function createWardrobe(){
         if(id)add('small',b,!locked?(id>40&&IslandStyles.free.includes(id)&&!set?'直接穿':'已擁有'):state.prices?.[id]?progress(id):id>40?'驚喜款':'怎麼拿')
         b.setAttribute('aria-pressed',on)
       }
-      choices.classList.toggle('palette',slot===6)
-      if(slot===6){
+      choices.classList.toggle('palette',slot===9)
+      if(slot===9){
         parts.forEach((name,j)=>button(choices,name,()=>{channel=j;choices.scrollTop=0;update()}).setAttribute('aria-pressed',j===channel))
         const row=channel===2?skinTones:fabric
         row.forEach((c,j)=>{
@@ -690,16 +750,16 @@ function createWardrobe(){
           add('span',b,channel===2?skinNames[j]:labels[j])
           b.setAttribute('aria-pressed',tints[channel]===j)
         })
-      }else if(slot===5){
+      }else if(slot===8){
         const order=IslandStyles.sets.map((set,k)=>({set,k,rank:Math.max(...set.map(rank))}))
-        order.sort((a,b)=>a.rank-b.rank).forEach(({set,k})=>tile('s'+k,set[0],IslandStyles.themes[k][0],setIndex===k,()=>{draft=set.slice();update()},set))
+        order.sort((a,b)=>a.rank-b.rank).forEach(({set,k})=>tile('s'+k,set[0],IslandStyles.themes[k][0],setIndex===k,()=>{draft=[...set,...draft.slice(5)];update()},set))
       }else{
         for(const id of [...outfitSlots[slot].filter(id=>id<=40||state.free||state.extras).sort((a,b)=>rank(a)-rank(b)),0])tile(id,id,outfitNames[id],draft[slot]===id,()=>{draft[slot]=id;update()})
       }
       choices.scrollTop=offset
       dress(preview,draft,tints);draw();controls()
     }
-    const names=['頭飾','臉部','背部','服裝','手拿']
+    const names=['頭飾','臉部','背部','服裝','手拿','髮型','褲子','鞋子']
     if(state.free||state.extras)names.push('整套','配色')
     names.forEach((label,j)=>button(tabs,label,()=>{
       slot=j;angle=j===2?2.65:.32;choices.scrollTop=0;update()

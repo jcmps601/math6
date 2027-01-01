@@ -195,7 +195,7 @@ function islandRoom(){
   }
   function leave(silent=false){
     landNow()
-    islandNight.local();collection.reset();buckets=true;modernItems=climbing=false;resting=null;unlocked.clear()
+    world.localPlay=true;islandNight.local();collection.reset();buckets=true;modernItems=true;climbing=false;resting=null;unlocked.clear()
     controls.cancel();wardrobe.clear();school?.reset();permission(false);renewed=false
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
     for(const s of probes)s.close()
@@ -329,7 +329,7 @@ function islandRoom(){
     const capabilitiesChanged=buckets!==(start.flow===411)||collection.pets!==!!(school&&start.pets===418)||collection.fishing!==!!(school&&start.fish===416)||collection.enabled!==!!(school&&start.displays)
     refreshNests=!!school&&start.pets===418
     collection.reset(school&&start.displays,school,start.fish,start.pets)
-    buckets=start.flow===411;modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
+    world.localPlay=false;buckets=start.flow===411;modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
     resting=null;climbing=false
     if(!solo)landNow()
     const reconnect=!!solo
@@ -361,7 +361,7 @@ function islandRoom(){
     school?.connected(start.features,visitor,code)
     if(school?.trial()){
       wardrobe.load(school.seat())
-      if(start.features===2)send(['wear',...wardrobe.current()])
+      if(start.features===2){const [items,dye]=wardrobe.current();send(['wear',items.slice(0,5),dye])}
     }
     // Ticket and gift writes share pay330. Finish admission before claiming rewards.
     school?.start().then(()=>{

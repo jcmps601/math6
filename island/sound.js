@@ -15,6 +15,8 @@ function materialOf(t){
 }
 // Start and end frequency, seconds, air component, peak.
 const islandCues={
+  bite:[295,85,.165,.96,.22],rocket:[610,1280,.38,.48,.12],
+  ...Object.fromEntries([262,294,330,349,392,440,494,523].map((f,i)=>['note'+i,[f,f,.65,0,.17]])),
   rotate:[380,542,.086,.17,.095],copy:[310,712,.13,.09,.102],
   undo:[520,222,.16,.14,.10],select:[414,345,.066,.12,.074],
   open:[240,410,.12,.11,.083],close:[330,180,.096,.17,.08],

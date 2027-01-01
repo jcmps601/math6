@@ -454,6 +454,230 @@ const IslandBlocks=(()=>{
     while(r--)[x,z,X,Z]=[z,16-X,Z,16-x];
     return b.length>7?[x,y,z,X,Y,Z,t,...b.slice(7)]:[x,y,z,X,Y,Z,t];
   }
+  {
+  // G. Append new items at the end of this range. Symmetric switches use adjacent codes.
+  const swatches=new Map()
+  function tone(hex){
+    if(!swatches.has(hex))swatches.set(hex,cloth('#'+hex))
+    return swatches.get(hex)
+  }
+  const [snow,cream,gold,orange,tomato,pink,lilac,sky,blue,leaf,lime,toast,cocoa,dark,steel,coal,teal]=
+    'fffdf1 ffe7ad ffca28 ff8826 e73745 ff8dab 9752c6 80e5fa 2488e8 249559 94d945 d98a40 904325 502a2d a2b6cc 29354d 14b5ad'.split(' ').map(tone)
+  const center=(y,w,h,d,t)=>B(8-w/2,y,8-d/2,w,h,d,t)
+  const pair=fn=>[0,1].flatMap(i=>{const a=fn(i);return Array.isArray(a[0])?a:[a]})
+  const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
+  const plate=[center(0,14,1.1,14,snow)]
+  const bowl=[center(0,7,2,7,blue),center(2,11,2,11,snow),center(4,13,1,13,blue)]
+  const ring=(x,y,z,s,t)=>[B(x,y,z,s,1.7,2,t),B(x,y,z+s-2,s,1.7,2,t),...pair(i=>B(x+i*(s-2),y,z+2,2,1.7,s-4,t))]
+  const stack=(y,...rows)=>rows.map(([w,h,c,d=w])=>{const b=center(y,w,h,d,c);y+=h;return b})
+  let codeG=2468,section
+  const surprises=new Set('巧克力噴泉 龍蝦大餐 馬卡龍塔 草莓蛋糕片 小火鍋 芒果冰 城堡門 彩繪玻璃窗 大理石 屋脊 煙囪 聖誕樹 櫻花葉方塊 睡蓮 地球儀 氣球攤 爆米花車 旋轉木馬座 小汽車 煙火筒'.split(' '))
+  function make(name,model,options={}){
+    const {dir,on,toggle}=options,n=(dir?4:1)*(on||toggle?2:1)
+    ids[name]=[list.length,codeG]
+    const t=model[0][6]
+    add(name,4,(textures[t-68]?.color||list[t]?.paint||'#85bdad').slice(1),model,
+      {section,rare:surprises.has(name),units:n,...(!dir&&(on||toggle)?{flipCode:codeG+1}:{}),...options})
+    codeG+=n
+  }
+  function meal(name,food,dish=plate,turn=false){
+    make(name,[...dish,...food],{food:true,dir:turn,on:dish,pass:true})
+  }
+  function drink(name,c,decor){
+    const cup=[center(0,7,1,7,snow),...pair(i=>[B(4+i*7,1,4,1,9,8,sky),B(5,1,4+i*7,6,9,1,sky)])]
+    make(name,[center(0,7,1,7,snow),center(1,8,9,8,c),center(10,9,1,9,snow),B(4.6,5,12,.6,4,.1,cream),...decor],{food:true,dir:true,on:cup,pass:true})
+  }
+  section='飲料'
+  const pearls=seq(4,r=>seq(5,j=>rotate(B(4.6+j*1.4,1.15+j%2*1.35,11.7,1.15,1.25,.65,dark),r))).flat()
+  drink('珍珠奶茶',tone('dc9d60'),[[...B(8.6,9.4,7,1.7,7,1.7,coal),false,-.32],...pearls,
+    ...seq(4,i=>rotate(B(3.6,.5,12.4,8.8,9.5,.15,8),i))])
+  drink('果汁',orange,[B(6,11,7,1,5,1,leaf),B(9,8.7,11.8,5,5,1,orange),B(10,9.7,12.8,3,3,.4,gold),B(11,9.6,13.2,.55,3,.2,cream)])
+  drink('牛奶',snow,[B(5,11,5,6,2,6,blue),B(5,13,7,6,2,2,snow),B(6,4,12,4,4,.3,blue),B(7,5,12.3,2,2,.2,snow)])
+  section='速食'
+  meal('漢堡',stack(1.1,[10,2,toast],[11,1,lime],[10,2,dark],[11,1,gold],[10,1,tomato],[11,2,toast],[9,1,toast]).concat(seq(5,i=>B(5+i*1.4,11.1,5+i%3*2,1,.3,.6,cream))))
+  meal('薯條',[center(1,8,3,5,tomato),center(4,10,4,6,tomato),B(6,5,11,4,2,.2,gold),...seq(10,i=>B(3.2+i%5*2,8,6+Math.floor(i/5)*2.2,1.6,3+i*3%5,1.7,i%3?gold:orange))],plate,true)
+  meal('披薩',[...stack(1.1,[13,1.3,toast],[12,.6,gold]),...seq(6,i=>B(3+i%3*4,3,3+Math.floor(i/3)*5+i%2,2,1,2,tomato)),B(6,3,6,2,.7,1,leaf),B(10,3,10,1,.6,2,leaf)])
+  meal('炸雞桶',[...stack(1.1,[9,2,tomato],[10,4,snow],[11,2,tomato]),...seq(4,i=>[B(3+i%2*5,9,3+(i>>1)*5,4,3+i%3,4,i%2?toast:orange),B(4+i%2*5,12+i%3,4+(i>>1)*5,2,2,2,cream)]).flat()])
+  meal('熱狗',[...pair(i=>B(2,1.1,4+i*5,12,4,3,toast)),B(1,2,6.5,14,4,3,tomato),...seq(6,i=>B(2+2*i,6,7+i%2,2,.6,1,gold))],plate,true)
+  section='熱騰騰'
+  const greens=[B(3,5.6,5,3,1,5,leaf),B(4,6,4,3,1,3,lime)]
+  meal('牛肉麵',[center(5,11,.6,11,cocoa),...greens,...seq(3,i=>B(7+i,5.6,3+i*3,3,1.6,2,dark)),...seq(3,i=>B(3,5.6,10+i,5,.5,.6,cream))],bowl)
+  meal('小籠包',[center(1.1,13,2,13,toast),center(3.1,12,.4,12,cream),...seq(4,i=>[B(3+i%2*5,3.5,3+(i>>1)*5,4,2.6,4,snow),B(4+i%2*5,6.1,4+(i>>1)*5,2,1,2,snow)]).flat()])
+  meal('滷肉飯',[center(5,11,1.2,11,snow),center(6.2,8,1,8,cocoa),...seq(5,i=>B(5+i,7.2,5+i%3*2,1.5,1,1.5,dark)),B(3,7,7,3,1,4,cream),B(4,8,8,2,.6,2,gold)],bowl)
+  meal('蛋炒飯',[...stack(1.1,[11,2,gold],[9,1.5,cream],[7,1,gold]),...seq(9,i=>B(5+i%3*2,5.6,5+(i/3|0)*2,1,1,1,[orange,leaf,snow][(i+(i/3|0))%3]))])
+  meal('咖哩飯',[B(2,1.1,3,7,2,10,orange),B(9,1.1,3,5,3,10,snow),B(9,4.1,5,4,1,6,snow),...seq(5,i=>B(3+i%2*3,3.1,3+i*2,2,1.3,2,i%2?cocoa:gold))],plate,true)
+  meal('小火鍋',[center(5,11,1,11,orange),...greens,B(7,6,4,4,3,3,snow),B(7,6,9,5,2,3,tomato),B(8,8,9,1,.4,3,cream),B(11,6,5,2,2,2,toast)],stack(0,[8,1,steel],[11,3,coal],[13,1,steel]).concat([center(3,16,1,3,coal)]))
+  meal('飯糰',[...stack(1.1,[10,3,snow,6],[8,2,snow,6],[6,2,snow,6],[4,1,snow,6]),B(6,1.1,11,4,4,.5,coal)],plate,true)
+  meal('吐司早餐',[center(1.1,10,1.4,10,toast),center(2.5,9,.6,9,cream),B(4,3.1,5,5,1,5,snow),B(5,4.1,6,3,1,3,gold),B(10,3.1,4,2,1,8,tomato)])
+  section='甜點'
+  meal('鬆餅塔',[...stack(1.1,...seq(3,()=>[[10,1.4,toast],[10,.6,cream]]).flat(),[8,.6,cocoa],[4,1,gold]),B(9,4.5,13,2,3,.4,cocoa)])
+  meal('冰淇淋',[...stack(1.1,[2,2,toast],[4,3,toast],[6,3,toast],[8,3,pink],[6,2,snow],[3,1,snow],[2,1,tomato])])
+  meal('芒果冰',[...stack(5,[11,2,snow],[9,2,gold],[6,2,snow]),...seq(6,i=>B(4+i%3*3,9+i%2*2,4+(i>>1)%2*5,2.7,2.6,2.7,orange))],bowl)
+  meal('布丁',[...stack(1.1,[10,2,gold],[9,2,gold],[8,2,gold],[8,1,cocoa],[3,1,cream],[2,2,tomato])])
+  meal('甜甜圈盤',[...ring(1,1.1,2,7,pink),...ring(8,1.1,2,7,cocoa),...ring(4.5,2.8,8,7,gold),B(2,2.8,2,1,.4,1,snow),B(6,2.8,6,1,.4,1,cream),B(10,2.8,2,1,.4,1,pink)])
+  meal('草莓蛋糕片',seq(3,i=>stack(1.1,[11-i*3,2,cream,3],[11-i*3,1,pink,3],[11-i*3,2,cream,3],[11-i*3,1,snow,3]).map(b=>{b[2]=3+i*3;b[5]=6+i*3;return b})).flat().concat([B(6,7.1,4,4,3,4,tomato),B(7,10.1,5,2,1,2,leaf)]),plate,true)
+  meal('餅乾盤',seq(4,i=>{const x=2.5+i%2*6,z=2.5+(i>>1)*6;return [B(x,1.1,z,5,1.5,5,toast),B(x+1,2.6,z+1,1,.5,1,dark),B(x+3,2.6,z+3,1,.5,1,dark)]}).flat())
+  section='水果和玉米'
+  meal('西瓜片',[...stack(1.1,[12,1,leaf,4],[12,1,lime,4],[11,2,tomato,4],[8,2,tomato,4],[5,2,tomato,4]),...seq(4,i=>B(4+i*2,4+i%2*2,10,1,1,.2,coal))],plate,true)
+  meal('鳳梨',[...stack(1.1,[7,8,gold],[3,6,leaf]),center(10,9,2,3,lime),center(11,3,2,8,leaf),...seq(6,i=>B(5+i%3*2,3+(i>>1)*1.6,11.5,1,1,.3,orange))])
+  meal('玉米',[center(1.1,12,3,5,gold),center(1.1,14,1,6,leaf),...seq(6,i=>B(2+i*2,4.1,6,1.6,.8,4,i%2?gold:orange)),B(1,2,5,3,3,6,lime)],plate,true)
+  section='派對大餐'
+  meal('巧克力噴泉',[...stack(1.1,[12,2,cocoa],[5,3,dark],[9,1,cocoa],[4,3,dark],[6,1,cocoa],[2,3,cocoa]),...pair(i=>B(4+i*7,3,7,1,3,2,cocoa))])
+  meal('龍蝦大餐',[center(1.1,5,3,10,tomato),...seq(3,i=>B(6,4.1,3+i*2,4,.5,1,orange)),center(1.1,13,1,5,tomato),B(4,1.1,2,8,1,2,tomato),...pair(i=>[B(1+i*10,2,9,4,3,4,tomato),B(1+i*13,3,13,1,2,3,tomato),B(4+i*7,3,13,1,2,2,tomato),B(6+i*3,4.1,11,1,1,1,coal)])],plate,true)
+  meal('馬卡龍塔',seq(4,i=>{const w=11-i*2,c=[pink,teal,lilac,gold][i];return stack(1.1+3*i,[w,1.2,c],[w-.5,.6,cream],[w,1.2,c])}).flat())
+  section='門窗'
+  const frame=(t,h=16)=>[...pair(i=>B(14*i,0,0,2,h,2,t)),...pair(i=>B(2,i*(h-2),0,12,2,2,t))]
+  for(const [i,n] of '白門 玻璃門 鐵門 日式拉門 城堡門'.split(' ').entries()){
+    const t=[snow,teal,steel,cocoa,coal][i]
+    function panel(j){
+      const m=[...frame(t),B(2,2,0,12,12,1,i===1||!i&&j?8:[snow,8,steel,cream,cocoa][i])]
+      if(i===3)m.push(B(7,2,1,1,12,1,t),...pair(k=>B(2,5+5*k,1,12,1,1,t)))
+      if(i===4||i===2)m.push(...pair(k=>B(2,4+7*k,1,12,1,1,t)),...pair(k=>B(3+8*k,4,2,1,1,.5,gold)))
+      if(!j)m.push(B(11,12,2,2,2,1,i===3?dark:gold))
+      return m
+    }
+    make(n,panel(0),{dir:true,pair:'up',panelTop:panel(1),toggle:true,slide:i===3})
+  }
+  for(const [i,n] of '白格窗 圓窗 落地窗 彩繪玻璃窗'.split(' ').entries()){
+    const m=i===1?[B(2,5,0,12,6,1,8),B(5,2,0,6,3,1,8),B(5,11,0,6,3,1,8),...pair(j=>[B(5,14*j,0,6,2,2,cocoa),B(14*j,5,0,2,6,2,cocoa),...pair(k=>[B(3+j*8,2+k*10,0,2,2,2,cocoa),B(2+j*10,3+k*8,0,2,2,2,cocoa)])])]:
+      [...frame(i===3?coal:snow),B(2,2,0,12,12,1,8)]
+    if(!i)m.push(B(7,2,1,2,12,1,snow),B(2,7,1,12,2,1,snow))
+    if(i===3)m.push(...seq(9,k=>B(2+k%3*4,2+(k/3|0)*4,1,3.8,3.8,1,[blue,pink,gold,teal,lilac][k%5])))
+    for(const b of m){b[2]+=7;b[5]+=7}
+    make(n,m,{dir:true,...(i===2?{more:[[0,1,0,m]]}:{})})
+  }
+  section='屋頂'
+  const roof=[tomato,leaf,cocoa,steel]
+  for(const [i,n] of ['紅','綠','咖啡','灰'].entries()){
+    const c=roof[i]
+    make(n+'斜屋頂',seq(4,k=>B(0,0,k*4,16,16-k*4,4,c)),{dir:true,bundle:'斜屋頂',slope:true})
+    make(n+'屋瓦',[[...full.slice(0,6),c]],{solid:true,bundle:'屋瓦',pattern:'瓦'})
+  }
+  function ridge(i){
+    const c=roof[i]
+    make(['紅','綠','咖啡','灰'][i]+'屋脊',[
+      [...B(0,0,0,16,8,8,c),false,0,0,-7],
+      [...B(0,0,8,16,8,8,c),false,0,0,7],center(7,16,2,3,c)
+    ],{dir:true,ridge:true,rare:true,bundle:'屋脊'})
+  }
+  ridge(0)
+  const chimney=[center(0,9,13,9,7),center(13,12,3,12,7),center(15,8,1.1,8,coal)]
+  make('煙囪',chimney,{on:chimney.concat([center(16,5,.2,5,steel)]),smoke:true})
+  section='牆壁和地板'
+  for(const [i,n] of '白磚 大理石 深木板 淺木板 竹牆 混凝土 花壁紙 條紋壁紙 木地板 磁磚'.split(' ').entries()){
+    const c=[snow,snow,cocoa,cream,lime,steel,pink,sky,toast,sky][i]
+    make(n,[[...full.slice(0,6),c]],{solid:true,pattern:n})
+  }
+  make('陽台欄杆',[B(0,13,1,16,2,3,cocoa),B(0,0,1,16,2,3,snow),...seq(4,i=>B(i*4.5,2,1,2,11,2,snow))],dir)
+  section='花朵'
+  const stem=[B(7,0,7,2,11,2,leaf),B(4,3,7,3,2,2,lime),B(9,5,7,4,2,2,leaf)]
+  make('玫瑰',[...stem,center(8,6,2,6,tone('b81a40')), ...seq(4,i=>rotate(B(4,9,10,7,3,2,tomato),i)),
+    ...seq(4,i=>rotate(B(5.3,11,9.2,5,3,2,tone('ff5564')),i)),center(12,4,3,4,tone('b51038')),B(7,15,7,2,1,2,tomato)],pass)
+  make('鬱金香',[...stem,center(8,4,2,4,pink),center(10,7,3,5,pink),
+    ...pair(i=>B(4+i*5,12,5,2,3,5,tone('ff6095'))),B(6.5,12,6,3,4,4,pink)],pass)
+  make('向日葵',[...stem,B(3,8,6,10,6,3,gold),B(5,6,6,6,10,3,gold),B(5,8,9,6,6,1,cocoa)],{...dir,...pass})
+  make('薰衣草',seq(3,i=>[B(3+i*4,0,6+i,1,8,1,leaf),B(2+i*4,6,5+i,3,5+i%2*3,3,lilac),B(3+i*4,11+i%2*3,6+i,1,2,1,pink)]).flat(),pass)
+  make('睡蓮',[center(0,14,1,10,leaf),center(0,10,1,14,leaf),center(1,7,2,4,pink),center(1,4,2,7,pink),center(3,3,1,3,gold)],{pass:true,lily:true})
+  section='樹木和草'
+  make('草叢',seq(9,i=>B(2+i%3*4,0,2+(i/3|0)*4,3,3+i*3%7,3,i%2?leaf:lime)),pass)
+  make('樹苗',[center(0,2,8,2,cocoa),center(7,10,5,9,leaf),center(12,6,4,6,lime)],pass)
+  make('竹子',seq(3,i=>[center(i*5,4,5,4,lime),center(i*5,4.5,1,4.5,leaf),B(i%2?1:10,3+i*5,7,5,2,2,leaf)]).flat())
+  for(const [n,c] of [['櫻花葉方塊',pink],['楓葉方塊',orange]])make(n,[[...full.slice(0,6),c]],{solid:true,pattern:'葉'})
+  make('聖誕樹',[center(0,4,5,4,cocoa),center(5,15,5,15,leaf),center(10,12,6,12,leaf),B(4,7,15.5,2,2,.4,tomato),B(10,11,14,2,2,.5,gold)],
+    {more:[[0,1,0,[center(0,10,4,10,leaf),center(4,6,4,6,leaf),center(8,2,7,2,gold),center(10,6,3,2,gold),B(5,2,13,2,2,.4,pink)]]]})
+  section='菜園'
+  make('小麥',seq(7,i=>{
+    const x=2+(i*5)%12,z=3+(i*3)%10,h=7+i*3%5
+    return [B(x,0,z,.65,h,.65,toast),B(x-.6,h,z-.5,1.85,3.5,1.65,gold),B(x,h+3.5,z,.65,1.4,.65,cream)]
+  }).flat(),pass)
+  make('紅蘿蔔',seq(4,i=>[B(2+i%2*7,0,2+(i>>1)*7,5,4,5,orange),B(3+i%2*7,4,3+(i>>1)*7,3,6,2,leaf),B(2+i%2*7,6,3+(i>>1)*7,5,2,2,lime)]).flat(),pass)
+  make('番茄',[B(7,0,7,1.5,16,1.5,toast),B(8.4,0,7.4,1.2,14,1.6,leaf),
+    ...seq(4,i=>{
+      const x=i%2?10:2,y=2+i*2.4,z=i<2?9:4
+      return [B(Math.min(x+1,8),y+3,z-1,6.4,1,5.5,leaf),B(x,y,z,3.8,3.5,4,tomato),B(x+.7,y+3.5,z+.6,2,1,2,lime)]
+    }).flat(),B(5,13,6,7,2,3,leaf),B(4,10,9,4,2,2,lime)],pass)
+  for(const [i,n] of ['南瓜','西瓜'].entries())make(n,[center(0,13,11,13,i?lime:orange),...seq(3,k=>B(2+k*5,0,1,2,11.5,14,i?leaf:tone('ef6818'))),center(11,3,3,3,leaf)])
+  section='學校'
+  const counter=[B(1,0,2,14,13,12,cocoa),B(0,13,1,16,2,14,toast)]
+  const legs=pair(i=>pair(j=>B(1+12*i,0,1+12*j,2,10,2,steel)))
+  const stand=[center(0,9,2,9,coal),center(2,2,14,2,steel)]
+  const board=[B(0,2,1,16,13,2,toast),B(1,3,3,14,11,1,tone('146354')),B(0,1,1,16,1,5,cocoa)]
+  make('黑板',[...board,B(3,7,4,1,5,.3,snow),B(7,7,4,1,5,.3,snow),B(5,9,4,5,1,.3,snow),B(12,7,4,1,5,.3,snow),B(9,2,4,4,1,2,gold)],dir)
+  make('課桌椅',[...legs,center(9,15,2,15,toast),B(1,11,13,2,5,2,steel),B(13,11,13,2,5,2,steel),B(1,13,13,14,3,2,toast)],
+    {dir:true,sit:11,more:[[0,0,-1,[...legs,center(9,14,5,14,cocoa),center(14,16,2,16,toast)]]]})
+  make('講桌',[...counter,B(2,2,14,12,10,1,toast),B(4,6,15,8,4,.5,cream),B(7.5,6,15.5,1,4,.3,cocoa)],dir)
+  make('地球儀',[...stack(0,[10,1,cocoa],[2,4,gold],[8,10,blue]),center(7,12,6,10,blue),center(5.2,9,9.6,9,blue),B(4,8,13,4,5,.4,lime),B(7,7,13,2,3,.4,leaf),B(13.9,8,6,.5,4,5,lime),B(7,15,5,4,.4,4,leaf),B(10,15,7,2,.4,3,lime),B(2,3,7,1,11,2,gold)],{small:true})
+  const locker=[center(0,16,16,14,blue),...pair(i=>[B(.5+i*8,.5,15,7,15,1,sky),B(2+i*8,12,16,4,1,.2,coal),B(5+i*8,6,16,1,3,.3,coal)])]
+  make('置物櫃',locker,{dir:true,more:[[0,1,0,locker]]})
+  section='商店'
+  make('收銀機',[center(0,12,3,10,steel),center(3,10,2,8,coal),B(3,5,3,10,6,2,coal),B(4,6,5,8,4,.2,teal),B(7,3,11,2,1,.3,coal),...seq(6,i=>B(4+i%3*3,5,7+(i>>1)*2,2,1,1,i===5?tomato:snow))],{...dir,small:true})
+  const shelf=[...pair(i=>B(14*i,0,2,2,16,12,snow)),...pair(j=>[B(0,j*8,2,16,1,12,steel),...seq(3,i=>B(2+4*i,1+j*8,5,3.5,4+(i+j)%3,8,[tomato,teal,gold,orange][i+j]))])]
+  make('貨架',shelf,{dir:true,more:[[0,1,0,shelf]]})
+  make('冰櫃',[center(0,16,10,14,sky),center(10,16,1,14,snow),center(11,14,1,12,8),center(11,1,1,12,steel),B(2,4,15,12,3,.3,blue)],dir)
+  make('菜單板',[...board,...pair(i=>B(2+i*10,0,2,2,3,2,cocoa)),...seq(3,i=>[B(3,5+i*3,4,6,1,.3,snow),B(11,5+i*3,4,2,1,.3,gold)]).flat()],dir)
+  const poles=pair(i=>B(i*14,0,2,2,16,2,cocoa))
+  const awning=seq(5,i=>B(i*3.2,11,0,3.2,4,16,i%2?snow:tomato))
+  make('攤位棚',poles,{dir:true,more:[[0,1,0,[...poles,...awning,...seq(5,i=>B(i*3.2,8,14,3.2,3,2,i%2?snow:tomato))]]]})
+  section='遊樂園'
+  make('旋轉木馬座',[center(0,16,2,16,tomato),center(2,2,14,2,gold),center(6,13,5,6,snow),center(10,6,2,7,tomato),B(11,9,5,4,6,6,snow),B(10,11,5,2,5,6,pink),B(13,13,11,1,1,.2,coal),...pair(i=>B(3+i*8,3,6,2,3,4,snow))],{dir:true,sit:12})
+  make('氣球攤',[...counter,center(15,2,1,2,coal)],{dir:true,more:[[0,1,0,seq(3,i=>[B(2+i*5,0,7,1,6+i*2,1,coal),B(.5+i*5,4+i*2,5,5,7,6,[pink,sky,gold][i]),B(1+i*5,8+i*2,11,1,2,.3,snow)]).flat()]]})
+  make('爆米花車',[center(3,14,5,12,tomato),center(8,12,5,10,8),center(13,16,2,14,tomato),...pair(i=>[B(2+i*8,0,13,5,5,2,coal),B(3+i*8,1,15,3,3,.3,snow),B(1+i*13,8,12,1,5,1,gold)]),...seq(5,i=>B(3+i*2,8,12,2,2+i%3,1,cream))],dir)
+  make('售票亭',counter.concat([B(2,4,14,12,6,1,tomato),B(4,6,15,8,2,.3,gold)]),{dir:true,more:[[0,1,0,[...poles,...awning,B(0,0,12,2,12,2,tomato),B(14,0,12,2,12,2,tomato)]]]})
+  const plank=(y,c)=>[B(0,y,5,16,1.5,6,gold),B(c?10:0,y+1.5,5,6,1,6,tomato),B(c?9:6,y+1.5,7,1,4,2,coal)]
+  make('蹺蹺板',[...plank(4,false),B(12,0,4,4,4,8,blue),B(15,4,6,1,3,4,blue)],{dir:true,more:[[1,0,0,[...plank(6,true),B(0,0,4,4,6,8,blue)]]]})
+  section='交通'
+  const wheels=pair(i=>[B(1+i*9,0,11,5,5,2.45,coal),B(2+i*9,1,13.45,3,3,.3,steel)])
+  make('小汽車',[center(2,16,5,10,tomato),center(7,10,4,9,sky),center(11,10,1,9,tomato),B(7,7,12.5,1,4,.4,coal),...wheels,...pair(i=>B(15,4,4+i*6,1,2,2,gold))],dir)
+  // A narrow bar between two points in the plane of the wheels.
+  function bar(x,y,X,Y,w,z,d,t){
+    const len=Math.hypot(X-x,Y-y)
+    return [...B((x+X-len)/2,(y+Y-w)/2,z,len,w,d,t),false,Math.atan2(Y-y,X-x)]
+  }
+  const rims=pair(i=>{
+    const x=3.45+i*9.1,y=3.45
+    const p=k=>[x+3.2*Math.cos(k*Math.PI/4),y+3.2*Math.sin(k*Math.PI/4)]
+    return [...seq(8,k=>bar(...p(k),...p(k+1),.78,7.4,1.1,coal)),...seq(4,k=>bar(...p(k),...p(k+4),.25,7.72,.35,steel))]
+  })
+  make('腳踏車',[...rims,...[[3.45,3.45,6,8],[3.45,3.45,8,3.45],[6,8,8,3.45],[6,8,11,8],[8,3.45,11,8],[12.55,3.45,10.6,10.8]].map(a=>bar(...a,.66,8.4,.8,teal)),
+    B(4.4,8,7,3.7,1,2.4,dark),B(10,10.3,5,.9,.8,6,coal),B(7,2.5,9,2,2,1,steel),B(8,1.7,10,.5,2,.45,coal),B(7.5,1.5,10,1.6,.5,1.6,coal)],dir)
+  make('小船',[...stack(0,[12,2,cocoa,7],[16,2,toast,9]),center(4,1,12,1,cocoa),...seq(4,i=>B(8,5+i*2,7,7-i*1.6,2,1,snow)),B(2,6,7,5,6,1,tomato)],dir)
+  make('公車站牌',stand,{dir:true,more:[[0,1,0,[center(0,2,4,2,steel),center(4,14,11,2,blue),B(3,7,9,10,6,.5,snow),B(4,9,9.5,8,3,.3,sky),...pair(i=>B(4+i*6,6,9,2,2,1,coal))]]]})
+  const signals=s=>[center(0,6,16,5,coal),...seq(3,i=>B(6,1+i*5,10.5,4,4,1,i===s?i?tomato:lime:steel))]
+  make('紅綠燈',stand,{dir:true,toggle:true,more:[[0,1,0,signals(2),signals(0)]]})
+  section='好玩的'
+  for(const [i,n] of 'Do Re Mi Fa Sol La Si 高音Do'.split(' ').entries()){
+    const c=[tomato,orange,gold,lime,teal,blue,lilac,pink][i]
+    const t=67+textures.push({color:textures[c-68].color,pattern:'音符',digit:i+1})
+    make('音符'+n,[center(0,16,16,16,t)],{note:i,bundle:'音符方塊',solid:true})
+  }
+  make('煙火筒',stack(0,[12,2,coal],[7,4,tomato],[7,2,gold],[7,4,tomato],[5,1,coal]),{firework:true})
+  make('告示牌',[center(0,2,7,2,cocoa),center(6,16,10,2,toast),B(2,10,9,11,2,.5,snow),...pair(i=>B(10,8+i*4,9,2,2,.5,snow)),B(13,10,9,1,2,.5,snow)],dir)
+  section='屋頂'
+  for(let i=1;i<4;i++)ridge(i)
+  // Visual replacements never participate in support or collision tests.
+  const chute=(x,y,w,t)=>[...B(x,y,3,w,1,13,t),false,0,0,11]
+  list[121].art=[chute(2,12,12,blue),...pair(i=>[chute(i*13+1,14,1.9,gold),B(1+i*12,0,0,2,16,2,tomato)]),
+    B(1,12,0,14,1,3,blue),...seq(4,i=>B(3,2+i*3,0,10,1,1,gold))]
+  list[231].art=seq(3,i=>[B(3+5*i,i*2,1,1,16-i*2,1,leaf),...seq(3,j=>B(1+i*5+j%2*2,i*2+j*4,2,3,3,1,(i+j)%2?lime:leaf))]).flat()
+  const pool=[center(0,16,3,16,steel),center(3,14,.5,14,sky)]
+  list[63].art=[...pool,...stack(3.5,[4,3,steel],[10,1.5,steel],[8,.6,blue],[2,7,sky]),...pair(i=>[B(3+i*9,3.5,7,1,5,2,blue),B(5+i*5,11,7,1,3,2,sky),B(6+i*3,13,7,1,1,2,sky)])]
+  list[122].art=[...pool,center(3.5,7,3,8,snow),center(6,9,5,7,gold),B(6,10,8,5,5,5,gold),B(6,11,13,5,1,2,orange),B(7,3,14,2,8,1,sky),...pair(i=>[B(6+i*4,13,13,1,1,.4,coal),B(2+i*10,7,6,2,3,4,orange)])]
+  list[97].art=[B(4,0,5.5,4,1.5,5,coal),B(5.25,1.5,7.25,1.5,13,1.5,coal),
+    B(5,14,7,8,1.1,2,coal),B(9,13.5,6,6,1,4,coal),B(9.6,12.2,6.4,4.8,1.3,3.2,cream),B(5,2,7,2,.7,2,gold)]
+  list[112].art=[center(0,7,4,8,snow),B(3,4,5,10,3,10,snow),B(4,7,6,8,.4,8,sky),...ring(3,7,5,10,snow),B(2,4,1,12,10,4,snow),B(2,14,1,12,1,4,steel),B(6,15,2,4,.6,2,blue)]
+  list[57].art=[B(2,0,7,1,15,1,coal),B(1.5,14,6.5,2,2,2,gold),B(3,7,7,7,7,1,tomato),B(10,6,8,5,7,1,tomato),B(5,9,8,3,3,.3,snow)]
+  list[119].art=[...pair(i=>[B(1,0,3+i*7,14,3,3,cocoa),B(3+i*7,2,1,3,2,14,toast)]),center(4,8,4,7,tomato),center(7,6,5,5,orange),B(6,9,7,3,6,3,gold),B(7,5,11,3,5,1,gold),B(3,6,7,2,5,2,orange)]
+  for(const d of list.slice(1))if(d.art||d.slope){
+    if(d.slope){
+      const tile=67+textures.push({color:d.paint,pattern:'瓦'})
+      d.art=[[...B(0,0,0,16,16,16,tile),false,0,0,16]]
+    }
+    d.views=seq(4,r=>d.art.map(b=>rotate(b,r)))
+  }
+  for(const d of list.slice(258))if(d.pattern){
+    d.model[0][6]=67+textures.push({color:d.paint,pattern:d.pattern})
+  }
+  }
   const variants=[null],dirs=[[0,-1],[-1,0],[0,1],[1,0]];
   for(const t of [16,17,18,19,48,55,61,62,63,66,67]){
     const d=list[t];
@@ -466,14 +690,17 @@ const IslandBlocks=(()=>{
     for(let state=0;state<=(d.mounts?2:d.toggle||d.flip?1:0);state++)for(let rot=0;rot<(d.dir?4:1);rot++){
       const [dx,dz]=dirs[rot],offset=d.pair==='up'?[0,1,0]:[dx,0,dz];
       const parts=[d.mounts?d.mounts[state]:d.neon?d.neon[rot]:state?(d.on||d.flip||d.model):d.model],offsets=[[0,0,0]];
-      if(d.more)for(let [x,y,z,m] of d.more){
+      if(d.more)for(let [x,y,z,m,active] of d.more){
         for(let r=0;r<rot;r++)[x,z]=[z,-x];
-        offsets.push([x,y,z]);parts.push(m);
+        offsets.push([x,y,z]);parts.push(state&&active||m);
       }else if(d.pair)offsets.push(offset);
       if(d.type===bed)parts.push([B(1,0,0,14,4,16,5),B(1,4,0,14,4,16,31),B(3,8,2,10,2,6,13)]);
       if(d.type===door)for(let i=0;i<2;i++){
         const panel=[B(0,0,0,16,16,2,door),i?B(3,3,2,10,10,.5,14):B(12,12,2,2,2,.5,10)];
         parts[i]=state?panel.map(([x,y,z,X,Y,Z,t])=>[z,y,x,Z,Y,X,t]):panel;
+      }
+      if(d.panelTop)for(const [i,m] of [d.model,d.panelTop].entries()){
+        parts[i]=!state?m.map(([x,y,z,X,Y,Z,t])=>[x,y,z+6,X,Y,Z+6,t]):m.map(([x,y,z,X,Y,Z,t])=>d.slide?[x/8,y,z+6,X/8,Y,Z+6,t]:[z,y,x,Z,Y,X,t])
       }
       const id=codeOf(d,rot,state);
       if(id>4095||variants[id])throw Error('variant ID');
@@ -493,8 +720,8 @@ const IslandBlocks=(()=>{
   const panels=new Set([70,77,98,99,113,240,245,246,251,256])
   for(const d of list.slice(1)){
     d.glass=d.type===8||d.family==='彩色玻璃'
-    d.table=tabletops.has(d.type)||d.type>=175&&d.type<=192
-    d.floor=small.has(d.type)
+    d.table=/^(講桌|冰櫃|課桌椅)$/.test(d.name)||tabletops.has(d.type)||d.type>=175&&d.type<=192
+    d.floor=small.has(d.type)||!!(d.food||d.small||d.lily)
     d.panel=panels.has(d.type)||d.type>=193&&d.type<=210
     d.hanging=hanging.has(d.type)
     d.fit=d.floor||d.panel||d.hanging
@@ -582,6 +809,41 @@ const IslandBlocks=(()=>{
     }
     return best
   }
-  return {corner,radiusOf,faces,roundedEdge,pets,petNames,fish,textures,connected,dirs,codeOf,list,groups,variants,door,bed};
+  // The saved group numbers remain available for older room menus.
+  const tabs=['常用','蓋房子','家具','食物','花草','燈光','場景','收藏']
+  const families={
+    純色方塊:[9,10,11,27,28,29,30,31,32,33,34,35],半磚:[36,40,217,220],上半磚:[211,214],
+    樓梯:[37,41],轉角梯:[213,216,219,222],柱子:[38,42],圓柱:[212,215,218,221],圍欄:[39,43],梯子:[229,230],
+    單人床:[47],彩色沙發:[51],彩色玻璃:[8],地毯:[53],屋瓦:[22],斜屋頂:[44]
+  }
+  for(const d of list.slice(1)){
+    const t=d.type
+    d.bundle??=d.family||Object.keys(families).find(k=>families[k].includes(t))
+    if(t>=258)d.tab=d.ridge?1:t<=286?3:t<=316?1:t<=332?4:6
+    else{
+      let k=d.group,sub=groups[k]
+      if(d.fixture||[12,54,56,59,87,95,96,97].includes(t)){d.tab=5;sub=d.fixture?'特色燈':'室內和戶外'}
+      else if(k===15){d.tab=7;sub=d.nest?'寵物':d.fish?'魚缸和魚拓':'獎盃和展示'}
+      else if([16,17,18,19,55,6].includes(t)){d.tab=4;sub='盆栽和自然'}
+      else if([62,67,86,88,89].includes(t)){d.tab=3;sub='餐桌布置'}
+      else if(k===5||k===11){d.tab=6;sub=k===11?'戶外':'夢幻'}
+      else if(k<4||k===14||[45,46].includes(t)){
+        d.tab=1
+        if([45,46,223,227,228].includes(t))sub='門窗'
+        if([22,44].includes(t))sub='屋頂'
+        if(d.bundle==='彩色玻璃')sub='顏色'
+        if(d.liquid)sub='水和岩漿'
+      }else{
+        d.tab=2
+        if([48,49,80,81,82,83,109].includes(t)||k===12)sub='桌椅'
+        if([50,51].includes(t))sub='客廳'
+        if(t===47)sub='臥室'
+        if([53,98,99].includes(t)||k===13)sub='布置'
+        if(t===52||k===7&&sub!=='桌椅')sub='廚房'
+      }
+      d.section=sub
+    }
+  }
+  return {tabs,corner,radiusOf,faces,roundedEdge,pets,petNames,fish,textures,connected,dirs,codeOf,list,groups,variants,door,bed};
 })();
 if(typeof module!=='undefined')module.exports=IslandBlocks;

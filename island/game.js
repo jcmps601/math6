@@ -43,6 +43,7 @@ function save(replace=false){
 }
 function queueSave(){if(room.active)return;clearTimeout(saveTimer);saveTimer=setTimeout(save,300)}
 const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:devicePixelRatio<1.75});
+world.localPlay=true
 const terrain=createTerrain(scene,world), avatar=createAvatar({color});
 const collection=islandCollection(scene);
 terrainChanged.lighting=terrain.lighting.edit
@@ -183,7 +184,7 @@ function stridePose(dt){
   }
   dirty=true;
 }
-let resting=null,climbing=false,modernItems=false,unlocked=new Set(),recent=[],escapeLadder=0;
+let resting=null,climbing=false,modernItems=true,unlocked=new Set(),recent=[],escapeLadder=0;
 function stand(){
   if(!resting)return;
   resting=null;dirty=true;
@@ -436,7 +437,7 @@ function follow(){
   avatar.root.scale.setScalar(scale);
   avatar.root.position.copy(target).lerp(visual,scale);
   if(resting)restPose(avatar,resting);
-  if(avatar.gear)for(const item of avatar.gear)if(item)item.visible=distance>2.65;
+  if(avatar.gear)for(const item of avatar.gear)if(item){item.visible=distance>2.65;if(item.mate)item.mate.visible=item.visible};
   camera.position.multiplyScalar(distance).add(target);
   camera.lookAt(target);camera.updateMatrixWorld();
   if(resetAim){
@@ -455,6 +456,32 @@ function rotation(){
 }
 const oreLabel=document.createElement('div');
 oreLabel.id='oreLabel';document.body.append(oreLabel);
+// Keep the unscaled dish and food bounds for touch selection.
+const foodBox=new T.Box3(),foodPoint=new T.Vector3()
+function foodTarget(limit){
+  let target
+  const seen=new Set()
+  for(let r=0;r<=limit+.25;r+=.25){
+    ray.ray.at(r,foodPoint)
+    const x=Math.floor(foodPoint.x),y=Math.floor(foodPoint.y),z=Math.floor(foodPoint.z)
+    for(let j=y-1;j<=y+1;j++){
+      const code=world.raw(x,j,z)
+      if(!code||!list[IslandBlocks.variants[code&4095].type].food)continue
+      const key=world.index(x,j,z)
+      if(seen.has(key))continue
+      seen.add(key)
+      const h=j+world.fit(code,x,j,z)[1]
+      for(const b of world.part(code).model){
+        foodBox.min.set(x+b[0]/16,h+b[1]/16,z+b[2]/16)
+        foodBox.max.set(x+b[3]/16,h+b[4]/16,z+b[5]/16)
+        if(ray.ray.intersectBox(foodBox,foodPoint)&&foodPoint.distanceTo(p)<=8&&foodPoint.distanceTo(camera.position)<limit){
+          limit=foodPoint.distanceTo(camera.position);target=world.read(x,j,z)
+        }
+      }
+    }
+  }
+  return target
+}
 function pick(){
   oreLabel.hidden=true;
   ray.setFromCamera(aim,camera);
@@ -465,10 +492,14 @@ function pick(){
       return {x:c.x,y:c.y,z:c.z,type:0,rot:0,state:0,stream:!world.flow.sources.has(c.i)};
     }
   }
+  if(world.localPlay&&(!selected||copying||removeMode)){
+    const food=foodTarget(Math.min(hit?.distance??24,24))
+    if(food)return copying?food:removeMode?{...food,type:0,rot:0,state:0}:{...food,state:1-food.state}
+  }
   if(camera.position.y>2.32&&ray.ray.direction.y<0&&(!hit||hit.point.y<2.32)){
     const cross=ray.ray.at((2.32-camera.position.y)/ray.ray.direction.y,new T.Vector3());
     if(world.wet(cross.x,cross.z)){
-      if(!room.visiting&&!removeMode&&!copying&&list[selected]?.liquid&&cross.distanceTo(p)<=8)
+      if(!room.visiting&&!removeMode&&!copying&&(list[selected]?.liquid||list[selected]?.lily)&&cross.distanceTo(p)<=8)
         return {x:Math.floor(cross.x),y:2,z:Math.floor(cross.z),type:selected,rot:0,state:0};
       return null;
     }
@@ -477,25 +508,25 @@ function pick(){
   const normal=hit.face.normal;
   const cell=hit.point.clone().addScaledVector(normal,-.0001).floor();
   const swatch=hit.uv?.x*count
-  if(terrain.chunks.includes(hit.object)&&IslandBlocks.textures[Math.floor(swatch)-67]?.color){
-    cell.x=Math.round(hit.point.x-2*(swatch%1-.25))
-    cell.z=Math.round(hit.point.z-(hit.uv.y-(hit.uv.y>.68?.75:.42))/.16)
+  if(terrain.chunks.includes(hit.object)&&(Math.floor(swatch)===count-1||Math.max(Math.abs(normal.x),Math.abs(normal.y),Math.abs(normal.z))<.999)){
     const axis=['x','y','z'].sort((a,b)=>Math.abs(normal[b])-Math.abs(normal[a]))[0]
     const sign=Math.sign(normal[axis]);normal.set(0,0,0);normal[axis]=sign
   }
   const owner=hit.object.geometry.userData.owners?.[hit.faceIndex>>1]-1
   if(owner>=0)cell.set(owner&127,(owner>>14)+islandSize.minY,(owner>>7)&127)
   else if(hit.object.userData.cell)cell.copy(hit.object.userData.cell)
-  const old=world.read(cell.x,cell.y,cell.z);
+  const old=world.read(cell.x,cell.y,cell.z)
+  if((list[old.type]?.art||list[old.type]?.fixture)&&Math.abs(normal.y)>.4)normal.set(0,Math.sign(normal.y),0)
   const mineral=old.type===3&&world.visibleOre?.(cell.x,cell.y,cell.z);
   if(mineral&&overlay.hidden){
     oreLabel.textContent=list[mineral].name+(available(mineral)?'':' · 可挖，解鎖後才能蓋');
     oreLabel.hidden=false;
   }
   const d=list[old.type];
-  if(d?.slots&&(room.visiting||room.shop()?.readonly()||!selected&&!copying&&!removeMode))return {...old,display:true};
+  if(d?.slots&&collection.supports(d)&&(room.visiting||room.shop()?.readonly()||!selected&&!copying&&!removeMode))return {...old,display:true};
   if(modernItems&&(room.visiting||!selected&&!copying&&!removeMode)&&(d?.sit||d?.lie))return {...old,rest:[cell.x,cell.y,cell.z]};
   if(room.visiting)return old.type===door||modernItems&&['柵欄門','活板門'].includes(d?.name)?{...old,state:1-old.state}:null
+  if(!selected&&!copying&&!removeMode&&!room.active&&(d?.note!=null||d?.firework))return {...old,action:true}
   if(copying)return old.type?{...old,...cell,type:mineral||old.type}:null;
   let e;
   if(removeMode)e={...cell,type:0,rot:0,state:0};
@@ -518,7 +549,7 @@ function preview(){
   if((!room.active&&outdated)||room.shop()?.readonly()){placement.hide();outline.visible=false;dirty=false;return null}
   if(room.visiting){placement.hide();outline.visible=false;dirty=false;const e=pick();return e&&(e.display||e.rest||room.can(e))?e:null}
   const e=pick(),placing=!!selected&&!removeMode&&!copying;
-  const valid=!!e&&(e.display||e.rest||copying||room.can(e));
+  const valid=!!e&&(e.display||e.rest||e.action||copying||room.can(e));
   if(placing&&e)placement.show(e,valid);else placement.hide();
   outline.visible=!resting&&!placing&&valid;
   if(outline.visible){
@@ -620,6 +651,7 @@ view.onpointerup=e=>{
       if(nest){collection.open(nest);return}
     }
     const edit=room.shop()?.readonly()?pick():preview();
+    if(edit?.action){useProp(edit);return}
     if(edit?.display){collection.open(edit);return}
     if(room.shop()?.readonly())return;
     const prior=edit&&world.get(edit.x,edit.y,edit.z);
@@ -628,14 +660,20 @@ view.onpointerup=e=>{
       const hint=e?.stream?'沿著水或岩漿找源頭，再按拆！':kind&&flowHints[world.flow.issue(e.x,e.y,e.z,kind)];
       if(hint){say(hint);return}
     }
-    if(edit?.rest){room.land();room.motion(['rest',edit.rest]);return}
+    if(edit?.rest){
+      room.land()
+      if(room.active)room.motion(['rest',edit.rest])
+      else resting={...edit,facing:edit.type===334?(edit.rot+2)%4:edit.rot}
+      return
+    }
     if(edit&&copying&&!available(edit.type)){say('還沒解鎖');return}
     if(edit&&copying&&!room.visiting){select(edit.type,true);fx('copy');showItem()}
     else if(edit&&room.apply(edit)){
       if(!room.active&&!edit.type&&edit.y<0)soloFind(edit)
       const t=edit.type||prior;
       if(edit.type&&!prior)rememberItem(t);
-      if(list[t].liquid)fx('splash',5,null,.3);
+      if(prior&&edit.type&&(list[t].food||list[t].note!=null||list[t].firework))useProp(edit)
+      else if(list[t].liquid)fx('splash',5,null,.3);
       else fx(edit.type===door&&prior===door?(edit.state?'doorOpen':'doorClose'):edit.type?'put':'cut',t);
       if(t===63)fx('fountain');else if(list[t].glow||list[t].fixture)fx('lamp');
       wave=1;dirty=true;
@@ -678,6 +716,7 @@ function soloFind(e){
   try{localStorage.setItem(lampKey,JSON.stringify(lampBook))}catch{}
 }
 const beltDefaults=[1,5,7,8,37,45,47,12,2,3]
+let trialProps=false
 let belt,beltKey,slot=0,shownRot
 function loadBelt(seat){
   beltKey='island-belt-'+seat
@@ -798,6 +837,10 @@ function rotatePreview(){
 }
 const lockedHint='挖地或蓋東西時有機會發現';
 function available(t){
+  if(world.localPlay&&list[t]?.slots)return true
+  if(world.localPlay&&list[t]?.units&&trialProps)return true
+  if(t>=258&&!world.localPlay)return false
+  if(world.localPlay&&list[t]?.fixture)return islandNight.supported&&(!list[t].rare||lampBook.own.includes(t))
   if(list[t]?.fixture)return islandNight.supported&&(!list[t].rare||(modernItems?unlocked.has(t):lampBook.own.includes(t)))
   return !!list[t]&&(list[t].slots?collection.supports(list[t]):list[t].liquid?buckets:t<=67||modernItems&&(!list[t].rare||unlocked.has(t)));
 }
@@ -825,55 +868,111 @@ function menu(group,index=slot){
   const tabs=document.createElement('div'),grid=document.createElement('div');
   tabs.className='tabs';grid.className='grid';
   if(searchable){
-    const categories=document.createElement('div'),search=document.createElement('input');
-    search.type='search';search.placeholder='找名稱、顏色';search.setAttribute('aria-label','搜尋背包');
-    categories.className='categories';
-    categories.setAttribute('aria-label','分類');
-    const icons=[98,1,7,11,37,49,59,72,81,90,127,110,116,83,191,234,239];
-    ['最近用過',...groups.slice(0,!modernItems?6:collection.enabled?16:15)].forEach((n,i)=>{
-      const b=document.createElement('button');
-      b.dataset.group=i-1;b.append(cubeIcon(icons[i]),n);
-      b.onclick=()=>{group=i-1;search.value='';draw();centerCategory()};
-      categories.append(b);
-    });
-    tabs.className='itemSearch';tabs.append(search,categories);
-    $('message').append(tabs,grid);
-    thumbnails?.disconnect();
-    thumbnails=new IntersectionObserver(entries=>{
-      for(const {target,isIntersecting} of entries)if(isIntersecting){
-        target.replaceWith(cubeIcon(+target.dataset.t));thumbnails.unobserve(target);
-      }
-    },{root:grid,rootMargin:'50px'});
-    function draw(family){
-      thumbnails.disconnect();grid.replaceChildren();grid.scrollTop=0;
-      const q=search.value.trim(),seen=new Set(),g=group;
-      for(const b of categories.children)b.setAttribute('aria-pressed',!q&&+b.dataset.group===g);
-      if(family){
-        const back=document.createElement('button');back.textContent='回分類';back.onclick=()=>draw();grid.append(back);
-      }
-      const items=g<0&&!q?recent.map(t=>list[t]):list.slice(1);
-      for(const d of items){
-        if(!modernItems&&d.type>67&&!d.fixture&&!d.liquid||d.fixture&&!islandNight.supported)continue
-        if(d.slots&&!collection.supports(d))continue;
-        if(d.liquid&&!buckets)continue;
-        if(family?d.family!==family:q?!d.name.includes(q)&&!d.family?.includes(q):g>=0&&d.group!==g)continue;
-        const folded=!family&&!q&&g>=0&&d.family;
-        if(folded&&seen.has(folded))continue;
-        if(folded)seen.add(folded);
-        const b=document.createElement('button'),icon=document.createElement('canvas');
-        icon.dataset.t=d.type;b.append(icon,folded?folded+' ▾':d.name);grid.append(b);thumbnails.observe(icon);
-        if(!folded&&!available(d.type)){
-          b.className='undiscovered';b.title=lockedHint;
-          const hint=document.createElement('small');hint.textContent='未解鎖';b.append(hint);
-          b.onclick=()=>{
-            say('還沒解鎖，'+lockedHint);
-            $('notice').classList.add('aboveBag');
-          };
-        }else b.onclick=()=>folded?draw(folded):assign(d.type);
-      }
-      if(!grid.children.length)grid.textContent=g<0&&!q?'蓋過的東西會放在這裡。':'找不到，換個字試試看。';
+    const categories=document.createElement('div'),search=document.createElement('input')
+    search.type='search';search.placeholder='找物品';search.setAttribute('aria-label','搜尋背包')
+    categories.className='categories';categories.setAttribute('aria-label','分類')
+    const key=beltKey+'-favorites',prefs=beltKey+'-colors'
+    let stars=[],colors={}
+    try{
+      const saved=JSON.parse(localStorage.getItem(key))
+      if(Array.isArray(saved))stars=saved.filter(t=>list[t])
+      colors=JSON.parse(localStorage.getItem(prefs))||{}
+    }catch{}
+    function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{say('這次選擇只保留到關閉背包')}}
+    function button(parent,label,action,cls=''){
+      const b=document.createElement('button')
+      b.className=cls;b.textContent=label;b.onclick=action;parent.append(b);return b
     }
-    search.oninput=()=>draw();draw();centerCategory();return;
+    IslandBlocks.tabs.forEach((name,i)=>{
+      const b=button(categories,name,()=>{group=i;search.value='';draw()})
+      b.dataset.group=i
+      if(i===0||i===2){
+        const symbol=document.createElement('span')
+        symbol.textContent=i===0?'⭐':'🪑';symbol.setAttribute('aria-hidden','true');b.prepend(symbol)
+      }else b.prepend(cubeIcon([0,45,0,261,319,249,348,239][i]))
+    })
+    tabs.className='itemSearch';tabs.append(search,categories)
+    $('message').append(tabs,grid)
+    thumbnails?.disconnect()
+    thumbnails=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries)if(isIntersecting&&target.isConnected){
+        target.replaceWith(cubeIcon(+target.dataset.t));thumbnails.unobserve(target)
+      }
+    },{root:grid,rootMargin:'80px'})
+    const items=list.slice(1).filter(d=>!(room.active&&(d.units||d.slots&&!collection.supports(d)))&&
+      (!d.fixture||islandNight.supported)&&(!d.liquid||buckets)&&(modernItems||d.type<=67||d.fixture||d.liquid))
+    function tile(parent,d,variants){
+      const t=d.type,locked=!available(t),wrap=document.createElement('div')
+      wrap.className='packTile';parent.append(wrap)
+      function pick(){
+        if(locked){
+          say(room.active?'還沒解鎖，'+lockedHint:'驚喜款還沒解鎖');$('notice').classList.add('aboveBag');return
+        }
+        if(d.bundle){colors[d.bundle]=t;store(prefs,colors)}
+        assign(t)
+        if(parent.classList.contains('choices'))draw(true)
+      }
+      const label=variants?d.bundle:d.name
+      const b=button(wrap,label,pick,locked?'undiscovered':'')
+      b.title=d.name;b.dataset.item=t
+      const icon=document.createElement('canvas');icon.dataset.t=t;b.prepend(icon);thumbnails.observe(icon)
+      if(locked){const tag=document.createElement('span');tag.textContent='未解鎖';b.append(tag)}
+      else{
+        const star=button(wrap,stars.includes(t)?'★':'☆',()=>{
+          stars=stars.includes(t)?stars.filter(i=>i!==t):[t,...stars]
+          store(key,stars);draw(true)
+        },'pin')
+        star.setAttribute('aria-label','釘選'+d.name);star.setAttribute('aria-pressed',stars.includes(t))
+      }
+      if(variants){
+        const sw=button(wrap,'',()=>{
+          const old=grid.querySelector('.choices'),same=old?.dataset.key===d.bundle
+          old?.remove()
+          if(same)return
+          const row=document.createElement('div')
+          row.className='choices';row.dataset.key=d.bundle;wrap.after(row)
+          for(const v of variants)tile(row,v)
+          row.scrollIntoView({block:'nearest'})
+        },'colors')
+        sw.setAttribute('aria-label','選擇'+label+'款式');sw.title='選擇款式'
+        const color=list.find(c=>c?.group===2&&c.type<36&&d.name.startsWith(c.name))
+        sw.style.setProperty('--swatch',color?.paint||(d.paint==='#ffffff'?paints[d.model[0][6]-1]:d.paint))
+      }
+    }
+    function draw(keep=false){
+      const top=keep?grid.scrollTop:0
+      thumbnails.disconnect();grid.replaceChildren()
+      const q=search.value.trim().toLowerCase()
+      for(const b of categories.children)b.setAttribute('aria-pressed',!q&&+b.dataset.group===group)
+      const sections=new Map()
+      function add(name,d){
+        if(!sections.has(name))sections.set(name,[])
+        sections.get(name).push(d)
+      }
+      if(!q&&!group){
+        for(const t of stars)if(items.includes(list[t]))add('我的釘選',list[t])
+        for(const t of recent)if(!stars.includes(t)&&items.includes(list[t]))add('最近用過',list[t])
+      }else for(const d of items){
+        const keywords=[d.name,d.bundle,d.section,IslandBlocks.tabs[d.tab],d.tab===3?'吃的 好吃':'' ].join(' ').toLowerCase()
+        if(q?keywords.includes(q):d.tab===group)add(d.section,d)
+      }
+      for(const [name,defs] of sections){
+        const section=document.createElement('div'),title=document.createElement('strong')
+        section.className='packSection';title.textContent=name;section.append(title);grid.append(section)
+        const seen=new Set()
+        for(const d of defs.sort((a,b)=>Number(available(b.type))-Number(available(a.type)))){
+          if(d.bundle&&!q&&group){
+            if(seen.has(d.bundle))continue
+            seen.add(d.bundle)
+            const vs=defs.filter(v=>v.bundle===d.bundle)
+            tile(section,vs.find(v=>v.type===colors[d.bundle]&&available(v.type))||d,vs)
+          }else tile(section,d)
+        }
+      }
+      if(!sections.size)grid.textContent=q?'找不到，換個字試試看。':'點物品左上角的 ☆ 釘選，蓋過的物品也會放在這裡。'
+      grid.scrollTop=top
+    }
+    search.oninput=()=>draw();draw();return
   }
   groups.slice(0,6).forEach((name,i)=>{
     const b=document.createElement('button');b.textContent=name;
@@ -885,7 +984,7 @@ function menu(group,index=slot){
   }
   $('message').append(tabs,grid);
 }
-$('more').onclick=()=>menu(list[selected]?.group??0);
+$('more').onclick=()=>menu((modernItems||!room.active?list[selected]?.tab:list[selected]?.group)??0);
 function islandMap(scale=6){
   const c=document.createElement('canvas');c.width=c.height=N*scale;
   const g=c.getContext('2d');
@@ -983,7 +1082,7 @@ function guide(i=0){
     ...(world.minY<0?[['往下挖','新挖的地道不會進水。帶盞燈，往下看，跳起來在腳下放方塊，就可以爬回地面。也可以打開地圖回到出生點。']]:[]),
     ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿已經解鎖的款式。想看範例，按「靈感」選作品，再按「開始蓋」。']
   ];
-  if(islandNight.supported)steps.push(['點亮小島','十分鐘過一天，晚上也很安全！背包「夢幻」裡有火把和提燈，點牆壁就能掛上去。路燈、地燈和串燈會在天黑時亮起來。'+(room.active?'小島選單能開啟「夜晚亮一點」，島主還能到設定選時間。':'點地圖，再選「島上時間」，就能調時間和亮度。')])
+  if(islandNight.supported)steps.push(['點亮小島','十分鐘過一天，晚上也很安全！背包「燈光」裡有火把和提燈，點牆壁就能掛上去。路燈、地燈和串燈會在天黑時亮起來。'+(room.active?'小島選單能開啟「夜晚亮一點」，島主還能到設定選時間。':'點地圖，再選「島上時間」，就能調時間和亮度。')])
   if(collection.pets)steps.push(['寵物窩','在背包「收藏」放下寵物窩，選一隻自己的寵物。牠會在附近散步、回窩睡覺。空手點牠或窩能看介紹，自己的還能換寵物或收起。每人最多 2 個窩，每島最多 6 個，空窩也算。小島選單可以開關這台裝置的「顯示寵物」。'])
   if(collection.fishing)steps.push(['展示魚和魚拓','背包「收藏」有小、中、大魚缸，能放 1、3、6 條養過或釣過的魚。同一種可以放好幾次！每座島最多 24 條，空位也算。魚拓只能選釣過的魚，大小合計最多 20 張。破紀錄後空手點自己的魚拓，按「擺好了」就能更新。展示不會搬走魚，也不用餵。'])
   if(collection.enabled)steps.push(['展示稱號','打開背包的「收藏」，放下獎盃座、獎狀框或展示櫃。選自己得到的稱號，也可以先留空。空手點自己的就能更換，點同學的能看介紹。稱號留在平台，不花金幣。每座島最多放 30 個，展示櫃算 3 個，空位也算。'])
@@ -995,7 +1094,7 @@ function guide(i=0){
 $('info').onclick=()=>panel('方塊島 · 更新說明',(room.canFly()?flightGuide:'')+(buckets?waterGuide:'')+(world.minY===0?'這座島還在用舊版地基，現在只能挖三層。':'可以往下多挖 24 層！新挖的地道是乾的，帶盞燈照亮路。往下看，跳起來在腳下放方塊，就能一層一層爬回來。')+'兩指張開或合起來調遠近，電腦用 Ctrl 加滾輪或 ＋、－。在地圖可恢復預設遠近。'+(room.shop()?
   '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時可以看、開關門'+(modernItems?'、坐下和躺下':'')+'。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝、配色。大廳逛衣櫃不計時，進島後會繼續計時。':
   '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。點笑臉進衣櫃換裝、配色。自己玩的作品存在這台裝置，舊房號房間只能試穿。'),[
-  ['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
+  [eco?'關閉省電模式':'開啟省電模式',()=>{eco=!eco;rememberView('eco',eco);closePanel()}],...(!room.active?[[trialProps?'結束試放':'試放新驚喜',()=>{trialProps=!trialProps;loadBelt('solo');closePanel()}]]:[]),['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
 const book=ideaBook();
 const wardrobe=createWardrobe();
 const room=islandRoom();room.title();
@@ -1069,6 +1168,46 @@ function skyView(){
     mesh.visible=box.distanceToPoint(camera.position)<scene.fog.far&&skyFrustum.intersectsBox(box);
   }
 }
+// One shared particle batch. Smoke sources are indexed on edit/load.
+const sparks=new T.InstancedMesh(puff,new T.MeshBasicMaterial(),48)
+sparks.frustumCulled=false;sparks.count=0;scene.add(sparks)
+const dotMatrix=new T.Matrix4(),dotColor=new T.Color()
+let burst=null,lastRocket=-Infinity,eco=preference('eco')||navigator.connection?.saveData
+function useProp(e){
+  const d=list[e.type],now=performance.now()
+  if(d.note!=null){fx('note'+d.note);return}
+  if(d.firework){
+    if(eco){say('省電模式已關閉煙火');return}
+    if(now-lastRocket<1500)return
+    lastRocket=now;fx('rocket')
+  }else if(d.food&&e.state)fx('bite')
+  else return
+  burst={x:e.x+.5,y:e.y+world.shift(e)[1]+.55,z:e.z+.5,time:now,rocket:d.firework}
+}
+function particles(now){
+  let n=0
+  function dot(x,y,z,s,c){
+    dotMatrix.makeScale(s,s,s);dotMatrix.setPosition(x,y,z)
+    sparks.setMatrixAt(n,dotMatrix);sparks.setColorAt(n++,dotColor.set(c))
+  }
+  if(burst){
+    const {x,y,z,time,rocket}=burst,u=(now-time)/(rocket?1100:420)
+    if(u>=1||rocket&&eco)burst=null
+    else for(let i=0;i<(rocket?24:7);i++){
+      const f=rocket?Math.max(0,u-.25)*2:u*.5
+      dot(x+Math.cos(i*2.4)*f,y+(rocket?Math.min(2,u*8)+Math.sin(i*4)*f-f*f*.45:u*(1.8-2*u)),z+Math.sin(i*2.4)*f,(1-u)*(rocket?1:.55),rocket?[0xff3366,0xffcf22,0x44fff2,0xffffff][i%4]:0xffc45c)
+    }
+  }
+  if(!eco)for(const {x,y,z} of world.chimneys.values()){
+    if(n>=46)break
+    for(let i=0;i<3;i++){
+      const u=(now/1800+i/3)%1
+      dot(x+.5+.34*u,y+1+1.45*u,z+.5,1.8*(1-u),0xc2c9ce)
+    }
+  }
+  sparks.count=n
+  if(n)sparks.instanceMatrix.needsUpdate=sparks.instanceColor.needsUpdate=true
+}
 let prev=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
@@ -1088,7 +1227,7 @@ function frame(now){
   if(controls.editing&&!forced)return;
   if(forced||overlay.hidden&&!wardrobe.showing)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
   const t=now*.001;
-  pose(t);audioFX.update(world,p);
+  particles(now);pose(t);audioFX.update(world,p);
   follow();room.labels();terrain.update(camera);skyView();
   if(liquids.update(now,p,camera))dirty=true;
   if(shownRot!==rotation()+(turn>=4?4:0)){
