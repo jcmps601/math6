@@ -4,14 +4,12 @@ function takeIslandHash(){
   if(hash)history.replaceState(history.state,'',location.href.split('#')[0])
   return hash
 }
-let initialIslandHash=takeIslandHash()
 // The single-player world stays in memory while the room is open.
 function islandRoom(){
   const names=['星星貓','小海豹','草莓兔','薄荷熊','月亮狐','布丁狗','小飛魚','彩虹鹿','橘子鴨','雲朵羊','小企鵝','泡泡龍']
   const hostPattern=/^[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/
   const passPattern=/^[\w-]{8,64}$/
   const roomPattern=/^(?:[NS][A-HJ-NP-Z2-9]{9}|[1-9]\d{3})$/
-  const invalid='邀請連結有地方不對，請老師再給你一次完整的連結。'
   function parse(value){
     const [server,pass,room,...extra]=value.split('~')
     if(!hostPattern.test(server))return
@@ -20,7 +18,7 @@ function islandRoom(){
     return {server,pass,room}
   }
   const badge=$('roomStatus'),friends=new Map(),owners=new Map()
-  const busy='小島暫時連不上，請檢查網路。可以先自己玩，晚點再試。'
+  const busy='小島暫時連不上，請檢查網路。請晚點再試。'
   const denied='只能拆自己蓋的。島主可以開放夥伴互相拆。'
   const errors={4001:'通行碼不對，請再試一次。',4004:'可能打錯房號，或島主沒有開放參觀。',4006:'這間已經有六個人了。',4007:'這台裝置在另一頁進房了。',4029:'動作太快了，稍等幾秒會自動重連。'}
   function load(k){try{return localStorage.getItem('island-room-'+k)||''}catch{return ''}}
@@ -29,16 +27,6 @@ function islandRoom(){
   let name=+load('name')||0,hue=+load('color')||0
   function remember(){
     keep('invite',[invite.server,invite.pass,...(code?[code]:[])].join('~'))
-  }
-  function accept(hash){
-    const next=hash.startsWith('#join=')&&parse(hash.slice(6))
-    if(!next)return false
-    if(controls.editing)$('discard').click()
-    if(solo||socket||probes.size)leave()
-    else round++
-    invite=next;code=next.room||'';askPass=false
-    remember()
-    return true
   }
   if(!names[name])name=0
   if(!colors[hue])hue=0
@@ -64,40 +52,18 @@ function islandRoom(){
   }
   const probes=new Set()
   const embedded=parent!==window
-  let key=''
-  if(!embedded&&!initialIslandHash.startsWith('#join=')){
-    try{key=sessionStorage.getItem('isleTeacher')||''}catch{}
-    if(initialIslandHash.startsWith('#teacher=')){
-      key=initialIslandHash.slice(9)
-      try{sessionStorage.setItem('isleTeacher',key)}catch{}
-    }
-  }
+  const key=islandTeacherKey
   let visitor=false,roster=[],renewed=false
   function permission(value){
     visitor=!!value;dirty=true;document.body.classList.toggle('visiting',visitor);status()
   }
-  const school=(embedded||key)?classIsland({occupants:()=>roster,key,send,probe,enter:id=>{code=id;connect(id)},exit:silent=>leave(silent),
-    live:()=>!!solo&&ready,waiting:()=>pending.length,refresh:status,backRoom:panelRoom}):null
-  let badLink=!school&&initialIslandHash&&!accept(initialIslandHash)
-  initialIslandHash=''
+  const school=classIsland({occupants:()=>roster,key,send,probe,enter:id=>{code=id;connect(id)},exit:silent=>leave(silent),
+    live:()=>!!solo&&ready,waiting:()=>pending.length,refresh:status,backRoom:panelRoom})
   addEventListener('hashchange',()=>{
     if(!embedded&&/^#(teacher|join)=/.test(location.hash)){location.reload();return}
-    if(school){takeIslandHash();return}
-    const hash=takeIslandHash()
-    if(!hash)return
-    if(!accept(hash)){
-      if(overlay.hidden||controls.editing)return say(invalid,5000)
-      if(!$('message').textContent.includes(invalid))$('message').prepend(invalid)
-      return
-    }
-    badLink=false
-    lobby()
+    takeIslandHash()
   })
-  function title(){
-    if(school)return school.list()
-    panel('601 方塊島',badLink?invalid:'自己蓋一座島，或和同學一起蓋！',[
-      ['自己玩',()=>{wardrobe.load('solo');if(world.legacySave)save();first?guide():closePanel()},'primary'],['一起玩',()=>lobby()]])
-  }
+  function title(){return school.list()}
   function lobby(note=''){
     if(school)return school.list()
     if(!invite)return panel('一起玩','請從學習平台進入，和同學一起玩。',[['返回',title]])

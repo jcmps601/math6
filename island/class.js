@@ -44,11 +44,6 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     if(k===503||k===4011){
       const until=Date.now()+5000+Math.floor(Math.random()*4000)
       const actions=[['返回',back]]
-      // Use the platform's existing solo entry, including its per-seat storage.
-      if(!paying&&bridge&&parent.gameList395&&parent.islandFrame?.(window)){
-        const solo=parent.gameList395(0).solo.find(item=>item.file==='island-trial401.html?solo=1'&&!item.disabled)
-        if(solo)actions.push(['自己玩',solo.play])
-      }
       actions.push(['再試一次',()=>{if(Date.now()>=until&&box.isConnected)list()},'primary'])
       const box=show('方塊島更新中','小島正在更新，晚一點再來玩。蓋好的作品都在。',actions)
       $('message').style.textWrap='balance'

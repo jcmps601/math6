@@ -5250,7 +5250,8 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
-{v:'v432',d:'1/1',it:[['','座號更快出現了！點進練習時，題目就會自己準備好。','img/ui/nav-home.webp']]},
+{v:'v433',d:'1/2',it:[['','座號更快出現了！點進練習時，題目就會自己準備好。','img/ui/nav-home.webp']]},
+{v:'v432',d:'1/1',it:[['','想玩方塊島，請先連上網路，再從 601 平台的「跟同學玩」進去。以前自己玩時蓋的作品，還留在原本的平板裡喔！','img/ui/vs-island.svg']]},
 {v:'v431',d:'1/1',it:[['','方塊島走路更自然，還能飛過湖泊和大海！背包重新分類，找東西更快了。用新食物、花草和課桌椅，蓋餐廳、花園和學校吧！還有八套帥氣造型，可以整套穿，也能自己搭配！','img/ui/nav-game.webp']]},
 {v:'v430',d:'1/1',it:[['','方塊島裡，和同學或寵物靠在一起時，對方會變透明，不會再突然不見了！','img/ui/nav-game.webp']]},
 {v:'v427',d:'1/1',it:[['','遊戲大廳和教材的按鈕變大了！釣魚時，打開機率表就能看清楚哪種魚餌比較容易釣到稀有魚。','img/ui/fish-entry.webp']]},
@@ -6390,8 +6391,6 @@ const files415={
     'img/ui/rw-star0.webp','img/ui/ic-seed-sprout.webp','img/co/gem-front.webp',
     'bk.js','ico.js','img/game/game-clock.webp','img/ui/ic-pet-dex.webp','img/ui/rw-ticket.webp'],
   'nightwatch.html':['island/three.js','nightwatch/gate.js','nightwatch/game.css','nightwatch/game.js','nightwatch/sim.js','nightwatch/hero.js','nightwatch/coverage.js','nightwatch/view.js','img/ui/nightwatch.webp'],
-  'island-trial401.html?solo=1':['solo-island415.js','invite-list.js','island/style.css','island/ideas.css',
-    ...'boot room config class three blocks flow world night art sound controls preview styles wardrobe designs ideas liquid titles collection aquarium petmodels petwalk game'.split(' ').map(k=>'island/'+k+'.js')]
 };
 function solo415(f){return Object.prototype.hasOwnProperty.call(files415,f)}
 async function cached415(f){
@@ -6411,7 +6410,7 @@ function updateSolo415(){
   if(!user||!sum||!fr||!solo415(vt?.f))return;
   const offline=offline415&&!studyConnected();
   const title=document.getElementById('vtitle');
-  title.textContent=offline?'離線中・'+(vt.id==='island'||vt.id==='nightwatch'?'免券':'還可用 '+remaining415()+' 張券'):vt.n;
+  title.textContent=offline?'離線中・'+(vt.id==='nightwatch'?'免券':'還可用 '+remaining415()+' 張券'):vt.n;
   const doc=fr.contentDocument;
   if(!doc)return;
   for(const b of doc.querySelectorAll('button.ghostBtn')){
@@ -6445,7 +6444,6 @@ function gameList395(left){
  for(const k of ['xq','aq','pd'])vs(duel,k,'chess.html?g='+k,'2 人・輸用 1 張');
  vs(party,'pm','party.html','2～4 人・輸用 1 張');
  if(BK_OPEN||test)add(solo,{id:'xq',f:'blocks.html',n:'方塊 40 排'},GAMES.bk.img,'方塊 40 排','每局 1 張券');
- if(ISLAND_OPEN||test)add(solo,{id:'island',n:'方塊島',f:'island-trial401.html?solo=1',owner:user},'vs-island','方塊島・自己玩','免券・存在這台裝置','一起玩要有網路');
  vs(party,'bk','blocks.html','2～4 人・第 1 名免券',BK_OPEN);
  vs(party,'dr','draw.html','3～8 人<br>接龍每人 1 張<br>其他玩法前幾名免券',DR_OPEN);
  if(pkAllowed())add(party,{id:'paoku',n:'601 跑酷',f:'paoku.html',pkJoin:'lobby',recent395:'paoku.html?pk=1'},'run-entry',GAMES.pk.n,'2～4 人<br>第 1 名免券<br>其他人各用 1 張');
@@ -6480,7 +6478,7 @@ function tile395(item,mini=false){
      const owner=user;
      cached415(item.file).then(ok=>{
        if(user!==owner||!b.isConnected)return;
-       status.textContent=ok?'離線可玩\n'+(item.file.includes('island')?'免券':'還可用 '+remaining415()+' 張券'):missing415;
+       status.textContent=ok?'離線可玩\n還可用 '+remaining415()+' 張券':missing415;
        status.style.whiteSpace='pre-line';
        status.style.color=ok?'#186041':'#9f3518';b.disabled=!ok||disabled
      })
@@ -7870,7 +7868,7 @@ function fishPet(){try{const p=PET.P();return p?.st==='pet'?fishPetPath(p.sp,PET
 async function fishPeers(){try{if(!fishFrame()||!(await fbOnline()))return {peers:[],records:[]};const owner=user,w=FISH251.week(),v=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()||{},records=Object.entries(v).filter(([k,x])=>+k>0&&!isTest(+k)&&+k!==+owner.seat&&x?.fw===w&&FISH251.FISH[x.fz?.f]?.r<4&&Number.isFinite(+x.fz.z)).map(([k,x])=>({seat:+k,fs:Math.max(0,+x.fs||0),fz:{f:x.fz.f,z:+x.fz.z}})),list=records.slice().sort((a,b)=>b.fs-a.fs||a.seat-b.seat).slice(0,3);const rows=await Promise.all(list.map(async x=>{let p=null;try{p=(await timeout(db.ref(ROOT+'/pet/'+x.seat).get(),6000)).val()}catch(e){}return {...x,art:p?fishPetPath(p.sp,p.lv,p.bt):'img/pet/egg-0.webp'}}));return user===owner&&fishFrame()?{peers:rows,records}:{peers:[],records:[]}}catch(e){return {peers:[],records:[]}}}
 /* game.html 在平台裡開啟時會呼叫這些(同一個網站,可以直接呼叫) */
 function islandFrame(win){
-  return user&&vt?.id==='island'&&user===vt.owner&&document.getElementById('vframe')?.contentWindow===win
+  return user&&vt?.id==='island'&&vt.f==='island-trial401.html'&&user===vt.owner&&document.getElementById('vframe')?.contentWindow===win
 }
 // Return detached values only. lkMe and lkAch can initialize or write the profile.
 const islandMythConditions={
@@ -7948,7 +7946,6 @@ async function islandTransaction(win,id,balance,gifts){
 }
 let islandPayment=null;
 window.__learn601={
-  soloIsland415:win=>islandFrame(win)&&vt.f==='island-trial401.html?solo=1'?user.seat:null,
   islandWallet,islandTitles,islandFish,islandPets,
   islandPresence(win,on){if(islandFrame(win))vt.inIsland=on},
   islandTarget(win,rooms){
@@ -9881,7 +9878,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v432';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v433';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
