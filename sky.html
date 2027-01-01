@@ -133,9 +133,13 @@ body.racing #pause,body.racing #end,body.racing #rank{display:none!important}
  .btns button{padding-inline:6px}
  .top .message{top:calc(100% + 6px)}
 }
+/* v427 */
+body.skyLobby :is(.top,#veil) button{min-width:44px;min-height:44px}
+.skyLobby .chip small{font-size:12px}
+.skyLobby #veil :is(p,.kbtn){font-size:16px}
 </style>
 <script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><link rel="stylesheet" href="winter290.css"><script src="winter290.js"></script></head>
-<body>
+<body class="skyLobby">
 <section class="stage" aria-label="無盡雲階">
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="top">

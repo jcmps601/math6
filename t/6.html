@@ -113,7 +113,7 @@ header{display:flex;align-items:center;gap:1rem}
 @keyframes ndg{50%{transform:translateX(22px)}}
 .popin{animation:pop .4s;transform-box:fill-box;transform-origin:center}
 /* 平板橫向：目錄縮成圖示 */
-@media (max-width:1200px) and (orientation:landscape){
+@media (max-width:1200px) and (orientation:landscape), (any-pointer:coarse) and (orientation:landscape) and (max-width:1400px){
   body{grid-template-columns:4.4rem 1fr}
   aside{padding:.6rem .35rem;align-items:stretch}
   .unit,.grp h4 .lt,.grp h4 .gc,.grp h4 .ar,.it .tx,.prog .bar{display:none}
@@ -176,6 +176,15 @@ header{display:flex;align-items:center;gap:1rem}
 .blk{animation:blk 1s ease-in-out infinite}@keyframes blk{50%{opacity:.25}}
 .row .lb .fq{font-size:.85em}
 @media(max-width:480px){.banner span{white-space:normal;padding-right:0;font-size:min(1.3rem,4.2vw);line-height:1.2;text-wrap:balance}.eq .t{white-space:normal;overflow-wrap:anywhere}.banner b{white-space:nowrap;align-self:center}}
+/* v427 */
+#reset{min-width:44px;min-height:44px}
+@media(max-width:600px),(max-height:480px) and (max-width:900px){
+ aside button,#toc h4{min-width:44px;min-height:44px;flex-shrink:0}
+ #toc .grp h4{font-size:16px;padding-inline:9px}
+ #toc .grp h4 :is(.gc,.ar){font-size:14px}
+ #toc .it{font-size:max(16px,1.2rem)}
+ #toc .it .bd{font-size:max(14px,1.1rem)}
+}
 </style>
 </head>
 <body>

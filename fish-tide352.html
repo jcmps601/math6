@@ -54,6 +54,20 @@ td:last-child{color:#ffe090}
  .shop button{font-size:14px;padding:4px}#dock{gap:5px}
  #guide{font-size:14px;text-wrap:balance}
 }
+/* v427 */
+article.gearPanel{width:min(100%,640px);padding-inline:12px}
+article.gearPanel small{font-size:14px}
+article.gearPanel button{font-size:16px;min-height:44px;min-width:44px;white-space:normal}
+@media(max-width:600px){article.gearPanel{padding-inline:3px}}
+@media(max-width:359px){article.gearPanel{width:calc(100% + 12px);padding-inline:0}}
+article.gearPanel table{width:100%;table-layout:auto;border-collapse:collapse;font-variant-numeric:tabular-nums}
+article.gearPanel :is(th,td){font-size:18px;line-height:1.4;padding:8px 3px;text-align:center;white-space:nowrap}
+article.gearPanel th:first-child{width:18%;text-align:left;padding-left:14px}
+@media(max-width:600px){
+ article.gearPanel :is(th,td){font-size:clamp(13px,3.6vw,14px);padding:8px 2.5px}
+ article.gearPanel th:first-child{width:auto;padding-left:2.5px;text-align:center}
+ article.gearPanel td{font-family:Arial,sans-serif}
+}
 </style>
 <body><div id="denied">請從平台的「601 釣魚」進入。</div>
 <template id="view"><canvas></canvas><main>
@@ -257,6 +271,7 @@ function odds(info,weekly=spot===info.weekSpot,guard=['water','odds'].includes(i
  (['water','odds'].includes(info.guard?.type)?'<button id="buff">'+(guard?'取消':'算入')+'守護加成</button>':'')+
  '<small>神話保底：釣到 '+M.FISH_CFG.pity+' 條非神話魚後，下次拋到深水一定遇到神話魚。垃圾不算，逃走不扣，釣到神話魚才重新累積。</small>'+tables+
  (info.winter?'<p>聖誕期間，普通或稀有魚有 8% 機會換成聖誕限定魚。</p>':''),()=>shop(),'回釣具店');
+ panel.classList.add('gearPanel');
  $('normal').onclick=()=>odds(info,false,guard);
  $('weekly').onclick=()=>odds(info,true,guard);
  if($('buff'))$('buff').onclick=()=>odds(info,weekly,!guard)
@@ -279,6 +294,7 @@ function shop(qty=1){
   }).join('')
  }
  dialog('<h2>釣具店 · '+info.coins+' 金幣</h2><small id="guardInfo"></small><small>選釣竿和魚餌，開始後這一局不能換。</small>'+list('rod',M.RODS)+'<p>魚餌每局用一份</p><div id="quantity">'+[1,5,10].map(n=>'<button data-qty="'+n+'" class="'+(n===qty?'chosen':'')+'">'+n+' 份</button>').join('')+'</div>'+list('bait',M.BAIT)+'<button id="odds">魚餌機率</button>',lobby,'選好了');
+ panel.classList.add('gearPanel');
  $('odds').onclick=()=>odds(info);
  panel.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>shop(+b.dataset.qty));
  $('guardInfo').textContent=info.guardText||'';
@@ -471,7 +487,7 @@ function resize(){skyGradient=waterGradient=null;W=innerWidth;H=innerHeight;U=Ma
 resize();addEventListener('resize',resize);
 const Y=y=>topY+(endY-topY)*y,events=['魚群洄游','漂流寶箱','漩渦潮'];
 function say(s,w=false){if($('msg').innerHTML!==s)$('msg').innerHTML=s;$('msg').className=w?'warn':''}
-function dialog(html,fn,label='繼續'){panel.classList.remove('album');release();freeze=true;$('veil').hidden=false;panel.innerHTML=html+'<button class="gold" id="ok">'+label+'</button>';panel.scrollTop=0;$('ok').onclick=()=>{freeze=false;$('veil').hidden=true;fn?.()}}
+function dialog(html,fn,label='繼續'){panel.classList.remove('album','gearPanel');release();freeze=true;$('veil').hidden=false;panel.innerHTML=html+'<button class="gold" id="ok">'+label+'</button>';panel.scrollTop=0;$('ok').onclick=()=>{freeze=false;$('veil').hidden=true;fn?.()}}
 function release(){held=false;steer=0;cast=null;$('action').classList.remove('down')}
 function set(m){if(m==='bite'){sound('ok');shock=.32}mode=m;age=0;release();let idle=m==='idle';for(let k of ['start','gear','map','summary'])$(k).hidden=!idle||started;$('event').hidden=!idle||!started;$('stage').hidden=$('race').hidden=!started;$('pause').textContent=started?'暫停':'選單';$('ice').hidden=!offered||!started||!['idle','result'].includes(m);$('stats').hidden=m!=='fight';$('action').hidden=!['fight','wait','bite'].includes(m);$('guide').hidden=m==='intro';$('basket').disabled=!idle}
 function change(k){if(started||busy)return;spot=k;art('spot-'+k);art('float');[...$('map').children].forEach((e,i)=>e.classList.toggle('active',i===sea()));idle()}

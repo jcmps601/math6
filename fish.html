@@ -87,6 +87,30 @@
 .pityCard{border:2px solid #dfc26b;border-radius:13px;background:linear-gradient(135deg,#fff8e4,#fffdf4);color:#785718;padding:9px 11px;margin:7px 0}.pityCard>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.pityCard strong{color:#98600a;font-size:.95rem}.pityCard small{display:block;line-height:1.45;font-size:.79rem;margin-top:3px}.pityTrack{height:7px;background:#f4e8c7;border-radius:8px;overflow:hidden;margin:5px 0}.pityTrack i{display:block;height:100%;background:linear-gradient(90deg,#f2b44a,#e59b26);border-radius:8px}.pityCard.ready{border-color:#d9b84f;background:linear-gradient(135deg,#f2e6fc,#fff1c7);box-shadow:0 0 9px #a988e066;color:#56327e}.pityCard.ready .pityTrack i{background:linear-gradient(90deg,#a174dc,#ffe38b)}.pityHUD{color:#ffe29a;font-size:12px;font-weight:800;line-height:16px;white-space:nowrap;text-align:center}.pityHUD.ready{color:#fff1a9;text-shadow:0 0 5px #c49aff}
 @media(max-width:360px){.pityHUD{font-size:11px}}
  .rod-confirm-box{text-align:center}.rod-confirm-art{width:clamp(100px,35vw,160px);aspect-ratio:1;object-fit:contain;display:block;margin:auto}.rod-confirm-box h3{margin:.25rem 0;color:#23656b}.rod-confirm-box p{margin:.4rem 0}.rod-confirm-actions{display:flex;gap:10px;margin-top:18px}.rod-confirm-actions button{flex:1;min-height:48px}.rod-confirm-actions #rodConfirmYes{background:#19867b;color:white;border-color:#13695e}
+/* v427 */
+[data-screen=menu] .equip,.goods article b {font-size:19px}
+.goods p {font-size:16px}
+.goods small {font-size:14px;line-height:1.45}
+:is([data-screen=shop],[data-screen=odds],.navbuttons) :is(button,select) {font-size:17px;min-height:48px;min-width:44px}
+.oddsGuard {min-height:44px;font-size:16px;margin-block:4px}
+.oddsPanel .oddsGroup table{width:100%;table-layout:auto;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.oddsPanel .oddsGroup :is(th,td){font-size:18px;line-height:1.4;padding:8px 3px;text-align:center;white-space:nowrap}
+.oddsPanel .oddsGroup th:first-child{width:18%;text-align:left;padding-left:14px}
+@media(max-width:600px){
+ .oddsPanel .oddsGroup :is(th,td){font-size:clamp(13px,3.6vw,14px);padding:8px 2.5px}
+ .oddsPanel .oddsGroup th:first-child{width:auto;padding-left:2.5px;text-align:center}
+ .oddsPanel .oddsGroup td{font-family:Arial,sans-serif}
+}
+.oddsGroup tbody tr:nth-child(odd){background:#fff}
+@media(max-width:600px){
+ .oddsPanel.panel{padding-inline:4px}
+ .oddsPanel .oddsGroup{padding-inline:2px}
+ .oddsPanel :is(p,label,h3){margin-inline:6px}
+}
+@media(max-width:359px){
+ [data-screen=odds]{margin-inline:-7px}
+ .oddsPanel.panel,.oddsPanel .oddsGroup{padding-inline:0}
+}
 </style><script src="bgm-audio.js"></script><script src="xmas-carols.js"></script><script src="xmas-games.js"></script><link rel="stylesheet" href="xmas-polish.css"><script src="xmas-polish.js"></script>
 <link rel="stylesheet" href="xmas-eggs.css">
 </head><body><main id="fishApp">
