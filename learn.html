@@ -982,6 +982,12 @@ em.lkt[data-tier]{text-wrap:balance;overflow-wrap:normal;padding-inline:.22em}
 .lkav.g3:not(.big)::after,.av.lkme.g3::after{content:'';position:absolute;inset:-38%;border-radius:50%;background:radial-gradient(circle,var(--fc) 35%,transparent 70%);opacity:.25;z-index:-1;pointer-events:none;animation:lkhalo3 1.8s ease-in-out infinite}
 @keyframes lkhalo3{50%{opacity:.75}}
 .lkav.g3 .lkfr,.av.lkme.g3 .lkfr{animation:lkpulse 1.8s ease-in-out infinite;will-change:transform}
+/* 小框在內層一次畫好陰影，外層沿用原動畫與省電規則。 */
+.lkav.g3 .lkscale{filter:none}
+.lkshade,.lkart{position:absolute;inset:0;width:100%;height:100%}
+.lkshade{filter:blur(4px)}
+.lkshade::before{content:'';position:absolute;inset:0;background:var(--fc);-webkit-mask:var(--art) center/100% 100%;mask:var(--art) center/100% 100%}
+.lkart{will-change:transform}
 @keyframes lkpulse{50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.lkav.g3::after,.av.lkme.g3::after,.lkav.g3 .lkfr,.av.lkme.g3 .lkfr{animation:none}}
 /* 省電模式（平板核心數少會自動打開）會讓所有動畫只播一次：名牌閃光、傳說頭像框很省效能，省電模式也一直閃（「減少動態」照樣會停） */
@@ -6918,7 +6924,10 @@ function lkTitle346(id){
 function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkTitle346(L.tt)}`}
 const lkAvatarNumber=(number,np)=>`<span class="lknum${np?' lkn '+np:''}">${number}</span>`;
 function lkAv(seat,inner,cls,pv,fr,np=''){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I=LK[f];
-  return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${I?`<img class="lkfr" src="${lkFrameSrc(f)}" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">${f==='fr-ny27'?'<ny-fire aria-hidden="true"></ny-fire>':''}`:''}</span>`}
+  const small=I&&I.t===3&&f!=='fr-ny27'&&(cls==='mini'||cls==='seat');
+  const img=I?`<img class="${small?'lkart':'lkfr'}" src="${lkFrameSrc(f)}" alt="" draggable="false" onerror="this.closest('.lkav').classList.add('nf');this.remove()">`:'';
+  const frame=small?`<span class="lkfr lkscale"><span class="lkshade" style="--art:url(${lkFrameSrc(f)})"></span>${img}</span>`:img;
+  return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${frame}${I&&f==='fr-ny27'?'<ny-fire aria-hidden="true"></ny-fire>':''}</span>`}
 // The tag survives string templates, including the New Year dialog's shadow root.
 if(window.customElements && window.IntersectionObserver && window.ResizeObserver && Element.prototype.animate && HTMLImageElement.prototype.decode){
  const pending=new Set()
@@ -9378,7 +9387,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v426';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v428';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
