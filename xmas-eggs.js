@@ -373,7 +373,7 @@ function mount(screen,section){
     const host=qs('#login'),existing=qs('.xe-login',host);
     if(!s?.loginDay){existing?.remove();pendingLogin='';return}
     if(!existing){
-      const b=target('登入畫面的雪人',art('card-01'),()=>multi('login',5,()=>{
+      const b=target('登入畫面的雪人',art('card-01-432'),()=>multi('login',5,()=>{
         const current=state();if(!current?.loginDay)return;
         pendingLogin=current.loginDay;b.classList.add('xe-login-waved');b.setAttribute('aria-label','雪人打招呼，登入後收下彩蛋');
       }),'xe-login');host.append(b);

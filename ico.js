@@ -31,7 +31,7 @@
     const frag = document.createDocumentFragment(); let last = 0, m;
     while ((m = RE.exec(t))) {
       if (m.index > last) frag.appendChild(document.createTextNode(t.slice(last, m.index)));
-      const img = document.createElement('img'); img.className = 'ico ii'; img.src = `img/ui/${MAP[m[1]]}.webp`; img.alt = gameDoc ? "" : m[1]; img.draggable = false;
+      const img = document.createElement('img'); img.className = 'ico ii'; if(!gameDoc)img.loading='lazy'; img.src = `img/ui/${MAP[m[1]]}.webp`; img.alt = gameDoc ? "" : m[1]; img.draggable = false;
       frag.appendChild(img); last = m.index + m[0].length;
     }
     if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));

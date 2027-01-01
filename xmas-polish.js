@@ -79,6 +79,7 @@
     const name=img.dataset.xmpImage || (role==='backpack'?'xmas-more-backpack':
       role==='reward'?'xmas-more-rewards':role==='news'?'xmas-more-news':m?iconMap[m[1]]:null);
     if(!name||blocked.get(img)===name)return;
+    if(!inView.has(img)){seen.observe(img);return}
     const alt=prepare(name);
     if(alt&&alt!==src){
       original.set(img,{src,alt,name});
@@ -114,9 +115,23 @@
     if(rootNode.matches?.(sel))visit(rootNode);
     for(const node of rootNode.querySelectorAll?.(sel)||[])visit(node);
   }
+  const inView=new WeakSet();
+  const seen=new IntersectionObserver(entries=>{
+    for(const {target:n,isIntersecting} of entries)if(isIntersecting&&on){
+      seen.unobserve(n);
+      inView.add(n);
+      if(n.matches('img'))displayImage(n);
+      if(n.matches('.xmp-frame'))for(const k of ['modal-garland','modal-snowcap','modal-bow','modal-paper','prop-wreath-corner'])prepare('xmas-'+k);
+      if(n.matches('.xmp-plaque'))prepare('xmas-egg-plaque');
+      if(n.matches('.xmp-sun'))prepare('xmas-am-sunrise');
+      if(n.matches('.bubble'))prepare('xmas-bubble-holly');
+      if(n.matches('#vload'))for(let i=1;i<=4;i++)prepare('xmas-loading-sleigh-'+i);
+    }
+  });
   function refresh(rootNode=doc) {
     if(!on)return;
     elements(rootNode,selectors[scope]||selectors.learn,setArt);
+    elements(rootNode,'.xmp-frame,.xmp-plaque,.xmp-sun,.bubble,#vload',n=>{if(!inView.has(n))seen.observe(n)});
     if(scope==='learn'){
       elements(rootNode,'img.ico,img.wkmi,img[data-xmp-image],#endm,#xmp-end-owl',displayImage);
       elements(rootNode,'[data-xmp-key]',applyCopy);
@@ -129,9 +144,10 @@
   }
   const observer=new MutationObserver(records=>{
     if(!on)return;
+    if(records.length>10){queueRefresh();return}
     for(const rec of records){
       if(rec.type==='attributes'){displayImage(rec.target);continue}
-      for(const n of rec.addedNodes)if(n.nodeType===1&&n.className!=='xmp-frame')refresh(n);
+      for(const n of rec.addedNodes)if(n.nodeType===1&&n.isConnected)refresh(n);
       if(rec.removedNodes.length)for(const img of tracked)if(!img.isConnected)tracked.delete(img);
     }
   });
@@ -144,7 +160,7 @@
   },true);
   function sync(active,allowMotion=false) {
     if(!doc.body)return;
-    const enabled=!!active&&stylesheet();
+    const enabled=!!active&&(on||stylesheet());
     const changed=on!==enabled;
     on=enabled;motion=!!allowMotion;
     doc.body.classList.toggle('xmp-season',on);
@@ -155,15 +171,11 @@
         observed=true;
       }
       if(changed){
-        const common=['xmas-modal-garland','xmas-modal-snowcap','xmas-modal-bow','xmas-modal-paper','xmas-prop-wreath-corner'];
-        for(const name of common)prepare(name);
-        if(scope==='learn')for(const name of ['xmas-bubble-holly','xmas-egg-plaque','xmas-am-sunrise',...Array.from({length:4},(_,i)=>'xmas-loading-sleigh-'+(i+1))])prepare(name);
-        if(scope==='learn')for(const part of particles)prepare('xmas-confetti-'+part);
         if(scope!=='learn')prepare('xmas-result-'+scope);
         refresh();
       }
     } else if(changed){
-      observer.disconnect();observed=false;
+      observer.disconnect();seen.disconnect();observed=false;
       for(const img of tracked){
         const old=original.get(img);
         if(old&&img.getAttribute('src')===old.alt)img.src=old.src;

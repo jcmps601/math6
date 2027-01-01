@@ -3,7 +3,261 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="601學習">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#fff9f0">
 <title>601 學習平台</title>
+<style>
+:root { --g: #22b573; --gd: #0c8a50; --o: #ff922b; --bg: #fff9f0; --line: #f1e3cf; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0px; height: 100%; background: var(--bg); font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: rgb(51, 51, 51); overflow: hidden; user-select: none; }
+button { font-family: inherit; cursor: pointer; }
+.scr { display: none; height: 100%; }
+.scr.on { display: flex; }
+#login { flex-direction: column; align-items: center; justify-content: flex-start; gap: 1.2rem; padding: 1rem; overflow: hidden auto; }
+#login > .lmascot { margin-top: auto; }
+#login > #seats { margin-bottom: auto; }
+#login h1 { margin: 0px; font-size: 3rem; color: var(--g); letter-spacing: 0.05em; }
+#login h1 small { display: block; font-size: 1.3rem; color: rgb(153, 153, 153); text-align: center; letter-spacing: 0.2em; }
+#seats { display: flex; flex-direction: column; gap: 1rem; width: min(56rem, 100%); }
+.sg { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.55rem; }
+#seats button { aspect-ratio: 1.25 / 1; border: 0px; border-radius: 18px; background: rgb(255, 255, 255); box-shadow: 0 5px 0 var(--line); font: 900 2rem "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: rgb(68, 68, 68); }
+#seats .girl button { color: rgb(214, 51, 108); }
+#seats .tbtn { align-self: center; border: 3px dashed rgb(206, 212, 218); background: rgb(255, 255, 255); border-radius: 16px; font-size: 1.2rem; font-weight: 900; color: rgb(134, 142, 150); padding: 0.4rem 1.2rem; }
+#seats button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--line); }
+#pinbox { position: fixed; inset: 0px; background: rgba(0, 0, 0, 0.35); display: none; align-items: center; justify-content: center; z-index: 9; padding: 1rem; }
+#pinbox.on { display: flex; }
+#pinbox .box { background: rgb(255, 255, 255); border-radius: 28px; padding: 1.2rem 1.4rem; width: min(24rem, 100%); display: flex; flex-direction: column; gap: 0.7rem; align-items: center; animation: 0.25s ease 0s 1 normal none running fade; }
+#pinseat { font-size: 2.2rem; font-weight: 900; color: var(--g); }
+#pindots { display: flex; gap: 0.8rem; }
+#pindots i { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 4px solid rgb(206, 212, 218); }
+#pindots i.f { background: var(--o); border-color: var(--o); }
+#pindots.no { animation: 0.4s ease 0s 1 normal none running shake; }
+#pinmsg { min-height: 1.6rem; font-size: 1.25rem; font-weight: 900; color: rgb(224, 49, 49); text-align: center; }
+#pinpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: 100%; }
+#pinpad button { border: 0px; border-radius: 16px; background: rgb(241, 243, 245); box-shadow: rgb(222, 226, 230) 0px 4px 0px; font: 900 2rem "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: rgb(68, 68, 68); padding: 0.5rem 0px; }
+#pinpad .x { background: rgb(255, 240, 240); color: rgb(224, 49, 49); font-size: 1.4rem; }
+
+@media (max-width: 900px), (orientation: portrait) {html, body { overflow: visible; height: auto; min-height: 100%; }.scr.on { min-height: 100vh; height: auto; }#seats .sg { grid-template-columns: repeat(5, 1fr); }#login h1 { font-size: 2.3rem; }}
+
+html { touch-action: manipulation; }
+body { background: radial-gradient(circle at 6% 12%, rgb(255, 227, 227) 0px, rgb(255, 227, 227) 3.2rem, transparent 3.3rem) fixed, radial-gradient(circle at 94% 8%, rgb(208, 235, 255) 0px, rgb(208, 235, 255) 4.2rem, transparent 4.3rem), radial-gradient(circle at 92% 92%, rgb(229, 219, 255) 0px, rgb(229, 219, 255) 5rem, transparent 5.1rem), radial-gradient(circle at 4% 88%, rgb(211, 249, 216) 0px, rgb(211, 249, 216) 3.8rem, transparent 3.9rem), radial-gradient(circle at 50% -10%, rgb(255, 243, 191) 0px, rgb(255, 243, 191) 9rem, transparent 9.1rem), rgb(255, 248, 236); }
+body { background: url("img/ui/bg-platform.webp") center center / cover fixed, rgb(255, 248, 236); }
+.mascot { display: inline-block; font-size: 2.6rem; animation: 2.4s ease-in-out 0s infinite normal none running bob; transform-origin: 50% 90%; }
+.mascot.big { font-size: 4.2rem; }
+
+.bubble { position: relative; display: inline-block; background: rgb(255, 255, 255); border: 3px solid rgb(255, 224, 102); border-radius: 18px; padding: 0.35rem 0.9rem; font-size: 1.15rem; font-weight: 900; color: rgb(230, 119, 0); box-shadow: rgb(255, 236, 153) 0px 4px 0px; }
+.lmascot { display: flex; align-items: center; gap: 0.6rem; }
+#login h1 { font-size: 3.2rem; background: linear-gradient(90deg, rgb(34, 181, 115), rgb(28, 126, 214), rgb(214, 51, 108)) padding-box text; color: transparent; }
+#seats .sg button { background: rgb(231, 245, 255); color: rgb(24, 100, 171); box-shadow: rgb(165, 216, 255) 0px 5px 0px; transition: transform 0.08s; }
+#seats .girl button { background: rgb(255, 240, 246); color: rgb(194, 37, 92); box-shadow: rgb(252, 194, 215) 0px 5px 0px; }
+#seats .sn > .lkn { font-size: 0.95em; padding: 0px 0.3em; }
+#seats .lkt { font-size: 0.62rem; margin: 0px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+#seats .lkt { position: relative; z-index: 2; }
+#seats .sg button { display: grid; grid-template-columns: minmax(0px, 1fr); grid-template-rows: var(--seat-face,2.3rem) auto; align-content: center; place-items: center; row-gap: 0.35rem; padding: 0.3rem 0.2rem 0.4rem; overflow: visible; }
+#seats .sg button .sn { display: grid; place-items: center; line-height: 1; min-height: 0px; }
+#seats .sg button .lkt.e { visibility: hidden; border-color: transparent; background: none; }
+#seats .lkav.seat { width: var(--seat-face,2.3rem); height: var(--seat-face,2.3rem); margin: 0px; }
+#seats .lkav.seat > i { font-size: 1.45rem; }
+@media (max-width: 560px) {#seats .sg button { --seat-face: 1.55rem; aspect-ratio: auto; padding: 0.25rem 0.1rem 0.3rem; row-gap: 0.2rem; }#seats .lkav.seat > i { font-size: 1rem; }#seats .lkt { font-size: 0.5rem; padding: 0px 0.2em; border-width: 1px; }}
+#seats .sg button:active { transform: translateY(4px) scale(0.96); box-shadow: rgb(165, 216, 255) 0px 1px 0px; }
+#seats .girl button:active { box-shadow: rgb(252, 194, 215) 0px 1px 0px; }
+.fsb { border: 3px solid rgb(255, 216, 168); background: rgb(255, 255, 255); border-radius: 14px; color: rgb(232, 89, 12); font-size: 1.05rem; font-weight: 900; padding: 0.35rem 0.7rem; }
+#login .fsb { position: absolute; top: 0.8rem; right: 0.8rem; }
+#login { position: relative; }
+#pinbox .box { border: 5px solid rgb(208, 235, 255); }
+#pinpad button:active { transform: translateY(3px); box-shadow: rgb(222, 226, 230) 0px 1px 0px; }
+
+@media (max-width: 900px), (orientation: portrait) {.mascot.big { font-size: 3rem; }.bubble { font-size: 0.95rem; }#login .fsb { top: 0.4rem; right: 0.4rem; font-size: 0.9rem; }}
+#pinbox .box { max-height: 100%; overflow: auto; }
+
+
+
+@media (orientation: landscape) and (max-height: 560px) {#login { justify-content: flex-start; gap: 0.5rem; padding: 0.5rem 1rem 1rem; }#login h1 { font-size: 1.9rem; }#login h1 small { font-size: 0.95rem; }.lmascot .mascot.big { font-size: 2.2rem; }#seats { gap: 0.45rem; }#seats .sg { grid-template-columns: repeat(8, 1fr); gap: 0.4rem; }#seats button { aspect-ratio: auto; padding: 0.45rem 0px; font-size: 1.35rem; border-radius: 12px; }#pinbox { padding: 0.4rem; }#pinbox .box { padding: 0.6rem 1rem; gap: 0.35rem; width: min(30rem, 100%); }#pinpad { grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }#pinpad button { font-size: 1.45rem; padding: 0.35rem 0px; }#pinseat { font-size: 1.4rem; }}
+
+
+
+@media (max-width: 400px) {#seats .sg { gap: 0.4rem; }#seats button { font-size: 1.6rem; border-radius: 14px; }#pinpad button { font-size: 1.7rem; }}
+
+#seats .tbw { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; }
+
+@media (min-height: 561px) {#seats { width: min(56rem, 100%, max(24rem, -52.5rem + 250vh)); }}
+#seats .tbtn { aspect-ratio: auto !important; height: auto; }
+
+.mascot img { width: 3.4rem; height: 3.4rem; }
+.mascot.big img { width: 5.6rem; height: 5.6rem; }
+
+@media (max-width: 900px), (orientation: portrait) {.mascot.big img { width: 4.2rem; height: 4.2rem; }}
+@media (orientation: landscape) and (max-height: 560px) {.mascot.big img { width: 3rem; height: 3rem; }}
+
+#login h1 { background: none !important; color: rgb(46, 117, 84) !important; }
+#seats .sg button { min-height: 3rem; }
+#seats .sg button.sel { outline: 4px solid rgb(46, 117, 84); outline-offset: 2px; }
+@media (max-width: 480px) {#login h1 { font-size: 2.1rem !important; }}
+#pinbox .box { border-color: rgb(234, 244, 222); }
+#pinseat { color: rgb(46, 117, 84); }
+#pinpad button { min-height: 3.2rem; background: rgb(255, 255, 255); border: 2px solid rgb(231, 221, 204); box-shadow: rgb(231, 221, 204) 0px 3px 0px; color: rgb(51, 68, 59); }
+#pinpad .x { font-size: 1.2rem; border-style: dashed; background: rgb(255, 255, 255) !important; color: rgb(101, 112, 101) !important; }
+#pinpad .pdel img.pbk { width: 2rem; height: 2rem; vertical-align: middle; }
+
+@media (prefers-reduced-motion: reduce) {*, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }}
+
+@media (max-width: 790px) {#login #seats .sg { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }}
+
+
+
+#seats .sg button em.lkt[data-tier] { letter-spacing: -0.025em; padding-inline: 0.06em; border-width: 1px; font-size: min(.65rem,var(--fit,.55rem)); }
+#seats .lkt .lkmark { width: 0.84em; height: 0.84em; margin-right: 0.05em; }
+@supports (width:1cqi) {#lkshop .lkg.tt .lkp, #seats .sg button, .pcls button, .fvg button { container-type: inline-size; }#seats .sg button em.lkt[data-tier] { --fit: max(8px,calc((100cqi - 2px) / (var(--units) + 1.55))); }}
+
+@media (orientation: landscape) and (max-height: 520px) {#login.ny-seats .xe-login { position: absolute; inset: 8px auto auto 12px; width: 56px; height: 56px; }}
+
+#seats .sg button:has(.f-fr-ny27) { padding-top: calc(var(--seat-face,2.3rem)*.4); row-gap: calc(var(--seat-face,2.3rem)*.36); }
+
+body.xm-login-theme{background:#fff8ec url(img/ui/xmas-bg-login-wide-432.webp) center/cover fixed no-repeat}
+body.xm-login-theme #login h1{color:#215941;background:none;-webkit-text-fill-color:#215941}
+body.xm-login-theme #login h1:after{content:'冬日限定・聖誕快樂';display:block;color:#a64032;-webkit-text-fill-color:#a64032;font-size:clamp(.85rem,1.5vw,1.2rem);text-align:center;letter-spacing:.05em;margin-top:.15rem}
+body.xm-login-theme .lmascot .bubble{border-color:#d5ad5e;background:#fffdf6;color:#9a481f}
+body.xm-login-theme .lmascot .mascot.big img{object-fit:contain}
+@media(max-width:700px){body.xm-login-theme{background-image:url(img/ui/xmas-bg-login-mobile-432.webp)}}
+</style></head><body>
+
+<section class="scr" id="login">
+ <button class="fsb" id="fsLogin">⛶ 全螢幕</button>
+ <div class="lmascot"><span class="mascot big"><img class="ico" style="aspect-ratio:1"  alt="" draggable="false"></span><span class="bubble" data-xmp-key="login" data-xmp-default="點自己的座號，開始練習！">點自己的座號，開始練習！</span></div>
+ <h1><small>六年一班</small>601 學習平台</h1>
+ <div id="seats"></div>
+</section>
+<div id="pinbox"><div class="box">
+ <div id="pinseat"></div><div id="pindots"><i></i><i></i><i></i><i></i></div><div id="pinmsg"></div>
+ <div id="pinpad"></div>
+</div></div>
+
+<script>
+/* 時間用雲端的為準（防止改平板日期重領每日任務、重打魔王、讓作物提早成熟）：
+   連上雲端時算出「平板時鐘差多少」（包含跨日的小幅誤差），存起來；沒連線時沿用上次的差距，而且時間不會倒退。 */
+(function(){const RD=Date,g=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},p=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
+  let off=g('learn601_toff'),floor=g('learn601_tmax');
+  const now=()=>Math.max(RD.now()+off,floor);
+  class D extends RD{constructor(...a){if(a.length)super(...a);else super(now())}static now(){return now()}}
+  window.Date=D;
+  /* o＝雲端時間 − 目前（校正過的）時間，所以真正的差距要用雲端時間減平板原本的時鐘 */
+  window.__timeFix=o=>{if(!Number.isFinite(o))return;const raw=RD.now();off=Math.round(Math.max(raw+off,floor)+o-raw);floor=0;p('learn601_toff',off);p('learn601_tmax',raw+off)};   // 雲端說的才算數，可以把跑到未來的時間拉回來
+  setInterval(()=>p('learn601_tmax',now()),30000);
+})();
+</script>
+<script>window.__localModuleFailures=[];window.__localModuleFailed=src=>window.__localModuleFailures.push(src.split("?")[0]);window.__moduleErrorHandler=e=>{try{if(!e.filename)return;const u=new URL(e.filename,location.href),base=new URL('.',location.href);if(u.origin===base.origin&&u.pathname.startsWith(base.pathname)){const f=u.pathname.slice(base.pathname.length);if(/^(?:tank-look|ico|honor-v58-home|pet|farm|aqua|fish|am|bank\/[a-z0-9_]+)\.js$/.test(f))window.__localModuleFailed(f)}}catch(_){}};window.addEventListener('error',window.__moduleErrorHandler);</script>
+<script>
+const season432={get active(){if(window.XMAS_MODEL)return XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay());const day=new Date(Date.now()+28800000).toISOString().slice(0,10);return day>='2026-12-20'&&day<='2027-01-03'},get claim(){return XMAS_MODEL.phase(XMAS_MODEL.taipeiDay())==='claim'}};
+const SEATS=[[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[21,22,23,24,25,26,27,28,29,30,31,32,33]];
+const TEST_SEATS=[99,98],isTest=s=>TEST_SEATS.includes(+s),testName=s=>'測試帳號 '+(TEST_SEATS.indexOf(+s)+1);
+const rewardIcon432='data:image/webp;base64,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';
+const treeIcon432='data:image/webp;base64,UklGRjwFAABXRUJQVlA4WAoAAAAQAAAAOwAAOwAAQUxQSAICAAABkERbmyFJEdXdY9u2bdv2zM42VrZt27Zt27atzPj+VWdFRvw12EbEBIj/TxkmQyfavMdzY4TMCAUMCZWc30D0NWMoBKJmWkeRV6aOIpmFdTr+AfCAer2nLq+aCqSLn3lZtQTpq/KsYpyF3tYwViLpEWhgYyzBPP5NBFsXVXCPeKAxT7BP8YOCH5LssrsaZ/mVczReZudW5DnpPi3IKtD8C7ToS6sAn2TLXPKrlsfnkuU+yD8OROEht5BRVZtH4AoBRPBVk4cYADKIhRFMwtt+MfA1rmAquyk/AH3Pz0S2+00mnxZhEXu6S2a/dAizV+46yDTWxLFV5xf5BDQI6y3Js/BDek4cS7f9aeNTNDuio2MBP9sLy7L42F+mMC6LsB59JRm/l85awu0wR9cz2JEV7oEs4lkpG2HDHJDdH73DzTVyQbYxI2BsCMi+k9lY4Q8MUMCYyHLC2u+F4cbC+jvWtsYUphNvVmQdR1MbSnIXICLAHEBEd+Ka6QfyNAEvT9XUzGDAwzJUIzNZPhCLK7HMiDyb3n797AIm4PHt/af7kxIJ49ETxRuvQAT8QjBA/fb42SBmnDBhN0rrA/dvbOtTVQUjeldk4J47N9eVlYKhDA+Togp0fiYRMixMCr5ttZBVME9/EZEAwF0bhZuIWrjH9LXbtyyf0DZ7mAhFKaWQ4r8TVlA4IBQDAABwEACdASo8ADwAPq1Cm0omI6IhsBgMAMAViWwAxuEY+6b3MYaEBti+fb00neXcAA/ku3H4P1gdjAY0qTbdfh10R+ZLoYv/f1yAHMJFbB9y04kkfzUMmuP+OdlaZCzh7Mhb0sVRz2v7uUPLdcJEXRQitXGA0v6ek7upGmBrREFFV7vtpJUKO+QIKkMgAAD+/PhIjX2T8EYrR5OcNfKnfQoZAVjq/Ku3BPqzIPjKN/3kWDxT+HjncqlQq8v4PiwGqEXsA6/dchYi0p0Zu6LsXfgx3gMexmDdyJY1qOxlULV8NWX0Tz9i+9b4szDab7oruWKY0x9kXMzf8LxQYvm9P8iMuvPAM7rQtEoArwc0J5+x1VPsL5XvSaiqvbbHotsPCDeYn7TYBkPs/R1t8C2ywtQhmhLv1dqaPcJN5HYB4Q/qrs9NTrMbqUGT4gJ/sZ0/Tn1EKmAaajwYwFXokSz+PEdmy3UGWvRcFsQ4i/NjHdCKwRl7cOTNrRwaohroPSFsxF1RhkNicS43TR9ubJgmKI2SAx/ouRYYfYcNKcwaMkyWIT9QcJ6rQb+oyjuKITiLXQKPiK/ae0I7AOvmLa2hkYQQVDUK7TY3tG1ko/m0gsRttFwpa0fxdHy8q+bgj77u0Zhj9qY3CFnXxAIYwAQbaHqRKY39dj/jRs+HhaibpvwOBfj8HthYJHX/4DlRsKLwBKWzV6zThFIkJJt1pXjsJpJ6WPpb5x+tRvATWohwnyiqv5wo3egyajjnhbcXH9z95bsxcd/Why67qDa3SkEVHy4ttlNHxkW3wqMHtURZL5XHZc6mh5a3UcVWpXrEt+WltNUkFaPLXSENTv9H7CXtu8NZ1S4msFRqMKjKGC//r8VCvU9vIR6sXhJ/7j/5dgBlVsP6ZB3dPJlgrvu+ek6b4CE6NFwd0gDz72gAN18pqiYVDpD15WfBLrSnkPQ6jb9vEa2ItH2lJDGsljssXcjL7jtj5t7+U/S8xApY90e7OP8Jp7raU6RfPpsr/xDS40Vrk88s7kvxGiOelCdwHxIpjOMGidQAAA==';
+const ico=(n,cls,role)=>`<img loading="lazy" class="ico${cls?' '+cls:''}" src="${n==='xmas-tab-tree'&&!season432.active?treeIcon432:'img/ui/'+n+'.webp'}"${window.XMAS_POLISH?.markIcon(n)||''}${role?' data-xmp-role="'+role+'"':''} alt="" draggable="false">`;
+const TAP_MOVE=12;let tapGhost=0;
+/* 首頁摘要使用原生 click。只有在同一列重新按下、放開才放行，避免把前一個畫面的補發點擊算進來。 */
+let press374=null,ready374=null,refresh374=null;
+function head374(e){return e.target.closest?.('.home373 .fold373 > summary')}
+function finish374(){
+  clearTimeout(press374?.timer);press374=null;
+  if(refresh374){
+    const owner=refresh374;refresh374=null;
+    requestAnimationFrame(()=>{if(view==='home'&&user===owner&&document.querySelector('#home.on .home373'))render()})
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  ready374=null;finish374();
+  const head=head374(e);
+  if(head&&e.isPrimary&&e.button===0)press374={head,id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(finish374,2000)}
+},true);
+document.addEventListener('pointerup',e=>{
+  const p=press374;if(!p||p.id!==e.pointerId)return;
+  if(head374(e)===p.head&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=TAP_MOVE)ready374=p.head;
+  finish374()
+},true);
+document.addEventListener('pointercancel',finish374,true);
+window.addEventListener('blur',finish374);
+document.addEventListener('click',e=>{
+  const head=head374(e),fresh=head&&(head===ready374||e.detail===0);
+  ready374=null;
+  if(Date.now()<tapGhost&&!fresh){e.preventDefault();e.stopPropagation()}
+},true);
+const tap=(el,fn)=>{let st=null;
+  // 按鍵由聚焦的按鈕處理一次，攔下原生 click、長按重複與練習快捷鍵。
+  el.addEventListener('keydown',e=>{
+    if(e.target!==el||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
+       (e.key!=='Enter'&&e.key!==' ')||!el.matches('button,[role="button"]')||
+       el.matches(':disabled,[aria-disabled="true"]'))return;
+    e.preventDefault();e.stopPropagation();
+    if(!e.repeat)fn(e);
+  });
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'){st={id:e.pointerId,x:e.clientX,y:e.clientY};return}e.preventDefault();fn(e)});
+  el.addEventListener('pointermove',e=>{if(st&&e.pointerId===st.id&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>TAP_MOVE)st=null});
+  el.addEventListener('pointerup',e=>{if(!st||e.pointerId!==st.id)return;const ok=Math.hypot(e.clientX-st.x,e.clientY-st.y)<=TAP_MOVE;st=null;if(!ok)return;e.preventDefault();tapGhost=Date.now()+450;fn(e)});
+  el.addEventListener('pointercancel',()=>{st=null});   // 瀏覽器開始捲動畫面＝不是點
+  return el};
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+const testEntrance=new URLSearchParams(location.search).get('test')==='1';
+const teacherApp=testEntrance&&window.parent!==window&&new URLSearchParams(location.search).get('app')==='teacher';
+const seats=document.getElementById('seats');
+if(!testEntrance)SEATS.forEach((grp,gi)=>{const G=el('div','sg'+(gi?' girl':''));grp.forEach(i=>{const b=el('button','',`<span class="sn">${i}</span><em class="lkt e" aria-hidden="true">　</em>`);b.dataset.s=i;tap(b,()=>openPin(i));G.appendChild(b)});seats.appendChild(G)});
+if(testEntrance){
+  const bubble=document.querySelector('#login .bubble');
+  bubble.removeAttribute('data-xmp-key');bubble.textContent='老師試玩，請選擇測試帳號';
+  const tw=el('div');tw.className='tbw';TEST_SEATS.forEach(s=>{const tb=el('button','tbtn',testName(s));tap(tb,()=>openPin(s));tw.appendChild(tb)});seats.appendChild(tw);
+  const back=el('a','','回學生登入頁');back.href='learn.html';if(teacherApp)back.target='_top';back.style.cssText='align-self:center;padding:.8rem;color:#165882';seats.appendChild(back)
+}
+let pinSeat=0,pinVal='',pinBusy=false;
+const pinpad=document.getElementById('pinpad');
+['1','2','3','4','5','6','7','8','9','✕','0','⌫'].forEach(k=>{const b=el('button',k==='✕'?'x':k==='⌫'?'pdel':'',k==='✕'?'取消':k==='⌫'?ico('ic-arrow-back','pbk'):k);if(k==='⌫')b.setAttribute('aria-label','刪除');tap(b,()=>boot376.key(k));pinpad.appendChild(b)});
+function openPin(s){navigator.serviceWorker?.controller?.postMessage('hold432');if(pinBusy||isTest(s)!==testEntrance)return;window.startMusic432?.();window.startMusic432=null;pinSeat=s;document.querySelectorAll('#seats .sel').forEach(b=>b.classList.remove('sel'));document.querySelectorAll('#seats button[data-s]').forEach(b=>{if(+b.dataset.s===+s)b.classList.add('sel')});pinVal='';document.getElementById('pinseat').textContent=isTest(s)?testName(s):`${s} 號`;document.getElementById('pinmsg').textContent='請輸入 4 碼密碼';document.getElementById('pinmsg').style.color='#888';paintPin();document.getElementById('pinbox').classList.add('on')}
+function paintPin(){[...document.querySelectorAll('#pindots i')].forEach((d,i)=>d.classList.toggle('f',i<pinVal.length))}
+function pinMsg(t,bad){const m=document.getElementById('pinmsg');m.textContent=t;m.style.color=bad?'#e03131':'#888'}
+// 入口先可操作；帳號驗證及進度合併一律交回完整平台。
+const boot376=(()=>{
+  const times=Object.create(null),mark=k=>times[k]=Math.round(performance.now());
+  mark('shell');
+  let remembered=false;
+  try{const old=JSON.parse(localStorage.getItem('learn601_user'));remembered=!!old&&!isTest(old.seat)}catch{}
+  const login=document.getElementById('login'),fs=document.getElementById('fsLogin');
+  fs.disabled=true;
+  const visible=(testEntrance||!remembered)&&location.hash!=='#setup'&&!new URLSearchParams(location.search).has('qa');
+  if(visible){document.body.classList.toggle('xm-login-theme',season432.active);login.classList.add('on');mark('seats');login.querySelector('.mascot img').src='img/ui/'+(season432.active?'xmas-mascot-login-432':'mascot-hi-432')+'.webp'}
+  const status=el('div');status.setAttribute('role','status');
+  status.style.cssText='position:fixed;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:2147483645;width:max-content;max-width:92vw;text-align:center;background:#fff8e6;padding:.4rem .7rem;border-radius:14px;color:#724317;font-size:16px;box-shadow:0 1px 10px #0002';
+  function notice(text,retry){
+    status.textContent=text;
+    if(retry){const b=el('button','go','重新載入');b.style.cssText='min-height:44px;margin-left:6px';b.onclick=()=>location.reload();status.append(b)}
+    document.body.append(status)
+  }
+  if(!visible)notice('正在準備學習平台…');
+  const timer=setTimeout(()=>notice('載入較久，請等一下或重新載入。',true),6500);
+  let ready=false;
+  function key(k){
+    if(ready)return pinKey(k);
+    if(!pinSeat)return;
+    if(k==='✕'){pinSeat=0;pinVal='';paintPin();document.getElementById('pinbox').classList.remove('on');return}
+    if(k==='⌫')pinVal=pinVal.slice(0,-1);
+    else if(pinVal.length<4)pinVal+=k;
+    paintPin();pinMsg(pinVal.length===4?'正在準備，完成後自動檢查…':'請輸入 4 碼密碼')
+  }
+  function done(){
+    clearTimeout(timer);status.remove();fs.disabled=false;mark('ready');ready=true;
+    if(pinSeat&&document.getElementById('pinbox').classList.contains('on')){
+      if(user){pinVal='';pinSeat=0;paintPin();document.getElementById('pinbox').classList.remove('on');return}
+      if(pinVal.length===4){const digit=pinVal[3];pinVal=pinVal.slice(0,3);pinKey(digit)}
+    }
+  }
+  // 僅當頁、固定檔名和毫秒數。沒有帳號、網址參數、按鍵內容或上傳。
+  function report(){
+    const nav=performance.getEntriesByType('navigation')[0];
+    const files=performance.getEntriesByType('resource').filter(r=>{
+      const u=new URL(r.name);
+      return u.origin===location.origin&&Object.prototype.hasOwnProperty.call(times,u.pathname.slice(new URL('.',location.href).pathname.length))
+    }).map(r=>({file:new URL(r.name).pathname.split('/').pop(),ms:Math.round(r.duration)}));
+    return {...times,firstByte:Math.round(nav?.responseStart||0),files}
+  }
+  return {mark,key,done,fail(){clearTimeout(timer);notice(navigator.onLine?'平台載入失敗，請重新載入。':'還沒存好離線練習，請連上網路再試。',true)},report}
+})();
+</script>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="honor-v58-trial.css">
+<template id="platformStyles432">
 <style>
 :root{--g:#22b573;--gd:#0c8a50;--o:#ff922b;--bg:#fff9f0;--line:#f1e3cf}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -389,15 +643,19 @@ svg text{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-
 #qa363 .qaLine #qaSpan{flex:1 0 100px}
 @media(max-width:370px){#qa363 .qaLine #qaSpan{flex-basis:100%}#qa363 #qaEnd{flex:1}}
 #qa363 [hidden]{display:none!important}
-#xmteacher .dhead{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
-#xmteacher #xmmsg{width:100%;font-size:1rem;line-height:1.6;overflow-wrap:anywhere}
-#xmteacher #xmGate{padding:.7rem;border-radius:12px;background:#fff2dc;color:#803b06;line-height:1.5}
-#xmteacher #xmGate[data-ready="1"]{background:#e3f6ed;color:#125e46}
-#xmteacher button:disabled{background:#e5e7eb;color:#515961;box-shadow:none;cursor:not-allowed}
-#xmteacher p{margin:.25rem 0;line-height:1.5}
-#setup #xmteacher>button{width:100%;min-height:44px;font-size:1rem;padding:.55rem .3rem;text-wrap:balance}
-#xmteacher #xmGate{font-size:1rem;text-wrap:pretty}
-#xmteacher textarea{width:100%;box-sizing:border-box}
+.xm-entry{position:relative;isolation:isolate;overflow:hidden;border:2px solid #d6b165;border-radius:20px;min-height:154px;margin:.7rem 0 1rem;background:#0c3846 right center/cover no-repeat;color:#fff6d8;box-shadow:0 5px #d6b16566;padding:14px 18px}
+.xm-entry:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#072b3bdd 0%,#09293977 53%,transparent 79%);pointer-events:none}
+.xm-entry-copy{max-width:72%;min-width:0}.xm-entry h2{font-size:clamp(1.25rem,2.9vw,1.9rem);margin:0 0 .35rem;color:#fff5d1}.xm-entry p{font-size:clamp(.82rem,1.45vw,1rem);margin:.3rem 0;color:#fff}
+.xm-entry .xm-entry-open{display:block;min-height:44px;margin-top:.55rem;padding:.5rem .9rem;border:1px solid #e8b56a;background:linear-gradient(#ffe2a0,#eab04f);color:#633c18;box-shadow:0 3px #b67d2f;font-size:1rem}
+@media(max-width:700px){.xm-entry{padding:12px;min-height:150px;background-position:75% center}.xm-entry-copy{max-width:78%}.xm-entry .xm-entry-open{min-height:44px;font-size:.9rem}}
+.xm-entry .xm-actions368{display:flex;flex-wrap:wrap;gap:8px}
+.xm-entry .xm-short368{display:flex;align-items:center;gap:7px;min-height:46px;min-width:0;max-width:100%;margin-top:9px;padding:7px 11px;border:1px solid #efcc81;border-radius:14px;background:#fff8e6;color:#713315;font-family:inherit;font-weight:800;font-size:1rem;line-height:1.4;text-align:left;white-space:normal;cursor:pointer}
+.xm-short368 img{width:28px;height:28px;object-fit:contain;flex:none}
+.xm-short368 span{flex:1 1 auto;text-wrap:balance}
+.xm-short368:after{content:'';width:8px;height:8px;border-radius:50%;background:#d32c38;flex:none}
+.xm-entry .xm-short368[hidden],.xm-entry .xm-entry-open[hidden]{display:none}
+@media(max-width:700px){.xm-entry .xm-actions368{gap:0}.xm-entry .xm-short368{width:100%;font-size:15px}}
+@media(min-width:701px){.xm-entry .xm-short368{flex:1 1 0;padding:7px 9px;font-size:16px}.xm-entry .xm-short368:only-child{flex:0 1 auto}}
 #setup .cd{display:flex;flex-direction:column;gap:.6rem;font-size:1.2rem;font-weight:800}
 #setup button{border:0;border-radius:14px;background:var(--g);color:#fff;font-size:1.2rem;font-weight:900;padding:.5rem 1rem;align-self:flex-start}
 #setup button.gray{background:#e9ecef;color:#555}
@@ -821,7 +1079,7 @@ img.ico{display:inline-block;vertical-align:middle;object-fit:contain;-webkit-us
 @media (min-width:1100px){#ucards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .hsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:stretch}.hsum>*{margin-top:0!important}.hsum #boss{grid-column:1/-1}   /* 魔王一整排，寵物、農場並排 */
 /* 更多 */
-.moresheet{max-width:30rem}.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-bottom:.6rem}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-bottom:.6rem}
 .mgrid button{display:flex;flex-direction:column;align-items:center;gap:.15rem;background:#fff;border:3px solid #e7ddcc;border-radius:18px;padding:.6rem .4rem;font-family:inherit;min-height:6.5rem}
 .mgrid img.ico{width:2.8rem;height:2.8rem}.mgrid b{font-size:1.15rem;color:#33443b}.mgrid small{font-size:.9rem;color:#657065;font-weight:800}
 .msync{font-size:.95rem;color:#888;font-weight:800;margin-bottom:.5rem}
@@ -1556,6 +1814,7 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
  .home373 .sc-entry b{grid-area:1/3;padding:.3rem}
  .home373 #shome .hmore{position:static;grid-column:1/-1;justify-self:end;min-height:44px}
  .home373 #shome .sht small{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ body:not(.xm-home-theme) #pane .xm-entry{background-image:url(data:image/webp;base64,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)}
  .list373>.xm-entry,.list373>.xe-entry{margin:0;min-width:0}
  .list373 .xm-entry:before{background:linear-gradient(90deg,#072b3bee 0%,#092939ad 56%,transparent 90%)}
  .cards373{container-type:inline-size}
@@ -1656,19 +1915,8 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
 .games395 #tkcard .hint395 {text-wrap:balance}
 @media(max-width:350px){.games395 .tabs395 button{font-size:16px}}
 </style>
-</head><body>
 
-<section class="scr" id="login">
- <button class="fsb" id="fsLogin">⛶ 全螢幕</button>
- <div class="lmascot"><span class="mascot big"><img class="ico" src="img/ui/mascot-hi.webp" alt="" draggable="false"></span><span class="bubble" data-xmp-key="login" data-xmp-default="點自己的座號，開始練習！">點自己的座號，開始練習！</span></div>
- <h1><small>六年一班</small>601 學習平台</h1>
- <div id="seats"></div>
-</section>
-<div id="pinbox"><div class="box">
- <div id="pinseat"></div><div id="pindots"><i></i><i></i><i></i><i></i></div><div id="pinmsg"></div>
- <div id="pinpad"></div>
-</div></div>
-
+</template>
 <section class="scr" id="home">
  <aside id="side">
   <div id="me"><div class="av" id="meav"></div><div class="nm" id="menm"></div></div>
@@ -1679,8 +1927,8 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
   <div class="sidebtns"><button class="fsb" id="fsBtn">⛶ 全螢幕</button><button id="sndBtn">🔊 音效</button></div>
   <div class="sidebtns sideHelp"><button id="newsBtn" aria-label="更新說明">更新說明</button><button id="rewardBtn" aria-label="獎勵說明">獎勵說明</button></div>
   <button id="offBtn">🎒 帶回家準備</button>
-  <button id="pwBtn"><img class="ico bi" src="img/ui/ic-lock-closed.webp" alt="">改密碼</button>
-  <button id="logout"><img class="ico bi" src="img/ui/nav-out.webp" alt="">登出</button>
+  <button id="pwBtn"><img loading="lazy" class="ico bi" src="img/ui/ic-lock-closed.webp" alt="">改密碼</button>
+  <button id="logout"><img loading="lazy" class="ico bi" src="img/ui/nav-out.webp" alt="">登出</button>
  </aside>
  <div id="pane"></div>
  <nav id="bnav"></nav>
@@ -1693,10 +1941,10 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
   <div id="ptk"></div>
  </aside>
  <main>
-  <div id="top"><span id="qno">第 1 題</span><span id="utag"></span><span id="dots"></span><button id="qrep" class="qrep" type="button" aria-label="這題有問題"><img src="img/ui/ic-question-report.webp" alt=""><span>這題有問題</span></button></div>
+  <div id="top"><span id="qno">第 1 題</span><span id="utag"></span><span id="dots"></span><button id="qrep" class="qrep" type="button" aria-label="這題有問題"><img loading="lazy" src="img/ui/ic-question-report.webp" alt=""><span>這題有問題</span></button></div>
   <div id="q"></div>
   <div id="body">
-   <div class="card" id="figc"><canvas id="scr"></canvas><div id="pens"><button data-p="b" class="on" title="藍筆"><img class="ico" src="img/ui/pr-pen.webp" alt="藍筆"></button><button data-p="r" title="紅筆"><img class="ico" src="img/ui/pr-marker.webp" alt="紅筆"></button><button data-p="e" title="橡皮擦"><img class="ico" src="img/ui/pr-eraser.webp" alt="橡皮擦"></button><button data-p="c" title="全部擦掉"><img class="ico" src="img/ui/pr-trash.webp" alt="全部擦掉"></button><button data-p="h" title="停止畫筆" aria-label="停止畫筆"><img class="ico" src="img/ui/pr-pen-off.webp" alt="停止畫筆"></button></div><svg id="fig" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid meet"></svg><div id="bigc"></div><div id="steps"></div></div>
+   <div class="card" id="figc"><canvas id="scr"></canvas><div id="pens"><button data-p="b" class="on" title="藍筆"><img loading="lazy" class="ico" src="img/ui/pr-pen.webp" alt="藍筆"></button><button data-p="r" title="紅筆"><img loading="lazy" class="ico" src="img/ui/pr-marker.webp" alt="紅筆"></button><button data-p="e" title="橡皮擦"><img loading="lazy" class="ico" src="img/ui/pr-eraser.webp" alt="橡皮擦"></button><button data-p="c" title="全部擦掉"><img loading="lazy" class="ico" src="img/ui/pr-trash.webp" alt="全部擦掉"></button><button data-p="h" title="停止畫筆" aria-label="停止畫筆"><img loading="lazy" class="ico" src="img/ui/pr-pen-off.webp" alt="停止畫筆"></button></div><svg id="fig" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid meet"></svg><div id="bigc"></div><div id="steps"></div></div>
    <div class="card" id="ansc">
     <div id="ansline"><span class="pre" id="pre"></span><span id="box" class="ib"></span>
      <span id="fbx"><span class="ib" id="bw" data-k="w"></span><span class="stk"><span class="ib" id="bn" data-k="n"></span><hr><b class="rc">：</b><span class="ib" id="bd" data-k="d"></span></span></span>
@@ -1704,7 +1952,7 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
     <div id="fb"></div>
     <div id="pad"></div>
     <div id="opts"></div>
-    <div id="acts"><button class="hint" id="hint"><img class="ico bi" src="img/ui/pr-hint.webp" alt="">提示</button><button id="show" class="hide">看解答</button><button class="next off" id="next" disabled>下一題 ▶</button></div>
+    <div id="acts"><button class="hint" id="hint"><img loading="lazy" class="ico bi" src="img/ui/pr-hint.webp" alt="">提示</button><button id="show" class="hide">看解答</button><button class="next off" id="next" disabled>下一題 ▶</button></div>
    </div>
   </div>
  </main>
@@ -1752,7 +2000,7 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
   <div id="dout"><div class="dnone">到「帳號資料」分頁選好 pins.json 以後，這裡會自動顯示全班的狀況</div></div>
  </div>
  <div class="cd" id="balc" data-tab="learn">
-  <div class="dhead"><b><img class="ico hi2" src="img/ui/subj-math.webp" alt=""> 學習均衡看板</b><button id="balload" type="button">讀取全班（最近 14 天）</button><button id="balcopy" type="button" class="gray" disabled>複製 CSV</button><span id="balmsg" role="status"></span></div>
+  <div class="dhead"><b><img loading="lazy" class="ico hi2" src="img/ui/subj-math.webp" alt=""> 學習均衡看板</b><button id="balload" type="button">讀取全班（最近 14 天）</button><button id="balcopy" type="button" class="gray" disabled>複製 CSV</button><span id="balmsg" role="status"></span></div>
   <div id="balout"><div class="dnone">按「讀取全班」：每位學生最近 14 天各科題數、最常做的單元、在已精熟單元刷題的比例、每題秒數。紅字＝需要提醒（不含錯題本、早自修）。</div></div>
  </div>
  <div class="cd" data-tab="acct">
@@ -1784,9 +2032,9 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
   <div class="amnote">每週一到週日，每科答對 10 題算完成（同一科多練也只算 10 題）。完成 3 科 +30 金幣、五科全部 +100 金幣＋1 張遊戲券＋全勤章、加油科完成再 +20 金幣，學生做到就自動發。加油科只在這週有效，下週一會重新挑；學生已經完成加油科以後再換，不會重複發獎勵。要先在「帳號資料」分頁選過 pins.json。</div>
  </div>
 
- <div class="cd" id="aqtc" data-tab="reward"><div class="dhead"><b><img class="ico hi2" src="img/ui/nav-aqua.webp" alt=""> 水族箱進度</b><button id="aqteachload" type="button">讀取全班</button><span id="aqteachmsg" role="status"></span></div><div id="aqteachout">查看全班魚圖鑑與餵食進度（唯讀）</div></div>
+ <div class="cd" id="aqtc" data-tab="reward"><div class="dhead"><b><img loading="lazy" class="ico hi2" src="img/ui/nav-aqua.webp" alt=""> 水族箱進度</b><button id="aqteachload" type="button">讀取全班</button><span id="aqteachmsg" role="status"></span></div><div id="aqteachout">查看全班魚圖鑑與餵食進度（唯讀）</div></div>
  <div class="cd" id="hptc" data-tab="reward">
-  <div class="dhead"><b><img class="ico hi2" src="img/ui/hp-badge.webp" alt=""> 榮譽任務結算</b><button id="hpload" type="button">讀取全班</button><button id="xmteacherTab" type="button">聖誕任務結算</button><span id="hpmsg" role="status"></span></div>
+  <div class="dhead"><b><img loading="lazy" class="ico hi2" src="img/ui/hp-badge.webp" alt=""> 榮譽任務結算</b><button id="hpload" type="button">讀取全班</button><button id="xmteacherTab" type="button">聖誕任務結算</button><span id="hpmsg" role="status"></span></div>
   <div class="hp-teacher-controls">
    <label>本週全班指定單元 <select id="hpunit"></select></label><button type="button" id="hpset">套用到全班</button>
    <label>結算週別 <select id="hpweek"><option value="1" selected>看上週</option><option value="0">看本週</option></select></label>
@@ -1797,8 +2045,7 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
   <div class="amnote">一週最多 5 點，建議值可直接修改。全班目標達成時，每位正式學生加 1 點。複製清單後由老師在榮譽卡系統結算。</div>
  </div>
  <div class="cd" id="xmteacher" data-tab="reward" hidden>
-  <div class="dhead"><b><img class="ico hi2" src="img/ui/xmas-mission.webp" alt=""> 聖誕任務結算</b><button id="xmload">讀取全班</button><span id="xmmsg" role="status"></span></div>
-  <p>12/20～1/3，最多 10 點，與每週榮譽任務分開計算。</p><div id="xmGate" role="status">1/4 起可正式結算。請先讀取全班資料。</div><button id="xmpoints" aria-describedby="xmGate" disabled>複製座號＋合計（供榮譽卡加點）</button><textarea id="xmpointsout" readonly hidden rows="5"></textarea><p>貼到榮譽卡的「學校點數批次貼上」，請連同聖誕標題列一起貼上，確認預覽顯示「聖誕補差額」後再加點。</p><button id="xmcopy" disabled>複製明細 CSV（不可加點）</button><button id="xmhonorcopy" disabled>複製聖誕免費抽清單（不可加點）</button><textarea id="xmhonorexport" readonly hidden rows="5"></textarea><div id="xmout"></div><textarea id="xmexport" readonly hidden rows="5"></textarea>
+
  </div>
  <div class="cd" id="bkc" data-tab="acct">
   <div class="dhead"><b>還原寵物、農場</b></div>
@@ -1860,132 +2107,203 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
  <button id="tbtn">下一步 ▶</button>
 </div></div>
 <div id="toast"></div>
-<div id="end"><div class="box"><img id="xmp-end-owl" class="xmp-end-owl" alt="" draggable="false"><img id="endm" class="ico" alt="" draggable="false"><h2 id="endt"></h2><div class="st" id="ends"></div><div class="big" id="endn"></div><div class="sub" id="endsub"></div><div id="endsum"></div><div id="endnote"></div><details id="enddet"><summary>查看寵物與農場收穫</summary><div id="enddetb"></div></details><div id="endb"></div></div></div>
+<div id="end"><div class="box"><img loading="lazy" id="xmp-end-owl" class="xmp-end-owl" alt="" draggable="false"><img loading="lazy" id="endm" class="ico" alt="" draggable="false"><h2 id="endt"></h2><div class="st" id="ends"></div><div class="big" id="endn"></div><div class="sub" id="endsub"></div><div id="endsum"></div><div id="endnote"></div><details id="enddet"><summary>查看寵物與農場收穫</summary><div id="enddetb"></div></details><div id="endb"></div></div></div>
 <!-- 國語、英語、自然、社會的題庫(數學的題目在下面的程式裡自動出題) -->
+
 <script>
-/* 時間用雲端的為準（防止改平板日期重領每日任務、重打魔王、讓作物提早成熟）：
-   連上雲端時算出「平板時鐘差多少」（包含跨日的小幅誤差），存起來；沒連線時沿用上次的差距，而且時間不會倒退。 */
-(function(){const RD=Date,g=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},p=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
-  let off=g('learn601_toff'),floor=g('learn601_tmax');
-  const now=()=>Math.max(RD.now()+off,floor);
-  class D extends RD{constructor(...a){if(a.length)super(...a);else super(now())}static now(){return now()}}
-  window.Date=D;
-  /* o＝雲端時間 − 目前（校正過的）時間，所以真正的差距要用雲端時間減平板原本的時鐘 */
-  window.__timeFix=o=>{if(!Number.isFinite(o))return;const raw=RD.now();off=Math.round(Math.max(raw+off,floor)+o-raw);floor=0;p('learn601_toff',off);p('learn601_tmax',raw+off)};   // 雲端說的才算數，可以把跑到未來的時間拉回來
-  setInterval(()=>p('learn601_tmax',now()),30000);
-})();
-</script>
-<script>window.__localModuleFailures=[];window.__localModuleFailed=src=>window.__localModuleFailures.push(src.split("?")[0]);window.__moduleErrorHandler=e=>{try{if(!e.filename)return;const u=new URL(e.filename,location.href),base=new URL('.',location.href);if(u.origin===base.origin&&u.pathname.startsWith(base.pathname)){const f=u.pathname.slice(base.pathname.length);if(/^(?:tank-look|ico|honor-v58-home|pet|farm|aqua|fish|am|bank\/[a-z0-9_]+)\.js$/.test(f))window.__localModuleFailed(f)}}catch(_){}};window.addEventListener('error',window.__moduleErrorHandler);</script>
-<script>
-const SEATS=[[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[21,22,23,24,25,26,27,28,29,30,31,32,33]];
-const TEST_SEATS=[99,98],isTest=s=>TEST_SEATS.includes(+s),testName=s=>'測試帳號 '+(TEST_SEATS.indexOf(+s)+1);
-const ico=(n,cls,role)=>`<img class="ico${cls?' '+cls:''}" src="img/ui/${n}.webp"${window.XMAS_POLISH?.markIcon(n)||''}${role?' data-xmp-role="'+role+'"':''} alt="" draggable="false">`;
-const TAP_MOVE=12;let tapGhost=0;
-/* 首頁摘要使用原生 click。只有在同一列重新按下、放開才放行，避免把前一個畫面的補發點擊算進來。 */
-let press374=null,ready374=null,refresh374=null;
-function head374(e){return e.target.closest?.('.home373 .fold373 > summary')}
-function finish374(){
-  clearTimeout(press374?.timer);press374=null;
-  if(refresh374){
-    const owner=refresh374;refresh374=null;
-    requestAnimationFrame(()=>{if(view==='home'&&user===owner&&document.querySelector('#home.on .home373'))render()})
-  }
-}
-document.addEventListener('pointerdown',e=>{
-  ready374=null;finish374();
-  const head=head374(e);
-  if(head&&e.isPrimary&&e.button===0)press374={head,id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(finish374,2000)}
-},true);
-document.addEventListener('pointerup',e=>{
-  const p=press374;if(!p||p.id!==e.pointerId)return;
-  if(head374(e)===p.head&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=TAP_MOVE)ready374=p.head;
-  finish374()
-},true);
-document.addEventListener('pointercancel',finish374,true);
-window.addEventListener('blur',finish374);
-document.addEventListener('click',e=>{
-  const head=head374(e),fresh=head&&(head===ready374||e.detail===0);
-  ready374=null;
-  if(Date.now()<tapGhost&&!fresh){e.preventDefault();e.stopPropagation()}
-},true);
-const tap=(el,fn)=>{let st=null;
-  // 按鍵由聚焦的按鈕處理一次，攔下原生 click、長按重複與練習快捷鍵。
-  el.addEventListener('keydown',e=>{
-    if(e.target!==el||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
-       (e.key!=='Enter'&&e.key!==' ')||!el.matches('button,[role="button"]')||
-       el.matches(':disabled,[aria-disabled="true"]'))return;
-    e.preventDefault();e.stopPropagation();
-    if(!e.repeat)fn(e);
-  });
-  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'){st={id:e.pointerId,x:e.clientX,y:e.clientY};return}e.preventDefault();fn(e)});
-  el.addEventListener('pointermove',e=>{if(st&&e.pointerId===st.id&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>TAP_MOVE)st=null});
-  el.addEventListener('pointerup',e=>{if(!st||e.pointerId!==st.id)return;const ok=Math.hypot(e.clientX-st.x,e.clientY-st.y)<=TAP_MOVE;st=null;if(!ok)return;e.preventDefault();tapGhost=Date.now()+450;fn(e)});
-  el.addEventListener('pointercancel',()=>{st=null});   // 瀏覽器開始捲動畫面＝不是點
-  return el};
-const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
-const testEntrance=new URLSearchParams(location.search).get('test')==='1';
-const teacherApp=testEntrance&&window.parent!==window&&new URLSearchParams(location.search).get('app')==='teacher';
-const seats=document.getElementById('seats');
-if(!testEntrance)SEATS.forEach((grp,gi)=>{const G=el('div','sg'+(gi?' girl':''));grp.forEach(i=>{const b=el('button','',`<span class="sn">${i}</span><em class="lkt e" aria-hidden="true">　</em>`);b.dataset.s=i;tap(b,()=>openPin(i));G.appendChild(b)});seats.appendChild(G)});
-if(testEntrance){
-  const bubble=document.querySelector('#login .bubble');
-  bubble.removeAttribute('data-xmp-key');bubble.textContent='老師試玩，請選擇測試帳號';
-  const tw=el('div');tw.className='tbw';TEST_SEATS.forEach(s=>{const tb=el('button','tbtn',testName(s));tap(tb,()=>openPin(s));tw.appendChild(tb)});seats.appendChild(tw);
-  const back=el('a','','回學生登入頁');back.href='learn.html';if(teacherApp)back.target='_top';back.style.cssText='align-self:center;padding:.8rem;color:#165882';seats.appendChild(back)
-}
-let pinSeat=0,pinVal='',pinBusy=false;
-const pinpad=document.getElementById('pinpad');
-['1','2','3','4','5','6','7','8','9','✕','0','⌫'].forEach(k=>{const b=el('button',k==='✕'?'x':k==='⌫'?'pdel':'',k==='✕'?'取消':k==='⌫'?ico('ic-arrow-back','pbk'):k);if(k==='⌫')b.setAttribute('aria-label','刪除');tap(b,()=>boot376.key(k));pinpad.appendChild(b)});
-function openPin(s){if(pinBusy||isTest(s)!==testEntrance)return;pinSeat=s;document.querySelectorAll('#seats .sel').forEach(b=>b.classList.remove('sel'));document.querySelectorAll('#seats button[data-s]').forEach(b=>{if(+b.dataset.s===+s)b.classList.add('sel')});pinVal='';document.getElementById('pinseat').textContent=isTest(s)?testName(s):`${s} 號`;document.getElementById('pinmsg').textContent='請輸入 4 碼密碼';document.getElementById('pinmsg').style.color='#888';paintPin();document.getElementById('pinbox').classList.add('on')}
-function paintPin(){[...document.querySelectorAll('#pindots i')].forEach((d,i)=>d.classList.toggle('f',i<pinVal.length))}
-function pinMsg(t,bad){const m=document.getElementById('pinmsg');m.textContent=t;m.style.color=bad?'#e03131':'#888'}
-// 入口先可操作；帳號驗證及進度合併一律交回完整平台。
-const boot376=(()=>{
-  const times=Object.create(null),mark=k=>times[k]=Math.round(performance.now());
-  mark('shell');
-  let remembered=false;
-  try{const old=JSON.parse(localStorage.getItem('learn601_user'));remembered=!!old&&!isTest(old.seat)}catch{}
-  const login=document.getElementById('login'),fs=document.getElementById('fsLogin');
-  fs.disabled=true;
-  const visible=(testEntrance||!remembered)&&location.hash!=='#setup'&&!new URLSearchParams(location.search).has('qa');
-  if(visible){login.classList.add('on');mark('seats')}
-  const status=el('div');status.setAttribute('role','status');
-  status.style.cssText='position:fixed;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:2147483645;width:max-content;max-width:92vw;text-align:center;background:#fff8e6;padding:.4rem .7rem;border-radius:14px;color:#724317;font-size:16px;box-shadow:0 1px 10px #0002';
-  function notice(text,retry){
-    status.textContent=text;
-    if(retry){const b=el('button','go','重新載入');b.style.cssText='min-height:44px;margin-left:6px';b.onclick=()=>location.reload();status.append(b)}
-    document.body.append(status)
-  }
-  if(!visible)notice('正在準備學習平台…');
-  const timer=setTimeout(()=>notice('載入較久，請等一下或重新載入。',true),6500);
-  let ready=false;
-  function key(k){
-    if(ready)return pinKey(k);
-    if(!pinSeat)return;
-    if(k==='✕'){pinSeat=0;pinVal='';paintPin();document.getElementById('pinbox').classList.remove('on');return}
-    if(k==='⌫')pinVal=pinVal.slice(0,-1);
-    else if(pinVal.length<4)pinVal+=k;
-    paintPin();pinMsg(pinVal.length===4?'正在準備，完成後自動檢查…':'請輸入 4 碼密碼')
-  }
-  function done(){
-    clearTimeout(timer);status.remove();fs.disabled=false;mark('ready');ready=true;
-    if(pinSeat&&document.getElementById('pinbox').classList.contains('on')){
-      if(user){pinVal='';pinSeat=0;paintPin();document.getElementById('pinbox').classList.remove('on');return}
-      if(pinVal.length===4){const digit=pinVal[3];pinVal=pinVal.slice(0,3);pinKey(digit)}
-    }
-  }
-  // 僅當頁、固定檔名和毫秒數。沒有帳號、網址參數、按鍵內容或上傳。
-  function report(){
-    const nav=performance.getEntriesByType('navigation')[0];
-    const files=performance.getEntriesByType('resource').filter(r=>{
-      const u=new URL(r.name);
-      return u.origin===location.origin&&Object.prototype.hasOwnProperty.call(times,u.pathname.slice(new URL('.',location.href).pathname.length))
-    }).map(r=>({file:new URL(r.name).pathname.split('/').pop(),ms:Math.round(r.duration)}));
-    return {...times,firstByte:Math.round(nav?.responseStart||0),files}
-  }
-  return {mark,key,done,fail(){clearTimeout(timer);notice('平台載入失敗，請重新載入。',true)},report}
-})();
 // 按原順序執行傳統腳本。分批發出請求，登入畫面不必等題庫及遊戲。
+// 座號先繪製；其餘樣式在使用其他畫面前才建立 CSSOM。
+{const styles=document.getElementById('platformStyles432');styles.replaceWith(styles.content)}
+// 歷史獎勵合併、成就和老師結算全年都需要。由 tools/refresh-site.cjs 同步。
+/* rewards432 */
+/* v263 Christmas event model.
+   All event decisions use Taipei dates and bounded event-specific raw evidence. */
+(function(root){
+"use strict";
+const XMAS_CFG=Object.freeze({start:'2026-12-20',end:'2027-01-03',claimEnd:'2027-01-10',creditCap:200,claimMin:30,tree:[4000,9000,13000,16500,20000],treePeople:20,treePersonMin:100,giftChance:.30,honorChance:.20,normalChance:.50,coinChance:.60,waterChance:.20,fertChance:.20,coin:180,water:8,fert:3,fallbackCoin:300,honorCap:3,treeCoins:[150,225,300,450,750],pity:3,gifts:['acc-antler','acc-snowpal','acc-giftpile','fr-wreath'],rewards:['fr-snowflake','acc-xmashat','fm-xmastree','deco-xmaslights','np-xmasstar']});
+const C=XMAS_CFG, dayRe=/^\d{4}-\d{2}-\d{2}$/, num=n=>Math.max(0,Math.floor(+n||0)), inEvent=d=>dayRe.test(d)&&d>=C.start&&d<=C.end, limited=n=>Math.min(15*C.creditCap,num(n));
+const taipeiFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
+function taipeiDay(t=Date.now()){const parts=Object.fromEntries(taipeiFormatter.formatToParts(new Date(t)).map(x=>[x.type,x.value]));return parts.year+'-'+parts.month+'-'+parts.day}
+const phase=d=>d<C.start?'before':inEvent(d)?'active':d<=C.claimEnd?'claim':'closed';
+const normalSeat=n=>Number.isInteger(+n)&&((+n>=1&&+n<=15)||(+n>=21&&+n<=33));
+function contribution(days={},until=C.end){return Object.entries(days).reduce((n,[d,v])=>n+(inEvent(d)&&d<=until?Math.min(C.creditCap,num(v)):0),0)}
+function treeState(stat={}){let total=0,people=0;for(const [seat,s] of Object.entries(stat)){if(!normalSeat(seat))continue;const c=limited(s?.xm?.c);total+=c;if(c>=C.treePersonMin)people++}let level=0;for(let i=0;i<C.tree.length;i++){if(total>=C.tree[i]&&(i!==4||people>=C.treePeople))level=i+1;else break}return {total,people,level}}
+function eligible(d,ownCredit,level,index){return ['active','claim'].includes(phase(d))&&num(ownCredit)>=C.claimMin&&Number.isInteger(index)&&index>=0&&index<C.rewards.length&&index<level}
+const small=['coin','water','fert','coin300','honor'],outcomes=new Set([...C.gifts,...small]);
+function cleanBx(bx){return Object.fromEntries(Object.entries(bx||{}).filter(([d,k])=>inEvent(d)&&outcomes.has(k)))}
+function mergeBx(a,b){const out=cleanBx(a);for(const [d,k] of Object.entries(cleanBx(b)))out[d]=out[d]&&out[d]<k?out[d]:k;return Object.fromEntries(Object.entries(out).sort())}
+function pityCount(bx,d){const days=Object.entries(cleanBx(bx)).filter(([day])=>day<d).sort().reverse();let n=0;for(const [,k] of days){if(C.gifts.includes(k))break;n++}return n}
+function randByKey(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h=Math.imul(h^(h>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);return ((h^(h>>>16))>>>0)/4294967296}
+function cleanHonor(raw){return Object.fromEntries(Object.entries(raw||{}).filter(([k,v])=>v===1&&(k==='tree5'||k.startsWith('bx:')&&inEvent(k.slice(3)))).sort())}
+function honorCount(S){return Math.min(C.honorCap,Object.keys(cleanHonor(S?.hr)).length)}
+function cleanTree(raw){return Object.fromEntries(Object.entries(raw||{}).filter(([k,v])=>/^[0-4]$/.test(k)&&['coin','honor','coin300'].includes(v)))}
+function giftRoll({seat,d,bx={},owned=[],hr={},r=null}){if(!inEvent(d)||bx[d])return null;const missing=C.gifts.filter(k=>!owned.includes(k));const get=tag=>r?r():randByKey('601-xmas-2026:'+seat+':'+d+':'+tag);
+ const type=get('type');
+ if(missing.length&&(pityCount(bx,d)>=C.pity-1||type<C.giftChance))return missing[Math.min(missing.length-1,Math.floor(get('item')*missing.length))];
+ if(type<C.giftChance)return 'coin300';
+ if(type<C.giftChance+C.honorChance)return honorCount({hr})<C.honorCap?'honor':'coin300';
+ const x=get('small');return x<C.coinChance?'coin':x<C.coinChance+C.waterChance?'water':'fert'}
+function canOpen(d,done,bx){return inEvent(d)&&done===true&&!cleanBx(bx)[d]}
+// Completion is supplied by the existing platform todayDone / tdDoneOf only.
+function completedDays(doneOf,until=C.end){let n=0;for(let t=Date.parse(C.start+'T12:00:00+08:00');;t+=86400000){const d=taipeiDay(t);if(d>C.end||d>until)break;if(doneOf(d))n++}return n}
+function countDays(days,min,until=C.end){return Object.entries(days||{}).filter(([d,n])=>inEvent(d)&&d<=until&&num(n)>=min).length}
+function focusDays(fv,until=C.end){const days={};for(const v of Object.values(fv||{}))for(const [d,n] of Object.entries(v||{}))if(inEvent(d)&&d<=until)days[d]=num(days[d])+num(n);return countDays(days,20,until)}
+function cleanRound(x){const t=+x?.t,n=num(x?.n),f=Math.min(n,num(x?.f));return Number.isFinite(t)&&t>0&&n>0&&inEvent(taipeiDay(t))?{t,f,n}:null}
+function mergeRounds(a,b){const m={};for(const raw of [...Object.values(a||{}),...Object.values(b||{})]){const x=cleanRound(raw);if(!x)continue;const prev=m[x.t];if(!prev||x.n>prev.n||x.n===prev.n&&x.f>prev.f)m[x.t]=x}// 保留最早兩回；若兩回都未達標，改保留第一回與首次達標的那回。
+ const rows=Object.values(m).sort((a,b)=>a.t-b.t);
+ if(rows.length<=2||rows.slice(0,2).some(passFin))return rows.slice(0,2);
+ return [rows[0],rows.find(passFin)||rows[1]]}
+function passFin(r){return r.f*100>=r.n*80}
+function finishUnits(rounds,units,until=C.end){let count=0;const subjects=new Set();for(const u of units||[]){if(u.term!=='fin')continue;const rows=mergeRounds([],rounds?.[u.key]).filter(x=>taipeiDay(x.t)<=until);if(rows.length>=2&&rows.some(passFin)){count++;subjects.add(u.s)}}return {count,subjects:subjects.size,points:Math.min(count,4)}}
+function maxNested(a,b){const out={};for(const v of [a,b])for(const [dev,ds] of Object.entries(v||{}))for(const [d,n] of Object.entries(ds||{}))if(inEvent(d)&&num(n)){const x=out[dev]||={};x[d]=Math.max(num(x[d]),num(n))}return out}
+function dayTotals(a,legacy={}){const out={};for(const v of Object.values(a||{}))for(const [d,n] of Object.entries(v||{}))if(inEvent(d))out[d]=num(out[d])+num(n);for(const [d,n] of Object.entries(legacy||{}))if(inEvent(d))out[d]=Math.max(num(out[d]),num(n));return out}
+function mergeEvent(a={},b={}){a=a||{};b=b||{};
+ const out={bx:mergeBx(a.bx,b.bx),hr:{...cleanHonor(a.hr),...cleanHonor(b.hr)},tr:{...cleanTree(a.tr),...cleanTree(b.tr)},days:maxNested(a.days,b.days),fv:maxNested(a.fv,b.fv),rh:{},wbz:{},we:Math.max(num(a.we),num(b.we)),tl:Math.min(5,Math.max(num(a.tl),num(b.tl)))};
+ const w0=[a.wb0,b.wb0].filter(x=>x!=null&&Number.isFinite(+x));if(w0.length)out.wb0=Math.min(...w0.map(num));
+ for(const k of new Set([...Object.keys(a.rh||{}),...Object.keys(b.rh||{})])){const v=mergeRounds(a.rh?.[k],b.rh?.[k]);if(v.length)out.rh[k]=v}
+ for(const x of [a,b])for(const [d,v] of Object.entries(x.wbz||{}))if(inEvent(d)&&v)out.wbz[d]=1;
+ return out
+}
+function eventDays(S){return dayTotals(S?.xm?.days,S?.days)}
+function eventMission(S,units,level,until=C.end,doneOf=()=>false){const a=S?.xm||{};return mission({days:eventDays(S),doneOf,fv:maxNested(a.fv,S?.fv),rounds:a.rh,units,wb0:a.wb0,wbEnd:a.we,wbz:a.wbz,level:Math.max(num(a.tl),num(level)),until})}
+function statMerge(a,b){const old=limited(a?.c),n=limited(b?.c),u=num(a?.u),v=num(b?.u);if(n>old)return {c:n,u:Math.max(u,v)};return old?{c:old,u}:null}
+function mission({days={},doneOf=()=>false,fv={},rounds={},units=[],wb0=null,wbEnd=0,wbz={},level=0,until=C.end}){
+ const done=completedDays(doneOf,until),focus=focusDays(fv,until),credit=contribution(days,until),fin=finishUnits(rounds,units,until),cleaned=wb0!=null&&Math.max(0,num(wbEnd)-num(wb0))>=15||Object.keys(wbz||{}).some(d=>inEvent(d)&&d<=until&&wbz[d]&&doneOf(d));
+ const points=[Number(done>=6)+Number(done>=8),Number(focus>=5),Number(cleaned),fin.points,Number(level>=3&&credit>=60)+Number(level>=5&&credit>=100)];
+ return {points,total:points.reduce((a,b)=>a+b,0),done,focus,credit,fin,cleaned}
+}
+const api={XMAS_CFG,taipeiDay,phase,inEvent,normalSeat,contribution,treeState,eligible,cleanBx,mergeBx,pityCount,giftRoll,canOpen,completedDays,countDays,focusDays,mergeRounds,finishUnits,mission,maxNested,dayTotals,mergeEvent,eventDays,eventMission,statMerge,cleanHonor,honorCount,cleanTree};
+if(typeof module==='object'&&module.exports)module.exports=api;else root.XMAS_MODEL=api;
+})(typeof window!=='undefined'?window:globalThis);
+
+/* v263 platform integration. Only existing student sum/stat paths are used. */
+(function(root){
+'use strict';
+const M=()=>root.XMAS_MODEL,C=()=>M().XMAS_CFG;
+const names={'acc-xmashat':'聖誕帽','acc-antler':'麋鹿角','acc-snowpal':'雪人小夥伴','acc-giftpile':'禮物堆','fr-wreath':'聖誕花圈框','fr-snowflake':'雪花冰晶框','fm-xmastree':'農場聖誕樹','deco-xmaslights':'水族箱燈串','np-xmasstar':'聖誕星光名牌',get coin(){return C().coin+' 金幣'},get coin300(){return C().fallbackCoin+' 金幣'},get water(){return C().water+' 滴水'},get fert(){return C().fert+' 份肥料'},honor:'榮譽卡免費抽獎 1 次'};
+const titleIds=['t-xmas-helper','t-xmas-collector','t-xmas-star','t-egg-xmaseve','t-egg-newyear'];
+const ids=new Set([...titleIds,'fr-wreath','fr-snowflake','np-xmasstar']);
+const safe=(fn,otherwise=false)=>{try{return fn()}catch(e){return otherwise}};
+const state=()=>sum.xm||=(M().mergeEvent());
+const phase=()=>M().phase(xmasDay());
+const usable=()=>!!root.XMAS_MODEL&&!!user&&!!sum&&!economyPaused;
+const actual=()=>M().taipeiDay();
+// Preview dates never change the platform's real question dates. For test seats only,
+// the selected virtual day uses today's actual three-slot progress; opened boxes are proof of earlier preview completion.
+const preview=()=>!!user&&isTest(user.seat)&&xmasDay()!==actual();
+function doneOf(d){if(todayDone(d))return true;if(!preview())return false;if(sum.xm?.bx?.[d])return true;return d===xmasDay()&&todayDone()}
+function progressOf(d){return tdProgress(preview()&&d===xmasDay()?undefined:d)}
+
+function eventTime(){const d=xmasDay(),t=Date.now();return d===actual()?t:Date.parse(d+'T00:00:00+08:00')+(t%86400000)}
+function own(id,S=sum){
+ if(id.startsWith('acc-'))return !!S?.pet?.own?.[id.slice(4)];
+ if(id==='fm-xmastree')return !!S?.fdc?.own?.[id];
+ if(id==='deco-xmaslights')return !!S?.aq?.dc?.own?.xmaslights;
+ return !!S?.look?.own?.[id]
+}
+// Pure detached state mutations inside the existing sum transaction. No side effects.
+function grantOn(S,id,t){
+ if(own(id,S))return true;
+ if(id.startsWith('acc-')){if(!S.pet)return false;(S.pet.own||={})[id.slice(4)]=1;S.pet.u=t}
+ else if(id==='fm-xmastree'){const d=S.fdc||={own:{},s:[]};(d.own||={})[id]=1;d.u=t}
+ else if(id==='deco-xmaslights'){if(!window.AQUA?.model?.normalize)return false;const a=S.aq=AQUA.model.normalize(S.aq);a.dc.own.xmaslights=1;a.b||=t;a.u=Math.max(t,(a.u||0)+1);a.du=a.u}
+ else {((S.look||={}).own||={})[id]=1}
+ return true
+}
+function coinOn(S,key,n,t){const p=S.pet;if(!p)return false;p.cl||={b:p.coin||0,e:{},s:{}};p.cl.e||={};p.cl.s||={};p.cl.e[key]=Math.max(+p.cl.e[key]||0,n);p.coin=PET.coinOf(p);p.u=t;return true}
+function prizeOn(S,id,key,t){
+ const a=S.xm;
+ if(id==='honor'){(a.hr||={})[key]=1;return true}
+ if(id==='coin'||id==='coin300')return coinOn(S,'xm:'+key.slice(3),id==='coin'?C().coin:C().fallbackCoin,t)
+ if(id==='water'||id==='fert'){if(!S.farm?.rl||!FARM.xmasGrantOn)return false;FARM.xmasGrantOn(S.farm,id==='water'?'w':'f',key.slice(3));return true}
+ return grantOn(S,id,t)
+}
+function days(S=sum){return M().eventDays(S)}
+function personal(S=sum,level=0,day=xmasDay()){return M().eventMission(S,hpUnits(),level,day<C().end?day:C().end,d=>S===sum?doneOf(d):tdDoneOf(S,d))}
+function observe(wbReady=false){
+ if(!usable()||phase()!=='active')return false;
+ const a=state(),d=xmasDay();let changed=false;
+ if(wbReady&&tkCloudReady&&a.wb0==null){a.wb0=lkWb();a.we=a.wb0;changed=true}
+ if(a.wb0!=null){const w=lkWb();if(w>(a.we||0)){a.we=w;changed=true}
+  if((wbReady||a._ready)&&!wbLive().length&&doneOf(d)&&!a.wbz?.[d]){(a.wbz||={})[d]=1;changed=true}}
+ // _ready is intentionally not persisted: require a fresh WB load on this device.
+ return changed
+}
+let wbOwner=null;
+function syncWB(){return safe(()=>{wbOwner=user;if(observe(true)){saveSum(true);return true}return false})}
+function record(kind){return safe(()=>{if(!usable()||phase()!=='active')return false;const a=state(),d=xmasDay(),map=a[kind]||={},row=map[DEV]||={};row[d]=(row[d]||0)+1;observe(wbOwner===user);return true})}
+function wrongChanged(){return safe(()=>{if(observe(wbOwner===user)){saveSum(true);return true}return false})}
+function roundDone(R,k){return safe(()=>{if(!usable())return false;
+ // 待結算的單元以最後一題為準。預覽仍採模擬日，避免寫入真實日期。
+ const finished=preview()?eventTime():R.finishedAt||eventTime();
+ if(!Number.isFinite(finished)||!M().inEvent(M().taipeiDay(finished))||R.xmRecorded||R.rushed||R.part||(R.lgd?.some(Boolean)&&!(R.runKey&&R.rid))||!Array.isArray(R.res)||!R.res.length||R.res.some(x=>!x)||!hpUnits().some(u=>u.key===k))return false;
+ R.xmRecorded=true;const a=state(),map=a.rh||={};const r={t:finished,f:R.res.filter(x=>x==='ok').length,n:R.res.length};map[k]=M().mergeRounds(map[k],[r]);return true})}
+function merge(S,r){return safe(()=>{if(S.xm||r.xm)S.xm=M().mergeEvent(S.xm,r.xm);return true})}
+function contribution(S=sum,day=xmasDay()){return M().contribution(days(S),day<C().end?day:C().end)}
+function statMine(){return safe(()=>{if(!user||!sum||isTest(user.seat)||phase()==='before')return {};const c=contribution(),xh=M().honorCount(sum.xm);return {...(c?{xm:{c,u:Date.now()}}:{}),xh}},{})}
+function statMerge(old,next){return safe(()=>{const v=M().statMerge(old?.xm,next?.xm);const xh=Math.min(C().honorCap,Math.max(+old?.xh||0,+next?.xh||0));return {...(v?{xm:v}:{}),...(old?.xh!=null||next?.xh!=null?{xh}:{})}},old?.xm?{xm:old.xm}:{})}
+let retryOwner=null,retryVal=0,retryTimer=0;
+function scheduleStat(v){if(!v?.xm?.c||!user)return;const owner=user,c=v.xm.c;if(retryOwner===owner&&retryVal===c)return;retryOwner=owner;retryVal=c;clearTimeout(retryTimer);retryTimer=setTimeout(()=>{retryOwner=null;retryVal=0;if(user!==owner||verForce||qVerHold||!sum||!runSafe354(sum))return;statPush.k='';statPush()},61000)}
+let tree=null,treeOwner=null;
+function acceptTree(v){return safe(()=>{if(!usable())return;tree=v;treeOwner=user;if(!v)return null;const a=state();if(phase()!=='before'&&v.level>(a.tl||0)){a.tl=v.level;saveSum(true)}checkAch();return v},null)}
+function getTree(){return treeOwner===user?tree:null}
+function checkAch(){return safe(()=>{if(!usable()||phase()==='before'||phase()==='closed'&&!sum.xm)return false;const a=state(),p=personal(),L=lkMe(),ach=L.ach||={};const ok=[p.done>=6,C().gifts.every(id=>own(id)),(a.tl||0)>=5&&p.credit>=100,xmasDay()>='2026-12-24'&&doneOf('2026-12-24'),xmasDay()>='2027-01-01'&&doneOf('2027-01-01')];const newIds=titleIds.filter((id,i)=>ok[i]&&!ach[id]);if(!newIds.length)return false;for(const id of newIds)ach[id]=Date.now();saveSum(true);try{STATC=null;statPush()}catch(e){}return true})}
+// Only the authoritative committed sum may select an outcome. Offline requests do not issue a reward;
+// reconnect and retry the same receipt (including if the previous request committed but response was lost).
+let busy=false;
+async function transact(kind,i){
+ if(busy)return {ok:false,error:'正在確認獎勵，請稍候'};
+ if(!usable())return {ok:false,error:'資料暫時載入失敗'};
+ const owner=user,d=xmasDay(),v=getTree(),t=Date.now(),key=kind==='box'?'bx:'+d:'tree'+(i+1);
+ if(kind==='box'&&(!M().canOpen(d,doneOf(d),sum.xm?.bx||{})))return {ok:false,error:sum.xm?.bx?.[d]?'今天已開過禮物':'活動期間先完成今日任務三格'};
+ if(kind==='tree'&&(!v||!M().eligible(d,personal().credit,v.level,i)))return {ok:false,error:'尚未達到解鎖或個人貢獻門檻'};
+ busy=true;
+ try{
+  if(!(await fbOnline(1200))||user!==owner)return {ok:false,error:kind==='box'?'請在今天連線後再開禮物（尚未發獎）':'請在領獎期限內連線後再領取'};
+  if(!PET.P()||!FARM.F()||user!==owner)return {ok:false,error:'請重新載入寵物與農場'};
+  const local=JSON.parse(JSON.stringify(sum)),path=base()+'/sum',isPreview=preview(),seat=owner.seat;
+  let answer=null;
+  const result=await timeout(db.ref(path).transaction(current=>{
+   answer=null;if(user!==owner||(+current?.kv||0)>KV())return;
+   const output=s=>typeof cloudSum338==='function'?cloudSum338(s):s;
+   const S=current&&typeof current==='object'?sumMergePure(local,current):JSON.parse(JSON.stringify(local));
+   S.xm=M().mergeEvent(S.xm);const a=S.xm;
+   if(kind==='box'){
+    if(a.bx[d]){answer={ok:false,error:'今天已開過禮物'};return output(S)}
+    if(!M().canOpen(d,tdDoneOf(S,isPreview?actual():d),a.bx))return;
+    const id=M().giftRoll({seat,d,bx:a.bx,owned:C().gifts.filter(k=>own(k,S)),hr:a.hr});
+    if(!id||!prizeOn(S,id,key,t))return;
+    a.bx[d]=id;answer={ok:true,id,name:names[id]};
+   }else{
+    if(a.tr[i]){answer={ok:false,error:'此層獎勵已領取'};return output(S)}
+    if(!M().eligible(d,contribution(S,d),v.level,i))return;
+    const id=C().rewards[i];
+    if(!grantOn(S,id,t)||!coinOn(S,'xm:tree:'+i,C().treeCoins[i],t))return;
+    let extra='coin';
+    if(i===4){
+     if(M().honorCount(a)<C().honorCap){a.hr.tree5=1;extra='honor'}
+     else {if(!coinOn(S,'xm:tree5:extra',C().fallbackCoin,t))return;extra='coin300'}
+    }
+    a.tr[i]=extra;answer={ok:true,id,name:names[id],coins:C().treeCoins[i],extra:i===4?extra:null};
+   }
+   S.kv=KV();S.sy=t;return output(S);
+  },undefined,false),12000);
+  if(user!==owner)return {ok:false,error:'帳號已切換'};
+  if(!result.committed)return {ok:false,error:'尚未完成領取，請重新整理後再試'};
+  mergeSum(result.snapshot.val());saveSum(true);paintRes();checkAch();statPush.k='';statPush();return answer||{ok:false,error:'請重新整理確認獎勵'};
+ }catch(e){return {ok:false,error:'雲端暫時無法確認，請重新連線再試；不會重複發獎'}}
+ finally{busy=false}
+}
+const gift=()=>transact('box');
+const claim=i=>transact('tree',+i);
+function data(){if(!usable()||!['active','claim'].includes(phase()))return null;const a=state(),d=xmasDay(),p=personal();return {day:d,phase:phase(),days:days(),progress:phase()==='active'?progressOf(d):null,done:phase()==='active'&&doneOf(d),mission:p,bx:a.bx||{},owned:[...C().gifts,...C().rewards].filter(id=>own(id)),pity:M().pityCount(a.bx,d),honor:M().honorCount(a),tr:a.tr||{},names}}
+function visible(id){if(!ids.has(id))return true;if(!user||!sum)return false;return !!(sum.look?.ach?.[id]||own(id)||(M()&&phase()==='active'))}
+function isId(id){return ids.has(id)}
+function isTitle(id){return titleIds.includes(id)}
+root.XMAS_BRIDGE={merge,record,syncWB,wrongChanged,roundDone,statMine,statMerge,scheduleStat,acceptTree,getTree,checkAch,gift,claim,data,personal,contribution,visible,isId,isTitle,own,names};
+})(window);
+
+/* end rewards432 */
 const modules376=(()=>{
   const {mark}=boot376;
   function resource(src,css=false){
@@ -1998,14 +2316,16 @@ const modules376=(()=>{
       document.head.append(node)
     })
   }
+
   const styles=["xmas-games.css","tank-look.css","aqua.css","xmas.css","xmas-theme.css","xmas-polish.css","xmas-eggs.css"];
-  const groups=[["xmas-games.js","tank-look.js","ico.js","honor-v58-home.js?view=8"],["pet.js","farm.js","aqua.js","fish.js","xmas.js","xmas-ui.js","xmas-bridge.js","xmas-polish.js","xmas-theme.js","xmas-eggs.js"],["bank/m5.js","bank/m6.js"],["bank/zh.js","bank/en.js","bank/sci.js","bank/soc.js","am.js","bank/am_zh.js","bank/am_cy.js","pako-2.1.0.js","run296.js"]];
+  const groups=[["tank-look.js","ico.js","honor-v58-home.js?view=8"],["pet.js","farm.js","aqua.js","fish.js","xmas-ui.js","xmas-polish.js","xmas-theme.js","xmas-eggs.js"],["am.js","pako-2.1.0.js","run296.js"]];
   function batch(files,css=false){
+    files=files.filter(src=>!src.startsWith('xmas')||season432.active);
     return Promise.all(files.map(async src=>{
       if(await resource(src,css))return;
       if(await resource(src,css))return;
       if(!css&&/^(?:tank-look|ico|honor-v58-home|pet|farm|aqua|fish|am|bank\/)/.test(src))window.__localModuleFailed(src);
-      if(!css&&/^(?:pako-|run296)/.test(src))throw Error('core');
+      if(!css&&/^(?:am\.js|pako-|run296)/.test(src))throw Error('core');
     }))
   }
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2017,10 +2337,8 @@ const modules376=(()=>{
     await wait(32);
     const features=batch(groups[1]);
     await wait(20);
-    const math=batch(groups[2]);
-    await wait(20);
-    const subjects=batch(groups[3]);
-    await Promise.all([first,visual,features,math,subjects]);mark('modules')
+    const subjects=batch(groups[2]);
+    await Promise.all([first,visual,features,subjects]);mark('modules')
   }
   return load().then(()=>true,()=>false)
 })();
@@ -2030,8 +2348,10 @@ const modules376=(()=>{
 <script type="text/plain" id="platform376">
 /* v258：學習可繼續；任一必要本地模組不完整時，暫停跨模組經濟與收藏寫入，絕不以空資料代替。 */
 window.removeEventListener('error',window.__moduleErrorHandler);
+
 const moduleFailures=new Set(window.__localModuleFailures||[]);
 const moduleCheck=(name,fn)=>{try{if(!fn())moduleFailures.add(name)}catch(e){moduleFailures.add(name)}};
+if(!window.XF?.G||!XF.LIST?.length)throw Error('早自修索引載入失敗');
 moduleCheck('run296.js',()=>window.Run296?.sync391===true);
 moduleCheck('tank-look.js',()=>window.TankLooks?.items&&Array.isArray(window.TankLooks.slots));
 moduleCheck('pet.js',()=>typeof window.PET?.mergePet==='function'&&typeof window.PET?.P==='function');
@@ -2336,7 +2656,10 @@ function m5Q(it,p){p=p||'m5';const q={id:`${p}|${it.q}|${it.big||''}|${it.img||'
   else if(it.type==='ratio'){q.ans=it.a.slice();q.simp=!!it.simp}
   else q.ans=it.a;
   return q}
-const U5={};(window.M5||[]).forEach(it=>{(U5[it.t]=U5[it.t]||[]).push(it)});Object.keys(U5).forEach(t=>{const L=U5[t];U5[t]=()=>m5Q(pick(L))});
+// v432 題型索引，更新題庫時同步重建。無題幹、選項與解答。
+const bankIndex432={"units":[{"key":"zh1","s":"zh","term":"fin","no":"1","ic":"✍️","name":"生字","nav":"生字","c":"#1c7ed6","cb":"#e7f5ff","types":["改錯字","部首","字形"]},{"key":"zh2","s":"zh","term":"fin","no":"2","ic":"🔤","name":"注音","nav":"注音","c":"#f76707","cb":"#fff4e6","types":["字音與字義","字音"]},{"key":"zh3","s":"zh","term":"fin","no":"3","ic":"📝","name":"語詞","nav":"語詞","c":"#7048e8","cb":"#f3f0ff","types":["詞語運用","綜合判斷","選詞填空","詞語用法","相似詞與相反詞","詞義","一字多義"]},{"key":"zh4","s":"zh","term":"fin","no":"4","ic":"🐉","name":"成語","nav":"成語","c":"#0ca678","cb":"#e6fcf5","types":["成語意思與字形","成語運用"]},{"key":"zh5","s":"zh","term":"fin","no":"5","ic":"🧩","name":"句型與修辭","nav":"句型與修辭","c":"#d6336c","cb":"#fff0f6","types":["句型","標點符號","詞性與短語","句子改寫","寫作技巧"]},{"key":"zh6","s":"zh","term":"fin","no":"6","ic":"🦌","name":"課文理解","nav":"課文理解","c":"#f59f00","cb":"#fff9db","types":["課文文意","課文填空","是非判斷"]},{"key":"zh7","s":"zh","term":"fin","no":"7","ic":"📖","name":"閱讀測驗","nav":"閱讀測驗","c":"#1c7ed6","cb":"#e7f5ff","types":["閱讀測驗"]},{"key":"en1","s":"en","term":"mid","no":"1","ic":"👂","name":"聽音辨字（發音）","nav":"發音","c":"#1c7ed6","cb":"#e7f5ff","types":["聽音填音組","聽音選單字","聽音選音組","發音一樣嗎"]},{"key":"en2","s":"en","term":"mid","no":"2","ic":"🎧","name":"單字聽力","nav":"單字聽力","c":"#f76707","cb":"#fff4e6","types":["聽音選單字","聽音選圖","聽句子選單字","聽音排順序"]},{"key":"en3","s":"en","term":"mid","no":"3","ic":"🗣️","name":"句子聽力","nav":"句子聽力","c":"#7048e8","cb":"#f3f0ff","types":["聽音選句子","聽音選圖","聽音選回應","聽音判斷圖片"]},{"key":"en4","s":"en","term":"mid","no":"4","ic":"🖼️","name":"看圖認單字","nav":"看圖單字","c":"#0ca678","cb":"#e6fcf5","types":["找不同主題","看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en5","s":"en","term":"mid","no":"5","ic":"📝","name":"看圖讀句子","nav":"看圖句子","c":"#d6336c","cb":"#fff0f6","types":["看圖選句子","圖文相符嗎","讀句子選圖"]},{"key":"en6","s":"en","term":"mid","no":"6","ic":"💬","name":"文法與對話","nav":"文法對話","c":"#f59f00","cb":"#fff9db","types":["文法選擇","看上下文選答案","選對應句"]},{"key":"en7","s":"en","term":"mid","no":"7","ic":"📚","name":"短文閱讀","nav":"閱讀","c":"#1c7ed6","cb":"#e7f5ff","types":["短文填空","閱讀測驗"]},{"key":"en8","s":"en","term":"fin","no":"8","ic":"👂","name":"U3 聽音辨字（發音）","nav":"U3 發音","c":"#f76707","cb":"#fff4e6","types":["聽音選單字","聽音選音組","發音一樣嗎"]},{"key":"en9","s":"en","term":"fin","no":"9","ic":"🎧","name":"U3 單字聽力","nav":"U3 單字聽力","c":"#7048e8","cb":"#f3f0ff","types":["聽音選圖","聽句子選單字","聽音排順序","聽音選單字"]},{"key":"en10","s":"en","term":"fin","no":"10","ic":"🗣️","name":"U3 句子聽力","nav":"U3 句子聽力","c":"#0ca678","cb":"#e6fcf5","types":["聽對話選句子","聽音選句子","聽音選圖","聽對話回答","聽音判斷圖片"]},{"key":"en11","s":"en","term":"fin","no":"11","ic":"🖼️","name":"U3 看圖認單字","nav":"U3 看圖單字","c":"#d6336c","cb":"#fff0f6","types":["看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en12","s":"en","term":"fin","no":"12","ic":"📝","name":"U3 看圖讀句子","nav":"U3 看圖句子","c":"#f59f00","cb":"#fff9db","types":["看圖選句子","圖文相符嗎","讀句子選圖"]},{"key":"en13","s":"en","term":"fin","no":"13","ic":"💬","name":"U3 文法與對話","nav":"U3 文法對話","c":"#1c7ed6","cb":"#e7f5ff","types":["文法選擇","看上下文選答案","選對應句"]},{"key":"en14","s":"en","term":"fin","no":"14","ic":"📚","name":"U3 短文閱讀","nav":"U3 閱讀","c":"#f76707","cb":"#fff4e6","types":["短文填空","閱讀測驗"]},{"key":"en15","s":"en","term":"fin","no":"15","ic":"👂","name":"U4 聽音辨字（發音）","nav":"U4 發音","c":"#7048e8","cb":"#f3f0ff","types":["聽音選音組","聽音填音組","聽音選單字","發音一樣嗎","聽音排順序"]},{"key":"en16","s":"en","term":"fin","no":"16","ic":"🎧","name":"U4 單字聽力","nav":"U4 單字聽力","c":"#0ca678","cb":"#e6fcf5","types":["聽音選單字","聽音選圖","聽句子選單字","聽音排順序"]},{"key":"en17","s":"en","term":"fin","no":"17","ic":"🗣️","name":"U4 句子聽力","nav":"U4 句子聽力","c":"#d6336c","cb":"#fff0f6","types":["聽對話回答","聽音判斷句子","聽對話選句子","聽音選句子","聽音選圖","聽音選回應","聽音判斷圖片"]},{"key":"en18","s":"en","term":"fin","no":"18","ic":"🖼️","name":"U4 看圖認單字","nav":"U4 看圖單字","c":"#f59f00","cb":"#fff9db","types":["找不同主題","看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en19","s":"en","term":"fin","no":"19","ic":"📝","name":"U4 看圖讀句子","nav":"U4 看圖句子","c":"#1c7ed6","cb":"#e7f5ff","types":["看圖選句子","圖文相符嗎","讀句子選圖","看圖填句子"]},{"key":"en20","s":"en","term":"fin","no":"20","ic":"💬","name":"U4 文法與對話","nav":"U4 文法對話","c":"#f76707","cb":"#fff4e6","types":["文法選擇","看上下文選答案","選對應句","句子重組"]},{"key":"en21","s":"en","term":"fin","no":"21","ic":"📚","name":"U4 短文閱讀","nav":"U4 閱讀","c":"#7048e8","cb":"#f3f0ff","types":["短文填空","閱讀測驗"]},{"key":"sci3-1","s":"sci","term":"fin","no":"3-1","ic":"🏞️","name":"3-1 大地的變動與影響","nav":"3-1 大地變動","c":"#1c7ed6","cb":"#e7f5ff","types":["改變地表的力量","河流地形","土堆實驗","海岸地形"]},{"key":"sci3-2","s":"sci","term":"fin","no":"3-2","ic":"💎","name":"3-2 岩石、礦物與土壤","nav":"3-2 岩石礦物","c":"#f76707","cb":"#fff4e6","types":["岩石的種類","礦物的特性","岩石礦物的用途","土壤","化石"]},{"key":"sci3-3","s":"sci","term":"fin","no":"3-3","ic":"🛟","name":"3-3 防災與地景保育","nav":"3-3 防災保育","c":"#7048e8","cb":"#f3f0ff","types":["地震報告","地震防災","天然災害","地景保育","閱讀素養"]},{"key":"sci4-1","s":"sci","term":"fin","no":"4-1","ic":"🧭","name":"4-1 地球像個大磁鐵","nav":"4-1 地球磁鐵","c":"#0ca678","cb":"#e6fcf5","types":["指北針與地磁","磁鐵靠近指北針","磁力線與磁場","閱讀素養"]},{"key":"sci4-2","s":"sci","term":"fin","no":"4-2","ic":"🔋","name":"4-2 認識電磁鐵","nav":"4-2 電磁鐵","c":"#d6336c","cb":"#fff0f6","types":["通電的電線","電磁鐵的磁極","磁力強弱","電磁鐵與磁鐵","電磁鐵的製作","閱讀素養"]},{"key":"sci4-3","s":"sci","term":"fin","no":"4-3","ic":"🚄","name":"4-3 生活中電磁鐵的應用","nav":"4-3 電磁應用","c":"#f59f00","cb":"#fff9db","types":["電磁鐵的應用","磁浮列車","電磁波與安全","閱讀素養"]},{"key":"soc3-1","s":"soc","term":"fin","no":"3-1","ic":"🌾","name":"3-1 戰後經濟發展如何影響人們生活？","nav":"3-1 戰後經濟","c":"#1c7ed6","cb":"#e7f5ff","types":["土地改革","美援","加工出口區","公共建設"]},{"key":"soc3-2","s":"soc","term":"fin","no":"3-2","ic":"💻","name":"3-2 臺灣如何邁向科技島？","nav":"3-2 科技島","c":"#f76707","cb":"#fff4e6","types":["產業轉型","新竹科學園區","代工與自有品牌","增設科學園區","科技與生活"]},{"key":"soc4-1","s":"soc","term":"fin","no":"4-1","ic":"🏭","name":"4-1 工業化與都市化如何影響人們生活？","nav":"4-1 工業都市","c":"#7048e8","cb":"#f3f0ff","types":["都市化與城鄉問題","工業化","南港與林園","綠川整治"]},{"key":"soc4-2","s":"soc","term":"fin","no":"4-2","ic":"🚌","name":"4-2 生活圈如何形成與發展？","nav":"4-2 生活圈","c":"#0ca678","cb":"#e6fcf5","types":["生活圈","跨縣市合作","生活圈擴大","十五分鐘生活圈"]},{"key":"soc4-3","s":"soc","term":"fin","no":"4-3","ic":"🌾","name":"4-3 都市與鄉村如何邁向永續發展？","nav":"4-3 城鄉永續","c":"#d6336c","cb":"#fff0f6","types":["地方創生","防災與永續","城鄉關係","居住與照顧"]}],"m5":["比的記法","比值","最簡單整數比","相等的比","求□","比值比大小","比的應用","圖形的比"],"m6":["扇形的認識","幾分之幾圓","弧長與周長","扇形的面積","塗色部分","生活應用"],"xz":["部首和字義","聲旁和字音","選出正確的字","從句子猜詞義","意思相近或相反","四字語詞","連接詞","長句找重點","段落大意","推論"],"read":[["贈汪倫",4],["寺廟之美",4],["彩繪生活",3],["掌中藝術",3],["思念的味道",3],["廟會",4],["媽媽的眼睛",4],["音樂神童馬友友",4],["歸園田居",4],["曹沖秤象",3],["江村（杜甫）",2],["歌仔戲",1],["一張餅",3],["辟邪物的文化意義",3],["兩則日記",2],["衣錦還鄉",4],["滄海桑田",3],["青梅竹馬",3],["雕蟲小技",3],["巧取豪奪",3],["河東獅吼",3],["裹足不前",3],["名不副實",4],["結草銜環",3],["臨淵羨魚",4],["克勤克儉",3],["指鹿為馬",3],["街談巷議",4],["怨天尤人",4]],"cy":{"start":"2026-11-18","L":[{"c":"雕蟲小技"},{"c":"青梅竹馬"},{"c":"指鹿為馬"},{"c":"竭澤而漁"},{"c":"衣錦還鄉"},{"c":"銅牆鐵壁"},{"c":"齜牙咧嘴"},{"c":"名不副實"},{"c":"頭昏腦脹"},{"c":"筋疲力盡"},{"c":"吉人天相"},{"c":"臨淵羨魚"},{"c":"咫尺天涯"},{"c":"河東獅吼"},{"c":"跳梁小丑"},{"c":"甘拜下風"},{"c":"坐井觀天"},{"c":"引經據典"},{"c":"康莊大道"},{"c":"暢所欲言"},{"c":"軒然大波"},{"c":"滄海桑田"},{"c":"殷鑑不遠"},{"c":"恬不知恥"},{"c":"為民喉舌"},{"c":"街談巷議"},{"c":"狹路相逢"},{"c":"欲擒故縱"},{"c":"裹足不前"},{"c":"嬌生慣養"},{"c":"巧取豪奪"},{"c":"碩果僅存"},{"c":"心如刀割"},{"c":"為人作嫁"},{"c":"穿鑿附會"},{"c":"瓜熟蒂落"}]},"signatures":{"zh":-1742432461,"en":2112780617,"sci":-1143387372,"soc":650825128,"m5":-162485930,"m6":-2086588424,"am_cy":-242041307,"am_zh":1133049831}};
+const types432=types=>Object.fromEntries(types.map(t=>[t,()=>{throw Error('題目尚未準備好')}]));
+const U5=types432(bankIndex432.m5);
 /* ================= 第6單元 扇形 =================
    題目來自 bank/m6.js（南一 L6 解析卷整理，答案都重新算過），格式和 m5 一樣；圖在 img/m6 */
 const M6_HINT={'扇形的認識':['扇形：兩條半徑和一段弧圍成的圖形','圓心角：以圓心為頂點、兩條半徑為邊的角'],
@@ -2345,7 +2668,7 @@ const M6_HINT={'扇形的認識':['扇形：兩條半徑和一段弧圍成的圖
  '扇形的面積':['扇形面積 ＝ 半徑 × 半徑 × 3.14 × 圓心角 ÷ 360','先看圓心角是整個圓的幾分之幾'],
  '塗色部分':['把塗色部分拆成正方形、長方形、三角形、扇形來算','常用「大的面積 － 白色部分」','有時候可以把一塊移過去補，拼成簡單的圖形'],
  '生活應用':['先畫出（或想像）扇形，找出半徑和圓心角','繩子繞過牆角後，半徑會變短']};
-const U6={};(window.M6||[]).forEach(it=>{(U6[it.t]=U6[it.t]||[]).push(it)});Object.keys(U6).forEach(t=>{const L=U6[t];U6[t]=()=>m5Q(pick(L),'m6')});
+const U6=types432(bankIndex432.m6);
 
 /* =====================================================================
    601 學習平台 — 設定區
@@ -2440,7 +2763,7 @@ function bankQ(it,s,ordered=false){if(it.grp)return grpQ(it,s);
 /* 國語：期末範圍從第 L_FROM.zh 課開始；同一個項目裡更早的課（題目的 l 比較小）自動放到「複習」區，跟數學的舊單元一樣 */
 const L_FROM={zh:7};
 const runSources=new WeakMap(),runSig=it=>{const t=JSON.stringify(it);let h=0;for(let i=0;i<t.length;i++)h=(Math.imul(h,31)+t.charCodeAt(i))|0;return h};
-(()=>{const B=window.BANK||{};SUBJ.forEach(S=>(B[S.k]||[]).forEach((d,i)=>{
+function subjectUnits432(S,rows){const result=[];rows.forEach((d,i)=>{
   const all=(d.items||[]).filter(it=>it&&it.q&&(Array.isArray(it.grp)&&it.grp.length||Array.isArray(it.opts)&&it.opts.includes(it.a)));
   const [c,cb]=d.c?[d.c,d.cb||'#f8f9fa']:UCOL[i%UCOL.length],no=String(d.no||i+1),name=d.name||'單元 '+no;
   const mk=(items,key,term,nm,nv)=>{const by={};items.forEach(it=>{const t=it.t||'題目';(by[t]=by[t]||[]).push(it)});
@@ -2448,11 +2771,12 @@ const runSources=new WeakMap(),runSig=it=>{const t=JSON.stringify(it);let h=0;fo
       g[t]=()=>{const item=pick(by[t]),q=bankQ(item,S.k);runSources.set(q,{sig:runSig(item),id:q.id});return q};
       g[t].sources=by[t];
     }
-    UN.push({key,s:S.k,term,no,ic:d.ic||S.ic,name:nm,nav:nv,c,cb,g:items.length?g:null,types:Object.keys(by),tools:[]})};
+    result.push({key,s:S.k,term,no,ic:d.ic||S.ic,name:nm,nav:nv,c,cb,g:items.length?g:null,types:Object.keys(by),tools:[]})};
   const LF=L_FROM[S.k],fin=d.term==='fin';
   if(LF&&fin){const old=all.filter(it=>it.l!=null&&+it.l<LF),cur=all.filter(it=>!(it.l!=null&&+it.l<LF));
     mk(cur,S.k+no,'fin',name,d.nav||name);if(old.length)mk(old,S.k+no+'r','mid',`${name}（第 ${LF-1} 課以前）`,`${d.nav||name}（舊課）`)}
-  else mk(all,S.k+no,fin?'fin':'mid',name,d.nav||name)}))})();
+  else mk(all,S.k+no,fin?'fin':'mid',name,d.nav||name)});return result}
+for(const u of bankIndex432.units)UN.push({...u,tools:[],g:u.types.length?types432(u.types):null});
 /* 題組（原本卷子上的勾選題、○╳ 活用題）：一題好幾句，每句都要選，全部選完按「送出」才一起看對錯 */
 const GCIRC='①②③④⑤⑥⑦⑧⑨⑩';
 function grpQ(it,s){return {type:'grp',gk:it.gk==='chk'?'chk':'ox',id:`${s}|g|${it.q}|${it.grp.map(r=>r[0]).join('|')}`,text:it.q,grp:it.grp.map(r=>r[0]),ans:it.grp.map(r=>r[1]).join(''),
@@ -2461,14 +2785,14 @@ function grpQ(it,s){return {type:'grp',gk:it.gk==='chk'?'chk':'ox',id:`${s}|g|${
    amx 數學學扶題型（am.js）、amz 國語學扶題（bank/am_zh.js 的 XZ）、amr 一般組閱讀測驗（bank/am_zh.js 的 READ） */
 const AM_C='#f08c00',AM_CB='#fff4e6';
 if(window.XF){Object.assign(F,XF.FIG);UN.push({key:'amx',s:'math',term:'fin',hid:1,no:'早',ic:'🌅',name:'早自修・數學',nav:'早自修數學',c:AM_C,cb:AM_CB,g:XF.G,types:XF.LIST.map(x=>x[0]),tools:[],tn:Object.fromEntries(XF.LIST.map(x=>[x[0],x[1]]))})}
-if(window.AMZ){const by={};(AMZ.XZ||[]).forEach(it=>{if(it&&it.q&&it.opts.includes(it.a))(by[it.t]=by[it.t]||[]).push(it)});const g={};for(const t in by)g[t]=()=>bankQ(pick(by[t]),'zh');
-  UN.push({key:'amz',s:'zh',term:'fin',hid:1,no:'早',ic:'🌅',name:'早自修・國語',nav:'早自修國語',c:AM_C,cb:AM_CB,g,types:Object.keys(by),tools:[]});
+{const g=types432(bankIndex432.xz);
+  UN.push({key:'amz',s:'zh',term:'fin',hid:1,no:'早',ic:'🌅',name:'早自修・國語',nav:'早自修國語',c:AM_C,cb:AM_CB,g,types:Object.keys(g),tools:[]});
   UN.push({key:'amr',s:'zh',term:'fin',hid:1,no:'早',ic:'📖',name:'早自修・閱讀測驗',nav:'閱讀測驗',c:AM_C,cb:AM_CB,g:{'閱讀測驗':()=>{const R=AMZ.READ,p=pick(R);return amReadQ(p,pick(p.qs))}},types:['閱讀測驗'],tools:[]})}
 /* 早自修・每日成語（bank/am_cy.js）：每位學生依自己的完成進度學習
    ・週一～週五每完成一天學一個新成語；請假或中途離開不跳過；學完一輪正常循環
    ・一天 2 題：①今日新成語卡猜意思　②複習自己已學過的一個成語
    ・錯的選項只用同一課或已經學過的成語 */
-const CY=window.AMCY&&AMCY.L&&AMCY.L.length?AMCY:null;
+let CY=bankIndex432.cy;
 function cyLegacyDay(d){if(!CY)return null;const t=new Date(d+'T00:00:00'),s0=new Date(CY.start+'T00:00:00');if(t<s0)return null;const w=t.getDay();if(w===0||w===6)return null;
   let n=0;for(const x=new Date(s0);x<t;x.setDate(x.getDate()+1)){const y=x.getDay();if(y>=1&&y<=4)n++}
   const N=CY.L.length,wk=[];for(let k=1;k<=4&&n-k>=0;k++){const x=new Date(t);x.setDate(t.getDate()-k);const y=x.getDay();if(y>=1&&y<=4&&y<w)wk.push((n-k)%N)}   // 這週已經學過的
@@ -2563,6 +2887,86 @@ const wbIsMid=x=>{try{const j=fixU(x.q,'wb');return j!=null&&isMidU(UN[j])}catch
 const wbLive=()=>wbLoad().filter(x=>!wbIsMid(x));
 MIXES.forEach(M=>{const base=M.name;Object.defineProperty(M,'name',{get(){if(!hasFin(M.s))return base;const F=UN.filter(u=>u.g&&!u.hid&&u.s===M.s&&u.term==='fin');
   return M.s==='math'?`${F[0].no}～${F[F.length-1].no} 單元綜合複習`:`${subjOf(M.s).n}期末綜合複習`}})});
+// 單元順序與題型在啟動前已完整存在；下載只替換出題函式，永遠不增刪 UN。
+const allBanks432=Object.keys(bankIndex432.signatures), ready432=new Set(), pending432=new Map();
+function bindBank432(k){
+  const rows=k==='am_cy'?window.AMCY:k==='am_zh'?window.AMZ:k==='m5'?window.M5:k==='m6'?window.M6:window.BANK?.[k];
+  if(!rows||runSig(rows)!==bankIndex432.signatures[k])throw Error('題庫與索引版本不同');
+  if(k==='am_cy'){CY=rows;return}
+  if(k==='m5'||k==='m6'||k==='am_zh'){
+    const target=k==='am_zh'?UN[ukIdx('amz')].g:k==='m5'?U5:U6;
+    const by={};
+    for(const it of rows.XZ||rows){
+      if(rows.XZ&&!(it?.q&&it.opts.includes(it.a)))continue;
+      (by[it.t]??=[]).push(it)
+    }
+    for(const t of Object.keys(target)){
+      const list=by[t];if(!list?.length)throw Error(t);
+      target[t]=rows.XZ?()=>bankQ(pick(list),'zh'):()=>m5Q(pick(list),k)
+    }
+    return
+  }
+  const units=subjectUnits432(subjOf(k),rows),expected=UN.filter(u=>u.s===k&&!u.hid);
+  if(expected.length!==units.length||units.some((u,i)=>u.key!==expected[i].key||JSON.stringify(u.types)!==JSON.stringify(expected[i].types)))throw Error('單元不符');
+  units.forEach((u,i)=>expected[i].g=u.g)
+}
+function bank432(k){
+  if(ready432.has(k))return Promise.resolve();
+  if(pending432.has(k))return pending432.get(k);
+  const job=(async()=>{
+    for(let i=0;i<3;i++){
+      try{
+        await timeout(loadJS('bank/'+k+'.js'),15000);
+        bindBank432(k);ready432.add(k);return
+      }catch(e){
+        if(i===2||!navigator.onLine)throw e;
+        await new Promise(r=>setTimeout(r,350*(i+1)))
+      }
+    }
+  })().finally(()=>pending432.delete(k));
+  pending432.set(k,job);return job
+}
+const subjectBanks432=s=>s==='math'?['m5','m6']:[s];
+const practiceBanks432=k=>k==='wb'?allBanks432:k==='am'?['am_cy','am_zh','zh','m5','m6']:subjectBanks432(unitOf(k).s);
+let request432=0;
+function cancel432(){request432++;document.getElementById('bankWait432')?.remove()}
+function whenBanks432(keys,next){
+  cancel432();
+  if(keys.every(k=>ready432.has(k)))return next();
+  navigator.serviceWorker?.controller?.postMessage('hold432');
+  const owner=user,token=request432,box=el('div');
+  box.id='bankWait432';box.setAttribute('role','status');
+  box.style.cssText='position:fixed;bottom:15vh;left:50%;transform:translateX(-50%);z-index:2147483646;width:max-content;max-width:94vw;background:white;color:#234;padding:1rem;box-shadow:0 3px 24px #0004;border-radius:18px';
+  const cancel=el('button','go','取消');cancel.onclick=()=>{cancel432();if(view==='wb'&&user)goView('home');else if(!document.querySelector('.scr.on'))show$('login')};
+  box.append('題目準備中，請稍等… ',cancel);document.body.append(box);
+  const current=()=>token===request432&&user===owner&&box.isConnected;
+  Promise.all(keys.map(bank432)).then(()=>{
+    if(!current())return;
+    cancel432();next()
+  },()=>{
+    if(!current())return;
+    const retry=el('button','go','再試一次');
+    retry.onclick=()=>{if(current())whenBanks432(keys,next)};
+    box.replaceChildren('題目還沒準備好，請連上網路。',retry,cancel)
+  })
+}
+function idle432(fn){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:3000});else setTimeout(fn,250)}
+function warm432(owner){
+  const keys=[...new Set([...subjectBanks432(subj),...allBanks432])];
+  function step(){
+    if(owner!==user||!keys.length||!navigator.onLine)return;
+    if(document.hidden||document.getElementById('bankWait432'))return setTimeout(step,1200);
+    bank432(keys.shift()).then(()=>idle432(step),()=>{})
+  }
+  idle432(()=>{if(owner!==user)return;
+    for(const u of NAVMAIN()){
+      if(u.key==='xmas'&&!season432.active)continue;
+      const image=new Image();image.fetchPriority='low';image.src='img/ui/'+xmasNavImg(u.key,u.img)+'.webp'
+    }
+    step()
+  })
+}
+
 const GM={key:'game',no:'🎮',ic:'🎮',img:'nav-game',nav:'遊戲',c:'#e8590c',cb:'#fff4e6'};
 const PETNAV={key:'pet',no:'🐾',ic:'🐾',img:'nav-pet',nav:'寵物',c:'#f06595',cb:'#fff0f6'};   // 我的寵物(pet.js)
 const AQUNAV={key:'aqua',img:'nav-aqua',nav:'水族箱',c:'#0b91a4',cb:'#e4f9fb'};
@@ -2653,13 +3057,13 @@ function aqMergeGuard(local,remote,pure){const merged=aqTry(()=>AQUA.merge(local
  return remote||local;
 }
 const toolById=id=>{for(const u of UN)for(const t of u.tools)if(t.id===id)return t;return null};
-function show$(id){if(id!=='prac')clearUnitNotices();if(id==='login')stopPlay332();if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(id!=='home')aqTry(()=>AQUA.leave());document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo&&window.scrollTo(0,0);try{xmasApplyTheme(id)}catch(e){}xmEggView(id);if(id==='login')setTimeout(()=>{try{lkSeats()}catch(e){}},0)}
+function show$(id){cancel432();if(id!=='prac')clearUnitNotices();if(id==='login')stopPlay332();if(id!=='home')try{window.XMAS_VIEW?.stopSnow()}catch(e){}if(id!=='home')aqTry(()=>AQUA.leave());document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo&&window.scrollTo(0,0);try{xmasApplyTheme(id)}catch(e){}xmEggView(id);if(id==='login')setTimeout(()=>{try{lkSeats()}catch(e){}},0)}
 
 /* ===================== 雲端(Firebase)＋離線佇列 ===================== */
 let db=null,fauth=null,online=false,flushing=false,boundKey='';
 /* 雲端時間：每台平板的時鐘可能差幾分鐘，「誰在線上」「邀請還有沒有效」都用雲端時間比，才不會看不到同學 */
 let SRV_O=0,presBeat=null;const srvNow=()=>Date.now(); // Date 已套用校時，不能再加一次
-const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');if(src.startsWith('bank/'))s.fetchPriority='high';s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let trialAuth306=null,trialBind306=null;
 function trialSignIn306(){
   if(!trialAuth306)trialAuth306=fauth.signInAnonymously().catch(()=>null).finally(()=>{trialAuth306=null});
@@ -3437,7 +3841,7 @@ function mergeSum(r,opt){if(!r){if(sum.rv!=null)sum.rv=cleanRv339(sum.rv);return
   if(r.bks!=null&&(sum.bks==null||(r.bksAt??r.last??0)>(sum.bksAt??myLast))){sum.bks=r.bks;sum.bksAt=r.bksAt??r.last??0}if(r.bksp>0)sum.bksp=sum.bksp>0?Math.min(sum.bksp,r.bksp):r.bksp;
   /* 無盡雲階：歷史最高留大的；週別不一樣就留比較新的那一週 */
   if(r.sky){const a=r.sky,b=sum.sky||{},o={a:mx(a.a,b.a),t:mx(a.t,b.t)};if(a.w===b.w){o.w=a.w;o.ws=mx(a.ws,b.ws)}else{const n=String(a.w||'')>String(b.w||'')?a:b;o.w=n.w||'';o.ws=n.ws||0}sum.sky=o}
-  sum.gb3=sum.gb3||{};for(const k in r.gb3||{}){const g=k.slice(0,k.lastIndexOf('_'));if(sum.gb3[k]==null||sBetter(g,r.gb3[k],sum.gb3[k]))sum.gb3[k]=r.gb3[k]}preserveDegraded(r,pure);try{if(!window.XMAS_BRIDGE?.merge(sum,r)&&r.xm)sum.xm=JSON.parse(JSON.stringify(r.xm))}catch(e){}}
+  sum.gb3=sum.gb3||{};for(const k in r.gb3||{}){const g=k.slice(0,k.lastIndexOf('_'));if(sum.gb3[k]==null||sBetter(g,r.gb3[k],sum.gb3[k]))sum.gb3[k]=r.gb3[k]}preserveDegraded(r,pure);try{XMAS_BRIDGE.merge(sum,r)}catch(e){}}
 /* 雲端交易用：把 r 合併進 a，回傳合併結果；不改動目前的 sum、不寫本機、不發獎。
    合併規則跟平常一樣（mergeSum）：各裝置分開記的題數、金幣帳本、遊戲券帳本取各裝置的大值再加總，同一份重送不會多算 */
 function sumMergePure(a,r){a=readSum337(a);const S=sum,T=tkCloudReady,C=tkCachedAt;
@@ -3532,7 +3936,7 @@ async function rulesOK(){await fbReady;if(!db)return null;try{await timeout(db.r
 tap(document.getElementById('pwBtn'),()=>pwChange());
 tap(document.getElementById('offBtn'),()=>offPrep());
 tap(document.getElementById('logout'),()=>studentLogout(false));
-function studentLogout(confirmed){if(paying330){toast('交易確認中，請稍候');return}if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;document.getElementById('saveWarning375')?.remove();queueFolds395.flush?.();stopPlay332();resetStats329();logoutT=0;statPush.k='';window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(teacherApp)location.reload();else if(testEntrance)location.replace('learn.html')}
+function studentLogout(confirmed){cancel432();if(paying330){toast('交易確認中，請稍候');return}if(!user)return;if(qCounts().n){offLogoutWarn();return}if(qCounts().f&&Date.now()-(qfOpen.w||0)>15000){qfOpen.w=Date.now();qfOpen();return}if(!confirmed&&!confirmLogout())return;document.getElementById('saveWarning375')?.remove();queueFolds395.flush?.();stopPlay332();resetStats329();logoutT=0;statPush.k='';window.Run296?.release();presenceOff();unlistenSum();if(invRef&&invCb)invRef.off('value',invCb);invRef=null;hideInv();if(!testEntrance)LS.del('learn601_user');user=null;show$('login');if(teacherApp)location.reload();else if(testEntrance)location.replace('learn.html')}
 function mobileLogout(){
   closeMore();
   if(qCounts().n)return offLogoutWarn();
@@ -3556,7 +3960,7 @@ function toggleFS(){const d=document.documentElement;
   if(!fsOK){toast('📲 用瀏覽器的「分享 → 加入主畫面」，就能全螢幕使用');return}
   if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);
   else{const r=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(r&&r.catch)r.catch(()=>{})}}
-function paintFS(){document.querySelectorAll('.fsb').forEach(b=>{b.style.display=standalone?'none':'';b.innerHTML=ico('nav-fs','bi')+(fsEl()?'離開全螢幕':'全螢幕')})}
+function paintFS(){document.querySelectorAll('.fsb').forEach(b=>{b.style.display=standalone?'none':'';b.innerHTML=ico(season432.active?'xmas-nav-fs':'nav-fs','bi')+(fsEl()?'離開全螢幕':'全螢幕')})}
 document.querySelectorAll('.fsb').forEach(b=>b.addEventListener('click',toggleFS));
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,paintFS));
 /* 鎖右鍵、長按選單、選字、拖曳、雙指縮放(老師頁的文字框例外) */
@@ -3597,7 +4001,7 @@ function cfgOpen(){if(document.getElementById('cfgm'))return;const c=cfgGet(),bg
     ${sw('rm',cfgRM(),'減少動態','裝飾晃動、閃光、彩帶、慶祝動畫都停掉（遊戲規則、倒數、彈道不變）'+(c.rm==null?'<br>現在跟著平板的「減少動態效果」設定':''),'ic-reduce-motion')}
     <div class="cfr cflr"><img src="img/ui/ic-control-layout.webp" alt=""><span><b>操作按鈕配置</b><small>方塊對戰、雙人合作的觸控鍵；下一場遊戲開始時套用</small></span></div>
     <div class="cfo" role="radiogroup" aria-label="操作按鈕配置">${[[0,'右手','移動鍵在左、動作鍵在右'],[1,'左手','動作鍵在左、移動鍵在右']].map(([v,t,d])=>`<label><input type="radio" name="cflr" value="${v}"${(c.lr?1:0)===v?' checked':''}><span class="cfpv ${v?'sw':''}"><i>◀ ▶</i><i>↻ ⬇</i></span><b>${t}</b><small>${d}</small></label>`).join('')}</div>
-    ${window.XMAS_MODEL&&user&&isTest(user.seat)?`<label class="cfr"><img src="img/ui/xmas-gift-icon.webp" alt=""><span><b>聖誕測試日期</b><small>僅 98、99 測試帳號，可切換活動日期；提前預覽只影響測試帳號</small></span><input id="xmTestDate" type="date" value="${xmasDay()}"></label><button class="go" id="xmTestReset">恢復實際日期</button><button class="go" id="xmTestStart">測試活動第一天</button>`:''}
+    ${user&&isTest(user.seat)?`<label class="cfr"><img src="${treeIcon432}" alt=""><span><b>聖誕測試日期</b><small>僅 98、99 測試帳號，可切換活動日期；提前預覽只影響測試帳號</small></span><input id="xmTestDate" type="date" value="${xmasDay()}"></label><button class="go" id="xmTestReset">恢復實際日期</button><button class="go" id="xmTestStart">測試活動第一天</button>`:''}
     <div class="cfb"><button class="go" id="cfok">好了</button></div></div>`;
   document.body.appendChild(m);
   m.querySelectorAll('input[type=checkbox]').forEach(x=>x.addEventListener('change',()=>{const k=x.dataset.k;
@@ -3702,7 +4106,7 @@ function startLogin336(verified){
 }
 for(const event of ['pointerdown','keydown','pagehide'])addEventListener(event,finishLogin336,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finishLogin336()},true);
-function enterHome(verified){startLogin336(verified);aqTry(()=>AQUA.finishWeekly(null,false));cfgApply();show$('home');presence();listenInv();listenSum();amLoad();wfLoad();hpCur(true);hpLoadAssignment();hpSyncWrongbook();setTimeout(resolveXqPending,1500);setTimeout(bkResync,5000);setTimeout(giftCheck,2500);setTimeout(newsCheck,4000);const isT=isTest(user.seat);document.getElementById('meav').textContent=isT?'🧪':user.seat;document.getElementById('menm').innerHTML=isT?'測試<small>不上排行榜</small>':`${user.seat} 號<small>601</small>`;paintNavs();paintMeLook();lkLoad();render();paintSync();
+function enterHome(verified){navigator.serviceWorker?.controller?.postMessage('hold432');warm432(user);startLogin336(verified);aqTry(()=>AQUA.finishWeekly(null,false));cfgApply();show$('home');presence();listenInv();listenSum();amLoad();wfLoad();hpCur(true);hpLoadAssignment();hpSyncWrongbook();setTimeout(resolveXqPending,1500);setTimeout(bkResync,5000);setTimeout(giftCheck,2500);setTimeout(newsCheck,4000);const isT=isTest(user.seat);document.getElementById('meav').textContent=isT?'🧪':user.seat;document.getElementById('menm').innerHTML=isT?'測試<small>不上排行榜</small>':`${user.seat} 號<small>601</small>`;paintNavs();paintMeLook();lkLoad();render();paintSync();
   acctSync(verified)}
 /* 打開平台時讀雲端的進度、錯題本。2026-12-02：學校網路慢、10 秒內沒讀到時，以前要等下次切回畫面才會再讀，
    那台平板整節課都用舊的錯題本（學生看到昨天清掉的題目又跑回來）。改成：沒讀成功的話，一連上網路就再讀一次 */
@@ -3794,7 +4198,7 @@ function studyRelease(){
   const fr=document.getElementById('vframe');if(fr){fr.inert=false;fr.style.pointerEvents='';fr.style.display=''}
 }
 setTimeout(studyRefresh,0);addEventListener('offline',studyRefresh);addEventListener('online',studyRefresh);
-function goView(k,tab){if(k==='game'){if(tab)LS.set('learn601_tab_'+user.seat,tab);trialInvResume()}view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
+function goView(k,tab){cancel432();if(k==='xmas'&&xmasAvailable()&&!claimReady432){closeMore();return whenSeason432(false,()=>goView(k,tab))}if(k==='game'){if(tab)LS.set('learn601_tab_'+user.seat,tab);trialInvResume()}view=k==='xmas'&&!xmasAvailable()?'home':k;closeMore();paintNavs();render();try{scrollTo(0,0)}catch(e){}}
 function paintNavs(){const N2=document.getElementById('navs');N2.innerHTML='';const cur=navKey(view),wbn=wbLive().length;
   paintNewsDot();
   const mk=(u,cls)=>{const b=el('button','nv'+(cls?' '+cls:'')+(u.key==='xmas'?' xm-nav':'')+(cur===u.key?' on':''),`<b class="im">${ico(xmasNavImg(u.key,u.img==='unit-wb'?'nav-wb':u.img))}</b><span>${u.nav}</span>`);b.style.setProperty('--c',u.c);b.style.setProperty('--cb',u.cb||'#f1f3f5');tap(b,()=>goView(u.key));return b};
@@ -3821,13 +4225,14 @@ const OFF_ASSETS='learn601-assets',OFF_K='learn601_offline';
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 const isStandalone=()=>!!(navigator.standalone||window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches));
 const offReady=()=>{const r=LS.get(OFF_K,null);return !!r&&r.v===APP_VER&&!r.fail};
-async function offList(){let L;try{L=(await (await fetch('offline.json',{cache:'no-cache'})).json()).files||[]}catch(e){return null}const S=new Set(L);
+async function offList(){await Promise.all(allBanks432.map(bank432));let L;try{L=(await (await fetch('offline.json',{cache:'no-cache'})).json()).files||[]}catch(e){return null}const S=new Set(L.filter(p=>season432.active||!/(xmas|winter290)/i.test(p)));
   const add=p=>{if(typeof p==='string'&&/^[\w./-]+\.(webp|png|jpe?g|gif|svg|mp3|m4a|wav|ogg)$/i.test(p))S.add(p)};
   const srcs=v=>{const t=typeof v==='string'?v:JSON.stringify(v||'');(t.match(/src=["']?[^"'\s>]+/g)||[]).forEach(m=>add(m.replace(/^src=["']?/,'')))};
   const B=window.BANK||{};for(const k in B)(B[k]||[]).forEach(D=>(D.items||[]).forEach(it=>{if(!it)return;add(it.img);add(it.au);(it.opts||[]).forEach(add);srcs(it.big);srcs(it.q)}));
   [...(window.M5||[]),...(window.M6||[])].forEach(it=>{add(it.img);srcs(it.html)});
   if(CY){(CY.img||[]).forEach(n=>add(`img/cy/cy-${String(n).padStart(2,'0')}.webp`));CY.L.forEach(c=>c.p&&add(`img/cy/${c.p}.webp`))}
-  return [...S]}
+  for(const f of Object.keys(LK))if(LK[f].k==='fr')add('img/look/mini432/'+f+'.webp');
+  add('img/ui/mascot-hi-432.webp');add('img/look/mini432/rim426.webp');if(season432.active)for(const n of ['mascot-login','egg-card-01','bg-login-wide','bg-login-mobile'])add('img/ui/xmas-'+n+'-432.webp');return [...S]}
 async function offRun(onp,stop){if(!('caches' in window))return {err:'這個瀏覽器不能存離線資料'};const L=await offList();if(!L)return {err:'讀不到檔案清單，請確認有網路'};
   const [ca,cc]=await Promise.all([caches.open(OFF_ASSETS),caches.open(APP_VER)]);let i=0,done=0;const fail=[];
   const work=async()=>{while(i<L.length&&!stop.v){const p=L[i++],c=/\.(html|js|css|webmanifest)$/i.test(p)?cc:ca;
@@ -3844,7 +4249,7 @@ function offPill(){let p=document.getElementById('offpill');const j=OFFJ;
   p.className=j.res?(j.res.err||j.res.fail?'bad':'ok'):'';
   p.textContent=j.res?(j.res.err||j.res.fail?'🎒 有檔案沒下載到，點這裡再試':'🎒 帶回家準備好了 ✅'):`🎒 背景下載中 ${j.a} / ${j.n||'…'}`;
   p.hidden=!!document.getElementById('offm')}
-function offStart(){if(OFFJ&&!OFFJ.res)return;const j=OFFJ={a:0,n:0,res:null,stop:{v:false}};offPill();
+function offStart(){if(!allBanks432.every(k=>ready432.has(k)))return whenBanks432(allBanks432,offStart);if(OFFJ&&!OFFJ.res)return;const j=OFFJ={a:0,n:0,res:null,stop:{v:false}};offPill();
   offRun((a,n)=>{j.a=a;j.n=n;offPaintP();offPill()},j.stop).catch(()=>({err:'無法儲存，請確認空間後再試一次'})).then(r=>{j.res=r;offPill();
     const m=document.getElementById('offm');if(m&&m._paint)m._paint();
     else toast(r.err?'❗ '+r.err:r.fail?`有 ${r.fail} 個檔案沒下載到，網路順一點時再按一次`:'🎒 帶回家準備好了！');
@@ -4142,7 +4547,7 @@ function ringSVG(p){const r=52,C=2*Math.PI*r;return `<svg id="ring" viewBox="0 0
 /* 科目切換:換科目時,如果正在看別科的單元就回首頁 */
 function subjBar(){const B=el('div');B.id='subj';
   SUBJ.forEach(S=>{const n=UN.some(u=>u.s===S.k&&u.g);const b=el('button',S.k===subj?'on':'',`${ico(S.img,'si')}${S.n}${n?'':'<small>準備中</small>'}`);b.style.setProperty('--c',S.c);
-    tap(b,()=>{if(subj===S.k)return;subj=S.k;LS.set('learn601_subj',subj);const u=UN.find(x=>x.key===view)||mixByKey(view);if(u&&u.s!==subj)view='learn';paintNavs();render()});B.appendChild(b)});
+    tap(b,()=>{cancel432();if(subj===S.k)return;subj=S.k;subjectBanks432(subj).forEach(k=>bank432(k).catch(()=>{}));LS.set('learn601_subj',subj);const u=UN.find(x=>x.key===view)||mixByKey(view);if(u&&u.s!==subj)view='learn';paintNavs();render()});B.appendChild(b)});
   return B}
 /* 同一頁重畫時，保留捲動的位置（不會跳回最上面） */
 function render(){
@@ -4270,17 +4675,17 @@ function nyHome371(P){
   catch{toast('跨年活動載入失敗，請再試一次')}finally{b.disabled=false}
  });P.appendChild(b)
 }
-function xmasDay(){try{return XMAS_VIEW.dateOf(+user?.seat,LS.get('learn601_xmas_preview_'+user?.seat,''))}catch(e){return dkey()}}
+function xmasDay(){try{return entry432.dateOf(+user?.seat,LS.get('learn601_xmas_preview_'+user?.seat,''))}catch(e){return dkey()}}
 function xmasOn(){return !!window.XMAS_MODEL&&XMAS_MODEL.inEvent(xmasDay())}
-function xmasAvailable(){try{return !!(user&&sum&&window.XMAS_VIEW&&window.XMAS_MODEL&&window.XMAS_BRIDGE&&['active','claim'].includes(XMAS_MODEL.phase(xmasDay())))}catch(e){return false}}
+function xmasAvailable(){try{return !!(user&&sum&&window.XMAS_MODEL&&window.XMAS_BRIDGE&&['active','claim'].includes(XMAS_MODEL.phase(xmasDay())))}catch(e){return false}}
 function xmasNavImg(k,fallback){return xmasOn()&&['home','learn','pet','farm','aqua','game'].includes(k)?'xmas-nav-'+k:fallback}
 let xmasThemeLast=null,xmasRenderedDay='';
 function xmasVisualSync(screen){window.xmAudioSync?.();try{screen=screen||document.querySelector('.scr.on')?.id||'';const active=!!user&&['home','prac'].includes(screen)&&xmasOn(),motion=!cfgRM()&&!liteOn();window.XMAS_THEME?.sync({active,screen,view,snow:cfgGet().snow!==false,motion,viewer:document.body.classList.contains('vw')});window.XMAS_POLISH?.parentSync(active||(screen==='login'&&document.body.classList.contains('xm-login-theme')),motion)}catch(e){}}
-function xmasApplyTheme(screen){const d=document.body;if(!d)return;let login=false,home=false;try{login=screen==='login'&&!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay())||new URLSearchParams(location.search).get('xmasPreview')==='1');home=screen==='home'&&!!user&&xmasOn()}catch(e){}d.classList.toggle('xm-login-theme',login);d.classList.toggle('xm-home-theme',home);
- const m=document.querySelector('#login .lmascot img');if(m){const src='img/ui/'+(login?'xmas-mascot-login':'mascot-hi')+'.webp';if(m.getAttribute('src')!==src){m.onerror=()=>{m.onerror=null;m.src='img/ui/mascot-hi.webp'};m.src=src}}
+function xmasApplyTheme(screen){const d=document.body;if(!d)return;let login=false,home=false;try{login=screen==='login'&&!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay()));home=screen==='home'&&!!user&&xmasOn()}catch(e){}d.classList.toggle('xm-login-theme',login);d.classList.toggle('xm-home-theme',home);
+ const m=document.querySelector('#login .lmascot img');if(m){const src='img/ui/'+(login?'xmas-mascot-login-432':'mascot-hi-432')+'.webp';if(m.getAttribute('src')!==src){m.onerror=()=>{m.onerror=null;m.src='img/ui/mascot-hi.webp'};m.src=src}}
  try{xmasThemeLast=screen==='login'?login:!!user&&xmasOn()}catch(_){}xmasVisualSync(screen);
 }
-function xmasThemeClock(){if(document.hidden)return;try{const screen=document.querySelector('.scr.on')?.id||'';const on=screen==='login'?!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay())||new URLSearchParams(location.search).get('xmasPreview')==='1'):!!user&&xmasOn();if(xmasThemeLast===null){xmasThemeLast=on;return}const rollover=user&&screen==='home'&&!document.body.classList.contains('vw')&&xmasRenderedDay&&xmasRenderedDay!==xmasDay()&&window.XMAS_MODEL&&[xmasRenderedDay,xmasDay()].some(d=>['active','claim'].includes(XMAS_MODEL.phase(d)));
+function xmasThemeClock(){if(document.hidden)return;try{const screen=document.querySelector('.scr.on')?.id||'';const on=screen==='login'?!!window.XMAS_MODEL&&(XMAS_MODEL.inEvent(XMAS_MODEL.taipeiDay())):!!user&&xmasOn();if(xmasThemeLast===null){xmasThemeLast=on;return}const rollover=user&&screen==='home'&&!document.body.classList.contains('vw')&&xmasRenderedDay&&xmasRenderedDay!==xmasDay()&&window.XMAS_MODEL&&[xmasRenderedDay,xmasDay()].some(d=>['active','claim'].includes(XMAS_MODEL.phase(d)));
  if(on!==xmasThemeLast||rollover){xmasThemeLast=on;xmasApplyTheme(screen);xmEggView(screen);paintSync();if(user&&screen==='home'&&!document.body.classList.contains('vw')){paintNavs();if(['home','xmas','game','pet','farm','aqua'].includes(view)&&(!rollover||['home','xmas'].includes(view)||XMAS_MODEL.inEvent(xmasRenderedDay)!==on))render();else if(rollover)xmasRenderedDay=xmasDay()}}}catch(_){}}
 setInterval(xmasThemeClock,60000);document.addEventListener('visibilitychange',xmasThemeClock);
 function refreshPlaza362(){
@@ -4289,7 +4694,7 @@ function refreshPlaza362(){
 document.addEventListener('visibilitychange',refreshPlaza362);
 setInterval(refreshPlaza362,60000);
 setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('vw')&&view==='xmas'&&$('#home').classList.contains('on'))xmEggView('home')},40000);
-function xmasMascot(done){const mood=PET.night()?'sleep':done?'yay':'hi';return (xmasOn()?'xmas-mascot-':'mascot-')+mood}
+function xmasMascot(done){const mood=PET.night()?'sleep':done?'yay':'hi';return !xmasOn()&&mood==='hi'?'mascot-hi-432':(xmasOn()?'xmas-mascot-':'mascot-')+mood}
 function xmasPreviewTree(day){try{if(!user||!isTest(user.seat)||day===XMAS_MODEL.taipeiDay())return null;const n=LS.get('learn601_xmas_test_tree_'+user.seat,-1);return Number.isInteger(n)&&n>=0&&n<=5?{level:n,total:n?XMAS_MODEL.XMAS_CFG.tree[n-1]:0,people:n===5?20:0}:null}catch(e){return null}}
 async function xmasPetCircle(owner){
  if(!window.PET||!owner||!xmasOn())return [];
@@ -4305,8 +4710,101 @@ async function xmasPetCircle(owner){
  }).filter(Boolean)
 }
 function xmasOptions(){const day=xmasDay(),owner=user,previewTree=xmasPreviewTree(day);return {day,previewTree,petCircle:()=>xmasPetCircle(owner),days:XMAS_MODEL.eventDays(sum),seat:owner.seat,data:window.XMAS_BRIDGE?.data(),readData:()=>user===owner?window.XMAS_BRIDGE?.data():null,onTree:v=>{if(user===owner)window.XMAS_BRIDGE?.acceptTree(v)},gift:()=>user===owner?window.XMAS_BRIDGE?.gift():null,claim:i=>user===owner?window.XMAS_BRIDGE?.claim(i):null,sound:()=>{try{sfx.win()}catch(e){}},refresh:()=>{if(user===owner&&view==='xmas')render()},mailReady:()=>user===owner&&xmMailReady368(),open:tab=>{if(user!==owner)return;goView('xmas');if(view!=='xmas'||!xmasOn())return;if(tab==='mail')document.querySelector('#pane .xe-mailbox-link')?.click();else if(tab==='gift'||tab==='reward')document.querySelector('#pane [data-xm-tab='+tab+']')?.click()},snow:cfgGet().snow!==false,reduced:cfgRM(),lite:liteOn(),read:async()=>{if(user!==owner||!(await fbOnline()))return null;const v=await readStats329(owner,view==='xmas');if(user!==owner)return null;reconcile362(owner,v?.[owner.seat]?.xm);return v}}}
-function xmasHome(P){try{if(!xmasAvailable())return;window.XMAS_BRIDGE?.checkAch();XMAS_VIEW.mountEntry(P,xmasOptions())}catch(e){}}
+// 僅保留首頁入口。完整獎勵頁和交易仍用原來的 XMAS_VIEW 和 XMAS_BRIDGE。
+const entry432=(function(root){
+function dateOf(seat,preview){const m=root.XMAS_MODEL,d=m.taipeiDay();if(seat!==98&&seat!==99)return d;if(preview==='actual')return d;if(typeof preview==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(preview))return preview;return d<m.XMAS_CFG.start?m.XMAS_CFG.start:d}
+async function fetchTree(read){try{const v=await read();return v?root.XMAS_MODEL.treeState(v):null}catch(_){return null}}
+
+const node=(tag,c,t)=>{const e=document.createElement(tag);if(c)e.className=c;if(t!=null)e.textContent=t;return e};
+function picture(src,alt=''){const e=node('img');e.src=src;e.alt=alt;return e}
+function button(text,action,disabled=false){const b=node('button','go',text);b.type='button';b.disabled=disabled;b.onclick=action;return b}
+function resolveTree(opt,fn){if(opt.previewTree&&[98,99].includes(+opt.seat))fn(opt.previewTree);else if(opt.read)fetchTree(opt.read).then(fn)}
+function deadline368(day){
+ const end=root.XMAS_MODEL.XMAS_CFG.claimEnd;
+ const left=Math.round((Date.parse(end)-Date.parse(day))/86400000)+1;
+ return left===1?'今天是領獎最後一天！':'含今天還有 '+left+' 天可以領獎';
+}
+function mountEntry(parent,opt){
+ const model=root.XMAS_MODEL,phase=model?.phase(opt.day);if(!model||!['active','claim'].includes(phase))return;
+ const section=node('section','xm-entry'),body=node('div','xm-entry-copy');body.append(node('h2','','601 聖誕樂園'),node('p','',phase==='claim'?deadline368(opt.day)+'（1/10 截止）':'12/20～1/3 ・全班一起點亮聖誕樹'));
+ const info=node('p','xm-entry-progress','讀取全班進度中…'),today=opt.data;
+ body.append(info);
+ const actions=node('div','xm-actions368');
+ const shortcut=(key,icon,text)=>{
+  const b=node('button','xm-short368');b.type='button';b.dataset.xmAction=key;
+  b.append(picture(key==='reward'?rewardIcon432:'img/ui/'+icon+'.webp'),node('span','',text));
+  b.onclick=()=>opt.open?.(key);actions.append(b);return b;
+ };
+ const giftReady=phase==='active'&&today?.done&&!today.bx?.[opt.day];
+ if(giftReady)shortcut('gift','xmas-tab-gift','今天的聖誕禮物還沒開！');
+ const reward=shortcut('reward','xmas-tab-reward','限定獎勵');reward.hidden=true;
+ if(phase==='active')shortcut('mail','xmas-egg-wish-mailbox','字卡集滿了，快去許願信箱看看！').hidden=!opt.mailReady?.();
+ if(phase==='active'&&today&&!giftReady){const note=node('span','xm-entry-notice');note.append(picture('img/ui/xmas-tab-gift.webp'),document.createTextNode(today?.bx?.[opt.day]?'今日禮物已領取':'完成今日任務即可開禮物'));body.append(note)}
+ const open=button(phase==='claim'?'查看限定獎勵':'進入聖誕樂園',()=>opt.open?.());open.classList.add('xm-entry-open');body.append(open);section.append(body,actions);parent.append(section);
+ resolveTree(opt,tree=>{if(!section.isConnected)return;if(!tree){info.textContent='暫時無法讀取全班進度';return}opt.onTree?.(tree);info.textContent='全班聖誕樹：已點亮 '+tree.level+' / 5 層';
+  const data=opt.readData?.()||today;if(!data?.mission)return;
+  const available=model.XMAS_CFG.rewards.map((_,i)=>i).filter(i=>model.eligible(opt.day,data.mission.credit,tree.level,i));
+  const waiting=available.filter(i=>!data.tr?.[i]).length;
+  if(waiting){
+   reward.querySelector('span').textContent='聖誕樹還有 '+waiting+' 份獎勵待領';
+   reward.hidden=false;
+   if(phase==='claim')open.hidden=true;
+  }else if(phase==='claim'&&available.length)open.textContent='已領完所有可領獎勵';
+ });
+}
+
+return {dateOf,mountEntry}
+})(window);
+function xmasHome(P){try{
+ if(!xmasAvailable())return;
+ window.XMAS_BRIDGE?.checkAch();
+
+ (season432.active&&window.XMAS_VIEW||entry432).mountEntry(P,xmasOptions())
+}catch(e){}}
+const seasonFiles432=new Map();
+let claimReady432=!!window.XMAS_VIEW;
+function seasonFile432(src){
+ if(seasonFiles432.has(src))return seasonFiles432.get(src);
+ const css=src.endsWith('.css');
+ const job=(async()=>{
+  for(let attempt=0;attempt<3;attempt++){
+   try{
+    await new Promise((ok,no)=>{
+     const n=document.createElement(css?'link':'script');
+     if(css){n.rel='stylesheet';n.href=src}else n.src=src;
+     n.onerror=()=>{n.remove();no()};
+     n.onload=()=>css||(src==='xmas-ui.js'?window.XMAS_VIEW:window.mountTeacher432)?ok():n.onerror();
+     document.head.append(n)
+    });
+    return
+   }catch{if(attempt<2)await new Promise(r=>setTimeout(r,400))}
+  }
+  seasonFiles432.delete(src);throw Error(src)
+ })();
+ seasonFiles432.set(src,job);return job
+}
+function whenSeason432(teacher,next){
+ cancel432();
+ const owner=user,token=request432,box=el('div'),day=teacher?XMAS_MODEL.taipeiDay():xmasDay();
+ if(!['active','claim'].includes(XMAS_MODEL.phase(day)))return;
+ box.dataset.claim='';
+ const cancel=el('button','go','取消');
+ cancel.onclick=()=>{cancel432();if(!teacher&&view==='xmas')goView('home')};
+ box.id='bankWait432';box.setAttribute('role','status');
+ box.style.cssText='position:fixed;bottom:15vh;left:50%;transform:translateX(-50%);z-index:2147483646;width:max-content;max-width:94vw;background:white;color:#234;padding:1rem;box-shadow:0 3px 24px #0004;border-radius:18px';
+ box.append(teacher?'結算頁準備中… ':'聖誕樂園準備中… ',cancel);document.body.append(box);
+ const done=ok=>{
+  if(request432!==token||!box.isConnected)return;
+  if(user!==owner||(teacher?XMAS_MODEL.taipeiDay():xmasDay())!==day)return cancel432();
+  if(ok){if(!teacher)claimReady432=true;cancel432();next();return}
+  const retry=el('button','go','再試一次');
+  retry.onclick=()=>whenSeason432(teacher,next);
+  box.replaceChildren('頁面還沒準備好，請連上網路。',retry,cancel)
+ };
+ Promise.all((teacher?['xmas-teacher.js']:['xmas.css','xmas-ui.js']).map(seasonFile432)).then(()=>done(true),()=>done(false))
+}
 function xmasPage(P){try{
+ if(!claimReady432)return whenSeason432(false,render);
  if(!window.XMAS_VIEW||!window.XMAS_MODEL||!user||!sum)return;
  const day=xmasDay(),owner=user,mode=XMAS_MODEL.phase(day),testPreview=isTest(user.seat)&&day!==XMAS_MODEL.taipeiDay(),treeKey='learn601_xmas_test_tree_'+user.seat;window.XMAS_BRIDGE?.checkAch();
  const header=el('div','xm-page-head');const title=el('h1','',ico('xmas-tab-tree')+' 601 聖誕樂園');const back=el('button','go xm-back','返回首頁');tap(back,()=>goView('home'));header.append(title,back);P.append(header);
@@ -4577,7 +5075,7 @@ function amPick(us,n){if(!us.length||n<=0)return [];const o=shuf(us.slice()),T=o
   return L.map(([u,t])=>genQ(u,t))}
 /* 今天每一部分幾題：成語 c、閱讀測驗 r、學扶國語 zx、一般國語 z、數學 m（扣掉成語、閱讀後，國語、數學各一半；單數多的給數學，因為閱讀測驗也是國語） */
 function amCounts(cN){const N=amN(),zX=amX('z')&&ukIdx('amz')>=0,mX=amX('m')&&ukIdx('amx')>=0;
-  const r=!zX&&window.AMZ&&AMZ.READ.length?Math.min(5,AMZ.READ[amPlan().r%AMZ.READ.length].qs.length):0,rem=Math.max(0,N-cN-r);
+  const r=zX?0:Math.min(5,bankIndex432.read[amPlan().r%bankIndex432.read.length][1]),rem=Math.max(0,N-cN-r);
   let zx=0,z=0;if(zX)zx=Math.ceil(rem/2);else if(amLive('zh').length)z=Math.floor(rem/2);
   if(!mX&&!amLive('math').length){if(zX)zx=rem;else if(amLive('zh').length)z=rem}
   return {r,zx,z,m:rem-zx-z,zX,mX}}
@@ -4592,8 +5090,8 @@ function amQs(){let zq=[];AMK=null;AM_PLAN=amPlan();sum.ampg=AM_PLAN;const cq=cy
   const P=rvPlan(mq.length);if(P.length){const avoid=new Set([...cq,...zq,...mq.slice(0,mq.length-P.length)].map(qKey)),R=P.map(([k,e])=>{const q=rvQ(k,e,avoid);avoid.add(qKey(q));return q});mq=mq.slice(0,mq.length-R.length).concat(R)}
   return [...cq,...zq,...mq]}
 function amCard(){const n=uqN('am'),AN=amN(),done=amDone(),c=el('div','cd');c.id='amc';
-  const C=amCounts(CY&&cyDay(dkey())?cyQs().length:0);   // 卡片上的說明跟著今天真正的出題安排（學扶國語幾題、一般組有沒有國語題）
-  const zt=C.zX?`國語 ${C.zx} 題`:[C.r&&window.AMZ&&AMZ.READ.length?`閱讀測驗〈${AMZ.READ[amPlan().r%AMZ.READ.length].t}〉`:'',C.z?'國語':''].filter(Boolean).join('＋')||'國語';
+  const C=amCounts(CY&&cyDay(dkey())?2:0);   // 卡片上的說明跟著今天真正的出題安排（學扶國語幾題、一般組有沒有國語題）
+  const zt=C.zX?`國語 ${C.zx} 題`:[C.r?`閱讀測驗〈${bankIndex432.read[amPlan().r%bankIndex432.read.length][0]}〉`:'',C.z?'國語':''].filter(Boolean).join('＋')||'國語';
   const cn=cyTodayName(),rn=done?0:rvTodayN();c.innerHTML=`<span class="ami xmp-sun"><span class="xmp-sun-old">🌅</span></span><div class="amt"><div class="a">早自修${cn?`・今日成語「${cn}」`:''}</div><div class="b">${done?'今天的早自修完成了！':`${cn?'成語＋':''}${zt}${C.m?'＋數學':''}`}</div><div class="s">${done?`今天已完成 ${AN} 題`:`今天 ${Math.min(n,AN)} / ${AN} 題`}${rn?`<span class="rvn">今天有 ${rn} 題複習</span>`:''}</div></div>`;
   const g=el('button','go'+(done?' gray':''),done?'再練一次':n?'繼續 ▶':'開始 ▶');tap(g,()=>startPractice('am'));c.appendChild(g);return c}
 /* 首頁：接下來練什麼——目前科目裡還沒完成的第一個單元；都完成了就挑星星最少的；都 3 顆星就練綜合 */
@@ -4752,6 +5250,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v432',d:'1/1',it:[['','座號更快出現了！點進練習時，題目就會自己準備好。','img/ui/nav-home.webp']]},
 {v:'v431',d:'1/1',it:[['','方塊島走路更自然，還能飛過湖泊和大海！背包重新分類，找東西更快了。用新食物、花草和課桌椅，蓋餐廳、花園和學校吧！還有八套帥氣造型，可以整套穿，也能自己搭配！','img/ui/nav-game.webp']]},
 {v:'v430',d:'1/1',it:[['','方塊島裡，和同學或寵物靠在一起時，對方會變透明，不會再突然不見了！','img/ui/nav-game.webp']]},
 {v:'v427',d:'1/1',it:[['','遊戲大廳和教材的按鈕變大了！釣魚時，打開機率表就能看清楚哪種魚餌比較容易釣到稀有魚。','img/ui/fish-entry.webp']]},
@@ -5302,7 +5801,7 @@ function hpCorrectionRows(u){
     if(local.has(k)){rows.push(local.get(k));continue}
     try{const q=JSON.parse(row.q);if(q&&q.uk===u)rows.push({k,q,n:1,d:dkey(new Date(row.m)),m:row.m})}catch(e){}
   }
-  return rows.filter(x=>!wbIsMid(x)).map(x=>({...x,q:wbUpgrade(x.q)}));
+  return rows.filter(x=>!wbIsMid(x));
 }
 function hpRepair(u){
   if(!hpCorrectionRows(u).length){toast('錯題已經訂正或還在同步中');hpRefresh();return}
@@ -5734,7 +6233,7 @@ function wbUpdate(q,res,rew){if(!user||res==='ok'&&pu!=='wb')return;let W=wbLoad
   if(i>=0){const x=W.splice(i,1)[0];x.n++;if(rew&&pu!=='wb')delete x.q.nr;if(Array.isArray(q.wa))x.q.wa=q.wa.slice();x.d=dkey();x.m=Math.max(srvNow(),(x.m||0)+1);W.push(x)}
   else{const c=JSON.parse(JSON.stringify(q));delete c.rv;delete c.rvs;if(!rew&&pu!=='wb')c.nr=1;else delete c.nr;const T=wbTomb();W.push({k,q:c,n:1,d:dkey(),m:Math.max(srvNow(),(T[k]||0)+1)});if(T[k]){delete T[k];LS.set(wbxKey(),T)}}   // 複習題答錯：照原本的方式存進錯題本（rvk 留著，之後過關會接回同一筆複習）
   if(W.length>WB_MAX)W=W.slice(-WB_MAX);wbSave(W);return W[W.length-1].m}
-function renderWB(P){const h=el('div','h1',`<span class="tag">📕</span>錯題再練`);h.style.setProperty('--c',WB.c);P.appendChild(h);
+function renderWB(P){if(wbLive().length&&!allBanks432.every(k=>ready432.has(k))){P.textContent='題目準備中…';if(!document.getElementById('bankWait432'))whenBanks432(allBanks432,()=>{if(view==='wb')render()});return}const h=el('div','h1',`<span class="tag">📕</span>錯題再練`);h.style.setProperty('--c',WB.c);P.appendChild(h);
   const W=wbLive();const c=el('div','cd');c.id='practice';c.style.setProperty('--c',WB.c);
   c.innerHTML=W.length?`<div class="bi">${ico('nav-wb','wbi')}</div><div><div class="t">錯題本有 <b class="wbn">${W.length}</b> 題待練</div><div class="s">從最近的錯題開始，在「錯題再練」一次答對就會移除</div></div>`:`<div class="bi">${ico('mascot-yay','wbm')}</div><div><div class="t" data-xmp-key="empty" data-xmp-default="錯題本是空的，太棒了！">錯題本是空的，太棒了！</div><div class="s">答錯的題目會自動存到這裡，之後可以再練一次</div></div>`;
   if(W.length){const g=el('button','go',`再練 ${Math.min(10,W.length)} 題 ▶`);tap(g,()=>startPractice('wb'));c.appendChild(g)}
@@ -5761,7 +6260,7 @@ function rvAdd(q,k0){if(!user||!sum||!q)return;const uk=q.uk||(UN[q.u]&&UN[q.u].
 /* 老師目前設定的早自修範圍裡，有沒有這一題的題型 */
 function rvScope(e){const U=UN[ukIdx(e.u)];if(!U)return false;
   if(e.u==='amc')return !!CY&&e.c!=null&&!!CY.L[e.c];
-  if(e.u==='amr')return !amX('z')&&!!window.AMZ&&AMZ.READ.some(p=>p.t===e.p);
+  if(e.u==='amr')return !amX('z')&&bankIndex432.read.some(([t])=>t===e.p);
   if(!U.g||!U.g[e.t])return false;
   if(e.u==='amz')return amX('z')&&amList('amz',AMP.zs).includes(e.t);
   if(amX('m'))return e.u==='amx'&&amList('amx',AMP.ms).includes(e.t);
@@ -5787,7 +6286,7 @@ function rvAnswer(q,res,det){const e=rvAll()[q.rvk];if(!e||e.z||e.s!==q.rvs||!e.
   else{e.s=1;e.d=dAdd(td,RV.gap[0]);e.r='f'}
   e.a=now;e.m=now;saveSum(true);return own}
 /* 首頁、早自修：今天會排幾題複習（和出題用同一套規則） */
-function amSlots(){const cN=CY&&cyDay(dkey())?cyQs().length:0;return amCounts(cN).m}
+function amSlots(){const cN=CY&&cyDay(dkey())?2:0;return amCounts(cN).m}
 const rvTodayN=()=>sum?rvPlan(amSlots()).length:0;
 /* v336 可能把 gz1 字串拆成逐字元的物件。壓縮字串仍須先經原解碼器驗證。 */
 function cleanRv339(rv){
@@ -5879,7 +6378,7 @@ const files415={
     'img/ui/ic-thumbs-up.webp',
     'ico.js','img/ui/ic-music-on.webp','img/ui/ic-music-off.webp','img/ui/rw-ticket.webp',
     ...'tower cups flappy hunt num simon color react spot bridge mole slice hold'.split(' ').map(k=>'img/ui/game-'+k+'.webp')],
-  'paoku.html':['run296.js','invite-list.js','bank/zh.js','bank/m6.js'],
+  'paoku.html':['run296.js','invite-list.js',...allBanks432.map(k=>'bank/'+k+'.js')],
   'jiezou.html':['run296.js','armor392.js','workshop341.js','jiezou-isles353.html','jiezou-sky401.html',
     ...[31,32,33,34,35,36,37,38,39,40,'boss'].map(k=>'sky/'+k+'.js')],
   'sky.html':['sky.js','sky-items.js','skyrace.js','img/ui/sky-gold.webp'],
@@ -6943,16 +7442,18 @@ function lkTitle346(id){
 function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkTitle346(L.tt)}`}
 const lkAvatarNumber=(number,np)=>`<span class="lknum${np?' lkn '+np:''}">${number}</span>`;
 function lkAv(seat,inner,cls,pv,fr,np=''){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I=LK[f];
+  const src=cls==='mini'||cls==='seat'?'img/look/mini432/'+f+'.webp':lkFrameSrc(f);
   const small=I&&I.t===3&&f!=='fr-ny27'&&(cls==='mini'||cls==='seat');
-  const img=I?`<img class="${small?'lkart':'lkfr'}" src="${lkFrameSrc(f)}" alt="" draggable="false" onerror="this.closest('.lkav').classList.add('nf');this.remove()">`:'';
-  const frame=small?`<span class="lkfr lkscale"><span class="lkshade" style="--art:url(${lkFrameSrc(f)})"></span>${img}</span>`:img;
+  const img=I?`<img class="${small?'lkart':'lkfr'}" src="${src}" alt="" draggable="false" onerror="this.closest('.lkav').classList.add('nf');this.remove()">`:'';
+  const frame=small?`<span class="lkfr lkscale"><span class="lkshade" style="--art:url(${src})"></span>${img}</span>`:img;
   return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${frame}${I&&f==='fr-ny27'?'<ny-fire aria-hidden="true"></ny-fire>':''}</span>`}
 // The tag survives string templates, including the New Year dialog's shadow root.
 if(window.customElements && window.IntersectionObserver && window.ResizeObserver && Element.prototype.animate && HTMLImageElement.prototype.decode){
- const pending=new Set()
+ const pending=new Set();const visible=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.target.isConnected){visible.unobserve(e.target);e.target.start432()}})
  let started=false
  customElements.define('ny-fire',class extends HTMLElement{
-  connectedCallback(){
+  connectedCallback(){visible.observe(this)}
+   start432(){
    if(window.nyFire426)return window.nyFire426(this,true)
    pending.add(this)
    if(started)return
@@ -6963,7 +7464,7 @@ if(window.customElements && window.IntersectionObserver && window.ResizeObserver
    file.onload=()=>{for(const el of pending)window.nyFire426?.(el,true);pending.clear()}
    document.head.append(file)
   }
-  disconnectedCallback(){pending.delete(this);window.nyFire426?.(this,false)}
+  disconnectedCallback(){visible.unobserve(this);pending.delete(this);window.nyFire426?.(this,false)}
  })
 }
 function lkFrameSrc(f){return f==='fr-ny27'?'img/ny27/frame.webp':'img/look/'+f+'.webp'}
@@ -7719,6 +8220,8 @@ let vLoadT=0;function vLoad(u,fr){clearTimeout(vLoadT);let m=document.getElement
   vLoadT=setTimeout(()=>{if(document.getElementById('vframe')!==fr||!m.isConnected)return;m.innerHTML=`<img src="img/ui/ic-retry-load.webp" alt="">載入比較久${navigator.onLine?'':'（現在沒有網路）'}<button type="button">重新載入</button>`;
     tap(m.querySelector('button'),()=>frameGo(u))},15000)}
 function openTool(t,from){
+ cancel432();
+ if(t.id==='paoku'&&!allBanks432.every(k=>ready432.has(k)))return whenBanks432(allBanks432,()=>openTool(t,from));
   if(t.id==='nightwatch'||/\/nightwatch\.html$/i.test(new URL(t.f,location.href).pathname)){
     if(t.id!=='nightwatch'||t.f!=='nightwatch.html'||!user||!isTest(user.seat))return;
   }
@@ -7981,12 +8484,14 @@ function capModal(k,goAnyway){const m=el('div','pmod','');m.id='capm';const alt=
     <div class="capx"><button class="gray capgo">繼續練這個（答對 ${UQ_NEED} 成有獎勵）</button></div></div>`;document.body.appendChild(m);
   const box=m.querySelector('.capl');
   alt.forEach(u=>{const b=el('button','capu',`<span class="ci">${u.img?ico(u.img):(u.ic||'')}</span><span><small>${isMix(u)?'★ 綜合':uTag(u)}</small><b>${u.name}</b></span>`);b.style.setProperty('--c',u.c);
-    tap(b,()=>{m.remove();const nk=isMix(u)?u.key:UN.indexOf(u);if(document.getElementById('prac').classList.contains('on')){setPU(nk);newRound()}else startPractice(nk,true)});box.appendChild(b)});
+    tap(b,()=>{m.remove();const nk=isMix(u)?u.key:UN.indexOf(u);if(document.getElementById('prac').classList.contains('on')){whenBanks432(practiceBanks432(nk),()=>{setPU(nk);newRound()})}else startPractice(nk,true)});box.appendChild(b)});
   if(!alt.length)box.innerHTML='<div class="rms">今天每個單元都練很多了，休息一下，明天再來！</div>';
   tap(m.querySelector('.capgo'),()=>{m.remove();goAnyway()})}
 function setPU(k){pu=k;const U=unitOf(k);const PN=document.getElementById('prac');PN.style.setProperty('--c',U.c);PN.style.setProperty('--cb',U.cb);
   document.getElementById('pua').textContent=mixByKey(k)?'★ 綜合':k==='wb'?'📕 錯題':k==='am'?'🌅 早自修':uLab(U);document.getElementById('pub').textContent=U.name}
-function startPractice(k,force,repairUnit=null){if(isMidU(typeof k==='number'?UN[k]:hpUnit(k))){toast('期中複習已經收起來了，先練期末範圍吧！');return goView('learn')}if(economyPaused)toast('部分功能暫時無法載入，這回仍可練習並累積遊戲券；金幣與收藏獎勵暫停，請重新整理');if(!force&&capOf(k)){capModal(k,()=>startPractice(k,true));return}
+function startPractice(k,force,repairUnit=null){
+  const keys=practiceBanks432(k);if(!keys.every(x=>ready432.has(x)))return whenBanks432(keys,()=>startPractice(k,force,repairUnit));
+  cancel432();if(k==='wb'&&!(repairUnit?hpCorrectionRows(repairUnit):wbLive()).length){toast('錯題已經訂正完了');return goView('wb')}if(isMidU(typeof k==='number'?UN[k]:hpUnit(k))){toast('期中複習已經收起來了，先練期末範圍吧！');return goView('learn')}if(economyPaused)toast('部分功能暫時無法載入，這回仍可練習並累積遊戲券；金幣與收藏獎勵暫停，請重新整理');if(!force&&capOf(k)){capModal(k,()=>startPractice(k,true));return}
   HP_REPAIR=k==='wb'?repairUnit:null;hpCur(true);
   pu=k;const U=unitOf(k);const PN=document.getElementById('prac');PN.style.setProperty('--c',U.c);PN.style.setProperty('--cb',U.cb);
   document.getElementById('pua').textContent=mixByKey(k)?'★ 綜合':k==='wb'?'📕 錯題':k==='am'?'🌅 早自修':uLab(U);document.getElementById('pub').textContent=U.name;
@@ -8108,7 +8613,7 @@ function newRound(){clearUnitNotices();let qs;
   else if(pu==='am'){const R=amRunLoad();if(R){N=R.qs.length;round={amDay:R.d,wbFirst:R.wbFirst,qs:R.qs,res:R.res,det:R.det,t0:Date.now(),logged:false,lgd:R.lgd||[],amr:R.amr,amp:R.amp,aqBonuses:R.aqBonuses||{},aqRew:R.aqRew||{},aqRushed:!!R.aqRushed};AMK=R.amr;cur=R.res.findIndex(x=>!x);showQ();paintDots();paintP();return}
     qs=amQs()}
   else if(pu==='wb'){const W=HP_REPAIR?hpCorrectionRows(HP_REPAIR):wbLive();if(HP_REPAIR&&!W.length){history.back();return}qs=wbRecent(W).slice(0,10).map(x=>{
-    const current=HP_REPAIR?x.q:wbUpgrade(x.q);
+    const current=wbUpgrade(x.q);
     const q=rdUpgrade(JSON.parse(JSON.stringify(current))),j=fixU(q,'wb');
     if(j!=null)q.u=j;
     return q;
@@ -8510,7 +9015,7 @@ async function bossTeacher(){const O=$('#tbout');if(!O)return;O.textContent='讀
 /* ===================== 老師設定 ===================== */
 /* ===== 老師頁分頁（2026-11）：今日概況・學生錯題・學習紀錄・獎勵活動・題目管理・帳號資料 ===== */
 const TTABS=[['now','今日概況'],['wrong','學生錯題'],['learn','學習紀錄'],['reward','獎勵活動'],['bank','題目管理'],['acct','帳號資料']];
-function ttabSet(k){if(!TTABS.some(t=>t[0]===k))k='now';LS.set('learn601_ttab',k);
+function ttabSet(k){if(document.querySelector("#setup.on")&&document.querySelector("#bankWait432[data-claim]"))cancel432();if(!TTABS.some(t=>t[0]===k))k='now';LS.set('learn601_ttab',k);
   document.querySelectorAll('#ttabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
   document.querySelectorAll('#setup [data-tab]').forEach(c=>c.classList.toggle('toff',c.dataset.tab!==k));
   setTimeout(()=>{try{dispatchEvent(new Event('resize'))}catch(e){}},30)}
@@ -8538,7 +9043,7 @@ function wqCard(q,head,extra){q=wbUpgrade(q);const U=wqUnit(q),t=wqTxt(q.text||q
   return `<div class="wqi"><div class="wqh">${head}<span>${rEsc(U.sn)}・${rEsc(U.un)}${q.t?'・'+rEsc(wqTxt(q.t)):''}</span></div>
     <div class="wqt">${rEsc(t.slice(0,200))}${rEsc(fig)}</div>${b?`<div class="wqb">${rEsc(b.slice(0,600))}${b.length>600?'…':''}</div>`:''}
     <div class="wqa">正確答案：${wqFrac(wqAns(q))}</div>${wa.length?`<div class="wqw">選了：${wa.map(x=>wqFrac(x.slice(0,40))).join('，再選 ')}</div>`:''}${extra||''}</div>`}
-function wqRender(){const O=$('#wqout');if(!WQ)return;const sj=$('#wqsubj').value,L=WQ.items.filter(x=>!sj||wqUnit(x.q).s===sj);
+function wqRender(){if(WQ&&!allBanks432.every(k=>ready432.has(k)))return whenBanks432(allBanks432,wqRender);const O=$('#wqout');if(!WQ)return;const sj=$('#wqsubj').value,L=WQ.items.filter(x=>!sj||wqUnit(x.q).s===sj);
   $('#wqseat').hidden=wqMode!=='s';
   if(!L.length){O.innerHTML='<div class="dnone">沒有錯題（或這一科沒有）</div>';return}
   if(wqMode==='c'){const G={};L.forEach(x=>{const g=G[x.k]=G[x.k]||{q:x.q,who:[]};g.who.push(x)});
@@ -8552,7 +9057,7 @@ function wqRender(){const O=$('#wqout');if(!WQ)return;const sj=$('#wqsubj').valu
 $('#wqsubj').innerHTML='<option value="">全部科目</option>'+SUBJ.map(x=>`<option value="${x.k}">${x.n}</option>`).join('');
 tap($('#wqload'),()=>wqLoad());$('#wqsubj').onchange=wqRender;$('#wqseat').onchange=wqRender;
 document.querySelectorAll('#wqmode button').forEach(b=>b.addEventListener('click',()=>{wqMode=b.dataset.m;document.querySelectorAll('#wqmode button').forEach(x=>x.classList.toggle('on',x===b));wqRender()}));
-function openSetup(){try{const b=document.getElementById('aqteachload');if(b){b.disabled=!actualAqua();b.onclick=()=>{if(actualAqua())try{AQUA.teacher()}catch(e){pausedNotice()}}}}catch(e){}show$('setup');tpinPaint();setTimeout(()=>{if(!DASH)dashLoad();if(!AMR)amrLoad();bossTeacher()},300);$('#rulemsg').textContent='檢查中…';rulesOK().then(ok=>{$('#rulemsg').innerHTML=ok?'✅ Firebase 規則已生效':ok===false?'❗ Firebase 規則還沒更新：請到 Firebase 主控台 → Realtime Database →「規則」，貼上 firebase_rules.json 的內容，按「發布」，再重新整理這頁':'📴 連不上 Firebase'});const p=LS.get('learn601_pins',null);if(p)$('#tabmsg').textContent=`這台電腦已存 ${Object.keys(p).length} 位學生的密碼`}
+function openSetup(){if(!allBanks432.every(k=>ready432.has(k)))return whenBanks432(allBanks432,openSetup);try{const b=document.getElementById('aqteachload');if(b){b.disabled=!actualAqua();b.onclick=()=>{if(actualAqua())try{AQUA.teacher()}catch(e){pausedNotice()}}}}catch(e){}show$('setup');tpinPaint();setTimeout(()=>{if(!DASH)dashLoad();if(!AMR)amrLoad();bossTeacher()},300);$('#rulemsg').textContent='檢查中…';rulesOK().then(ok=>{$('#rulemsg').innerHTML=ok?'✅ Firebase 規則已生效':ok===false?'❗ Firebase 規則還沒更新：請到 Firebase 主控台 → Realtime Database →「規則」，貼上 firebase_rules.json 的內容，按「發布」，再重新整理這頁':'📴 連不上 Firebase'});const p=LS.get('learn601_pins',null);if(p)$('#tabmsg').textContent=`這台電腦已存 ${Object.keys(p).length} 位學生的密碼`}
 let tapT=[];tap(document.querySelector('#login h1'),()=>{const t=Date.now();tapT=tapT.filter(x=>t-x<2500);tapT.push(t);if(tapT.length>=5){tapT=[];openSetup()}});
 tap($('#setback'),()=>{history.replaceState(null,'',location.pathname);show$('login')});
 let pinData=null;
@@ -9114,87 +9619,11 @@ function hpTeacherBind(){
 }
 
 hpTeacherBind();
-function xmClear365(){
- for(const [btn,field] of [['#xmpoints','#xmpointsout'],['#xmcopy','#xmexport'],['#xmhonorcopy','#xmhonorexport']]){
-  $(btn).disabled=true;$(field).value='';$(field).hidden=true
- }
- $('#xmout').textContent='';$('#xmmsg').textContent='';
- $('#xmGate').dataset.ready='0';$('#xmGate').textContent='尚未完成核對，暫停正式加點。'
-}
-function xmasTeacherPaint(rows,stats=null,started=srvNow()){
- xmClear365();
- const model=window.XMAS_MODEL;if(!model)return [];
- const day=model.taipeiDay(),active=day<=model.XMAS_CFG.end;
- const malformed=Object.entries(stats||{}).some(([n,v])=>model.normalSeat(n)&&(!v||typeof v!=='object'||Array.isArray(v)||
-   (v.xm!=null&&(!Number.isInteger(v.xm.c)||v.xm.c<0||v.xm.c>3000))));
- if(malformed||!Object.keys(stats||{}).some(n=>model.normalSeat(n)))stats=null;
- const counts=new Map(),missing=[];
- for(const [n] of rows)counts.set(+n,(counts.get(+n)||0)+1);
- for(let n=1;n<=33;n++)if(model.normalSeat(n)&&counts.get(n)!==1)missing.push(n);
- rows=rows.map(([n,v])=>[n,v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length?v:'err']);
- const stat={};for(const [seat,S] of rows)if(model.normalSeat(seat)&&S&&S!=='err')stat[seat]={xm:{c:model.contribution(model.eventDays(S))}};
- // 學生與老師以同一份公開統計判斷層級；個人紀錄另列，避免誤以為已同步。
- const personal=model.treeState(stat),level=stats?model.treeState(stats):personal;
- const ahead=stats?Object.keys(stat).filter(n=>stat[n].xm.c<(stats[n]?.xm?.c||0)):[];
- const pending=stats?Object.keys(stat).filter(n=>stat[n].xm.c>(stats[n]?.xm?.c||0)):[];
- const out=rows.filter(([seat])=>model.normalSeat(seat)).map(([seat,S])=>({seat:+seat,err:S==='err',xh:S==='err'?null:Math.min(model.XMAS_CFG.honorCap,Math.max(model.honorCount(S?.xm),+stats?.[seat]?.xh||0)),p:S&&S!=='err'?model.eventMission(S,hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf(S,d)):model.eventMission({},hpUnits(),level.level,model.XMAS_CFG.end,d=>tdDoneOf({},d))})).sort((a,b)=>a.seat-b.seat);
- const invalid=[...new Set([...missing,...out.filter(x=>x.err).map(x=>x.seat)])].sort((a,b)=>a-b);
- $('#xmmsg').textContent=invalid.length?'資料空白、缺漏、重複或讀取失敗：'+invalid.join('、')+' 號。請核對後重新讀取，暫停匯出。':'全班 '+level.total+' 題・第 '+level.level+' 層';
- $('#xmout').innerHTML='<div style="overflow:auto"><table class="hptab"><thead><tr>'+['座號','小幫手','認真答題','錯題','期末','聖誕樹','合計','聖誕免費抽：應得'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+out.map(x=>'<tr><td>'+x.seat+'</td>'+ (x.err?'<td colspan="7">讀取失敗</td>':x.p.points.concat(x.p.total,x.xh).map(n=>'<td>'+n+'</td>').join(''))+'</tr>').join('')+'</tbody></table></div>';
- const unavailable=stats?Object.keys(stat).filter(n=>!stats[n]&&stat[n].xm.c>0):[];
- const diff=n=>n+' 號（'+Math.abs(stat[n].xm.c-(stats[n]?.xm?.c||0))+' 題）';
- const combined=model.treeState(Object.fromEntries(Object.keys(stat).map(n=>[n,{xm:{c:Math.max(stat[n].xm.c,stats?.[n]?.xm?.c||0)}}])));
- if(!invalid.length){
-  if(!stats)$('#xmmsg').textContent+='（公開統計未讀取，暫以個人紀錄試算）';
-  else if(pending.length||ahead.length){
-   $('#xmmsg').textContent+='。個人紀錄合計 '+personal.total+' 題・第 '+personal.level+' 層。'+
-    (pending.length?'請核對 '+pending.join('、')+' 號的同步狀態。公開少計 '+pending.map(diff).join('、')+'。':'')+
-    (ahead.length?'公開紀錄較高的座號為 '+ahead.join('、')+'，差額 '+ahead.map(diff).join('、')+'。':'')+
-    (personal.level>level.level?'目前公開層級較低，請待同步完成再匯出，以免少算點數。':'')
-  }
- }
- const ready=out.length===28&&new Set(out.map(x=>x.seat)).size===28&&out.every(x=>!x.err&&Number.isInteger(x.p.total)&&x.p.total>=0&&x.p.total<=10);
- const reasons=[];
- if(active)reasons.push(day<model.XMAS_CFG.start?'活動尚未開始':'活動進行中，1/4 起請重新讀取全班');
- else if(model.taipeiDay(started)!==day)reasons.push('讀取期間已跨日，請重新讀取');
- if(!ready)reasons.push('班級資料不完整');
- if(!stats)reasons.push('無法核對公開統計，請重新讀取');
- else if(ready){
-  if(unavailable.length)reasons.push(unavailable.join('、')+' 號缺少公開資料');
-  if(level.level!==personal.level)reasons.push('公開與個人紀錄的聖誕樹層級不同');
-  else if(combined.level>level.level)reasons.push('不同座號的差額互相抵銷，同步後可能升層');
-  if(reasons.length&&!active&&(pending.length||ahead.length))reasons.push('同步後請重讀全班')
- }
- const allowed=!reasons.length;
- $('#xmGate').dataset.ready=allowed?'1':'0';
- $('#xmGate').textContent=allowed?'正式結算 · 可以複製座號＋合計。'+(pending.length||ahead.length?'尚有差額，未影響目前樹層，請核對明細。':'已核對全班 28 人。'):'僅供試算 · 暫停正式加點。'+reasons.join('。')+'。';
- $('#xmpoints').disabled=!allowed;$('#xmpointsout').hidden=true;
- $('#xmpointsout').value=allowed?'座號\t聖誕合計\n'+out.map(x=>[x.seat,x.p.total].join('\t')).join('\n'):'';
- if(!ready){for(const id of ['#xmcopy','#xmhonorcopy'])$(id).disabled=true;
-  for(const id of ['#xmexport','#xmhonorexport']){$(id).value='';$(id).hidden=true}return out}
- $('#xmexport').value=['座號,點數,小幫手,認真答題,錯題,期末,聖誕樹',...out.filter(x=>!x.err).map(x=>[x.seat,x.p.total,...x.p.points].join(','))].join('\n');$('#xmcopy').disabled=out.some(x=>x.err)||!out.length;$('#xmhonorexport').value=['座號,聖誕免費抽應得',...out.filter(x=>!x.err).map(x=>[x.seat,x.xh].join(','))].join('\n');$('#xmhonorcopy').disabled=out.some(x=>x.err)||out.length!==28;return out
-}
-async function xmCopy365(button,field,note){
- const x=$(field),value=x.value;
- if($(button).disabled||!value)return;
- if(button==='#xmpoints'&&XMAS_MODEL.taipeiDay()<=XMAS_MODEL.XMAS_CFG.end){xmClear365();return}
- try{await navigator.clipboard.writeText(value);toast(note)}
- catch{if(!$(button).disabled&&x.value===value){x.hidden=false;x.focus();x.select()}}
-}
-tap($('#xmpoints'),()=>xmCopy365('#xmpoints','#xmpointsout','已複製座號和合計，請先預覽再確認加點'));
-tap($('#xmhonorcopy'),()=>xmCopy365('#xmhonorcopy','#xmhonorexport','已複製聖誕免費抽清單'));
-tap($('#xmteacherTab'),()=>{const card=$('#xmteacher');card.hidden=false;card.style.display='';card.scrollIntoView({block:'start'})});
-tap($('#xmload'),async()=>{
- const b=$('#xmload');if(b.disabled)return;
- b.disabled=true;xmClear365();const started=srvNow();
- try{
-  const rows=await fetchAll($('#xmmsg'));if(!rows)return;
-  let stats=null;
-  try{if(online)stats=(await timeout(db.ref(ROOT+'/stat').get(),8000)).val()}catch{}
-  xmasTeacherPaint(rows,online?stats:null,started)
- }catch{xmClear365();$('#xmmsg').textContent='讀取失敗，請再試一次'}finally{b.disabled=false}
-});
-tap($('#xmcopy'),()=>xmCopy365('#xmcopy','#xmexport','已複製明細 CSV'));
+$('#xmteacherTab').hidden=!season432.active&&!season432.claim;
+tap($('#xmteacherTab'),()=>whenSeason432(true,()=>{
+ const card=$('#xmteacher');mountTeacher432(card);
+ card.hidden=false;card.style.display='';card.scrollIntoView({block:'start'})
+}));
 function restoredPet(backup,current,now){
   const cp=current||{},np=JSON.parse(JSON.stringify(!backup||backup.st!=='pet'&&cp.st==='pet'?cp:backup));
   if(current)for(const k of ['cl','coin']){if(cp[k]!=null)np[k]=cp[k];else delete np[k]}
@@ -9403,13 +9832,56 @@ function xlsxBlob(sheets){const enc=new TextEncoder(),esc=v=>String(v).replace(/
 /* ===================== 啟動 ===================== */
 paintFS();paintSnd();
 /* 離線也能用:讓平板把平台存起來 */
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  // 預存訊息只送給已啟用的 worker，避免在交接期間喚醒舊版。
+  // registration.ready 在升級中仍可回傳舊版，須追蹤這次安裝的 worker。
+  async function activation432(r){
+    const w=r.installing||r.waiting||r.active;
+    if(!w)return;
+    await new Promise(done=>{
+      function changed(){
+        if(w.state!=='activated'&&w.state!=='redundant')return;
+        w.removeEventListener('statechange',changed);done()
+      }
+      w.addEventListener('statechange',changed);changed()
+    })
+  }
+  let scheduled=false;
+  const warn=()=>toast('離線練習還沒存好，請連上網路並保持平台開著。');
+  async function prepare(){
+    scheduled=false;
+    if(document.hidden||!navigator.onLine)return;
+    if(pinBusy||document.querySelector('#pinbox.on,#bankWait432,#prac.on'))return schedule();
+    try{
+      await navigator.serviceWorker.register('sw.js');
+      const r=await navigator.serviceWorker.ready;
+      await activation432(r);
+      if(document.hidden||!navigator.onLine)return;
+      if(pinBusy||document.querySelector('#pinbox.on,#bankWait432,#prac.on'))return schedule();
+      if(!await (await caches.open(APP_VER)).match('./.ready432'))r.active?.postMessage('warm432')
+    }catch{}
+  }
+  function schedule(delay=4500){
+    if(scheduled)return;
+    scheduled=true;setTimeout(()=>idle432(prepare),delay)
+  }
+  function check(){
+    if(navigator.onLine)return schedule();
+    caches.open(APP_VER).then(c=>c.match('./.ready432')).then(r=>{if(!r)warn()}).catch(warn)
+  }
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.offline432>0)schedule(8000)});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>schedule());
+  addEventListener('online',()=>schedule());addEventListener('offline',check);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  setTimeout(check,0)
+}
+
 /* ===== 自動更新 =====
    學生把平台加到 iPad 主畫面後，打開時常常只是「從背景叫回來」，不會重新載入，就一直停在舊版。
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v431';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v432';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
@@ -9447,7 +9919,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('hashchange',()=>{if(location.hash==='#setup')openSetup()});
 /* 老師頁「題目與素材檢查」的預覽畫面（learn.html?qa=1）：只有存過 pins.json 的老師電腦才會進入；只顯示題目，不登入、不作答、不記錄 */
 const QA_PV=/[?&]qa=1/.test(location.search)&&!!LS.get('learn601_pins',null);
-if(QA_PV){user=null;show$('prac');loadJS('qa.js?v='+APP_VER).then(()=>QA.pvInit())}
+if(QA_PV){user=null;show$('prac');whenBanks432(allBanks432,()=>loadJS('qa.js?v='+APP_VER).then(()=>QA.pvInit()))}
 else if(location.hash==='#setup')openSetup();
 else if(user){let local;try{local=localSum337(user.seat)}catch(e){user=null;show$('login');toast(progressMsg337)}if(user){loadSum(local);enterHome()}}
 else show$('login');
@@ -9494,9 +9966,11 @@ boot376.done();window.platformReady376=true;
     if(!window.platformReady376)return boot376.fail();
     const audio=document.createElement('script');
     audio.textContent=document.getElementById('sound376').textContent;
-    Promise.all(['bgm-audio.js','xmas-carols.js'].map(src=>new Promise(done=>{
+    if(!season432.active)return;
+    const music432=()=>season432.active&&Promise.all(['bgm-audio.js','xmas-carols.js'].map(src=>new Promise(done=>{
       const s=document.createElement('script');s.async=false;s.src=src;s.onload=s.onerror=done;document.head.append(s)
-    }))).then(()=>{document.body.append(audio);audio.remove()})
+    }))).then(()=>{document.body.append(audio);audio.remove()});
+    if(user||pinSeat)music432();else window.startMusic432=music432
   })
 })();
 </script>

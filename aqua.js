@@ -532,7 +532,7 @@ const img=(id,cls='')=>'<img class="'+cls+'" src="'+fishPath(id)+'" alt="">';
 const btn=(label,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.className='aq-btn '+cls;b.innerHTML=label;b.onclick=fn;return b};
 const make=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e};
 const msg=t=>typeof toast==='function'?toast(t):null;
-const assetNames=['tank-back','tank-floor','tank-front','caustic',...BASE_ROW.map(x=>'fish-'+x[0]),...Object.keys(DECOS).map(x=>'deco-'+x)];
+const assetNames=['tank-back','tank-floor','tank-front','caustic',...BASE_ROW.map(x=>'fish-'+x[0]),...Object.keys(DECOS).filter(x=>!DECOS[x].limited).map(x=>'deco-'+x)];
 let imageMap={},guardBadge=null,preload=null,anim=null,stillFish=[],raf=0,last=0,frames=0,panel=null,overlay=null,serial=0,shown=null,previewCache=new Map(),previewDeco=null;
 const skinImages=new Map(),skinLoading=new Map(),skinUse=new Map();let skinClock=0;
 const skinPath=(id,part)=>A+'skin-'+id+'-'+part+'.webp';
@@ -573,7 +573,8 @@ function loadImages(a=me(false),mini=false){
   if(!preload)preload=Promise.all([...assetNames,'guard'].map(image332)).then(()=>{
    if(assetNames.some(id=>!imageMap[id]))preload=null
   }).catch(e=>{preload=null;throw e});
-  base=preload
+  // 限定布置只為持有者準備，不讓全班每次打開水族箱都抓活動圖。
+  base=Promise.all([preload,...Object.keys(DECOS).filter(id=>DECOS[id].limited&&a?.dc?.own?.[id]).map(id=>image332('deco-'+id))])
  }
  return Promise.all([base,loadWild(a),loadSkin(skinID(a))])
 }

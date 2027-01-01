@@ -1223,7 +1223,9 @@
   /* 飄起來的字是畫在 SVG 裡的，ico.js 換不到：表情符號（🪙🐛🌿💧…）在這裡自己換成平台的圖示，
      不然每台平板顯示的是自己系統的表情符號（iPad 的 🪙 看起來像月亮） */
   let fxCtx = null;
-  ['rw-coin', 'ic-bug', 'ic-weed', 'ic-water-drop', 'ic-fertilizer-bag', 'ic-seed-sprout', 'nav-pet'].forEach(n => { const i = new Image(); i.src = `img/ui/${n}.webp`; });   // 先載好，第一次飄字才不會缺圖
+  function warmFarmIcons(){
+    ['rw-coin', 'ic-bug', 'ic-weed', 'ic-water-drop', 'ic-fertilizer-bag', 'ic-seed-sprout', 'nav-pet'].forEach(n => { const i = new Image(); i.src = `img/ui/${n}.webp`; });   // 先載好，第一次飄字才不會缺圖
+  }
   function fxRow(text, col) {
     const M = (window.ICO && ICO.MAP) || {}, keys = Object.keys(M).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const RE = keys.length ? new RegExp('(' + keys.join('|') + ')\uFE0F?', 'gu') : null, segs = []; let last = 0, m;
@@ -2254,7 +2256,7 @@
 
   /* ───────── 農場頁（左邊選單「農場」）：我的農場、同學的農場 ───────── */
   let tabK = 'mine';
-  function farmView(P) {if(!availableOnline())return false;   // 不能叫 view：會蓋掉平台的 view（目前在哪一頁）
+  function farmView(P) {warmFarmIcons();if(!availableOnline())return false;   // 不能叫 view：會蓋掉平台的 view（目前在哪一頁）
     const h = el('div', 'h1', `<span class="tag">🌾</span>快樂農場`); h.style.setProperty('--c', '#74b816'); P.appendChild(h);try{lpHelpAttach(h,'farm')}catch(e){};
     const T = el('div', 'ptabs fk'); [['mine', '🌾 我的農場'], ['visit', '👫 同學的農場']].forEach(([k, n]) => { const b = el('button', tabK === k ? 'on' : '', n); tap(b, () => { if (tabK === k) return; tabK = k; render(); }); T.appendChild(b); });
     P.appendChild(T);

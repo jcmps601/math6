@@ -147,7 +147,7 @@ const style=`.spark{position:absolute;width:.17em;height:.17em;background:white;
 const stars=[[.16,-.09],[.81,.85],[-.13,.67],[.49,-.23]].map(([x,y],i)=>
   '<i class="spark" style="left:'+x+'em;top:'+y+'em;transform:scale('+(i===3?.54:.76)+')"></i>').join('')
 const gold=new Image()
-gold.src='img/ny27/rim426.webp'
+gold.src='img/look/mini432/rim426.webp'
 const hosts=new Map()
 let ready=false,enabled=false
 const mode=()=>reduce.matches||document.body.classList.contains('lite')||document.documentElement.classList.contains('rm')
@@ -222,7 +222,13 @@ window.nyFire426=(host,on)=>{
  const big=host.parentElement.matches('#meav,.big,.exhibit')
  root.innerHTML='<style>:host{pointer-events:none;z-index:1}section{position:absolute;inset:0;font-size:0}aside{position:absolute;inset:-.8em;overflow:hidden;mask-image:radial-gradient(circle,transparent .54em,black .55em);-webkit-mask-image:radial-gradient(circle,transparent .54em,black .55em)}.mini aside{inset:-.51em}main{position:absolute;inset:.8em}.mini main{inset:.51em}section>img{position:absolute;width:190%;left:-47.47%;top:-29.2%}'+style+'</style><section hidden class="'+(big?'big':'mini')+'"><aside><main></main></aside></section>'
  const layer=root.lastChild
- layer.append(gold.cloneNode())
+ const rim=gold.cloneNode()
+ if(big){
+  const full=new Image()
+  full.src='img/ny27/rim426.webp'
+  full.decode().then(()=>rim.replaceWith(full)).catch(()=>{})
+ }
+ layer.append(rim)
  layer.insertAdjacentHTML('beforeend',stars)
  hosts.set(host,layer)
  if(hosts.size===1)watch(true)
