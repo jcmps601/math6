@@ -25,8 +25,16 @@ window.mountRunPK=function(B,game){
  #pkPanel [hidden],#pkLive[hidden],#pkLive [hidden],.pkRun :is(#hud .hudBox,#pauseBtn,#reviveInfo,#speedTag,#pace366),.pkWatch :is(#touchBtns,#powerBar,#mechCue,#boulderBar){display:none!important}
  .pkRun #muteBtn{position:fixed;right:7px;top:calc(6px + env(safe-area-inset-top));width:44px;height:44px}
  body:has(#pkPanel.show) :is(#hud,#touchBtns,#reviveInfo,#powerBar,#toast){visibility:hidden}
- #pkStrip{position:fixed;top:calc(6px + env(safe-area-inset-top));left:6px;right:62px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:450px;gap:3px;z-index:12;pointer-events:none}
+ #pkStrip{position:fixed;top:calc(6px + env(safe-area-inset-top));left:6px;right:109px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:450px;gap:3px;z-index:12;pointer-events:none}
  #pkStrip b{display:flex;align-items:center;justify-content:space-between;background:#101f3adb;border-radius:9px;padding:5px 6px;color:white;font-size:clamp(13px,1.9vw,17px);white-space:nowrap;font-variant-numeric:tabular-nums}
+ #pkEye{position:fixed;top:calc(6px + env(safe-area-inset-top));right:58px;z-index:16;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid #ffffff70;border-radius:14px;background:#192d55ed;color:#ffe079;cursor:pointer;touch-action:manipulation}
+ #pkPanel #pkShadow{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:8px auto 0;background:#244f65}
+ #pkPanel .choosing #pkShadow{display:none}
+ #pkEye[aria-pressed=false],#pkPanel #pkShadow[aria-pressed=false]{background:#394052;color:white}
+ @media(max-width:440px){
+ #pkStrip b{flex-direction:column;line-height:15px;padding:2px 0}
+ .pkRun #powerBar,#pkLeave{top:calc(80px + env(safe-area-inset-top))!important}
+ }
  #pkStrip .out{color:#ffc7c1}
  #pkCount{position:fixed;left:50%;top:35%;transform:translate(-50%,-50%);font-size:clamp(50px,14vh,110px);color:#ffe07a;font-weight:1000;text-shadow:0 5px #833314,0 0 14px #210e09;z-index:15;pointer-events:none}
  #pkLeave{position:fixed;top:calc(72px + env(safe-area-inset-top));right:8px;z-index:16;background:#192d55e6;font-size:15px}
@@ -56,13 +64,33 @@ window.mountRunPK=function(B,game){
  <button id="pkCreate" class="primary">開房間</button>
  <div class="actions"><input id="pkPin" maxlength="4" inputmode="numeric" placeholder="4 位房號" aria-label="房號"><button id="pkJoin">加入</button></div></div>
  <div id="pkRoom" hidden><div id="pkResult" hidden></div><div id="pkRows"></div>
+ <button id="pkShadow"></button>
  <div class="actions"><button id="pkReady" class="primary"></button><button id="pkStart">開始</button><button id="pkInvite">邀同學</button></div>
  <div id="pkFriends" hidden></div></div>
  <p id="pkRule"></p><p id="pkMsg" role="status"></p><div class="actions"><button id="pkRefresh" hidden>重新整理</button><button id="pkBack">回跑酷</button></div></section>`;
  document.body.append(panel);
  const live=document.createElement('div');live.id='pkLive';live.hidden=true;
- live.innerHTML='<div id="pkStrip"></div><div id="pkCount"></div><button id="pkLeave">離開</button>';
+ live.innerHTML='<div id="pkStrip"></div><button id="pkEye" aria-label="同學影子"></button><div id="pkCount"></div><button id="pkLeave">離開</button>';
  document.body.append(live);
+ const shadowKey='paoku.pk.shadow.'+seat;
+ let showPeers=true;
+ try{showPeers=localStorage.getItem(shadowKey)!=='off'}catch{}
+ function paintShadow(){
+   const label='同學影子 ・ '+(showPeers?'開':'關');
+   const eye=`<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>${showPeers?'':'<path d="M3 3L21 21"/>'}</svg>`;
+   for(const btn of [$('pkShadow'),$('pkEye')]){
+     btn.setAttribute('aria-pressed',String(showPeers));
+     btn.title=label;
+     btn.innerHTML=eye+(btn.id==='pkShadow'?label:'');
+   }
+ }
+ $('pkShadow').onclick=$('pkEye').onclick=()=>{
+   showPeers=!showPeers;
+   if(!showPeers)game.clearPeers();
+   try{localStorage.setItem(shadowKey,showPeers?'on':'off')}catch{}
+   paintShadow();
+ };
+ paintShadow();
  $('pkRule').textContent=test?'不扣券、不記戰績':'第 1 名免費，其他人各用 1 張券。';
  let room=null,s=null,pos={},listeners=[],timer,prepared=0,reported=0,shown='',active=false;
  let busy=false,offline=0,hidden=0,lastSend=0,loss=null,posting=false,settled=0,settling=false;
@@ -279,7 +307,7 @@ window.mountRunPK=function(B,game){
    }
    if(prepared!==s.g){
      prepared=s.g;shown='';loss=null;
-     game.prepare(s,me);
+     game.prepare(s,me,showPeers);
      if(s.phase==='load'&&!document.hidden)loaded()
    }
    if(s.phase==='load'){lobby();return}
@@ -483,7 +511,7 @@ window.mountRunPK=function(B,game){
    const ms=Math.min(now(),s.cutoff??Infinity)-s.start;
    const count=ms<0&&!s.close?String(Math.min(3,Math.ceil(-ms/1000))):'';
    if($('pkCount').textContent!==count)$('pkCount').textContent=count;
-   return {ms,pos,dead:s.dead||{},start:s.start,close:s.close}
+   return {ms,pos,showPeers,players:s.players,dead:s.dead||{},start:s.start,close:s.close}
  }});
  if(B.join){open();if(B.join!=='lobby')enter(false,B.join)}
 };
