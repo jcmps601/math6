@@ -10,6 +10,164 @@ function cleanOutfit(items){
 }
 // Bake painted boxes into one vertex-coloured mesh per occupied slot.
 const outfitCube=new T.BoxGeometry().toNonIndexed()
+// One baked mesh per slot. Bright inlays use unlit vertex colours.
+const battleColors=[
+  [0x15192a,0x444e67,0xff204a],[0xf2f7ff,0x435474,0x27baff],
+  [0x294739,0x996337,0x52ff95],[0x324453,0xd78138,0x65faff],
+  [0x221d33,0xd29b43,0xff3640],[0xfff6df,0xc48a2c,0x4acfff],
+  [0x211938,0x7944a9,0xfa5284],[0x2245a3,0xe6efff,0x26ffef]
+]
+function battlePiece(a,n,box){
+  const k=Math.floor(n/7),slot=n%7,[m,b,l]=battleColors[k],dark=0x0c1221
+  const {head,body,rightHand,leftFoot}=a.joints
+  const p=[head,head,body,body,rightHand,leftFoot.leg,leftFoot][slot]
+  const part=(...args)=>box(p,...args)
+  const sides=fn=>{for(const s of [-1,1])fn(s)}
+  const pair=(c,x,y,z,w,h,d,r=0)=>sides(s=>part(c,x*s,y,z,w,h,d,s*r))
+  if(slot===0){
+    // Wrap the hood on five sides, leaving a window for interchangeable masks.
+    part(m,0,.03,-.28,1.12,.9,.48)
+    part(m,0,.405,0,1.09,.19,1.01)
+    pair(m,.49,.015,.16,.15,.79,.71)
+    part(b,0,.305,.501,1.04,.085,.09)
+    if(k!==2&&k!==6){
+      pair(b,.561,.03,-.07,.095,.33,.34)
+      pair(l,.613,.03,-.06,.022,.17,.16)
+    }
+    if(k===0){
+      pair(b,.32,.46,-.04,.14,.16,.8)
+      pair(m,.54,.38,-.27,.14,.43,.24,-.29)
+      pair(l,.26,.13,-.533,.36,.052,.03,.18)
+    }else if(k===1){
+      part(b,0,.5,-.01,.24,.08,.93)
+      pair(m,.565,.2,-.32,.155,.55,.2,-.44)
+      part(l,0,.12,-.53,.1,.53,.04)
+    }else if(k===2){
+      part(m,0,.54,-.04,.82,.17,.93)
+      part(m,0,.66,-.19,.49,.13,.61);part(m,0,.73,-.31,.26,.13,.34);part(b,0,.45,-.51,.14,.6,.12);part(l,0,.21,-.58,.135,.135,.04,.785)
+      pair(b,.51,.04,.518,.084,.71,.06)
+      part(b,0,.43,.51,1.13,.12,.09)
+    }else if(k===3){
+      part(b,0,.47,-.03,.61,.16,.88)
+      part(dark,.54,.49,0,.065,.71,.07)
+      part(l,.54,.83,0,.13,.13,.13)
+      pair(b,.27,-.295,.475,.35,.15,.15)
+    }else if(k===4||k===5){
+      part(m,0,.53,-.015,.76,.18,.74)
+      part(b,0,.32,.58,.19,.19,.12,.785)
+      for(let j=0;j<3;j++)pair(j===1?b:m,.56+j*.035,.07-j*.19,-.14,.18,.183,.73)
+      if(k===4){
+        pair(b,.31,.46,.56,.55,.14,.12,.44)
+        pair(b,.57,.72,.56,.12,.47,.12,-.26)
+        pair(b,.61,.975,.56,.074,.16,.09,.25)
+      }else for(let j=0;j<3;j++)pair(b,.34+j*.12,.61-j*.055,.56-j*.07,.105,.68,.11,-.56-j*.19)
+      part(l,0,.32,.649,.09,.09,.025,.785)
+    }else if(k===6){
+      part(b,0,.23,0,1.16,.19,1.09)
+      part(dark,0,.23,.557,.46,.16,.04)
+      part(l,0,.23,.59,.11,.11,.04,.78)
+      pair(b,.2,.3,-.65,.38,.14,.17,.5)
+    }else{
+      pair(b,.5,.38,.15,.13,.67,.23,-.35)
+      pair(m,.56,-.12,.15,.19,.34,.51)
+      part(b,0,.48,0,.29,.18,.97)
+      part(l,0,.33,.552,.13,.19,.06)
+    }
+  }else if(slot===1){
+    if(k!==2&&k!==6){
+      part(m,0,-.035,.5,.93,.63,.094)
+      part(dark,0,.064,.562,.93,.215,.045)
+      if(k===3)part(dark,0,-.088,.586,.19,.4,.061)
+      if(k===0||k===1||k===3)part(l,0,k===1?-.021:.064,.595,.86,k===1?.035:.069,.029)
+      else pair(l,.219,.062,.599,.348,.072,.03,.17)
+      pair(b,.266,-.211,.56,.26,.076,.069,.25)
+      part(dark,0,-.207,.574,.185,.2,.065)
+      if(k===4||k===5)pair(b,.14,-.12,.622,.055,.17,.06,.35)
+    }else{
+      part(m,0,-.196,.498,.94,.321,.096)
+      part(b,0,-.304,.557,.9,.086,.044)
+      part(l,-.31,-.19,.55,.066,.066,.03,.785)
+    }
+  }else if(slot===2){
+    if(k<=2){
+      part(b,0,-.04,.066,.72,.1,.177)
+      for(let i=0;i<3;i++)part(m,0,-.134-i*.245,0,.78+i*.105,.25,.086)
+      pair(b,.315,-.37,-.049,.054,.67,.03,k===1?.09:.0)
+      if(k===0){pair(l,.136,-.26,-.07,.32,.051,.042,.59);part(b,0,-.47,-.06,.065,.31,.03)}
+      if(k===1){pair(l,.124,-.39,-.065,.065,.36,.042,.72);part(b,0,-.69,-.06,.98,.06,.04)}
+      if(k===2){part(b,0,-.27,-.075,.245,.245,.045,.785);part(l,0,-.27,-.108,.13,.13,.027,.785)}
+    }else if(k===3){
+      part(b,0,.24,-.38,1.18,.17,.29)
+      pair(m,.285,.026,-.526,.31,.72,.41)
+      pair(b,.285,.12,-.48,.33,.23,.34)
+      pair(l,.285,-.37,-.48,.2,.12,.21)
+      pair(l,.285,.12,-.663,.18,.043,.03)
+    }else if(k===4||k===5){
+      const x=k===5?.32:0
+      part(dark,x,.04,-.461,.13,.31,.46)
+      part(b,x,.57,-.67,.064,1.68,.07)
+      part(m,x,.83,-.737,k===4?.39:.56,1,.065)
+      part(b,x,1.32,-.74,.59,.064,.085)
+      for(let j=0;j<3;j++)part(j===1?l:b,x,1.06-j*.22,-.785,.16,.16,.04,.785)
+    }else if(k===6){
+      part(b,0,.09,-.48,.34,.19,.47)
+      pair(dark,0,.13,-.69,.094,1.46,.085,-.87)
+      pair(b,.53,.54,-.69,.115,.34,.12,-.87)
+      pair(l,.424,.448,-.69,.27,.056,.14,.7)
+    }else{
+      part(dark,0,.04,-.5,.74,.48,.52)
+      for(let i=0;i<3;i++)pair(i===1?b:m,.73-i*.04,.42-i*.265,-.73,.21,1.16-i*.21,.16,-.83)
+      pair(l,.8,.42,-.822,.065,.85,.045,-.83)
+    }
+  }else if(slot===3){
+    part(m,0,.074,0,.713,.61,.57)
+    part(b,0,-.11,0,.75,.105,.604)
+    part(dark,0,-.107,.32,.21,.13,.05)
+    part(l,0,-.107,.35,.108,.054,.017)
+    if(k===2||k===6)pair(b,.127,.14,.298,.11,.39,.042,.52)
+    else{
+      pair(b,.163,.19,.301,.316,.134,.069,.24)
+      part(dark,0,.124,.36,.21,.21,.08,.785)
+      part(l,0,.124,.412,.137,.137,.033,.785)
+      if(!k)for(let j=0;j<3;j++)part(l,-.26+j*.054,.05,.34,.03,.042,.04)
+    }
+    if(k===6)part(b,0,.298,.019,.92,.145,.72)
+    else if(k===4||k===5)for(let j=0;j<3;j++){
+      pair(m,.51+j*.039,.267-j*.12,0,.31,.107,.61,-.11)
+      pair(b,.51+j*.039,.241-j*.12,.31,.302,.034,.026,-.11)
+    }else if(k!==2){
+      pair(m,.5,.22,0,k===7?.47:.33,.237,.49)
+      pair(b,.52,.29,0,k===7?.47:.33,.11,.52)
+      pair(l,.56,.213,.255,.146,.038,.033)
+    }
+  }else if(slot===4){
+    // The grip origin is the centre of the palm, the blade projects outboard.
+    part(dark,.07,0,0,.34,.085,.089)
+    part(b,.212,0,0,.069,.19,.17)
+    if(k===7){
+      part(m,.31,0,.21,.13,.83,.67)
+      part(b,.39,0,.21,.055,.64,.54)
+      part(l,.44,0,.21,.05,.42,.33)
+    }else if(k===3||k===6){
+      part(m,.26,0,0,.145,.28,.25)
+      if(k===6)for(let i=0;i<4;i++)part(b,.26,0,.14,.082,.54,.061,i*.785)
+      part(l,.26,0,.19,.12,.12,.06,.785)
+    }else{
+      part(b,.235,0,.09,.106,.12,.27)
+      part(k<3?l:0xe8efff,.235,0,.72,.104,.105,1.09)
+      part(k<3?0xfffaff:l,.235,.001,.72,.112,.042,1.04)
+      if(k>=4)part(b,.235,0,.19,.32,.07,.09)
+    }
+  }else if(slot===5){
+    part(m,0,0,0,.28,.344,.32)
+    part(b,0,-.02,.171,.21,.123,.041)
+  }else{
+    part(m,0,.118,.043,.32,.218,.45)
+    part(dark,0,.032,.043,.332,.064,.46)
+    part(b,0,.154,.212,.319,.106,.135)
+    part(l,0,.094,-.19,.16,.04,.029)
+  }
+}
 function accessory(a,i,dye,hatOn){
   const {body:B,head:H,crown:C,rightHand:R}=a.joints
   const gold=0xffb317,cream=0xfff7e0,ink=0x203054,red=0xff3449,ice=0x40e6ec,pink=0xff5693
@@ -322,13 +480,13 @@ function accessory(a,i,dye,hatOn){
       if(k===3)hair(0,.65,-.25,.44,.38,.44)
       if(k===4)hair(0,.53,-.53,.4,.39,.46)
       if(k===5)for(const s of [-1,1])hair(s*.44,.53,-.03,.37,.36,.44)
-      if(k===6)for(let j=-2;j<=2;j++)hair(j*.22,.41,.29,.28,.32+(j%2)*.08,.48,-j*.18)
-      if(k===7)for(const s of [-1,1])hair(s*.29,.29,.46,.39,.21,.16,-s*.32)
+      if(k===6){hair(0,.53,.12,.52,.32,.71);for(const s of [-1,1])hair(s*.39,.38,.15,.38,.4,.68)}
+      if(k===7)for(const s of [-1,1]){hair(s*.29,.3,.44,.45,.22,.15,-s*.21);hair(s*.47,-.04,-.12,.18,.94,.65)}
       if(k===8)for(const s of [-1,1])hair(s*.51,.26,-.34,.32,.36,.32)
-      if(k===9)hair(0,.56,0,.28,.34,.9)
+      if(k===9){hair(0,.55,-.08,.32,.29,.74);hair(0,.47,.35,.32,.19,.2);box(H,gold,.54,.15,.04,.035,.1,.42)}
     }
     for(const s of [-1,1]){
-      if(!hatOn)hair(s*.46,.105,.23,.15,k===7?.86:.4,.39)
+      if(!hatOn&&k!==7)hair(s*.46,.105,.23,.15,k===7?.86:.4,.39)
       if(k===8&&!hatOn){
         for(let j=0;j<4;j++)hair(s*(.57+j*.035),.04-j*.18,-.26,.18,.22,.22,j%2?.32:-.32)
         box(H,ice,s*.67,-.41,-.26,.23,.07,.24)
@@ -337,7 +495,7 @@ function accessory(a,i,dye,hatOn){
     if(k===4&&!hatOn){hair(0,.04,-.64,.36,.94,.4);box(H,gold,0,.37,-.64,.39,.085,.42)}
     hair(0,-.2,-.41,.84,k===7?.68:.29,.15)
   }
-  if(i>=110){
+  if(i>=110&&i<126){
     const shoes=i>=118,k=i-(shoes?118:110),foot=a.joints.leftFoot
     const p=shoes?foot:foot.leg
     const main=(shoes?[red,0xffba20,ink,0x1588eb,0xf976b2,0x0fb375,0x945030,0x864bce]:
@@ -363,18 +521,52 @@ function accessory(a,i,dye,hatOn){
       if(k===7)box(p,ice,0,0,.16,.15,.04,.02,.45)
     }
   }
+  if(i>=126)battlePiece(a,i-126,box)
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   geometry.computeVertexNormals()
-  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true}))
+  const battle=i>=126,kind=Math.floor((i-126)/7),slot=(i-126)%7
+  if(battle){
+    if(slot===4&&[0,1,2,4,5].includes(kind)){
+      const v=geometry.attributes.position
+      for(let j=0;j<v.count;j++)v.setX(j,v.getX(j)+.39*Math.max(0,v.getZ(j)))
+      geometry.computeVertexNormals()
+    }
+    const normal=geometry.attributes.normal,color=geometry.attributes.color
+    const light=new T.Color(battleColors[kind][2])
+    for(let j=0;j<color.count;j++){
+      const v=new T.Color().fromBufferAttribute(color,j)
+      const glow=Math.abs(v.r-light.r)+Math.abs(v.g-light.g)+Math.abs(v.b-light.b)<.001
+      v.multiplyScalar(glow?1.65:.78+.21*normal.getY(j)-.16*normal.getX(j)+.117*normal.getZ(j))
+      color.setXYZ(j,v.r,v.g,v.b)
+    }
+  }
+  const mesh=new T.Mesh(geometry,battle?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true}))
+  if(battle&&kind===3&&slot===3){
+    mesh.bracers=[a.joints.leftHand,a.joints.rightHand].map(hand=>{
+      const cuff=new T.Mesh(new T.BoxGeometry(.24,.18,.32),new T.MeshBasicMaterial({color:0xb9662d}))
+      cuff.position.y=-.274;hand.add(cuff);return cuff
+    })
+  }
+  if(battle&&slot===4){if(kind===7)mesh.rotation.y=-.81;mesh.position.set(0,-.37,0);mesh.rotation.x=-.42}
+  if(battle&&slot===2){
+    if(kind<3){mesh.position.set(0,.24,-.386);mesh.cloth=true}
+    if(kind===6){
+      mesh.tails=new T.Group();mesh.add(mesh.tails);mesh.tails.position.set(0,.26,-.78)
+      for(const sign of [-1,1]){
+        const ribbon=new T.Mesh(new T.BoxGeometry(.142,.737,.059),new T.MeshBasicMaterial({color:0xe13772}))
+        ribbon.position.set(sign*.167,-.31,0);ribbon.rotation.z=sign*.43;mesh.tails.add(ribbon)
+      }
+    }
+  }
   if(a.opacity<1){mesh.material.transparent=true;mesh.material.opacity=a.opacity}
-  if(a.root.userData.nightTint)islandNight.tint(mesh.material,a.root.userData.nightTint)
+  if(!battle&&a.root.userData.nightTint)islandNight.tint(mesh.material,a.root.userData.nightTint)
   parent.add(mesh);a.materials?.add(mesh.material)
-  if(i>=110){
+  if(i>=110&&i<126||i>=126&&(i-126)%7>=5){
     mesh.mate=mesh.clone()
     const right=a.joints.rightFoot
-    ;(i>=118?right:right.leg).add(mesh.mate)
+    ;(i>=126?(i-126)%7===6?right:right.leg:i>=118?right:right.leg).add(mesh.mate)
   }
   return mesh
 }
@@ -387,10 +579,15 @@ function dress(a,items,dyes=[0,0,0]){
     const old=a.gear[j]
     if(old){
       a.materials?.delete(old.material);old.removeFromParent();old.mate?.removeFromParent()
+      old.bracers?.forEach(o=>{o.removeFromParent();o.geometry.dispose();o.material.dispose()})
+      old.tails?.children.forEach(o=>{o.geometry.dispose();o.material.dispose()})
       old.geometry.dispose();old.material.dispose()
     }
     a.gear[j]=id?accessory(a,id-1,fabric[j===5?dyes[1]:dyes[0]],!!next[0]):null
   })
+  if(a.gear[5])a.gear[5].scale.setScalar(next[0]>=127?.001:1)
+  const suit=next[3]>=127?battleColors[Math.floor((next[3]-127)/7)]:null
+  if(suit)a.tint(suit[0],fabric[dyes[1]]||(next[5]?0x613928:null),skinTones[dyes[2]])
   a.hairTint=dyes[1];a.shade=dyes[0];a.outfit=next
 }
 function createWardrobe(){
@@ -435,7 +632,7 @@ function createWardrobe(){
     preview.setColor(room.baseColor())
     dress(preview,set||outfitSlots.map(ids=>ids.includes(id)?id:0))
     preview.root.rotation.y=outfitSlots[2].includes(id)||id===109?2.65:id===105?1.22:.25
-    const zoom=id>110?.68:id>100?.91:1.55,offset=id>110?-.8:id>100?.32:0
+    const zoom=id>=127?1.64:id>110?.68:id>100?.91:1.55,offset=id>=127?0:id>110?-.8:id>100?.32:0
     cam.left=-zoom*1.065;cam.right=zoom*1.065;cam.top=zoom+offset;cam.bottom=-zoom+offset;cam.updateProjectionMatrix()
     const thumb=document.createElement('canvas')
     thumb.width=size;thumb.height=Math.round(size*136/144)
@@ -751,10 +948,10 @@ function createWardrobe(){
           b.setAttribute('aria-pressed',tints[channel]===j)
         })
       }else if(slot===8){
-        const order=IslandStyles.sets.map((set,k)=>({set,k,rank:Math.max(...set.map(rank))}))
-        order.sort((a,b)=>a.rank-b.rank).forEach(({set,k})=>tile('s'+k,set[0],IslandStyles.themes[k][0],setIndex===k,()=>{draft=[...set,...draft.slice(5)];update()},set))
+        const order=IslandStyles.sets.slice(0,world.localPlay?20:12).map((set,k)=>({set,k,rank:Math.max(...set.filter(Boolean).map(rank))}))
+        order.sort((a,b)=>a.rank-b.rank||Number(b.k>=12)-Number(a.k>=12)).forEach(({set,k})=>tile('s'+k,set[0],IslandStyles.themes[k][0],setIndex===k,()=>{draft=set.length===8?set.map(n=>n):[...set,...draft.slice(5)];if(set.length===8)draft[5]=0;update()},set))
       }else{
-        for(const id of [...outfitSlots[slot].filter(id=>id<=40||state.free||state.extras).sort((a,b)=>rank(a)-rank(b)),0])tile(id,id,outfitNames[id],draft[slot]===id,()=>{draft[slot]=id;update()})
+        for(const id of [...outfitSlots[slot].filter(id=>(id<127||world.localPlay)&&(id<=40||state.free||state.extras)).sort((a,b)=>rank(a)-rank(b)),0])tile(id,id,outfitNames[id],draft[slot]===id,()=>{draft[slot]=id;update()})
       }
       choices.scrollTop=offset
       dress(preview,draft,tints);draw();controls()

@@ -29,6 +29,26 @@ const IslandStyles=(()=>{
     slots.push(ids)
     for(const id of ids)([106,110,116,118,126].includes(id)?rare:free).push(id)
   }
+  const heroes=[
+    '暗影星騎士 夜蝕戰盔 赤光目鏡 長夜披風 暗星胸甲 紅能量劍 暗影戰褲 黑鋼靴',
+    '白銀星騎士 晨星戰盔 藍光目鏡 雪白披風 銀星胸甲 藍能量劍 白銀戰褲 銀翼靴',
+    '星際劍客 旅人風帽 星沙面巾 森林斗篷 劍客服 綠能量劍 遠行褲 旅人靴',
+    '太空遊俠 流星頭盔 追蹤面罩 噴射背包 遊俠護甲 探測器 航行褲 推進靴',
+    '黑武士 月牙兜 夜叉面甲 黑羽旗 黑鐵鎧甲 赤月刀 黑甲戰褲 黑甲靴',
+    '白武士 金翼兜 霜雪面甲 白金背旗 白金鎧甲 流光刀 白甲戰褲 白甲靴',
+    '忍者 疾風頭巾 夜行面罩 雙刀飄帶 忍者服 飛星 忍者褲 忍者鞋',
+    '機甲戰士 雷霆戰盔 電光面罩 機械翼 核心裝甲 能量盾 機甲戰褲 動力靴'
+  ].map(line=>line.split(' '))
+  heroes.forEach(([title,...parts],k)=>{
+    themes.push([title])
+    const set=[]
+    parts.forEach((name,i)=>{
+      const slot=i<5?i:i+1,id=101+names.length
+      names.push(name);slots[slot].push(id);set[slot]=id
+      ;([0,1,4,5].includes(k)?rare:free).push(id)
+    })
+    sets.push(set)
+  })
   const valid=v=>Array.isArray(v)&&v.length===3&&v.every((n,j)=>Number.isInteger(n)&&n>=0&&n<=(j===2?5:12))
   return {names,slots,themes,sets,rare,free,valid}
 })()

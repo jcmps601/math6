@@ -10,6 +10,12 @@ function tile(type,side){
   if(design?.color){
     const p=design.pattern,shadow='#35274547',shine='#ffffff70'
     if(!p)return c
+    if(p==='葉'){
+      let seed=type*937+side
+      const next=()=>{seed=Math.imul(seed,1664525)+1013904223|0;return seed>>>16}
+      for(let j=0;j<56;j++)rect(j%2?'#fff4':'#80313538',next()%32,next()%32,2+next()%4,2+next()%4)
+      return c
+    }
     if(p==='音符'){
       if(side===1){
         rect('#fff',7,19,10,7);rect('#fff',15,6,3,17);rect('#fff',18,7,6,4);rect('#fff',22,10,3,4)
@@ -492,6 +498,11 @@ function createTerrain(scene,world){
         for(let k=0;k<24;k+=6,n++){
           pos[n*3]=X0+b[k];pos[n*3+1]=Y0+b[k+1];pos[n*3+2]=Z0+b[k+2];
           uv[n*2]=b[k+3];uv[n*2+1]=b[k+4];
+          if(def.pattern==='葉'){
+            const seed=Math.imul(Math.imul(x+1,743)^Math.imul(y+3,137)^Math.imul(z+7,823),0x9e3779b1)>>>28
+            const j=(k+6*(seed%4))%24
+            uv[n*2]=b[j+3];uv[n*2+1]=b[j+4]
+          }
           let light=b[k+5]*variation;
           if(q.top){
             const adj=get(x+(k===6||k===12?1:-1),y+1,z)||get(x,y+1,z+(k>=12?-1:1));
@@ -590,6 +601,7 @@ function createTerrain(scene,world){
   all();return {lighting,chunks:near,build,all,update,map,halo:halos.material,quads:code=>templates.get(code)||bake(code),get ready(){return !pending.length}};
 }
 const colors=['#ff6846','#ffbd22','#24c999','#358aff','#9760ee','#ff70ac'];
+const reduceIslandMotion=matchMedia("(prefers-reduced-motion: reduce)")
 function createAvatar(options={}){
   const root=new T.Group(), joints={},paint=new T.MeshStandardMaterial({color:colors[options.color||0]});
   function joint(name,parent,x,y,z){
@@ -650,7 +662,14 @@ function createAvatar(options={}){
     if(this.outfit?.[2]>40){
       const pack=this.gear[2];
       pack.scale.z=asleep?.18:rest?.58:1;
-      pack.position.z=rest?-.26*(1-pack.scale.z):0;
+      pack.position.z=pack.cloth?(rest?-.31:-.4):rest?-.26*(1-pack.scale.z):0
+      const cloth=pack.cloth?pack:pack.tails
+      if(cloth){
+        const moving=rest||reduceIslandMotion.matches||eco?0:walk
+        cloth.rotation.x=moving*(.33+.3*stride+.15*Math.sin(phase*2))
+        cloth.rotation.z=moving*.1*Math.sin(phase)
+        cloth.scale.y=rest?.44:1
+      }
     }
     body.position.z=asleep?-.26:.04*lean;
     head.position.z=asleep?.26:0;
@@ -742,7 +761,13 @@ function createAvatar(options={}){
       f.leg.rotation.x=Math.atan2(dz,dy);
       f.leg.scale.y=Math.max(.25,Math.hypot(dy,dz)+.055)/.33;
       f.arm=hands[i].rotation.x;
-      if(i)hands[i].rotation.x-=wave*1.95;
+      if(i){
+        const blade=this.gear?.[4]
+        if(this.outfit?.[4]>=127){
+          hands[i].rotation.x=T.MathUtils.clamp(hands[i].rotation.x*.46-wave*.95,-1.38,.29)
+          blade.rotation.x=-.58-hands[i].rotation.x*.53-body.rotation.x
+        }else hands[i].rotation.x-=wave*1.95
+      }
     });
   }
   let base=options.color||0,shirt,hair;

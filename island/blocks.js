@@ -489,8 +489,8 @@ const IslandBlocks=(()=>{
   }
   section='飲料'
   const pearls=seq(4,r=>seq(5,j=>rotate(B(4.6+j*1.4,1.15+j%2*1.35,11.7,1.15,1.25,.65,dark),r))).flat()
-  drink('珍珠奶茶',tone('dc9d60'),[[...B(8.6,9.4,7,1.7,7,1.7,coal),false,-.32],...pearls,
-    ...seq(4,i=>rotate(B(3.6,.5,12.4,8.8,9.5,.15,8),i))])
+  drink('珍珠奶茶',tone('ce803e'),[[...B(8.6,9.4,7,1.7,7,1.7,coal),false,-.32],...pearls,
+    ...seq(4,i=>rotate(B(4,1,12,.34,9,.15,sky),i))])
   drink('果汁',orange,[B(6,11,7,1,5,1,leaf),B(9,8.7,11.8,5,5,1,orange),B(10,9.7,12.8,3,3,.4,gold),B(11,9.6,13.2,.55,3,.2,cream)])
   drink('牛奶',snow,[B(5,11,5,6,2,6,blue),B(5,13,7,6,2,2,snow),B(6,4,12,4,4,.3,blue),B(7,5,12.3,2,2,.2,snow)])
   section='速食'
@@ -591,11 +591,9 @@ const IslandBlocks=(()=>{
     return [B(x,0,z,.65,h,.65,toast),B(x-.6,h,z-.5,1.85,3.5,1.65,gold),B(x,h+3.5,z,.65,1.4,.65,cream)]
   }).flat(),pass)
   make('紅蘿蔔',seq(4,i=>[B(2+i%2*7,0,2+(i>>1)*7,5,4,5,orange),B(3+i%2*7,4,3+(i>>1)*7,3,6,2,leaf),B(2+i%2*7,6,3+(i>>1)*7,5,2,2,lime)]).flat(),pass)
-  make('番茄',[B(7,0,7,1.5,16,1.5,toast),B(8.4,0,7.4,1.2,14,1.6,leaf),
-    ...seq(4,i=>{
-      const x=i%2?10:2,y=2+i*2.4,z=i<2?9:4
-      return [B(Math.min(x+1,8),y+3,z-1,6.4,1,5.5,leaf),B(x,y,z,3.8,3.5,4,tomato),B(x+.7,y+3.5,z+.6,2,1,2,lime)]
-    }).flat(),B(5,13,6,7,2,3,leaf),B(4,10,9,4,2,2,lime)],pass)
+  make('番茄',[center(0,1.4,16,1.4,leaf),B(6,0,6,1,16,1,toast),
+    ...pair(i=>[B(3,6+i*6,7,10,1,2,leaf),B(2,2+i*6,6,4.6,4.3,5,tomato),B(9.4,2+i*6,6,4.6,4.3,5,tomato)]),
+    center(14,8,1.6,3,lime)],pass)
   for(const [i,n] of ['南瓜','西瓜'].entries())make(n,[center(0,13,11,13,i?lime:orange),...seq(3,k=>B(2+k*5,0,1,2,11.5,14,i?leaf:tone('ef6818'))),center(11,3,3,3,leaf)])
   section='學校'
   const counter=[B(1,0,2,14,13,12,cocoa),B(0,13,1,16,2,14,toast)]
@@ -620,13 +618,22 @@ const IslandBlocks=(()=>{
   make('攤位棚',poles,{dir:true,more:[[0,1,0,[...poles,...awning,...seq(5,i=>B(i*3.2,8,14,3.2,3,2,i%2?snow:tomato))]]]})
   section='遊樂園'
   make('旋轉木馬座',[center(0,16,2,16,tomato),center(2,2,14,2,gold),center(6,13,5,6,snow),center(10,6,2,7,tomato),B(11,9,5,4,6,6,snow),B(10,11,5,2,5,6,pink),B(13,13,11,1,1,.2,coal),...pair(i=>B(3+i*8,3,6,2,3,4,snow))],{dir:true,sit:12})
-  make('氣球攤',[...counter,center(15,2,1,2,coal)],{dir:true,more:[[0,1,0,seq(3,i=>[B(2+i*5,0,7,1,6+i*2,1,coal),B(.5+i*5,4+i*2,5,5,7,6,[pink,sky,gold][i]),B(1+i*5,8+i*2,11,1,2,.3,snow)]).flat()]]})
-  make('爆米花車',[center(3,14,5,12,tomato),center(8,12,5,10,8),center(13,16,2,14,tomato),...pair(i=>[B(2+i*8,0,13,5,5,2,coal),B(3+i*8,1,15,3,3,.3,snow),B(1+i*13,8,12,1,5,1,gold)]),...seq(5,i=>B(3+i*2,8,12,2,2+i%3,1,cream))],dir)
+  make('氣球攤',[...counter,center(15,2,1,2,coal)],{dir:true,more:[[0,1,0,seq(3,i=>{
+    const x=2.65+5.3*i,h=[7,10,6][i],c=[pink,sky,gold][i]
+    return [bar(8,0,x,h,.24,7.8,.25,coal),B(x-.55,h-.45,7.5,1.1,1,1,c),
+      B(x-2.46,h+.8,5.5,4.92,4,5,c),B(x-1.75,h,6,3.5,5.7,4,c),B(x-1.4,h+3.2,10.5,1,1.3,.2,snow)]
+  }).flat()]]})
+  function wheel(x,z,t){
+    return [B(x-1.08,0,z,2.16,5,1.6,coal),B(x-2.5,1.42,z,5,2.16,1.6,coal),
+      ...pair(i=>pair(j=>bar(x+(i?1:-1)*1.08,2.5+(j?1:-1)*2.1,x+(i?1:-1)*2.1,2.5+(j?1:-1)*1.08,.92,z,1.6,coal))),
+      B(x-1.25,1.25,z+1.6,2.5,2.5,.3,t)]
+  }
+  make('爆米花車',[center(3,14,5,12,tomato),center(8,12,5,10,8),center(13,16,2,14,tomato),...pair(i=>[...wheel(4.5+i*8,13.9,snow),B(1+i*13,8,12,1,5,1,gold)]),...seq(5,i=>B(3+i*2,8,12,2,2+i%3,1,cream))],dir)
   make('售票亭',counter.concat([B(2,4,14,12,6,1,tomato),B(4,6,15,8,2,.3,gold)]),{dir:true,more:[[0,1,0,[...poles,...awning,B(0,0,12,2,12,2,tomato),B(14,0,12,2,12,2,tomato)]]]})
   const plank=(y,c)=>[B(0,y,5,16,1.5,6,gold),B(c?10:0,y+1.5,5,6,1,6,tomato),B(c?9:6,y+1.5,7,1,4,2,coal)]
   make('蹺蹺板',[...plank(4,false),B(12,0,4,4,4,8,blue),B(15,4,6,1,3,4,blue)],{dir:true,more:[[1,0,0,[...plank(6,true),B(0,0,4,4,6,8,blue)]]]})
   section='交通'
-  const wheels=pair(i=>[B(1+i*9,0,11,5,5,2.45,coal),B(2+i*9,1,13.45,3,3,.3,steel)])
+  const wheels=pair(i=>wheel(3.5+i*9,12.8,steel))
   make('小汽車',[center(2,16,5,10,tomato),center(7,10,4,9,sky),center(11,10,1,9,tomato),B(7,7,12.5,1,4,.4,coal),...wheels,...pair(i=>B(15,4,4+i*6,1,2,2,gold))],dir)
   // A narrow bar between two points in the plane of the wheels.
   function bar(x,y,X,Y,w,z,d,t){
@@ -658,7 +665,7 @@ const IslandBlocks=(()=>{
   const chute=(x,y,w,t)=>[...B(x,y,3,w,1,13,t),false,0,0,11]
   list[121].art=[chute(2,12,12,blue),...pair(i=>[chute(i*13+1,14,1.9,gold),B(1+i*12,0,0,2,16,2,tomato)]),
     B(1,12,0,14,1,3,blue),...seq(4,i=>B(3,2+i*3,0,10,1,1,gold))]
-  list[231].art=seq(3,i=>[B(3+5*i,i*2,1,1,16-i*2,1,leaf),...seq(3,j=>B(1+i*5+j%2*2,i*2+j*4,2,3,3,1,(i+j)%2?lime:leaf))]).flat()
+  list[231].art=seq(3,i=>[B(3+5*i,i*2,1,1,16-i*2,1,leaf),...seq(3,j=>B(1+i*5+j%2*2,i*2+j*4,1.7,3,3,1.3,(i+j)%2?lime:leaf))]).flat()
   const pool=[center(0,16,3,16,steel),center(3,14,.5,14,sky)]
   list[63].art=[...pool,...stack(3.5,[4,3,steel],[10,1.5,steel],[8,.6,blue],[2,7,sky]),...pair(i=>[B(3+i*9,3.5,7,1,5,2,blue),B(5+i*5,11,7,1,3,2,sky),B(6+i*3,13,7,1,1,2,sky)])]
   list[122].art=[...pool,center(3.5,7,3,8,snow),center(6,9,5,7,gold),B(6,10,8,5,5,5,gold),B(6,11,13,5,1,2,orange),B(7,3,14,2,8,1,sky),...pair(i=>[B(6+i*4,13,13,1,1,.4,coal),B(2+i*10,7,6,2,3,4,orange)])]
@@ -673,6 +680,10 @@ const IslandBlocks=(()=>{
       d.art=[[...B(0,0,0,16,16,16,tile),false,0,0,16]]
     }
     d.views=seq(4,r=>d.art.map(b=>rotate(b,r)))
+  }
+  for(const d of list.slice(258))if(d.ridge){
+    const tile=67+textures.push({color:d.paint,pattern:'瓦'})
+    for(const b of d.model)b[6]=tile
   }
   for(const d of list.slice(258))if(d.pattern){
     d.model[0][6]=67+textures.push({color:d.paint,pattern:d.pattern})
