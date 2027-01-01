@@ -20,6 +20,13 @@ page=page.replace(/^const bankIndex432=.*$/m,()=> 'const bankIndex432='+JSON.str
 page=page.replace(/\/\* rewards432 \*\/[\s\S]*?\/\* end rewards432 \*\//,()=> '/* rewards432 */\n'+read('xmas.js')+'\n'+read('xmas-bridge.js')+'\n/* end rewards432 */');
 fs.writeFileSync('learn.html',page);
 const files=evaluate(worker.slice(0,worker.indexOf('const SDK'))+';[...CORE,...PAGES]');
+const gate=read('tools/game-gate.js').trim();
+for(const p of files.filter(p=>p.endsWith('.html'))){
+  const source=read(p);
+  if(source.includes('<script data-gate436>')){
+    fs.writeFileSync(p,source.replace(/<script data-gate436>[\s\S]*?<\/script>/,()=>'<script data-gate436>\n'+gate+'\n</script>'));
+  }
+}
 const hashes={};
 for(const p of files){
   if(!fs.existsSync(p))throw Error('Missing '+p);

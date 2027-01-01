@@ -1,5 +1,5 @@
 /* 601 學習平台。版本與 learn.html APP_VER 一起更新。 */
-const CACHE = 'learn601-v435';
+const CACHE = 'learn601-v436';
 /* 圖片、錄音另外放一個「不跟著版本清掉」的櫃子：學生按「帶回家前準備」下載的東西，平台改版後還在 */
 const ASSETS = 'learn601-assets';
 // learn.html 的 modules376 在 pako 或 run296 載入失敗時會中止啟動。
@@ -24,7 +24,7 @@ const SDK = ['app', 'database', 'auth'].map(n => `https://www.gstatic.com/fireba
 // 版本相依的 HTML、JS、CSS 只從同版讀取。跨版複製前核對實際內容（忽略換行格式）。
 // 改版時執行 node tools/refresh-site.cjs 更新檔案摘要與題型索引。
 const HASH432=/* digest */{
-  "./learn.html": "bNWabo8IUaS+xIJRYlSPPgnWjPBP3S5taenMCHM9HkY=",
+  "./learn.html": "b2FiOIhyObzgzFU7t3/p34lWwaT6YrXmn5ffAe37LqI=",
   "./pako-2.1.0.js": "a8ly/L8k8pUerRZA+VsNrI9UWMYeBckkyAZvyJl/zmg=",
   "./run296.js": "ZMZZn1iP5hDiAIMpmTNoxU0Dkb1s4QqrEg9V+olMvHg=",
   "./island-trial401.html": "1TSuRa54qANwf2fFi9St7rKRFWaOY0UrrR9aB0iGKzw=",
@@ -67,7 +67,7 @@ const HASH432=/* digest */{
   "./party-trial306.html": "0tgma8ie43o88UX7Hvyj2WX0Cz3wUPksGWkPpb5xaLk=",
   "./tank-trial306.js": "NFUDKGj/AlJnCdwkJ6FJ7CySzooKgNG1u2jGkC0L/YY=",
   "./tankv-trial306.js": "vYue5SKjdxLQutorXpPmtj7kWJYxp1ZKi3lFXaodXNc=",
-  "./farm-td.html": "3JQwXNl5HvGzL7hN6sgtjuvDb8+64KtjKwIeZULnavs=",
+  "./farm-td.html": "VQRPNILmWCsNq1eksgnK2mT2fIHhSeaOE4OCAAXHiuw=",
   "./farm-td.js": "vxtwSYwNulNOS5pzsJP5kwHlFuL73OQU6/rXnl4tJYs=",
   "./farm-td.css": "h0sMf0MgwxIidRpXEG/uWDas3/3N8vKlp0Jb70mtdUQ=",
   "./island/night.js": "45FgUi9nrceXEmsX2Q4qFCMuAlDauThZnuTkG28OFYs=",
@@ -100,12 +100,12 @@ const HASH432=/* digest */{
   "./teacher.html": "g4PyMR52fwU3HBbJ32/8EQwSdk64qdCqLIbeRX85vnI=",
   "./teacher.webmanifest": "visDdM5H2gS3waza+sSGFJtfR1vP2VRk5Oy1raH+IVQ=",
   "./record-chase367.js": "3SNGnQAgK02uPe4pvWWhfUJdDRLbyUtXNEIQZXogCJM=",
-  "./paoku.html": "GgsqSIJQmZnn9ck1tepoaZ9KwmxVcb4iLtLnbqKkld0=",
+  "./paoku.html": "2qD9qw3w1k+yLAK41aQS0WpUdT48TeOh807Rd0ImVS8=",
   "./paoku-pk.js": "N6DaW1twkstH7SONzxDVnrBhaDeHrImxCmq34IEofjM=",
   "./invite-list.js": "OWHyCD3E2MUyAfs9ItUyos2PffBgAdxdqVwKMGuUPjQ=",
   "./draw-modes.js": "Wb6SAzHVfB1XigYOXM4nqSglYKHFAG4fIRognaocYxE=",
   "./draw-modes.css": "7wEaiqlmH9K/sgU0B99hF67N1kN6UFD7VfhYGv0G/Io=",
-  "./jiezou.html": "daG5rGZ1/BAHqBm5VR5JXU8O6L1ITmdxUnoAMHXK4SQ=",
+  "./jiezou.html": "CctcefhcF+tJWujfsBNYjcrg3UN+Z3dO0o58NCELDok=",
   "./jiezou-isles353.html": "nYRyIjKUEQhwyCcMsJMDAduWvRSwRax3Z2XrlaiMpvs=",
   "./workshop341.js": "d4/GZBYYYLxWFxOHUrWJEiLU/yUqn2i4E7spIUXyuPQ=",
   "./winter290.js": "BW1pcvNuB8KSKUECGDRJlkIrDbbAl0camLGiRQxUNOI=",
@@ -114,20 +114,20 @@ const HASH432=/* digest */{
   "./xmas-carols.js": "evXXAEfQzaFmkWOV4Se+yAHuF1Xljl5wo+wFIIRu6bQ=",
   "./xmas-games.js": "NtoR9JUhLvGRMX6ux0LcrWjfw0et+rYglbz4/zkvNDI=",
   "./xmas-games.css": "y1sLn5qR0sZ3CuGxkFyXv7wdNsiwHiPA1vABZtGhW3g=",
-  "./game.html": "F1gvs3g0ICoAKyK5gShPAN66B9+izLYHSklVBKEoi8Q=",
-  "./chess.html": "n54euKDYDDz4nmvAilrKrUug4scBl4dYU+YqqT+caZg=",
+  "./game.html": "ixnjUp67y+fS3BYMBSonwOm9+8Vs2OdjKMyJJWO//PY=",
+  "./chess.html": "dAPMgNNYNSPgN0ndN8/oYGlqGWla/U3gTrHJjXbDLk4=",
   "./xq.js": "A2UuUKJQ3PgwzAlKhOFceMERaW1uIOirz6zZv9fDK10=",
   "./aq.js": "Db3HRJbOE82mBqhjZCxDgIMdd0+7ZkV2uUvnzznnXGk=",
   "./tank.js": "M3rwo8QWuCswO81UovP7JQfhymFh7sXqfgCgdvSqLOQ=",
   "./tank-look.js": "ESWDU0glcIOrSStZsuIINa9zPMJ6Z4VIFWpkVNeZUJs=",
   "./tank-look.css": "QjyDXO06CN2S2fOp1F4qtNyHBzuTHFM/PQ/KHyJcwGc=",
   "./tankv.js": "Vd3MmfSigGj9+hGqZWbXyy38OKjUG+fys8mf1/99n38=",
-  "./party.html": "QGF2n7pF35zPzdvzoHx1M/pMNZmjxSVEZXIHIiEyQog=",
-  "./coop.html": "wqWGZ7DtL6fwWltbvVom4XThg03Vq6C4vvHsd4uBCg8=",
-  "./sling.html": "1l2NpcCTuN//gqeMPRtLCgpyZjGKzFzFreZVImuxHvw=",
+  "./party.html": "wB7nDwFrVxgpN9EjOvI2Doeu54QwhrqybmOCIOnh95A=",
+  "./coop.html": "CGbesf53qcZ3W5aRJadj2S6om409h01kJ7/DIl81snU=",
+  "./sling.html": "rWQ7glK6RDrt+KfhY6i936ymycjFOWfW+1MJidkGjVw=",
   "./ps.js": "/0zMBaZMMAIrPDd8CKd1aNo2P+y5N8DHDr4al7P2bkk=",
   "./ps2.js": "tu44jRWanRPe8FtUfDcYHzFd82Vt+e2Ui7cMtc7apcY=",
-  "./blocks.html": "W40b5gMSVm1IFg21m84J2yA7Okwdnt0jkxPnDeXgQJU=",
+  "./blocks.html": "lxcTyo+TsCcMqBUxY9xardBRMXUuDfIdjdOfAZFBzD0=",
   "./bk.js": "wjiTG3f32QYq/CnyMi1betfA9nZAr5L97FIdleJuwSA=",
   "./fish.html": "FkjeCfSF+sQRegct/iatsKFaYyZm/nUswoxniwpRa9w=",
   "./fish.js": "wQ+vkPVlf4zqVWJsBFngek0lCob3xjKVsWHWpHzeFOU=",
@@ -135,7 +135,7 @@ const HASH432=/* digest */{
   "./sky.js": "GB7GCik0BTmdVvOTAcucNexGO9FVVWHDm1DIAv5it/c=",
   "./sky-items.js": "VrrEPW+i0mo68J0s4FwBcEA9qIwEckby9gj2j6uhrEU=",
   "./skyrace.js": "fubWWdx0gsCPZvYUjM2bNnq3JhAfUlg+2fyCZPc+ERw=",
-  "./draw.html": "NqEVBDUBuQ9DBnb6LIzcF+MviawaWUW6H/XCPNsxn+M=",
+  "./draw.html": "Z99ba1JG/tVTwyexwonel8FP1QjoIrInFSV9icH0Ibw=",
   "./ico.js": "0uGq3Gx00Ge1oYYQFodCIgCWSrGzWBSjeofR0M9LsS0=",
   "./am.js": "oaQ6kdiDzNDdQMqYl1jK+QOGvcYKyONTgmqgHlUlgpI=",
   "./pet.js": "E5lMDsXN0Jw/pTYvEU3sYEBnPdNfFFCVbNgJo/lzzCw=",
@@ -238,6 +238,7 @@ async function warm432(){
   return missing.length
 }
 self.addEventListener('message',e=>{
+  if(e.data==='version436'){e.ports[0]?.postMessage(CACHE);return}
   if(e.data==='hold432'){hold432=Date.now()+4000;return}
   if(e.data!=='warm432')return;
   warming432??=warm432().finally(()=>warming432=null);
