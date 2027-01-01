@@ -11,7 +11,8 @@ function say(text='',ms=1900){
 }
 const p=new T.Vector3(),scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,140);
 const visual=new T.Vector3();
-const terrainChanged=(ids,range)=>{if(!range.source)terrain.build(ids,range);queueSave()}
+let terrainRevision=0
+const terrainChanged=(ids,range)=>{terrainRevision++;if(!range.source)terrain.build(ids,range);queueSave()}
 const world=createIsland(p,terrainChanged,visual);
 const controls=createControls();
 const flowHints={sea:'海裡不能倒，換到岸上試試！',waterFull:'島上已經有 64 個水源，先拆掉一個吧！',lavaFull:'島上已經有 32 個岩漿源，先拆掉一個吧！'};
@@ -47,6 +48,7 @@ const collection=islandCollection(scene);
 terrainChanged.lighting=terrain.lighting.edit
 terrainChanged.attachments=collection.refit
 const liquids=liquidView(scene,world,terrain.halo,terrain.lighting);
+avatar.root.userData.islandActor=true;
 scene.add(avatar.root,new T.HemisphereLight(0xfffaf1,0xffe4db,1.95));
 const sun=new T.DirectionalLight(0xfff5dc,2.05);sun.position.set(-6,10,5);scene.add(sun);
 scene.fog=new T.Fog(0xd4f7ff,18,42);

@@ -259,6 +259,7 @@ export function createWalkers(scene,w){
       if(dist>=18&&distant(a)){root.visible=false;a.started=false;continue}
       const time=seconds%3600+seed%17
       const facing=turnTo(a,pos.angle,Math.min(.08,seconds-(a.time||seconds)))
+      const fadeStep=Math.min(.085,Math.max(0,seconds-(a.time??seconds))*4.4)
       a.time=seconds;a.last=pos
       const sleep=pos.mode==='sleep'&&(facing||low)
       root.scale.y=a.scaleY*(low?Math.min(1,.97/a.height):1)
@@ -266,6 +267,19 @@ export function createWalkers(scene,w){
       a.started=true
       pet.pose(sleep?'sleep':pos.mode==='sleep'?'idle':pos.mode,time,dist)
       constrain(w,a,pos)
+      const center=sphere.center.copy(root.position)
+      center.y+=a.height*.5
+      const distance=center.distanceTo(camera.position)
+      let opacity=.05+.95*T.MathUtils.smoothstep(distance,.5,1.5)
+      for(const actor of scene.children){
+        if(!actor.userData.islandActor||!actor.visible)continue
+        const dx=center.x-actor.position.x,dz=center.z-actor.position.z
+        if(dx*dx+dz*dz<1.44&&Math.abs(center.y-actor.position.y-.85)<1.5)
+          opacity=Math.min(opacity,.4)
+      }
+      const previous=a.opacity??opacity
+      a.opacity=previous+Math.max(-fadeStep,Math.min(fadeStep,opacity-previous))
+      pet.fade*=a.opacity
       if(sleep&&!low&&dist<18)showZ(a,time)
     }
   }

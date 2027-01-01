@@ -32,12 +32,26 @@ function grain(){
  let map=new T.CanvasTexture(c);map.magFilter=T.NearestFilter;return map
 }
 const solid=batch(new T.MeshLambertMaterial({map:grain()})),light=batch(new T.MeshBasicMaterial({fog:false})),ghost=batch(new T.MeshBasicMaterial({transparent:true,opacity:.085,depthWrite:false})),spike=batch(new T.MeshLambertMaterial(),new T.ConeGeometry(.65,1,4)),shadow=batch(new T.MeshBasicMaterial({transparent:true,opacity:.32,depthWrite:false}),new T.CylinderGeometry(.5,.5,1,10))
-let sight,fadeObject=false
+// A shared depth pass prevents multiple translucent bodies from accumulating.
+const veil=batch(new T.MeshLambertMaterial({transparent:true,depthWrite:false,depthFunc:T.EqualDepth}))
+const silhouette=batch(new T.MeshBasicMaterial({colorWrite:false}))
+silhouette.instanceMatrix=veil.instanceMatrix
+silhouette.renderOrder=5
+const alpha=new T.InstancedBufferAttribute(new Float32Array(2100),1)
+veil.geometry.setAttribute('coverageAlpha',alpha)
+veil.material.onBeforeCompile=shader=>{
+ shader.vertexShader='attribute float coverageAlpha; varying float visibility;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n visibility=coverageAlpha;')
+ shader.fragmentShader='varying float visibility;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=visibility;\n#include <opaque_fragment>')
+}
+let sight,fadeObject=false,visibility=1
+const fades=new WeakMap(),wounds=new WeakMap()
+const muzzlePoint=new T.Vector3()
+let impact=null,contact=null
 const paletteCache=new Map()
 function box(x,y,z,width,height,depth,tint,yaw=0,batchMesh=solid,tilt=0){
- if(fadeObject)batchMesh=ghost
+ if(fadeObject){batchMesh=veil;alpha.array[veil.count]=visibility}
  const index=batchMesh.count++,offset=index*16,matrix=batchMesh.instanceMatrix.array
- const c=Math.cos(yaw),s=Math.sin(yaw),roll=Math.cos(tilt),lean=Math.sin(tilt)
+ const c=yaw?Math.cos(yaw):1,s=yaw?Math.sin(yaw):0,roll=tilt?Math.cos(tilt):1,lean=tilt?Math.sin(tilt):0
  // Column major Y rotation followed by local Z tilt, then scale.
  matrix[offset]=c*roll*width;matrix[offset+1]=lean*width;matrix[offset+2]=-s*roll*width
  matrix[offset+4]=-c*lean*height;matrix[offset+5]=roll*height;matrix[offset+6]=s*lean*height
@@ -45,7 +59,9 @@ function box(x,y,z,width,height,depth,tint,yaw=0,batchMesh=solid,tilt=0){
  matrix[offset+12]=x;matrix[offset+13]=y;matrix[offset+14]=z
  let paint=paletteCache.get(tint)
  if(!paint){paint=new T.Color(tint);paletteCache.set(tint,paint)}
- batchMesh.setColorAt(index,paint)
+ const colors=batchMesh.instanceColor?.array
+ if(colors){colors[index*3]=paint.r;colors[index*3+1]=paint.g;colors[index*3+2]=paint.b}
+ else batchMesh.setColorAt(index,paint)
 }
 let canvas=document.createElement('canvas');canvas.width=canvas.height=256
 let ctx=canvas.getContext('2d')
@@ -118,15 +134,24 @@ function building(o,buildings){
  }
 }
 function monster(enemy,tick){
- const {x,z,k:kind,a:yaw,elite,flash,ice,lift=0,pounce=0,roar=0}=enemy
+ let {x,z,k:kind,a:yaw,elite,flash,ice,lift=0,pounce=0,roar=0}=enemy
  const boss=kind===2,heavy=kind===1||boss,burrow=kind===4
  const bounds=monsterBounds(sight,enemy),scale=bounds.scale
- fadeObject=bounds.fade
+ const goal=bounds.fade?.4:1
+ const prior=fades.get(enemy)
+ const step=prior?Math.min(.6,(tick-prior.tick)*.6/4.5):0
+ visibility=prior?prior.value+T.MathUtils.clamp(goal-prior.value,-step,step):goal
+ fades.set(enemy,{tick,value:visibility})
+ fadeObject=visibility<1
+ const elapsed=tick-(wounds.get(enemy)??-100)
+ const red=elapsed<4.5
+ const hop=boss||elapsed>6?0:Math.sin(elapsed*Math.PI/6)
+ x-=Math.sin(yaw)*hop*.23;z-=Math.cos(yaw)*hop*.23
  const pace=tick*(heavy?.18:.38)+enemy.id
  const windup=lift?Math.min(1,(34-lift)/16,lift/5):0
  const leap=Math.sin(Math.PI*pounce/10)
  const jump=burrow?-.43:heavy?.08*Math.abs(Math.sin(pace))+(boss&&enemy.cast%2===0?windup*.64:0):.28*Math.abs(Math.sin(pace))+leap*.5
- const distant=!heavy&&z<sight.playerZ-9
+ const distant=!heavy&&z<sight.playerZ-(quality<.8?5:9)
  const squash=flash?(boss?.035:.18):lift?.09:0
  const sine=Math.sin(yaw),cosine=Math.cos(yaw)
  const hide=flash===2?(boss?0x905b76:0xfffafa):ice&&!boss?0x55bdff:0x49396a
@@ -134,7 +159,7 @@ function monster(enemy,tick){
  const ember=enemy.summon?0xff245b:kind===3?0xcf64ff:0xff8c18
  function part(side,height,front,width,tall,depth,paint=hide,material=solid,tilt=0){
    front+=height*(leap*.27-windup*.19)
-   box(x+scale*(side*cosine+front*sine),jump+height*scale*(1-squash),z+scale*(front*cosine-side*sine),width*scale*(1+squash),tall*scale*(1-squash),depth*scale,paint,yaw,material,tilt)
+   box(x+scale*(side*cosine+front*sine),jump+hop*.26+height*scale*(1-squash),z+scale*(front*cosine-side*sine),width*scale*(1+squash),tall*scale*(1-squash),depth*scale,red?(material===light?0xffb2a5:0xff2929):paint,yaw,material,tilt)
  }
  box(x,.018,z,scale*1.42,.02,scale,0x0c0c27,0,shadow)
  const head=heavy?1.52:1.02
@@ -169,12 +194,12 @@ function monster(enemy,tick){
      }
    }
  }
- if(fadeObject){
-   const [cx,cy]=screen(x,head*scale,z)
-   const r=Math.min(H*.062,Math.abs(screen(x+scale*.6,head*scale,z)[0]-cx))
-   g.strokeStyle='#ffb565ab';g.lineWidth=2;g.strokeRect(cx-r,cy-r*.7,r*2,r*1.4)
-   g.fillStyle='#ffab28'
-   for(let sign of [-1,1])g.fillRect(cx+sign*r*.4-r*.19,cy,r*.38,r*.16)
+ if(fadeObject&&visibility<.8){
+   // Retain eye glints even when the creature turns away from the camera.
+   const [cx,cy]=screen(x,head*scale+jump,z)
+   const radius=Math.min(H*.043,Math.abs(screen(x+.5*scale,head*scale+jump,z)[0]-cx))
+   g.fillStyle='#ffae3e'
+   for(let sign of [-1,1])g.fillRect(cx+(sign*.43-.18)*radius,cy,.36*radius,.14*radius)
  }
  fadeObject=false
  if(!enemy.id){
@@ -234,10 +259,10 @@ function landscape(state){
    tree(sign*(4.4+offset*7),-15,5,state.p)
    for(let j=0;j<2;j++){
      let x=sign*(9+j),z=1+j
-     if(coverage(sight,x,z,.77,1.45).fade)continue
-     box(x,.55,z,1.1,1.1,1.1,0xae6332)
-     for(let offset of [-.48,.48])box(x+offset,.55,z,.11,1.13,1.14,0x573429)
-     box(x,.55,z+.56,.16,1.4,.1,0xffbb6b,0,solid,.78)
+     const crate=coverage(sight,x,z,.77,1.45).fade?ghost:solid
+     box(x,.55,z,1.1,1.1,1.1,0xae6332,0,crate)
+     for(let offset of [-.48,.48])box(x+offset,.55,z,.11,1.13,1.14,0x573429,0,crate)
+     box(x,.55,z+.56,.16,1.4,.1,0xffbb6b,0,crate,.78)
    }
  }
  if(chest&&!wave){
@@ -251,8 +276,20 @@ let pool=Array.from({length:180},()=>({life:0})),index=0
 let kingDamage=0,kingCritical=false
 function effects(s){
  if(s.wave!==4){kingDamage=0;kingCritical=false}
- for(let f of s.fx){
+ if(!s.t||s.wave){impact=null;contact=null}
+ const events=s.fx.slice()
+ if(impact&&impact.state===s&&s.t>=impact.at){
+   contact=impact;events.push(impact.event);impact=null
+ }
+ for(let f of events){
  let k=f.type
+ if((k==='mine'||k==='perfect')&&contact?.event!==f){
+   impact={state:s,event:f,at:s.t+3};continue
+ }
+ if(k==='hit'||k==='crit'){
+   const enemy=s.m.find(m=>m.id===f.target)
+   if(enemy&&s.t-(wounds.get(enemy)??-100)>=7)wounds.set(enemy,s.t)
+ }
  if(k==='mine'&&navigator.vibrate)navigator.vibrate(18)
  if(k==='boss'||k==='slam'||k==='mine'||k==='ouch'||k==='blast')shake=k==='boss'?1:.32
  if(f.kind===2&&(k==='hit'||k==='crit')){kingDamage+=f.n;kingCritical||=k==='crit'}
@@ -261,7 +298,7 @@ function effects(s){
  if(f.kind===2&&(k==="hit"||k==="crit")){Object.assign(pool[index++%180],f,{type:"spark",life:1});continue}
  let old=(k==='hit'||k==='crit')&&pool.find(item=>item.life>.38&&item.target===f.target&&(item.type==='hit'||item.type==='crit'))
  if(old){old.n+=f.n;old.life=1;old.x=f.x;old.z=f.z;if(k==='crit')old.type=k}
- else Object.assign(pool[index++%180],{aimId:null,bucket:null},f,{life:1})
+ else Object.assign(pool[index++%180],{aimId:null,bucket:null,origin:null},f,{life:1})
  }
  if(kingDamage&&(s.time%30===0||s.end)){
    const king=s.m.find(m=>m.k===2)
@@ -273,11 +310,11 @@ function arrow(a,hurt){
  g.save();g.translate(W/2+Math.sin(a)*(hurt?55:W/2-14),H*.5+Math.cos(a)*(hurt?55:H*.355));g.rotate(-a)
  g.fillStyle=hurt?'#ff5436':'#ffb64a';g.strokeStyle='#56243a';g.lineWidth=2;g.beginPath();g.moveTo(0,10);g.lineTo(-8,-7);g.lineTo(8,-7);g.closePath();g.stroke();g.fill();g.restore()
 }
-function paint(s,preview,walking){
- if(s.m.length>=30&&quality>.84){quality=.84;size()}
+function paint(s,preview,walking,phase=0){
+ if(s.m.length>=30&&quality>.76){quality=.76;size()}
  let {t,p,wave}=s,night=wave?Math.min(1,(wave>1?90:s.time)/70):0
  g.clearRect(0,0,W,H)
- for(let b of [solid,light,ghost,spike,shadow])b.count=0
+ for(let b of [solid,light,ghost,spike,shadow,veil])b.count=0
  sky.intensity=2.35-night*.83;sun.intensity=1.75-night*1.08
  sky.color.set(0xf0faff).lerp(color.set(0x99baff),night)
  sun.color.set(0xffefdb).lerp(color.set(0x819cff),night)
@@ -298,7 +335,7 @@ function paint(s,preview,walking){
  }
  }
  let d=(W<H?1.57:1)*(wave===4?1.21+.22*Math.sin(Math.min(1,s.time/76)*Math.PI):1)
- cam.position.set(p.x+(Math.random()-.5)*shake,7.4*d+shake*.3,p.z+10*d)
+ cam.position.set(p.x+(Math.random()-.5)*shake,(W<H?9:7.4)*d+shake*.3,p.z+10*d)
  cam.lookAt(p.x,wave===4?2.4:wave?1.14:0,p.z-(W<H?3:5.5));cam.updateMatrixWorld();shake*=.84
  sight=cameraMetrics(cam.position.x,cam.position.y,cam.position.z,wave===4?2.4:wave?1.14:0,p.z-(W<H?3:5.5),W/H,cam.fov,p.z)
  landscape(s)
@@ -306,10 +343,14 @@ function paint(s,preview,walking){
  let a=j*2.4,r=17+j%9*1.43
  if(!wave||Math.abs(Math.sin(a)*r)>7||Math.cos(a)>0)tree(Math.sin(a)*r,Math.cos(a)*r,(wave?4:5)+j%4,p)
  }
- for(let n of s.nodes)if(n.hp&&!wave){
+ for(let n of s.nodes)if(!wave){
+ const hit=contact?.state===s&&contact.event.x===n.x&&contact.event.z===n.z?s.t-contact.at:99
+ if(!n.hp&&!(impact?.state===s&&impact.event.x===n.x&&impact.event.z===n.z))continue
+ const offset=hit<6?.14*Math.cos(hit*2)*(1-hit/6):0
+ const nx=n.x+offset
  if(n.k){
- box(n.x,.57,n.z,1.8,1.14,1.6,0x89939f,.24);box(n.x-.3,1.19,n.z,1.1,.45,1,0xbcc8d1)
- }else tree(n.x,n.z,4.3,p)
+ box(nx,.57,n.z,1.8,1.14,1.6,0x89939f,.24);box(nx-.3,1.19,n.z,1.1,.45,1,0xbcc8d1)
+ }else tree(nx,n.z,4.3,p)
  if(NW.dist(n,p)<3.6)circle(n,1.15+(24-t%24)*.034,t%24<7?'#58ffae':'#ffed70')
  }
  if(wave&&wave<4)monster({x:0,z:-29+wave*3,k:2,a:0,id:0},t)
@@ -341,7 +382,7 @@ function paint(s,preview,walking){
  for(let e of s.m){
  if(e.delay)continue
  let [X,Y]=screen(e.x,1,e.z)
- if(X>-H*.25&&X<W+H*.25&&Y<H*1.43&&!(W<H&&Y>H*.77&&Math.abs(X-W/2)>W*.15))monster(e,t)
+ if(X>-H*.25&&X<W+H*.25&&Y<H*1.43&&!(W<H&&Y>H*.77&&Math.abs(X-W/2)>W*.15))monster(e,t+phase)
  if(X<0||X>W||Y<0||Y>H||W<H&&Math.abs(X-W/2)>W*.15&&Y>H*.77)sectors[(Math.round(NW.angle(p,e)*4/Math.PI)+8)%8]++
  }
  sectors.forEach((count,sector)=>{
@@ -353,24 +394,26 @@ function paint(s,preview,walking){
  hero.root.scale.setScalar(1.44)
  hero.root.visible=!p.dead;hero.root.position.set(p.x,walking?.09*Math.abs(Math.sin(t*.35)):0,p.z)
  hero.root.rotation.y=p.a
- hero.hands.forEach((h,j)=>{h.rotation.x=-1.3;hero.feet[j].position.z=walking?(j?1:-1)*.27*Math.sin(t*.35):0})
+ const age=p.cd?(wave?6-s.ups[6]:9)-p.cd+phase:9
+ if(!wave&&!p.dead&&age>0&&age<6){
+   // Sample the head's own arc, keeping only the preceding 100 ms.
+   g.save();g.lineCap='round';g.lineJoin='round'
+   const from=Math.max(0,age-3),to=Math.min(age,3)
+   for(let j=0;j<=10;j++){
+     hero.poseTool(false,from+(to-from)*j/10,walking,t)
+     hero.hammer.localToWorld(v.set(0,-.614,0))
+     const [x,y]=screen(v.x,v.y,v.z)
+     if(j){g.strokeStyle='rgba(244,252,255,'+(.68*(to-from)/3*j/10)+')';g.lineWidth=H*.021*j/10;g.lineTo(x,y);g.stroke()}
+     g.beginPath();g.moveTo(x,y)
+   }
+   g.restore()
+ }
+ hero.poseTool(!!wave,age,walking,t,contact?.state===s&&t-contact.at<2)
+ if(wave)hero.muzzle.getWorldPosition(muzzlePoint)
  if(!p.dead){
  if(s.ups[7])circle(p,5,'#ffac3c')
  if(!wave&&p.cd>4)circle(p,1.8-p.cd*.09,'#fff3aa')
  box(p.x,.02,p.z,1.4,.02,1,0x101b2b,0,shadow)
- let side=Math.cos(p.a)<0?-.99:.82
- let reach=1.08-(p.cd>3?.12:0)
- let X=p.x+Math.sin(p.a)*reach+Math.cos(p.a)*side,Z=p.z+Math.cos(p.a)*reach-Math.sin(p.a)*side
- if(!wave){
- let swing=p.cd/9
- box(X,.8+swing*.24,Z,.13,.92,.13,0x8a4a24,p.a,solid,swing*.89)
- box(X,1.21+swing*.24,Z,.64,.36,.36,0x6b7d97,p.a,solid,swing*.89)
- }else{
- box(X,1.03,Z,.23,.21,1,0x583623,p.a)
- box(X,1.08,Z,1.33,.14,.19,0xffbc3d,p.a)
- for(let j of [-1,1])box(X+j*.62*Math.cos(p.a),1.1,Z-j*.62*Math.sin(p.a),.15,.18,.49,0x50eeff,p.a+j*.45,light)
- box(X,1.17,Z,.09,.09,1.03,0x52ffff,p.a,light)
- }
  if(p.guard||p.inv)circle(p,1.15,'#62ffff',true)
  if(s.ups[8]){box(p.x+1,1.6,p.z,.48,.48,.48,0x70ffff,t*.1,light);box(p.x+1,1.6,p.z,1,.12,.16,0xffbb29)}
  }
@@ -380,11 +423,29 @@ function paint(s,preview,walking){
  if(k==='beam'||k==='zap'){
  const lightning=k==='zap'
  const direction=f.facing??Math.atan2(f.X-x,f.Z-z)
- const side=n===1?(Math.cos(direction)<0?-.99:.82):0
- const reach=n===1?1.47:n===2?.91:0
- const start=screen(x+Math.sin(direction)*reach+Math.cos(direction)*side,n===1?1.17:1.58,z+Math.cos(direction)*reach-Math.sin(direction)*side)
+ if(n===1&&!f.origin)f.origin=muzzlePoint.clone()
+ const reach=n===2?.91:0
+ const start=n===1?screen(f.origin.x,f.origin.y,f.origin.z):screen(x+Math.sin(direction)*reach,1.58,z+Math.cos(direction)*reach)
  const aimed=f.aimId&&s.m.find(enemy=>enemy.id===f.aimId)
- const end=screen(aimed?.x??f.X,1.4,aimed?.z??f.Z)
+ let endX=aimed?.x??f.X,endZ=aimed?.z??f.Z,endY=1.4
+ if(n===1){
+   const origin=f.origin
+   if(Math.hypot(endX-x,endZ-z)>17.99){
+     endX+=origin.x-x;endZ+=origin.z-z;endY=origin.y
+   }
+   // Clip in front of the near plane before projection. Shots toward the
+   // viewer would otherwise reverse when their endpoint passes the camera.
+   const matrix=cam.matrixWorldInverse.elements
+   const depth=(x,y,z)=>-(matrix[2]*x+matrix[6]*y+matrix[10]*z+matrix[14])
+   const far=depth(endX,endY,endZ)
+   if(far<1){
+     const near=depth(origin.x,origin.y,origin.z),ratio=(near-1)/(near-far)
+     endX=origin.x+(endX-origin.x)*ratio
+     endY=origin.y+(endY-origin.y)*ratio
+     endZ=origin.z+(endZ-origin.z)*ratio
+   }
+ }
+ const end=screen(endX,endY,endZ)
  const progress=lightning?1:Math.min(1,.32+u*1.26)
  const tail=lightning?0:Math.max(0,progress-(s.ups[1]?.66:.44))
  const travel=(fraction,jitter=0)=>[start[0]+(end[0]-start[0])*fraction+jitter,start[1]+(end[1]-start[1])*fraction]
@@ -402,18 +463,19 @@ function paint(s,preview,walking){
  }else if(k==='ring'||k==='blast'||k==='slam'||k==='nova'){
  circle(f,u*(n||(k==='nova'?28:k==='ring'?5:2.7)),'#ffae29',true)
  if(k==='blast'||k==='nova')glow(x,1,z,100*l,'#ff813dcc')
- }else if(k==='loot'||k==='perfect')text((n?'石':'木')+(k==='loot'?' +8':' +5！'),...screen(x,2+u,z),'#ffeb73',22)
+ }else if(k==='loot')text((n?'石':'木')+(k==='loot'?' +8':' +5！'),...screen(x,2+u,z),'#ffeb73',22)
  else if(k==='total')text('秒傷 '+n,...screen(x,3.8+u,z),f.critical?'#ffda42':'white',19)
- else if(['spark','mine','pop','hit','crit','build','ouch','camp','chip'].includes(k)){
+ else if(['perfect','spark','mine','pop','hit','crit','build','ouch','camp','chip'].includes(k)){
  for(let j=0;j<(k==='pop'?14:5);j++){
  let a=j*2.4,r=u*(k==='pop'?2:1)
- box(x+Math.sin(a)*r,.8+3*u-4*u*u,z+Math.cos(a)*r,.19*l,.19*l,.19*l,k==='chip'?0xb66828:k==='pop'&&j%2?0x322039:j%2?0xffbb47:0xffffff,a,light)
+ box(x+Math.sin(a)*r,.8+3*u-4*u*u,z+Math.cos(a)*r,.19*l,.19*l,.19*l,k==='mine'||k==='perfect'?(n?(j%2?0xb7cbe1:0x78889c):(j%2?0xad5722:0xffbc62)):k==='chip'?0xb66828:k==='pop'&&j%2?0x322039:j%2?0xffbb47:0xffffff,a,light)
  }
  if(k==='ouch')arrow(Math.atan2(f.X-x,f.Z-z),true)
  if(k==='pop')box(x+(p.x-x)*u,1+Math.sin(u*3),z+(p.z-z)*u,.2,.2,.2,0x38ffff,t*.2,light)
- else if(k!=='spark'&&Yvisible(x,z))text(k==='mine'?(n?'石 +2':'木 +2'):k==='build'?'完成':n,...screen(x+((f.target||1)%3-1)*.68,1.9+u*1.7+(f.target||0)%4*.32,z),k==='crit'?'#ffda42':k==='ouch'||k==='camp'?'#ff8875':'white',k==='crit'?25+Math.sin(u*6)*6:15)
+ else if(k!=='spark'&&Yvisible(x,z))text(k==='perfect'?(n?'石 +5！':'木 +5！'):k==='mine'?(n?'石 +2':'木 +2'):k==='build'?'完成':n,...screen(x+((f.target||1)%3-1)*.68,1.9+u*1.7+(f.target||0)%4*.32,z),k==='crit'?'#ffda42':k==='ouch'||k==='camp'?'#ff8875':'white',k==='crit'?25+Math.sin(u*6)*6:15)
  }else if(k==='dash'||k==='guard')circle(f,1+u,'#7affff')
  }
- for(let b of [solid,light,ghost,spike,shadow]){b.instanceMatrix.needsUpdate=true;if(b.count){b.instanceMatrix.clearUpdateRanges();b.instanceMatrix.addUpdateRange(0,b.count*16)}if(b.instanceColor&&b.count){b.instanceColor.clearUpdateRanges();b.instanceColor.addUpdateRange(0,b.count*3);b.instanceColor.needsUpdate=true}}
+ for(let b of [solid,light,ghost,spike,shadow,veil]){b.instanceMatrix.needsUpdate=true;if(b.count){b.instanceMatrix.clearUpdateRanges();b.instanceMatrix.addUpdateRange(0,b.count*16)}if(b.instanceColor&&b.count){b.instanceColor.clearUpdateRanges();b.instanceColor.addUpdateRange(0,b.count*3);b.instanceColor.needsUpdate=true}}
+ silhouette.count=veil.count;alpha.needsUpdate=true
  renderer.render(scene,cam)
 }

@@ -201,7 +201,7 @@ function frame(now){
  while(bank>=1000/30&&!s.choice&&!s.end){
  let i=input();walk=!!(i.x||i.z);NW.step(s,i);effects(s);bank-=1000/30
  }
- paint(s,preview(),walk);ui()
+ paint(s,preview(),walk,Math.max(0,bank*.03));ui()
  }
  animationId=requestAnimationFrame(frame)
 }

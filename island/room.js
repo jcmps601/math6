@@ -459,6 +459,57 @@ function islandRoom(){
     if(blocked(p.x,p.y,p.z))relocate([p.x,p.y,p.z])
     dirty=true
   }
+  // Only batch overlapping peers. Normal avatars keep their original shading.
+  const batches=[]
+  function releaseBatches(){
+    for(const mesh of batches)if(mesh){
+      scene.remove(mesh);mesh.dispose();mesh.geometry.dispose();mesh.material.dispose()
+    }
+    batches.length=0
+  }
+  function makeBatch(part){
+    const geometry=part.geometry.clone()
+    const tint=new T.InstancedBufferAttribute(new Float32Array(64*4),4)
+    geometry.setAttribute('peerTint',tint)
+    const material=part.material.clone()
+    material.color.set(0xffffff);material.opacity=1;material.transparent=false
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader='attribute vec4 peerTint; varying vec4 appearance;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n appearance=peerTint;')
+      shader.fragmentShader='varying vec4 appearance;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+        'if(fract(dot(floor(gl_FragCoord.xy),vec2(.754877,.56984)))>appearance.w)discard;\n#include <opaque_fragment>')
+        .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\ngl_FragColor.rgb*=appearance.rgb;')
+    }
+    const mesh=new T.InstancedMesh(geometry,material,64)
+    mesh.frustumCulled=false;mesh.count=0;scene.add(mesh)
+    return mesh
+  }
+  function batchPeers(){
+    let count=0
+    for(const f of friends.values())if(f.root.visible&&f.opacity<1)count++
+    for(const mesh of batches)if(mesh)mesh.count=0
+    for(const f of friends.values()){
+      const batch=count>=4&&count<=64&&f.opacity<1&&f.root.visible
+      if(batch)f.root.updateMatrixWorld()
+      if(batch||f.batched){
+        const tint=f.root.userData.nightTint.value
+        for(let i=0;i<f.parts.length;i++){
+          const part=f.parts[i]
+          part.visible=!batch
+          if(!batch||!part.parent.visible)continue
+          const mesh=batches[i]??(batches[i]=makeBatch(part))
+          const n=mesh.count++
+          mesh.setMatrixAt(n,part.matrixWorld)
+          mesh.setColorAt(n,part.material.color)
+          mesh.geometry.attributes.peerTint.setXYZW(n,tint.x,tint.y,tint.z,f.opacity)
+        }
+      }
+      f.batched=batch
+    }
+    for(const mesh of batches)if(mesh&&mesh.count){
+      mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+      mesh.geometry.attributes.peerTint.needsUpdate=true
+    }
+  }
   function drop(id){
     const {root}=friends.get(id)
     scene.remove(root)
@@ -466,7 +517,7 @@ function islandRoom(){
       if(o.isMesh)o.geometry.dispose()
       if(o.material){o.material.map?.dispose();o.material.dispose()}
     })
-    friends.delete(id)
+    friends.delete(id);if(!friends.size)releaseBatches()
   }
   function clearFriends(){for(const id of friends.keys())drop(id)}
   function people(items){
@@ -476,11 +527,11 @@ function islandRoom(){
       if(f&&f.name!==name){drop(id);f=null}
       if(!f){
         f=createAvatar({color});f.name=name;f.pose=pose.slice();f.to=pose;f.wave=0
-        f.materials=new Set()
-        f.root.traverse(o=>{if(o.isMesh)f.materials.add(o.material)})
+        f.parts=[];f.materials=new Set()
+        f.root.traverse(o=>{if(o.isMesh){f.materials.add(o.material);f.parts.push(o)}})
         f.shadow=shadow.clone()
         f.shadow.geometry=shadow.geometry.clone();f.shadow.material=shadow.material.clone()
-        f.root.add(f.shadow)
+        f.root.add(f.shadow);f.root.userData.islandActor=true
         const canvas=document.createElement('canvas');canvas.width=256;canvas.height=80
         const ctx=canvas.getContext('2d')
         ctx.fillStyle='#143752df';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(2,2,252,76,38);else ctx.rect(2,2,252,76);ctx.fill()
@@ -572,7 +623,11 @@ function islandRoom(){
       }
       best=score;tx=a;tz=b
     }
-    const anchor=near.find(q=>Math.hypot(x-q.x,z-q.z)<1.22)
+    // Reuse a settled render offset until any input to placement changes.
+    const key=friends.size>=4?[terrainRevision,camera.aspect,yaw,x,y,z,...near.flatMap(q=>[q.x,q.y,q.z])].join('/'):''
+    const settled=key&&key===f.placementKey&&f.placed
+    if(settled){tx=pos.x;tz=pos.z}
+    const anchor=!settled&&near.find(q=>Math.hypot(x-q.x,z-q.z)<1.22)
     if(anchor){
       edgeX=!safe(x+.5,z)||!safe(x-.5,z)
       edgeZ=!safe(x,z+.5)||!safe(x,z-.5)
@@ -585,7 +640,7 @@ function islandRoom(){
         }
       }
     }
-    if(f.placed&&(anchor||f.offset)&&Math.hypot(x-f.lastX,z-f.lastZ)<4){
+    if(!settled&&f.placed&&(anchor||f.offset)&&Math.hypot(x-f.lastX,z-f.lastZ)<4){
       // Walk around occupied spots, even if the shortest line cuts through one.
       const dx=tx-pos.x,dz=tz-pos.z,d=Math.hypot(dx,dz)
       const step=Math.min(d,.2,10*displayDt)
@@ -611,6 +666,7 @@ function islandRoom(){
         tx=nextX;tz=nextZ
       }
     }
+    f.placementKey=tx===pos.x&&tz===pos.z?key:null
     f.offset=Math.hypot(tx-x,tz-z)>.001
     f.lastX=x;f.lastZ=z
     pos.set(tx,y,tz);f.placed=true
@@ -620,17 +676,31 @@ function islandRoom(){
     screen.set(tx,y+1.25,tz).applyMatrix4(camera.matrixWorldInverse)
     const fade=screen.z>-.95||screen.z<0&&screen.z>-camera.position.distanceTo(target)-.15&&
       Math.abs(screen.x)<.84&&Math.abs(screen.y)<1.35
-    const opacity=fade?.5:1
-    if(f.opacity!==opacity){
-      const old=f.opacity??opacity
-      f.opacity=old+Math.sign(opacity-old)*Math.min(Math.abs(opacity-old),displayDt*5)
-      for(const m of f.materials){
-        m.opacity=f.opacity
-        if(m.transparent!==(m.opacity<1)){
-          m.transparent=m.opacity<1;m.needsUpdate=true
-        }
+    f.obstructs=fade
+  }
+  // One screen-space coverage mask for every layer, matching the pet shader.
+  // Depth testing keeps the nearest surface even with many overlapping outfits.
+  function coverageShader(shader){
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+      'if(opacity<1. && fract(dot(floor(gl_FragCoord.xy),vec2(.754877,.56984)))>opacity) discard;\n#include <opaque_fragment>')
+  }
+  function fadePeer(f,target){
+    const old=f.opacity??target
+    const step=Math.min(.085,displayDt*4.4)
+    f.opacity=old+T.MathUtils.clamp(target-old,-step,step)
+    if(f.opacity===1&&old===1)return
+    for(const material of f.materials){
+      if(!material.userData.coverage){
+        material.userData.coverage=true
+        material.onBeforeCompile=coverageShader
+        islandNight.tint(material,f.root.userData.nightTint)
+        material.customProgramCacheKey=()=>"peer-coverage"
+        material.transparent=false
+        material.needsUpdate=true
       }
+      material.opacity=f.opacity
     }
+    f.shadow.material.opacity=shadow.material.opacity*f.opacity
   }
   // Lay out the sprites in screen space, then return to world space for depth testing.
   const screen=new T.Vector3()
@@ -651,8 +721,8 @@ function islandRoom(){
   }
   function labels(){
     if(!solo)return
-    let hidden=0,column=0
-    const placed=[],occupied=[visual],boxes=[]
+    let hidden=0
+    const placed=[],occupied=[visual]
     const obstacles=friends.size?['stick','jump','descend','dock','put','cut','copy','rotate','hand','collapse','perspective','roomStatus'].map(id=>$(id).getBoundingClientRect()):[]
     const covered=(x,y,w,h)=>obstacles.some(b=>b.width&&x+w>b.left&&x-w<b.right&&y+h>b.top&&y-h<b.bottom)
     if(avatar.root.visible){
@@ -663,34 +733,20 @@ function islandRoom(){
       const {root,label}=f
       if(!root.visible)continue
       root.scale.setScalar(1)
-      if(f.rest){restPose(f,f.rest);f.shadow.visible=false}
+      if(f.rest){f.placementKey=null;restPose(f,f.rest);f.shadow.visible=false}
       else placePeer(id,f,occupied)
-      if(camera.position.distanceToSquared(screen.copy(root.position).setY(root.position.y+1.15))<2.25){
-        root.visible=false;label.visible=false;hidden++;continue
+      const pos=root.position
+      const distance=camera.position.distanceTo(screen.copy(pos).setY(pos.y+(f.rest?.6:1.15)))
+      const together=Math.hypot(f.pose[3]-visual.x,f.pose[5]-visual.z)<1.22&&Math.abs(f.pose[4]-visual.y)<1.8
+      let overlapCount=together?1:0
+      for(const other of friends.values()){
+        if(other===f||!other.root.visible)continue
+        const dx=f.pose[3]-other.pose[3],dz=f.pose[5]-other.pose[5]
+        if(dx*dx+dz*dz<1.49&&Math.abs(f.pose[4]-other.pose[4])<1.8)overlapCount++
       }
-      const together=!f.rest&&!resting&&Math.hypot(f.pose[3]-visual.x,f.pose[5]-visual.z)<1.22&&Math.abs(f.pose[4]-visual.y)<1.8
-      if(together&&!firstPerson&&!f.rest){
-        // A compact row for a shared spawn. Only the visual root is displaced.
-        if(innerWidth>=700&&friends.size>=3){
-          const narrow=camera.aspect<1.9
-          const offset=(column%2?-1:1)*((narrow?1.74:1.85)+(narrow?1.22:1.58)*Math.floor(column/2))
-          column++
-          const x=visual.x+Math.cos(yaw)*offset,z=visual.z-Math.sin(yaw)*offset
-          if(!blocked(x,visual.y,z)&&support(x,visual.y,z,true).floor===support(visual.x,visual.y,visual.z,true).floor){
-            root.position.set(x,visual.y,z);root.scale.setScalar(narrow?.47:.6)
-          }
-        }
-        screen.copy(root.position);screen.y+=root.scale.y;screen.project(camera)
-        const cx=(screen.x+1)*innerWidth/2,cy=(1-screen.y)*innerHeight/2
-        const unit=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.1,-root.position.clone().applyMatrix4(camera.matrixWorldInverse).z))
-        const w=unit*(f.outfit?.[2]?1.18:.58)*root.scale.x,h=unit*1.14*root.scale.y
-        if(screen.z>1||cx<w||cx>innerWidth-w||cy+h>innerHeight||cy-h<65||
-          covered(cx,cy,w,h)||Math.abs(cx-innerWidth/2)<w+unit*(avatar.outfit?.[2]?1.12:.52)||
-          boxes.some(b=>Math.abs(cx-b)<1.8*w)){
-          hidden++;root.visible=false;label.visible=false;continue
-        }
-        boxes.push(cx)
-      }
+      const target=overlapCount?Math.max(.35,.57-.09*overlapCount):!f.rest&&f.obstructs?.5:1
+      fadePeer(f,Math.min(target,.05+.95*T.MathUtils.smoothstep(distance,.65,1.5)))
+      if(distance<1.5){label.visible=false;hidden++;continue}
       if(buried(root.position)){label.visible=false;continue}
       screen.copy(root.position);screen.y+=(f.outfit?.[0]?2.68:2.16)*root.scale.y
       screen.applyMatrix4(camera.matrixWorldInverse)
@@ -698,7 +754,7 @@ function islandRoom(){
       screen.applyMatrix4(camera.projectionMatrix)
       label.visible=width>0&&Math.abs(screen.x)<1.06&&Math.abs(screen.y)<1.1
       if(!label.visible){
-        if(together){hidden++;root.visible=false}
+        if(together&&width>0&&Math.abs(screen.x)<1)hidden++
         continue
       }
       const x=T.MathUtils.clamp((screen.x+1)*innerWidth/2,54,innerWidth-54)
@@ -708,17 +764,18 @@ function islandRoom(){
       while(y>=top&&overlaps())y-=33
       if(y<top){y=top;while(overlaps())y+=33}
       if(together&&(y>(1-screen.y)*innerHeight/2+22||y+16>innerHeight||covered(x,y,48,15))){
-        hidden++;root.visible=false;label.visible=false;continue
+        hidden++;label.visible=false;continue
       }
       placed.push({x,y})
       screen.set(x*2/innerWidth-1,1-y*2/innerHeight,screen.z).unproject(camera)
       label.position.copy(root.worldToLocal(screen))
       label.scale.set(width/root.scale.x,width*80/256/root.scale.y,1)
     }
+    batchPeers()
     crowded.hidden=!hidden
     if(!hidden&&crowded.textContent)crowded.textContent=""
     if(hidden){
-      const msg='還有 '+hidden+' 人'
+      const msg='另有 '+hidden+' 個名牌'
       if(crowded.textContent!==msg)crowded.textContent=msg
       const x=innerWidth/2
       let y=Math.floor(innerHeight*.34)
