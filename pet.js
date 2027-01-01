@@ -293,7 +293,9 @@
       const place = (px, py, u, r2 = 0) => { g.pv = [px, py]; const w = M[0] * u, h = M[1] * u;
         return `<g><g transform="translate(${F1(px)} ${F1(py)}) rotate(${F1(rot + r2)})"><image href="${IMG}acc-${id}-${v}.webp" x="${F1(-M[2] * w)}" y="${F1(-M[3] * h)}" width="${F1(w)}" height="${F1(h)}"/></g></g>`; };
       if (b0 === 'helmet') { const u = hw * 1.42 / MA[0], cx = (hx + g.mx) / 2 + (g.mx - hx) * .35, cy = (hy + g.my) / 2 + (g.my - hy) * .35; return place(cx, cy, u); }
-      const [k, sink] = HK[b0], u0 = hw * k / MA[0];
+      // 貓熊進化後頭巾貼近格子頂端，縮小派對帽，保留帽尖的絨球。
+      const fit = id === 'nyhat' && g.sp === 'panda' && g.st > 0 ? .68 : 1;
+      const [k, sink] = HK[b0], u0 = hw * k * fit / MA[0];
       if (v !== 'c') { const u = u0 * (v === 'b' ? B_K : 1), hA = MA[1] * u; return place(hx - ux * hA * sink, hy - uy * hA * sink, u); }
       /* 斜戴：小一點（C_K）；接觸點沿著頭頂的圓往右轉 C_ANG 度（頭半徑＝頭寬一半），帽子再多轉一點貼著頭（圖本身已經斜 M[4] 度），沿著帽子斜的方向戴進去 */
       const u = u0 * C_K, hA = MA[1] * u, t = C_ANG * Math.PI / 180, R = hw / 2, sx = Math.sin(t), cy0 = Math.cos(t), dr = R * sx, dd = R * (1 - cy0);

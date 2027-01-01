@@ -1382,6 +1382,30 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 #lkshop .lkc:has([data-tier="5"],.f-fr-king) .lkhow{color:#495057}
 #lkshop .lkc:has([data-tier="5"]) .lkhow small{color:#ac4010}
 .f-fr-king .lkfr{top:-43%}
+/* 璀璨煙火原圖 320×259，透明洞中心約 (164,133.4)。預留放大 6% 時的邊界。 */
+.f-fr-ny27{--a1:#203679;--a2:#121f55}
+.f-fr-ny27 .lkfr{width:190%;height:auto;left:-47.47%;top:-29.2%;transform-origin:51.3% 51.5%}
+.lkav.f-fr-ny27:not(.nf)>i,#meav.lkme.f-fr-ny27:not(.nf) .lknum{transform:scale(1.13)}
+#meav.lkme.f-fr-ny27 .lknum:not(.lkn){background:linear-gradient(135deg,var(--a1),var(--a2))}
+#meav.lkme.f-fr-ny27{margin:.68em .68em .6em .94em}
+#me:has(.f-fr-ny27) #menm{min-width:0;white-space:normal}
+#me:has(.f-fr-ny27)+#res{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+.br .lkav.mini.f-fr-ny27{flex:none;margin:.68rem .8rem .6rem .98rem}
+.br:has(.f-fr-ny27){flex-wrap:wrap}
+.br:has(.f-fr-ny27)>span.lkrow{min-width:3.7rem}
+.br:has(.f-fr-ny27)>i{margin-left:auto}
+#shome .shr .lkav.mini.f-fr-ny27{margin:.58rem .65rem .5rem .8rem}
+:is(.br,.shr) .lkid:has(.f-fr-ny27)+.lkt{margin-top:.12rem;text-align:center}
+:is(.br,.shr) .lkid:has(.f-fr-ny27){flex-wrap:wrap;max-width:100%}
+#seats .sg button:has(.f-fr-ny27){padding-top:calc(var(--seat-face,2.3rem)*.4);row-gap:calc(var(--seat-face,2.3rem)*.36)}
+#lkcard .lkav.f-fr-ny27,.lktry .lkme2 .f-fr-ny27,#lkshop .lkme2 .f-fr-ny27{margin:1.5rem 1.2rem 1.3rem 2.3rem}
+#lkshop .lkg.fr .lkp:has(.f-fr-ny27){width:100%;container-type:inline-size}
+#lkshop .lkp .lkav.big.f-fr-ny27{width:min(4.2rem,48cqi);height:auto;aspect-ratio:1}
+#lkshop .lkp .lkav.big.f-fr-ny27>i{font-size:min(1.8rem,21cqi)}
+/* 商店的 fr 類名與數學分數共用，排除分子的左右留白與底線。 */
+#lkshop .lkg.fr .lkc .lkp .lkav.big.f-fr-ny27>i{padding:0;border-bottom:0}
+.lkplate.np-ny27{aspect-ratio:420/176;container-type:inline-size}
+.lkplate.np-ny27 b{font-size:min(.88em,14cqi)}
 #lkshop .lkme2 .f-fr-king{margin:1.6rem .65rem 1.15rem}
 @media(min-width:370px) and (max-width:440px){
  #lkshop .lkg:is(.tt,.fr){grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -4665,6 +4689,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v424',d:'1/1',it:[['','新年煙火頭像框擺正了！座號在正中間，稱號也不會被煙火擋住了。','img/ny27/frame.webp']]},
 {v:'v423',d:'1/1',it:[['','電視放在電視櫃上、檯燈放在桌上，都不會飄在半空中了！','img/ui/vs-island.svg'],['','方塊島可以飛了！快按兩下「跳」就能起飛，再按兩下慢慢降落。按住「跳」往上飛，按「下降」往下飛，放手就停在空中。島主也能關掉飛行。','img/ui/vs-island.svg'],['','方塊島有白天和黑夜了！晚上很安全，試著用火把照亮山洞，或掛一排串燈。島主還能選一直白天或一直黑夜。','img/ui/vs-island.svg']]},
 {v:'v422',d:'1/1',it:[['','方塊島的「收藏」多了寵物窩！選一隻自己的寵物，看牠在附近散步、回窩睡覺。牠也會留在原來的寵物屋。','img/pet/chick-0.webp']]},
 {v:'v421',d:'1/1',it:[['','跑酷 PK 可以自己決定要不要看到同學的影子。','img/ui/rw-star.webp'],['','寵物的房間變乾淨了！擺上自己的床和家具，原本的就會收起來，也可以免費擺回去。','img/ui/nav-pet.webp']]},
@@ -9289,7 +9314,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v423';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v424';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */
