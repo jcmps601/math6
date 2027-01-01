@@ -11,7 +11,8 @@ function say(text='',ms=1900){
 }
 const p=new T.Vector3(),scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,140);
 const visual=new T.Vector3();
-const world=createIsland(p,(ids,range)=>{if(!range.source)terrain.build(ids,range);queueSave()},visual);
+const terrainChanged=(ids,range)=>{if(!range.source)terrain.build(ids,range);queueSave()}
+const world=createIsland(p,terrainChanged,visual);
 const controls=createControls();
 const flowHints={sea:'海裡不能倒，換到岸上試試！',waterFull:'島上已經有 64 個水源，先拆掉一個吧！',lavaFull:'島上已經有 32 個岩漿源，先拆掉一個吧！'};
 let buckets=true,swimming=false,lastDry=null,coolUntil=0,jumpUntil=0;
@@ -43,17 +44,18 @@ function queueSave(){if(room.active)return;clearTimeout(saveTimer);saveTimer=set
 const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:devicePixelRatio<1.75});
 const terrain=createTerrain(scene,world), avatar=createAvatar({color});
 const collection=islandCollection(scene);
-const liquids=liquidView(scene,world,terrain.halo);
+terrainChanged.lighting=terrain.lighting.edit
+const liquids=liquidView(scene,world,terrain.halo,terrain.lighting);
 scene.add(avatar.root,new T.HemisphereLight(0xfffaf1,0xffe4db,1.95));
 const sun=new T.DirectionalLight(0xfff5dc,2.05);sun.position.set(-6,10,5);scene.add(sun);
 scene.fog=new T.Fog(0xd4f7ff,18,42);
 const waterMask=new T.DataTexture(world.water,N,N,T.RedFormat);
 let maskVersion=-1;
 const sea=new T.Mesh(new T.PlaneGeometry(210,210),new T.ShaderMaterial({
-  uniforms:{mask:{value:waterMask},clock:{value:0}},
+  uniforms:{skyTint:islandNight.sky,mask:{value:waterMask},clock:{value:0}},
   vertexShader:`varying vec3 w;
   void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-  fragmentShader:`varying vec3 w; uniform float clock; uniform sampler2D mask;
+  fragmentShader:`uniform vec3 skyTint; varying vec3 w; uniform float clock; uniform sampler2D mask;
   void main(){
     vec2 uv=w.xz/${N}.0;
     if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))&&texture2D(mask,uv).r<.5)discard;
@@ -62,7 +64,7 @@ const sea=new T.Mesh(new T.PlaneGeometry(210,210),new T.ShaderMaterial({
     vec2 q=floor(w.xz*vec2(1.4,7.)+vec2(clock*.5,0.));
     float a=fract(sin(dot(q,vec2(13.,73.)))*4213.);
     c+=smoothstep(.95,1.,a)*.24*(1.-smoothstep(10.,34.,d));
-    gl_FragColor=vec4(mix(c,vec3(.85,.97,1.),smoothstep(32.,80.,d)),1.);
+    gl_FragColor=vec4(skyTint*mix(c,vec3(.85,.97,1.),smoothstep(32.,80.,d)),1.);
   }`
 }));
 sea.rotation.x=-Math.PI/2;sea.position.set(center,2.32,center);scene.add(sea);
@@ -71,7 +73,7 @@ for(let i=0;i<42;i++){
   const a=Math.floor(i/3)*.449,h=4+i%3*1.4;
   clouds.setMatrixAt(i,new T.Matrix4().makeScale(5,h*.45,3).setPosition(center+46*Math.sin(a)+i%3*3,19+Math.sin(a*5)*2+(i%3===1?1:0),center+46*Math.cos(a)));
 }
-scene.add(clouds);
+scene.add(clouds);islandNight.tint(clouds.material)
 const shadow=new T.Mesh(new T.CircleGeometry(.44,24),new T.MeshBasicMaterial({color:0x233a49,transparent:true,opacity:.21,depthWrite:false}));
 shadow.rotation.x=-Math.PI/2;scene.add(shadow);
 const outline=new T.Group(),edge=new T.BoxGeometry(1.024,1.024,1.024);
@@ -388,7 +390,7 @@ function pick(){
   const swatch=hit.uv?.x*count
   if(terrain.chunks.includes(hit.object)&&IslandBlocks.textures[Math.floor(swatch)-67]?.color){
     cell.x=Math.round(hit.point.x-2*(swatch%1-.25))
-    cell.z=Math.round(hit.point.z-(hit.uv.y-.42)/.16)
+    cell.z=Math.round(hit.point.z-(hit.uv.y-(hit.uv.y>.68?.75:.42))/.16)
     const axis=['x','y','z'].sort((a,b)=>Math.abs(normal[b])-Math.abs(normal[a]))[0]
     const sign=Math.sign(normal[axis]);normal.set(0,0,0);normal[axis]=sign
   }
@@ -412,6 +414,10 @@ function pick(){
     // Keep existing straight stair cells unchanged. Newly built stairs can join.
     const type=modernItems&&selected===37?213:modernItems&&selected===41?216:selected;
     e={...cell,type,rot:rotation(),state:+!!(list[selected].flip&&turn>=4)};
+    if(list[type].mounts){
+      e.state=normal.y>0?0:normal.y<0?2:1
+      if(e.state===1)e.rot=IslandBlocks.dirs.findIndex(([x,z])=>x===-normal.x&&z===-normal.z)
+    }
   }
   return e;
 }
@@ -531,11 +537,12 @@ view.onpointerup=e=>{
     if(edit&&copying&&!available(edit.type)){say('還沒解鎖');return}
     if(edit&&copying&&!room.visiting){select(edit.type,true);fx('copy');showItem()}
     else if(edit&&room.apply(edit)){
+      if(!room.active&&!edit.type&&edit.y<0)soloFind(edit)
       const t=edit.type||prior;
       if(edit.type&&!prior)rememberItem(t);
       if(list[t].liquid)fx('splash',5,null,.3);
       else fx(edit.type===door&&prior===door?(edit.state?'doorOpen':'doorClose'):edit.type?'put':'cut',t);
-      if(t===63)fx('fountain');else if(list[t].glow)fx('lamp');
+      if(t===63)fx('fountain');else if(list[t].glow||list[t].fixture)fx('lamp');
       wave=1;dirty=true;
     }else if(selected||copying||removeMode||edit){fx('deny');say(room.deny(pick()))}
     if(firstPerson){defaultAim();dirty=true}
@@ -559,6 +566,21 @@ function mode(cut,copy=false){
   $('hand').setAttribute('aria-pressed',!selected&&!cut&&!copy);
   $('put').setAttribute('aria-pressed',!!selected&&!cut&&!copy);$('cut').setAttribute('aria-pressed',cut);
   stroke.color.set(cut?0xff3838:0xffffff);tint.color.set(cut?0xff3030:0xffef75);dirty=true;
+}
+const lampKey='island-trial401-lamps'
+let lampBook={own:[],dug:[]}
+try{lampBook=JSON.parse(localStorage.getItem(lampKey))||lampBook}catch{}
+function soloFind(e){
+  const day=Math.floor((Date.now()+28800000)/86400000)
+  if(day!==lampBook.day)Object.assign(lampBook,{day,count:0,dug:[]})
+  const cell=world.index(e.x,e.y,e.z),choices=[255,256,257].filter(t=>!lampBook.own.includes(t))
+  if(!choices.length||lampBook.count>=2||lampBook.dug.includes(cell))return
+  lampBook.dug.push(cell)
+  if(lampBook.dug.length>=90||Math.random()<.012-e.y*.0002){
+    const t=choices[Math.floor(Math.random()*choices.length)]
+    lampBook.own.push(t);lampBook.count++;lampBook.dug=[];say('發現了'+list[t].name+'！')
+  }
+  try{localStorage.setItem(lampKey,JSON.stringify(lampBook))}catch{}
 }
 const beltDefaults=[1,5,7,8,37,45,47,12,2,3]
 let belt,beltKey,slot=0,shownRot
@@ -681,6 +703,7 @@ function rotatePreview(){
 }
 const lockedHint='挖地或蓋東西時有機會發現';
 function available(t){
+  if(list[t]?.fixture)return islandNight.supported&&(!list[t].rare||(modernItems?unlocked.has(t):lampBook.own.includes(t)))
   return !!list[t]&&(list[t].slots?collection.supports(list[t]):list[t].liquid?buckets:t<=67||modernItems&&(!list[t].rare||unlocked.has(t)));
 }
 function rememberItem(t){
@@ -702,16 +725,17 @@ function menu(group,index=slot){
     slots(bar,index,i=>{index=i;drawSlots()})
   }
   drawSlots();$('message').append(bar)
-  overlay.className=modernItems?'catalog searchable':'catalog';
+  const searchable=modernItems||!room.active
+  overlay.className=searchable?'catalog searchable':'catalog';
   const tabs=document.createElement('div'),grid=document.createElement('div');
   tabs.className='tabs';grid.className='grid';
-  if(modernItems){
+  if(searchable){
     const categories=document.createElement('div'),search=document.createElement('input');
     search.type='search';search.placeholder='找名稱、顏色';search.setAttribute('aria-label','搜尋背包');
     categories.className='categories';
     categories.setAttribute('aria-label','分類');
     const icons=[98,1,7,11,37,49,59,72,81,90,127,110,116,83,191,234,239];
-    ['最近用過',...groups.slice(0,collection.enabled?16:15)].forEach((n,i)=>{
+    ['最近用過',...groups.slice(0,!modernItems?6:collection.enabled?16:15)].forEach((n,i)=>{
       const b=document.createElement('button');
       b.dataset.group=i-1;b.append(cubeIcon(icons[i]),n);
       b.onclick=()=>{group=i-1;search.value='';draw();centerCategory()};
@@ -734,6 +758,7 @@ function menu(group,index=slot){
       }
       const items=g<0&&!q?recent.map(t=>list[t]):list.slice(1);
       for(const d of items){
+        if(!modernItems&&d.type>67&&!d.fixture&&!d.liquid||d.fixture&&!islandNight.supported)continue
         if(d.slots&&!collection.supports(d))continue;
         if(d.liquid&&!buckets)continue;
         if(family?d.family!==family:q?!d.name.includes(q)&&!d.family?.includes(q):g>=0&&d.group!==g)continue;
@@ -779,7 +804,7 @@ function islandMap(scale=6){
 }
 $('mapBtn').onclick=()=>{
   panel('小島地圖 · 上方是北邊','橘色箭頭是你的視線，紫圈是出生點。',[
-    ['收起地圖',closePanel],['恢復預設遠近',resetZoom],['回到出生點',()=>{spawn();defaultAim();dirty=true;closePanel()},'primary']]);
+    ...(!room.active?[['島上時間',islandNight.settings]]:[]),['收起地圖',closePanel],['恢復預設遠近',resetZoom],['回到出生點',()=>{spawn();defaultAim();dirty=true;closePanel()},'primary']]);
   overlay.className='map';
   const c=islandMap(),g=c.getContext('2d');
   g.lineWidth=6;g.strokeStyle='#7224bc';g.beginPath();const [x,z]=home();g.arc((x+.5)*6,(z+.5)*6,26,0,Math.PI*2);g.stroke();
@@ -861,6 +886,7 @@ function guide(i=0){
     ...(world.minY<0?[['往下挖','新挖的地道不會進水。帶盞燈，往下看，跳起來在腳下放方塊，就可以爬回地面。也可以打開地圖回到出生點。']]:[]),
     ['蓋一座小島','選下面的方塊，點一下地面就能蓋。按「拆」再點方塊就能拆掉。按錯了可以按「復原」！黃箭頭指正面，按「旋轉」換方向。紅色虛線代表放不下。按「吸取」再點方塊，就能拿已經解鎖的款式。想看範例，按「靈感」選作品，再按「開始蓋」。']
   ];
+  if(islandNight.supported)steps.push(['點亮小島','十分鐘過一天，晚上也很安全！背包「夢幻」裡有火把和提燈，點牆壁就能掛上去。路燈、地燈和串燈會在天黑時亮起來。'+(room.active?'小島選單能開啟「夜晚亮一點」，島主還能到設定選時間。':'點地圖，再選「島上時間」，就能調時間和亮度。')])
   if(collection.pets)steps.push(['寵物窩','在背包「收藏」放下寵物窩，選一隻自己的寵物。牠會在附近散步、回窩睡覺。空手點牠或窩能看介紹，自己的還能換寵物或收起。每人最多 2 個窩，每島最多 6 個，空窩也算。小島選單可以開關這台裝置的「顯示寵物」。'])
   if(collection.fishing)steps.push(['展示魚和魚拓','背包「收藏」有小、中、大魚缸，能放 1、3、6 條養過或釣過的魚。同一種可以放好幾次！每座島最多 24 條，空位也算。魚拓只能選釣過的魚，大小合計最多 20 張。破紀錄後空手點自己的魚拓，按「擺好了」就能更新。展示不會搬走魚，也不用餵。'])
   if(collection.enabled)steps.push(['展示稱號','打開背包的「收藏」，放下獎盃座、獎狀框或展示櫃。選自己得到的稱號，也可以先留空。空手點自己的就能更換，點同學的能看介紹。稱號留在平台，不花金幣。每座島最多放 30 個，展示櫃算 3 個，空位也算。'])
@@ -923,7 +949,7 @@ function frame(now){
   requestAnimationFrame(frame);
   let dt=Math.min(.08,(now-prev)/1000);prev=now;
   if(lost||document.hidden)return;
-  room.tick(now,dt);
+  room.tick(now,dt);islandNight.update(scene,view)
   if(smoke.visible){
     const age=1-(coolUntil-now)/1000;
     smoke.visible=age<.68;

@@ -149,7 +149,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -183,7 +183,7 @@ function islandRoom(){
   }
   badge.onclick=panelRoom
   function leave(silent=false){
-    collection.reset();buckets=true;modernItems=climbing=false;resting=null;unlocked.clear()
+    islandNight.local();collection.reset();buckets=true;modernItems=climbing=false;resting=null;unlocked.clear()
     controls.cancel();wardrobe.clear();school?.reset();permission(false);renewed=false
     if(pending.length)say('有修改還沒確認存好，請回島檢查。',6000)
     for(const s of probes)s.close()
@@ -252,6 +252,7 @@ function islandRoom(){
         clearTimeout(watch);check();return
       }
       const m=JSON.parse(e.data)
+      islandNight.receive(m)
       if(m.kind==='time'||m.kind==='manage'){
         const allowed=school?.allowed()
         school?.message(m);pump()

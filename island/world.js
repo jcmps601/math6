@@ -168,7 +168,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     const {x,y,z,type,rot=0,state=0}=e,d=list[type];
     if(!inside(x,y,z)||y===min||!Number.isInteger(type)||type<0||type>=list.length||
        !Number.isInteger(rot)||rot<0||rot>(d?.dir?3:0)||
-       !Number.isInteger(state)||state<0||state>+!!(d?.toggle||d?.flip))return;
+       !Number.isInteger(state)||state<0||state>(d?.mounts?2:+!!(d?.toggle||d?.flip)))return;
     const i=index(x,y,z),code=type?catalog.codeOf(d,rot,state)|(d.liquid?32768:0):0;
     if(!d?.pair)return [[i,code]];
     const offsets=variant(code).offsets;
@@ -305,6 +305,7 @@ function createIsland(player, changed=()=>{},visual=null) {
       if(!(z%C)&&z&&affects(x,z-1))dirty.add(chunk-R);
       if(z%C===C-1&&z<N-1&&affects(x,z+1))dirty.add(chunk+R);
     }
+    changed.lighting?.(op.changes.map(([i])=>coords(i)));
     const old=op.old;
     if(list[old.type]?.liquid||list[edit.type]?.liquid){changed([],{source:true});return true}
     if(edit.y<2&&(list[old.type]?.glow||list[edit.type]?.glow||list[edit.type]?.lamp||list[old.type]?.lamp)){

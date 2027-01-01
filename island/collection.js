@@ -213,7 +213,7 @@ function islandCollection(scene){
       const map=new T.CanvasTexture(canvas)
       map.colorSpace=T.SRGBColorSpace
       draw(canvas.getContext('2d'),map)
-      return new T.MeshBasicMaterial({map,alphaTest:.45})
+      const m=new T.MeshBasicMaterial({map,alphaTest:.45});islandNight.tint(m);return m
     })
   }
   function badge(t,certificate,cup=false){

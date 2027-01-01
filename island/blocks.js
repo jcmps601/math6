@@ -62,6 +62,7 @@ const IslandBlocks=(()=>{
     煤礦:[232,1568],鐵礦:[233,1576],金礦:[234,1584],藍寶石礦:[235,1592],
     彩虹礦:[236,1600],水桶:[237,1608],岩漿桶:[238,1616],獎盃座:[239,1624],獎狀框:[240,1632],展示櫃:[241,1640],
     收藏小魚缸:[242,1648],收藏中魚缸:[243,1656],收藏大魚缸:[244,1664],魚拓:[245,1672],大魚拓:[246,1680],寵物窩:[247,1688],
+    火把:[248,1696],提燈:[249,1712],吊燈:[250,1728],壁燈:[251,1744],地燈:[252,1760],串燈:[253,1776],南瓜燈:[254,1792],螢火蟲瓶:[255,1808],霓虹燈:[256,1824],燈塔:[257,1840],
   };
   function add(name,group,paint,model,options={}){
     const [type,code]=ids[name];
@@ -280,6 +281,87 @@ const IslandBlocks=(()=>{
     B(5.8,.1,16.6,4.4,3.35,.7,milk),B(7.1,.5,17.3,1.8,1.35,.2,ink),
     ...[-1,0,1].map(i=>B(7.64+1.06*i,2.25-.45*i*i,17.3,.72,.8,.2,ink))
   ],{dir:true,slots:1,nest:true,pass:true})
+  // All mounts share one item. Use sixteen variant slots per item for three mounts × four directions.
+  const palette=new Map()
+  function fixture(id,variant=0){
+    const iron=0x39435a,brass=0xe19a47,wood=0x935333,cream=0xfff0c2,gold=0xffb641
+    const parts=[],scale=[.76,.9,.66,.9,1,1,.89,.91,.96,.96][id]
+    function box(a,b,c,w,h,d,color,r=.04,on=false,tilt=0){
+      if(!palette.has(color))palette.set(color,cloth('#'+color.toString(16).padStart(6,'0')))
+      const x=.5+a*scale,y=b*scale,z=.5+c*scale-(variant===1&&id<2||id===3?.25:0)
+      parts.push([...B(16*x-8*w*scale,16*y-8*h*scale,16*z-8*d*scale,16*w*scale,16*h*scale,16*d*scale,palette.get(color)),on,tilt,r*16*scale])
+    }
+    const core=(a,b,c,w,h,d,color=gold,r=.08)=>box(a,b,c,w,h,d,color,r,true)
+    if(id===0){
+      if(variant===1){box(0,.28,-.24,.38,.42,.09,iron);box(0,.28,-.1,.12,.12,.32,brass)}
+      box(0,.37,0,.15,.74,.15,wood);box(0,.66,0,.28,.21,.28,iron);box(0,.7,0,.31,.07,.31,brass)
+      core(0,.94,0,.33,.43,.32,0xff8124,.16);core(.05,1.15,0,.15,.29,.18);core(-.04,.88,.12,.18,.27,.15,cream)
+    }else if(id===1){
+      for(let h of [.09,.76])box(0,h,0,.66,.15,.53,iron)
+      core(0,.43,0,.52,.6,.4)
+      for(let s of [-1,1]){box(s*.27,.42,0,.068,.62,.46,brass);box(s*.14,.93,0,.055,.25,.06,iron)}
+      box(0,1.05,0,.33,.06,.06,iron);box(0,.82,0,.38,.12,.32,brass)
+      if(variant===2)box(0,1.08,0,.055,.07,.055,iron)
+    }else if(id===2){
+      box(0,1,0,.07,1,.07,iron);box(0,1.46,0,.36,.08,.36,brass)
+      for(let i=0;i<4;i++)box(0,.38+i*.092,0,1.1-.19*i,.14,1.1-.19*i,i?0x248c93:brass,.07)
+      core(0,.27,0,.5,.48,.5,cream,.24)
+    }else if(id===3){
+      box(0,.55,-.2,.58,1,.15,iron,.07);core(0,.55,0,.42,.72,.32,cream)
+      for(let h of [.16,.94])box(0,h,0,.63,.16,.51,brass)
+      for(let h of [.43,.65])box(0,h,.17,.48,.05,.05,iron)
+    }else if(id===4){
+      box(0,.05,0,1,.1,1,iron);box(0,.11,0,.82,.05,.82,brass);core(0,.14,0,.66,.035,.66,cream)
+    }else if(id===5){
+      for(let i=-2;i<=2;i++){
+        let a=i*.2,b=.62+.04*i*i
+        box(a,b,0,.263,.045,.046,iron,.02,false,i*.22)
+        if(i%2===0){box(a,b-.08,0,.08,.16,.08,iron);const color=[0xff7364,gold,0x64eac9,cream][(i+2)/2]
+          core(a,b-.22,0,.19,.24,.19,color,.094);}
+      }
+    }else if(id===6){
+      for(let i=-2;i<=2;i++)box(i*.19,.45,0,.34,.88-.07*Math.abs(i),.9-.1*Math.abs(i),i%2?0xea6623:0xff8629,.16)
+      box(.04,.94,0,.17,.29,.17,0x587333,.05,false,-.3)
+      for(let s of [-1,1]){core(.21*s,.55,.44,.14,.17,.06,cream);core(.24*s,.31,.43,.1,.13,.06,cream)}
+      core(0,.24,.45,.45,.095,.06,cream)
+    }else if(id===7){
+      box(0,.45,0,.65,.89,.56,0x278c93,.16);box(0,.95,0,.47,.18,.42,wood);box(0,.82,0,.54,.08,.48,brass)
+      box(-.249,.52,.264,.04,.39,.04,0x90e8de)
+      for(let i=0;i<7;i++){let a=.184*Math.sin(i*4),b=.16+i*.091;core(a,b,.29,.075,.075,.06,0xe2ff52);}
+    }else if(id===8){
+      const color=[0xff448c,0x31edff,0x935bff,0x5dff72][variant]
+      box(0,.55,0,1,.98,.16,iron,.08)
+      for(let i=0;i<10;i++){
+        const point=j=>[Math.sin(j*.628)*((j%2)?.19:.41),.55+Math.cos(j*.628)*((j%2)?.19:.41)]
+        const [a,b]=point(i),[u,v]=point(i+1)
+        box((a+u)/2,(b+v)/2,.13,.32,.081,.083,color,.04,true,Math.atan2(v-b,u-a))
+      }
+    }else{
+      for(let i=0;i<5;i++)box(0,.21+i*.39,0,1.05-i*.085,.43,1.05-i*.085,i%2?0xe74b40:0xfff6da)
+      box(0,.32,.535,.32,.59,.06,iron);box(0,1.95,0,1.15,.15,1.15,iron)
+      core(0,2.3,0,.67,.56,.67,cream)
+      for(let a of [-.35,.35])for(let b of [-.35,.35])box(a,2.3,b,.085,.61,.085,iron)
+      for(let i=0;i<3;i++)box(0,2.64+i*.13,0,1-i*.28,.17,1-i*.28,0xe74b40)
+      box(0,3,0,.1,.21,.1,brass)
+    }
+    if(id===0&&variant===2){
+      box(0,1.26,-.18,.08,.11,.32,iron)
+      box(0,.8,-.28,.07,.92,.07,iron)
+      box(0,.36,-.14,.08,.08,.34,brass)
+    }
+    if(id===1&&variant===1)box(0,1,-.13,.08,.08,.34,iron)
+    return parts
+  }
+  for(const [id,name] of '火把 提燈 吊燈 壁燈 地燈 串燈 南瓜燈 螢火蟲瓶 霓虹燈 燈塔'.split(' ').entries()){
+    const all=fixture(id)
+    const layer=i=>all.filter(b=>Math.floor((b[1]+b[4])/32)===i).map(b=>{const p=b.slice();p[1]-=16*i;p[4]-=16*i;return p})
+    const model=id===9?layer(0):all
+    add(name,5,'ffbb55',model,{fixture:true,dir:true,pass:true,rare:id>=7,auto:id===4||id===5,
+      mounts:id<2?[model,fixture(id,1),fixture(id,2)]:null,
+      neon:id===8?[model,fixture(id,1),fixture(id,2),fixture(id,3)]:null,
+      more:id===9?[[0,1,0,layer(1)],[0,2,0,layer(2)]]:null})
+  }
+  list[97].auto=true
   // Stable platform IDs. Only send a name index, never arbitrary text.
   const petNames=["小布丁","麻糬","湯圓","小餅乾","奶茶","豆花","芒果","布布","泡芙","棉花糖","小可","多多","咪咪","球球","嘟嘟","樂樂","皮皮","丸子","小星","月月","雲朵","珍珠","可樂","花生","小米","橘橘","莓莓","蜜蜜","豆豆","糖糖","阿福","旺旺","跳跳","小熊","奇奇","妞妞"]
   const pets=new Map([
@@ -370,7 +452,7 @@ const IslandBlocks=(()=>{
   function rotate(b,r){
     let [x,y,z,X,Y,Z,t]=b;
     while(r--)[x,z,X,Z]=[z,16-X,Z,16-x];
-    return [x,y,z,X,Y,Z,t];
+    return b.length>7?[x,y,z,X,Y,Z,t,...b.slice(7)]:[x,y,z,X,Y,Z,t];
   }
   const variants=[null],dirs=[[0,-1],[-1,0],[0,1],[1,0]];
   for(const t of [16,17,18,19,48,55,61,62,63,66,67]){
@@ -381,9 +463,9 @@ const IslandBlocks=(()=>{
   for(const d of list.slice(1)){
     if(d.on)d.toggle=true;
     if(d.more)d.pair='custom';
-    for(let state=0;state<=(d.toggle||d.flip?1:0);state++)for(let rot=0;rot<(d.dir?4:1);rot++){
+    for(let state=0;state<=(d.mounts?2:d.toggle||d.flip?1:0);state++)for(let rot=0;rot<(d.dir?4:1);rot++){
       const [dx,dz]=dirs[rot],offset=d.pair==='up'?[0,1,0]:[dx,0,dz];
-      const parts=[state?(d.on||d.flip||d.model):d.model],offsets=[[0,0,0]];
+      const parts=[d.mounts?d.mounts[state]:d.neon?d.neon[rot]:state?(d.on||d.flip||d.model):d.model],offsets=[[0,0,0]];
       if(d.more)for(let [x,y,z,m] of d.more){
         for(let r=0;r<rot;r++)[x,z]=[z,-x];
         offsets.push([x,y,z]);parts.push(m);

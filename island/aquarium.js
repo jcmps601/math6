@@ -76,14 +76,15 @@ export async function createAquarium(scene,entries,catalog,world){
     const map=tex(canvas)
     map.colorSpace=T.NoColorSpace
     const m=new T.ShaderMaterial({
-      transparent:true,depthWrite:false,side,uniforms:{sheet:{value:map}},
+      transparent:true,depthWrite:false,side,uniforms:{skyTint:islandNight.sky,sheet:{value:map}},
       vertexShader:`varying vec2 coord;
       void main(){
         coord=uv;
         gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
       }`,
-      fragmentShader:`uniform sampler2D sheet;varying vec2 coord;
-      void main(){gl_FragColor=texture2D(sheet,coord);}`
+      fragmentShader:`uniform vec3 skyTint;
+uniform sampler2D sheet;varying vec2 coord;
+      void main(){gl_FragColor=texture2D(sheet,coord);gl_FragColor.rgb*=skyTint;}`
     })
     m.map=map
     return m
@@ -287,11 +288,12 @@ export async function createAquarium(scene,entries,catalog,world){
     }
     for(let j=0;j<36;j++)indices[i*36+j]=i*24+cube.index.array[j]
   })
-  const wood=new T.ShaderMaterial({
+  const wood=new T.ShaderMaterial({uniforms:{skyTint:islandNight.sky},
     vertexShader:`attribute vec3 shade;varying vec3 tint;
     void main(){tint=shade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 tint;
-    void main(){gl_FragColor=vec4(tint,1.);}`
+    fragmentShader:`uniform vec3 skyTint;
+varying vec3 tint;
+    void main(){gl_FragColor=vec4(tint*skyTint,1.);}`
   })
   const frame=new T.BufferGeometry()
   frame.setAttribute('position',new T.BufferAttribute(positions,3))
@@ -331,14 +333,15 @@ export async function createAquarium(scene,entries,catalog,world){
     const map=tex(atlas.canvas)
     map.colorSpace=T.NoColorSpace
     const cutouts=new T.ShaderMaterial({
-      side:T.DoubleSide,uniforms:{sheet:{value:map}},
+      side:T.DoubleSide,uniforms:{skyTint:islandNight.sky,sheet:{value:map}},
       vertexShader:`varying vec2 coord;
       void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`uniform sampler2D sheet;varying vec2 coord;
+      fragmentShader:`uniform vec3 skyTint;
+uniform sampler2D sheet;varying vec2 coord;
       void main(){
         vec4 ink=texture2D(sheet,coord);
         if(ink.a<.38)discard;
-        gl_FragColor=vec4(ink.rgb,1.);
+        gl_FragColor=vec4(ink.rgb*skyTint,1.);
       }`
     })
     cutouts.map=map

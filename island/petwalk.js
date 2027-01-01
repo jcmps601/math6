@@ -225,9 +225,9 @@ export function createWalkers(scene,w){
       a.pet.dispose();live.delete(key)
     }
   }
-  function tick(camera,now=Date.now()){
+  function tick(camera,now=islandNight.now()){
     if(document.hidden||!live.size)return
-    const seconds=now/1000,hour=(Math.floor(seconds/3600)+8)%24,night=hour>=22||hour<6
+    const seconds=now/1000,night=islandNight.sleep
     view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     let index=0
     cursor=(cursor+1)%live.size

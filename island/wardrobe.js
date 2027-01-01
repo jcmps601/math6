@@ -315,6 +315,7 @@ function accessory(a,i,dye){
   geometry.computeVertexNormals()
   const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true}))
   if(a.opacity<1){mesh.material.transparent=true;mesh.material.opacity=a.opacity}
+  if(a.root.userData.nightTint)islandNight.tint(mesh.material,a.root.userData.nightTint)
   parent.add(mesh);a.materials?.add(mesh.material)
   return mesh
 }
