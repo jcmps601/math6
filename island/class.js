@@ -64,7 +64,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     const controller=new AbortController()
     const timer=setTimeout(()=>controller.abort(),timeout)
     try{
-      const r=await fetch(ISLAND_SERVER+'/'+path+(path==='list'||path==='wardrobe'?'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418':''),{method:'POST',headers:{'Content-Type':'application/json',...(ticket?{Authorization:'Bearer '+ticket}:{})},body:JSON.stringify(data),signal:controller.signal,credentials:'omit',redirect:'error'})
+      const r=await fetch(ISLAND_SERVER+'/'+path+(path==='list'||path==='wardrobe'?'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422':''),{method:'POST',headers:{'Content-Type':'application/json',...(ticket?{Authorization:'Bearer '+ticket}:{})},body:JSON.stringify(data),signal:controller.signal,credentials:'omit',redirect:'error'})
       if(r.status>=500)throw 503
       if(r.status===429)throw 429
       const result=await r.json()
@@ -270,9 +270,10 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
         if(north<south)region='N'
       }
       if(petView&&!!petView.selectedIndex!==collection.showing())collection.togglePets()
-      run(r?'settings':'create',{...(r?{code:r.code,revision:r.revision}:{region}),a:a.selectedIndex,n:n.selectedIndex,...(visits?{visits:!!visits.selectedIndex}:{}),...(flight?{flight:!!flight.selectedIndex}:{}),shared:!!share.selectedIndex,invites:[...choices]},done)
+      run(r?'settings':'create',{...(r?{code:r.code,revision:r.revision}:{region}),a:a.selectedIndex,n:n.selectedIndex,...(visits?{visits:!!visits.selectedIndex}:{}),...(dayMode?{dayMode:dayMode.selectedIndex}:{}),...(flight?{flight:!!flight.selectedIndex}:{}),shared:!!share.selectedIndex,invites:[...choices]},done)
     },'primary']])
     const a=select(box,'形容詞',adj,r?.a),n=select(box,'島名',nouns,r?.n)
+    const dayMode=cache.night===422?select(box,'島上時間',islandNight.choices,r?.dayMode||0):null
     const share=select(box,'夥伴互相拆',['關閉','開放'],+!!r?.shared)
     const flight=cache.flight?select(box,'可以飛行',['關閉','開啟'],r?.flight===false?0:1):null
     const petView=r&&collection.pets?select(box,'顯示寵物（這台裝置）',['關閉','開啟'],+collection.showing()):null
@@ -395,6 +396,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
       const label=()=> '顯示寵物：'+(collection.showing()?'開':'關')
       const toggle=button(box,label(),()=>{collection.togglePets();toggle.textContent=label()})
     }
+    islandNight.brightness(box,button)
     if(host)button(box,'島主設定',()=>run('list',{},data=>{
       cache=data;settings(data.list.find(r=>r.code===code),backRoom)
     }))
@@ -566,5 +568,5 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     // Local previews may continue while paused. Only a live lease can send them.
     previewAllowed:()=>!intent&&!!pass&&!expired&&(pass.free||pass.left>0),
     canSend,allowed:()=>!intent&&canSend(),
-    open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2&format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418',['island',auth.ticket,'c'+hue])}
+    open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2&format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422',['island',auth.ticket,'c'+hue])}
 }

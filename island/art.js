@@ -80,9 +80,13 @@ function tile(type,side){
   rect('#37232118',31,0,1,32);rect('#37232118',0,31,32,1);
   return c;
 }
-const atlas=document.createElement('canvas'),count=paints.length;
+// Keep the original atlas dimensions and UVs. Fixtures use vertex RGB over
+// the unused top row of the last solid nest swatch.
+const atlas=document.createElement('canvas'),count=IslandBlocks.list[247].model.reduce((n,b)=>Math.max(n,b[6]),0);
 atlas.width=count*32;atlas.height=96;
 for(let i=0;i<count;i++)for(let j=0;j<3;j++)atlas.getContext('2d').drawImage(tile(i+1,j),32*i,32*j);
+const neutralTile=atlas.getContext('2d')
+neutralTile.fillStyle='#fff';neutralTile.fillRect((count-1)*32,0,32,32)
 // Visual pieces only. Keep the shared world hit boxes unchanged.
 function displayPieces(v,model,thumbnail=false){
   if(v.type===239){
@@ -114,10 +118,18 @@ function cubeIcon(type,rot=0){
   const k=130/Math.max(24,...bounds.map(([a,b])=>b-a));
   g.translate(...bounds.map(([a,b])=>72-k*(a+b)/2));g.scale(k,k);
   const depth=b=>b[0]+b[3]+b[1]+b[4]+1.35*(b[2]+b[5]);
-  for(const [x,y,z,X,Y,Z,t] of parts.sort((a,b)=>depth(a)-depth(b))){
+  for(const [x,y,z,X,Y,Z,t,,tilt] of parts.sort((a,b)=>depth(a)-depth(b))){
     function face(row,shade,p,u,v){
-      if(d.nest){
+      if(d.nest||d.fixture){
         g.save()
+        if(tilt){
+          const axis=v.rot%2?2:0,theta=tilt*([1,2].includes(v.rot)?-1:1)
+          const center=project((x+X)/2,(y+Y)/2,(z+Z)/2)
+          const axisX=axis===2?-.69:.95,axisY=axis===2?.5:.38
+          g.translate(...center);g.transform(axisX,axisY,0,-1.14,0,0)
+          g.rotate(theta);g.transform(1/axisX,axisY/(1.14*axisX),0,-1/1.14,0,0)
+          g.translate(-center[0],-center[1])
+        }
         const radius=t===count?.055:Math.min(.92,Math.hypot(...u)*.32,Math.hypot(...v)*.32)
         g.beginPath()
         for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
@@ -170,6 +182,8 @@ function createTerrain(scene,world){
   const material=new T.MeshBasicMaterial({map,vertexColors:true,alphaTest:.45,side:T.DoubleSide});
   const {size,height,chunk:C}=world,R=size/C,bottom=islandSize.minY,depth=height-bottom;
   const chunks=[],lights=Array.from({length:R*R},()=>[]);
+  const lighting=islandLighting(world,chunks)
+  islandNight.terrain(material)
   // One batch for the soft halos, independent of the number of lamps.
   const halos=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -186,6 +200,25 @@ function createTerrain(scene,world){
     }`
   }));
   scene.add(halos);
+  // One batch for outdoor bulbs. Keep their geometry stable throughout the cycle.
+  const autoLights=lights.map(()=>[])
+  const bulbs=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
+    uniforms:{outdoor:islandNight.outdoor},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`attribute float radius;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        float d=max(.1,length(p.xyz));
+        p.xyz*=max(.03,1.-radius*.3/d);
+        gl_Position=projectionMatrix*p;
+        gl_PointSize=min(220.,radius*1300./d);
+      }`,
+    fragmentShader:`uniform float outdoor;
+      void main(){
+        float r=length(gl_PointCoord-.5)*2.;
+        gl_FragColor=vec4(1.,.8,.43,outdoor*.51*pow(max(0.,1.-r),2.5));
+      }`
+  }))
+  scene.add(bulbs)
   // Normal, horizontal and vertical axes, lower left corner, brightness.
   const faces=[
     [0,1,0, 1,0,0, 0,0,-1, 0,1,1, 1],
@@ -212,9 +245,9 @@ function createTerrain(scene,world){
         for(let j=0;j<3;j++)verts.push((a[9+j]+a[3+j]*u+a[6+j]*v?b[j+3]:b[j])/16);
         verts.push((b[6]-1+.02+.96*u)/count,1-(row+.98-.96*v)/3,luminous(c)?1:a[12]*(row&&!v?.84:1));
       }
-      if(d.nest){
+      if(d.nest||d.fixture){
         // Rounded rails baked once into the existing terrain batch.
-        const radius=Math.min(1.95,...[0,1,2].map(j=>(b[j+3]-b[j])*.48))
+        const radius=Math.min(b[9]||1.95,...[0,1,2].map(j=>(b[j+3]-b[j])*.48))
         function corner(u,v){
           const point=[],normal=[]
           for(let j=0;j<3;j++){
@@ -224,24 +257,47 @@ function createTerrain(scene,world){
           }
           const len=Math.hypot(...normal)
           for(let j=0;j<3;j++)point[j]=(point[j]+normal[j]*(radius/len-1))/16
+          if(b[8]){
+            const rot=IslandBlocks.variants[c&4095].rot,axis=rot%2?2:0
+            const angle=b[8]*([1,2].includes(rot)?-1:1),cos=Math.cos(angle),sin=Math.sin(angle)
+            const x=(b[axis]+b[axis+3])/32,y=(b[1]+b[4])/32,u=point[axis]-x,v=point[1]-y
+            point[axis]=x+cos*u-sin*v;point[1]=y+sin*u+cos*v
+          }
           // Encode the local footprint in the solid swatch for picking overhanging rails.
-          return [...point,(b[6]-.75+.5*point[0])/count,.42+.16*point[2],.81+(.18*normal[1]-.09*normal[0]+.045*normal[2])/len]
+          return [...point,((d.fixture?count:b[6])-.75+.5*point[0])/count,(d.fixture?.75:.42)+.16*point[2],.81+(.18*normal[1]-.09*normal[0]+.045*normal[2])/len]
         }
-        const stops=[0,.18,.82,1],grid=stops.map(v=>stops.map(u=>corner(u,v)))
-        for(let j=0;j<3;j++)for(let i=0;i<3;i++)
-          quads.push({a,outer:false,verts:[...grid[j][i],...grid[j][i+1],...grid[j+1][i+1],...grid[j+1][i]]})
+        const pigment=d.fixture?new T.Color(paints[b[6]-1]):null
+        const stops=d.fixture?[0,.5,1]:[0,.18,.82,1],grid=stops.map(v=>stops.map(u=>corner(u,v)))
+        for(let j=0;j<stops.length-1;j++)for(let i=0;i<stops.length-1;i++)
+          quads.push({a,outer:false,pigment,core:b[7],verts:[...grid[j][i],...grid[j][i+1],...grid[j+1][i+1],...grid[j+1][i]]})
         continue
       }
       quads.push({a,outer,verts,top:!row&&d.solid&&!d.glow});
     }
+    // Flatten the small rounded faces once per variant. A dense street can
+    // reuse the same UVs, pigment and light anchor thousands of times.
+    if(d.fixture){
+      const size=quads.length*4
+      const xyz=new Float32Array(size*3),tex=new Float32Array(size*2)
+      const colors=new Uint8Array(size*3),emission=new Uint8Array(size)
+      let i=0
+      for(const {verts:b,pigment,core} of quads)for(let k=0;k<24;k+=6,i++){
+        xyz[i*3]=b[k];xyz[i*3+1]=b[k+1];xyz[i*3+2]=b[k+2]
+        tex[i*2]=b[k+3];tex[i*2+1]=b[k+4]
+        const gain=255*b[k+5]
+        colors[3*i]=gain*pigment.r;colors[3*i+1]=gain*pigment.g;colors[3*i+2]=gain*pigment.b
+        emission[i]=core?(d.auto?255:128):d.type===254?128:0
+      }
+      quads.fixture={xyz,tex,colors,emission,size}
+    }
     templates.set(c,quads);return quads;
   }
-  let max=0,pos,uv,rgb,idx;
+  let max=0,pos,uv,rgb,idx,lamp,anchors;
   function reserve(size){
     if(size<=max)return;
     max=Math.max(size,16384);
     pos=new Float32Array(max*3);uv=new Float32Array(max*2);
-    rgb=new Uint8Array(max*3);idx=new Uint32Array(max*1.5);
+    lamp=new Uint8Array(max*4);anchors=new Uint32Array(max);rgb=new Uint8Array(max*3);idx=new Uint32Array(max*1.5);
     for(let i=0;i<max;i+=4)idx.set([i,i+1,i+2,i,i+2,i+3],i*1.5);
   }
   const {get}=world,occupied=new Int16Array(C*C*depth*4);
@@ -256,6 +312,8 @@ function createTerrain(scene,world){
     const X=id%R*C,Z=Math.floor(id/R)*C,minY=world.minY,side=world.size,lit=world.lit[id];
     let n=0,size=0,high=0;
     const length=world.scan(X,Z,occupied),previous=lights[id];
+    const priorAuto=autoLights[id]
+    autoLights[id]=[]
     lights[id]=[];
     for(let i=3;i<length;i+=4){
       let c=occupied[i]&65535;
@@ -267,25 +325,46 @@ function createTerrain(scene,world){
     reserve(size);
     function copyVertices(start,end){
       if(end<=start)return;
-      for(const [attribute,target] of [[old.attributes.position,pos],[old.attributes.color,rgb],[old.attributes.uv,uv]]){
+      for(const [attribute,target] of [[old.attributes.position,pos],[old.attributes.lamp,lamp],[old.attributes.color,rgb],[old.attributes.uv,uv]]){
         const width=attribute.itemSize;
         target.set(attribute.array.subarray(start*width,end*width),n*width);
       }
-      n+=end-start;
+      anchors.set(old.userData.anchors.subarray(start,end),n);n+=end-start;
     }
     if(cached)copyVertices(0,offsets[from-bottom]);
     let layer=from;
     for(let i=0;i<length;i+=4){
       const x=occupied[i],y=occupied[i+1],z=occupied[i+2],c=occupied[i+3]&65535;
       const type=IslandBlocks.variants[c&4095].type;
-      if(luminous(c))lights[id].push(x+.5,y+.5,z+.5);
+      const def=IslandBlocks.list[type]
+      if(def.auto){
+        if(type===253){
+          const alongZ=IslandBlocks.variants[c&4095].rot%2
+          for(let i=-1;i<=1;i++)autoLights[id].push(x+.5+(alongZ?0:i*.4),y+.4+.16*i*i,z+.5+(alongZ?i*.4:0),.48)
+        }else autoLights[id].push(x+.5,y+(type===97?.78:.18),z+.5,1)
+      }
+      if(luminous(c)&&!def.auto||type===87||def.fixture&&!def.auto&&(type!==257||c>>12===2))
+        lights[id].push(x+.5,y+(type===248?.77:.5),z+.5);
       if(y<from||y>=to||IslandBlocks.list[type].fish)continue;
       while(layer<=y)offsets[(layer++)-bottom]=n;
       const variation=1-((x*71+z*31+y*43)%11)*.009;
       // Substitute only the cached surface template, after layer culling.
       const mineral=c===3&&y<=-6&&world.visibleOre?.(x,y,z);
       const surfaceCode=mineral?IslandBlocks.list[mineral].code:c;
-      for(const q of templates.get(surfaceCode)||bake(surfaceCode)){
+      const quads=templates.get(surfaceCode)||bake(surfaceCode)
+      if(quads.fixture){
+        const {xyz,tex,colors,emission,size}=quads.fixture
+        uv.set(tex,2*n);rgb.set(colors,3*n)
+        const cell=lighting.index(x,y,z),warm=lighting.fields[0][cell]*31,auto=lighting.fields[1][cell]*31
+        anchors.fill(cell|(6<<20)|(6<<23),n,n+size)
+        for(let j=0;j<size;j++,n++){
+          pos[n*3]=x+xyz[3*j];pos[n*3+1]=y+xyz[3*j+1];pos[n*3+2]=z+xyz[3*j+2]
+          lamp[4*n]=warm;lamp[4*n+1]=auto;lamp[4*n+2]=emission[j];lamp[4*n+3]=y<0?255:0
+        }
+        continue
+      }
+      const self=def.auto?255:luminous(c)||type===87?128:0
+      for(const q of quads){
         const a=q.a,b=q.verts;
         if(q.outer){
           const other=get(x+a[0],y+a[1],z+a[2]);
@@ -311,6 +390,10 @@ function createTerrain(scene,world){
             if(adj)light*=adj===12?1.35:.77;
             if(type===1)for(let dy=2;dy<=6;dy++)if(get(x,y+dy,z)===6){light*=.79;break}
           }
+          anchors[n]=lighting.anchor(x,y,z,a,b,k)
+          lighting.sample(anchors[n],lamp,4*n)
+          lamp[4*n+2]=self
+          lamp[4*n+3]=y<0?255:0
           rgb[3*n]=rgb[3*n+1]=rgb[3*n+2]=Math.min(255,light*shade*255);
         }
       }
@@ -329,6 +412,8 @@ function createTerrain(scene,world){
       g?.dispose();
       g=new T.BufferGeometry();
       g.setAttribute('position',new T.BufferAttribute(new Float32Array(capacity*3),3));
+      g.userData.anchors=new Uint32Array(capacity)
+      g.setAttribute('lamp',new T.BufferAttribute(new Uint8Array(capacity*4),4,true))
       g.setAttribute('color',new T.BufferAttribute(new Uint8Array(capacity*3),3,true));
       g.setAttribute('uv',new T.BufferAttribute(new Float32Array(capacity*2),2));
       const indices=capacity<65536?new Uint16Array(capacity*1.5):new Uint32Array(capacity*1.5);
@@ -345,13 +430,21 @@ function createTerrain(scene,world){
     function upload(attr,data){
       attr.array.set(data.subarray(0,n*attr.itemSize));attr.needsUpdate=true;
     }
-    upload(g.attributes.position,pos);upload(g.attributes.color,rgb);upload(g.attributes.uv,uv);
-    return previous.length!==lights[id].length||previous.some((value,j)=>value!==lights[id][j]);
+    g.userData.anchors.set(anchors.subarray(0,n))
+    g.attributes.lamp.clearUpdateRanges()
+    if(n)g.attributes.lamp.addUpdateRange(0,4*n)
+    upload(g.attributes.lamp,lamp);upload(g.attributes.position,pos);upload(g.attributes.color,rgb);upload(g.attributes.uv,uv);
+    return priorAuto.length!==autoLights[id].length||priorAuto.some((v,j)=>v!==autoLights[id][j])||previous.length!==lights[id].length||previous.some((value,j)=>value!==lights[id][j]);
   }
   function build(ids,range){
     let changed=!ids.length;
     for(const id of ids)if(rebuild(id,range))changed=true;
     if(!changed)return;
+    const outdoor=new T.InterleavedBuffer(new Float32Array(autoLights.flat()),4)
+    bulbs.geometry.dispose()
+    bulbs.geometry=new T.BufferGeometry()
+    bulbs.geometry.setAttribute('position',new T.InterleavedBufferAttribute(outdoor,3,0))
+    bulbs.geometry.setAttribute('radius',new T.InterleavedBufferAttribute(outdoor,1,3))
     const coords=lights.flat();
     halos.visible=coords.length>0;
     halos.geometry.dispose();
@@ -360,6 +453,7 @@ function createTerrain(scene,world){
   }
   let pending=[];
   function all(){
+    lighting.reset()
     pending=lights.map((_,i)=>i).sort((a,b)=>distance(a)-distance(b));
     function distance(i){return (i%R+.5-R/2)**2+(Math.floor(i/R)+.5-R/2-5/C)**2}
     batch();
@@ -373,6 +467,8 @@ function createTerrain(scene,world){
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),near=[];
   function update(camera){
     batch();near.length=0;
+    bulbs.visible=islandNight.outdoor.value>0&&bulbs.geometry.attributes.position?.count>0
+    for(const obj of scene.children)if(obj.userData.nightTint)lighting.actor(obj.position,obj.userData.nightTint.value)
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     for(const mesh of chunks)if(mesh){
       const box=mesh.geometry.boundingBox,d=box.distanceToPoint(camera.position);
@@ -380,7 +476,7 @@ function createTerrain(scene,world){
       if(d<15)near.push(mesh);
     }
   }
-  all();return {chunks:near,build,all,update,map,halo:halos.material,quads:code=>templates.get(code)||bake(code),get ready(){return !pending.length}};
+  all();return {lighting,chunks:near,build,all,update,map,halo:halos.material,quads:code=>templates.get(code)||bake(code),get ready(){return !pending.length}};
 }
 const colors=['#ff6846','#ffbd22','#24c999','#358aff','#9760ee','#ff70ac'];
 function createAvatar(options={}){
@@ -503,5 +599,9 @@ function createAvatar(options={}){
     face.material.color.set(skin||'#fff2cf');
     for(const palm of palms)palm.material.color.set(skin||'#fff3d9');
   }
+  const nightTint=root.userData.nightTint={value:new T.Vector3(1,1,1)}
+  const materials=new Set()
+  root.traverse(o=>{if(o.material)materials.add(o.material)})
+  for(const m of materials)islandNight.tint(m,nightTint)
   return {root,joints,animate,setColor,tint};
 }

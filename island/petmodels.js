@@ -1591,7 +1591,7 @@ function init(){
  const c=document.createElement('canvas');c.width=c.height=1024
  atlas=new T.CanvasTexture(c);atlas.colorSpace=T.SRGBColorSpace
  atlas.generateMipmaps=false;atlas.minFilter=T.LinearFilter
- mat=new T.ShaderMaterial({uniforms:{limits:{value:null},fade:{value:1},tone:{value:0},skin:{value:atlas},bones:{value:null},blink:{value:0}},
+ mat=new T.ShaderMaterial({uniforms:{skyTint:{value:new T.Vector3(1,1,1)},limits:{value:null},fade:{value:1},tone:{value:0},skin:{value:atlas},bones:{value:null},blink:{value:0}},
  vertexShader:`
  attribute vec3 tint;
  attribute float joint;
@@ -1613,7 +1613,8 @@ function init(){
  vec4 p=viewMatrix*world;
  dist=-p.z;
  gl_Position=projectionMatrix*p;
- }`,fragmentShader:`
+ }`,fragmentShader:`uniform vec3 skyTint;
+
  uniform float fade; uniform float tone; uniform sampler2D skin;
  varying float light; varying vec3 shade;
  varying vec2 tex;
@@ -1636,6 +1637,7 @@ function init(){
  }
  gl_FragColor=vec4(mix(c,vec3(.66,.93,1.),smoothstep(18.,42.,dist)),1.);
  #include <colorspace_fragment>
+ gl_FragColor.rgb*=skyTint;
  }`})
 }
 function build(d,k){
@@ -1711,7 +1713,7 @@ function create(id,k,color=0){
    .applyMatrix4(bones[geo.attributes.joint.getX(i)])
  let blink=0,far=false,disposed=false
  const pet={root,parts,triangles,size,pose,dispose,limits:new T.Vector4(-200,-200,200,200),fade:1}
- root.onBeforeRender=()=>{mat.uniforms.limits.value=pet.limits;mat.uniforms.fade.value=pet.fade;mat.uniforms.tone.value=color;mat.uniforms.bones.value=bones;mat.uniforms.blink.value=blink;mat.uniformsNeedUpdate=true}
+ root.onBeforeRender=()=>{terrain.lighting.actor(root.position,mat.uniforms.skyTint.value);mat.uniforms.limits.value=pet.limits;mat.uniforms.fade.value=pet.fade;mat.uniforms.tone.value=color;mat.uniforms.bones.value=bones;mat.uniforms.blink.value=blink;mat.uniformsNeedUpdate=true}
  function pose(mode,t,distance=0){
  if(distance>=18){if(far)return;far=true;mode='idle';t=0}else far=false
  const walk=mode==='walk',sleep=mode==='sleep',joy=mode==='happy',beat=d.shape==="robot"?Math.round(t*14)*.5:t*7,b=sin(beat),a=sin(2.6*t)

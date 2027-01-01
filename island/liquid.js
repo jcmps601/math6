@@ -1,6 +1,6 @@
 'use strict';
 // Only changed liquid tiles and their shared corners need new vertices.
-function liquidView(scene,w,halo){
+function liquidView(scene,w,halo,lighting){
   const f=w.flow,n=w.size,tiles=new Map(),shown=new Map(),dirty=new Set(),waiting=new Map();
   const tint=document.createElement('div');
   tint.style.cssText='position:fixed;inset:0;background:rgba(32,155,255,.16);pointer-events:none';
@@ -8,10 +8,10 @@ function liquidView(scene,w,halo){
   const clock={value:0},materials=[null];
   let generation=-1,next=Infinity;
   for(let k=1;k<=3;k++)materials.push(new T.ShaderMaterial({
-    transparent:k===1,depthWrite:k!==1,side:T.DoubleSide,uniforms:{clock},
+    transparent:k===1,depthWrite:k!==1,side:T.DoubleSide,uniforms:{clock,skyTint:islandNight.sky},
     vertexShader:`varying vec3 v; varying float source; attribute float spring;
       void main(){source=spring;v=position;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`,
-    fragmentShader:`varying vec3 v; varying float source; uniform float clock;
+    fragmentShader:`varying vec3 v; varying float source; uniform float clock; uniform vec3 skyTint;
       void main(){
         vec2 uv=v.xz+vec2(0.37,1.)*v.y;
         vec2 q=floor(uv*vec2(6.,10.)+clock*vec2(-.8,2.)*${k===1?'1.6':k===2?'0.55':'0.'});
@@ -19,17 +19,17 @@ function liquidView(scene,w,halo){
         vec3 c=${k===1?'vec3(.06,.53,.91)+a*.09+step(.96,a)*.22':k===2?'mix(vec3(.94,.19,.025),vec3(1.,.84,.13),a*a)':'vec3(.46,.50,.56)+.14*a'};
         vec2 edge=abs(fract(v.xz)-.5);
         if(source>.5&&max(edge.x,edge.y)<.19&&max(edge.x,edge.y)>.115)c+=.28;
-        gl_FragColor=vec4(mix(c,vec3(.83,.97,1.),smoothstep(18.,42.,distance(cameraPosition,v))),${k===1?'.66':'1.'});
+        gl_FragColor=vec4(${k===2?'':'skyTint*'}mix(c,vec3(.83,.97,1.),smoothstep(18.,42.,distance(cameraPosition,v))),${k===1?'.66':'1.'});
       }`
   }));
-  const light=new T.PointLight(0xff7823,2.8,5);
-  light.visible=false;scene.add(light);
+  const relight=[]
   const distance=(id,p)=>Math.hypot((id%(n/8))*8+4-p.x,Math.floor(id/(n/8))*8+4-p.z);
   function release(t){
     for(const m of [...t.meshes,t.glow])if(m){scene.remove(m);m.geometry.dispose()}
   }
   const tile=(x,z)=>(x>>3)+(n/8)*(z>>3);
   function set(i,c){
+    if(c?.k===2||shown.get(i)?.k===2)relight.push(c||{...shown.get(i),k:0})
     const {x,z}=c||shown.get(i),id=tile(x,z);
     if(!tiles.has(id))tiles.set(id,{items:new Map(),meshes:[]});
     const {items}=tiles.get(id);
@@ -130,14 +130,7 @@ function liquidView(scene,w,halo){
         rebuilt=true;
       }
     }
-    if(f.counts[2]&&(rebuilt||!light.userData.time||now-light.userData.time>250)){
-      light.userData.time=now;let best=49;
-      for(const c of shown.values())if(c.k===2){
-        const d=(p.x-c.x)**2+(p.y-c.y)**2+(p.z-c.z)**2;
-        if(d<best){best=d;light.position.set(c.x+.5,c.y+c.h+.25,c.z+.5)}
-      }
-      light.visible=best<49;
-    }else if(!f.counts[2])light.visible=false;
+    if(relight.length){lighting?.liquid(relight);relight.length=0}
     const q=camera.position,water=at(Math.floor(q.x),Math.floor(q.y),Math.floor(q.z));
     const blue=water?.k===1&&q.y<water.y+water.h;
     if(tint.hidden===!!blue)tint.hidden=!blue;

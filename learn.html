@@ -4665,7 +4665,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
-{v:'v422',d:'1/1',it:[['','方塊島可以飛了！快按兩下「跳」就能起飛，再按兩下慢慢降落。按住「跳」往上飛，按「下降」往下飛，放手就停在空中。島主也能關掉飛行。','img/ui/vs-island.svg']]},
+{v:'v422',d:'1/1',it:[['','方塊島可以飛了！快按兩下「跳」就能起飛，再按兩下慢慢降落。按住「跳」往上飛，按「下降」往下飛，放手就停在空中。島主也能關掉飛行。','img/ui/vs-island.svg'],['','方塊島有白天和黑夜了！晚上很安全，試著用火把照亮山洞，或掛一排串燈。島主還能選一直白天或一直黑夜。','img/ui/vs-island.svg']]},
 {v:'v420',d:'1/1',it:[['','方塊島的「收藏」多了寵物窩！選一隻自己的寵物，看牠在附近散步、回窩睡覺。牠也會留在原來的寵物屋。','img/pet/chick-0.webp']]},
 {v:'v419',d:'1/1',it:[['','平板和電腦左邊的選單，也能看更新說明和獎勵說明了。','img/ui/rw-star.webp']]},
 {v:'v418',d:'1/1',it:[['','方塊島更新時會提醒你，等一下再試，也可以先自己玩！','img/ui/vs-island.svg']]},
@@ -5797,7 +5797,7 @@ const files415={
     'img/ui/rw-star0.webp','img/ui/ic-seed-sprout.webp','img/co/gem-front.webp',
     'bk.js','ico.js','img/game/game-clock.webp','img/ui/ic-pet-dex.webp','img/ui/rw-ticket.webp'],
   'island-trial401.html?solo=1':['solo-island415.js','invite-list.js','island/style.css','island/ideas.css',
-    ...'boot room config class three blocks flow world art sound controls preview styles wardrobe designs ideas liquid titles collection aquarium petmodels petwalk game'.split(' ').map(k=>'island/'+k+'.js')]
+    ...'boot room config class three blocks flow world night art sound controls preview styles wardrobe designs ideas liquid titles collection aquarium petmodels petwalk game'.split(' ').map(k=>'island/'+k+'.js')]
 };
 function solo415(f){return Object.prototype.hasOwnProperty.call(files415,f)}
 async function cached415(f){

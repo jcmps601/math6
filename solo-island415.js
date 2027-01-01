@@ -6,7 +6,7 @@
   const key=k=>{
     if(!owner||parent.__learn601?.soloIsland415(window)!==owner)throw Error('island session ended');
     // 作品、穿搭與背包分開，操作、音效及視角沿用裝置設定。
-    if(!/^(?:island-trial401(?:-recent)?$|island-(?:belt|fitting|seen)-)/.test(k))return k;
+    if(!/^(?:island-trial401(?:-recent|-time|-lamps)?$|island-(?:belt|fitting|seen)-)/.test(k))return k;
     return 'learn601_localIsland_'+owner+'_'+k
   };
   Object.defineProperty(window,'localStorage',{value:{

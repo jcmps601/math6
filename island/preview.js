@@ -30,12 +30,12 @@ function createPlacement(scene,terrain){
     const group=new T.Group(),off=variant.offsets.reduce((a,v)=>v.map((n,j)=>n||a[j]),[0,0,0]);
     for(let i=0;i<variant.parts.length;i++){
       const pos=variant.offsets[i];
-      for(const {verts} of terrain.quads(code|(i<<12))){
+      for(const {verts,pigment} of terrain.quads(code|(i<<12))){
         const n=positions.length/3;
         for(let j=0;j<24;j+=6){
           positions.push(verts[j]+pos[0]-.5,verts[j+1]+pos[1],verts[j+2]+pos[2]-.5);
           uv.push(verts[j+3],verts[j+4]);
-          const light=verts[j+5];colors.push(light,light,light);
+          const light=verts[j+5];if(pigment)colors.push(light*pigment.r,light*pigment.g,light*pigment.b);else colors.push(light,light,light);
         }
         indices.push(n,n+1,n+2,n,n+2,n+3);
       }
