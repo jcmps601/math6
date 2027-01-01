@@ -492,7 +492,7 @@ function pick(){
       return {x:c.x,y:c.y,z:c.z,type:0,rot:0,state:0,stream:!world.flow.sources.has(c.i)};
     }
   }
-  if(world.localPlay&&(!selected||copying||removeMode)){
+  if((world.localPlay||world.g431)&&(!selected||copying||removeMode)){
     const food=foodTarget(Math.min(hit?.distance??24,24))
     if(food)return copying?food:removeMode?{...food,type:0,rot:0,state:0}:{...food,state:1-food.state}
   }
@@ -525,8 +525,8 @@ function pick(){
   const d=list[old.type];
   if(d?.slots&&collection.supports(d)&&(room.visiting||room.shop()?.readonly()||!selected&&!copying&&!removeMode))return {...old,display:true};
   if(modernItems&&(room.visiting||!selected&&!copying&&!removeMode)&&(d?.sit||d?.lie))return {...old,rest:[cell.x,cell.y,cell.z]};
-  if(room.visiting)return old.type===door||modernItems&&['柵欄門','活板門'].includes(d?.name)?{...old,state:1-old.state}:null
-  if(!selected&&!copying&&!removeMode&&!room.active&&(d?.note!=null||d?.firework))return {...old,action:true}
+  if(room.visiting)return d?.food||old.type>=287&&old.type<=291||old.type===door||modernItems&&['柵欄門','活板門'].includes(d?.name)?{...old,state:1-old.state}:null
+  if(!selected&&!copying&&!removeMode&&(world.localPlay||world.g431)&&(d?.note!=null||d?.firework))return {...old,action:true}
   if(copying)return old.type?{...old,...cell,type:mineral||old.type}:null;
   let e;
   if(removeMode)e={...cell,type:0,rot:0,state:0};
@@ -651,7 +651,11 @@ view.onpointerup=e=>{
       if(nest){collection.open(nest);return}
     }
     const edit=room.shop()?.readonly()?pick():preview();
-    if(edit?.action){useProp(edit);return}
+    if(edit?.action){
+      if(room.active){if(!room.shop()?.readonly()&&(!eco||!list[edit.type].firework))room.motion(['fx',edit.x,edit.y,edit.z])}
+      else useProp(edit)
+      return
+    }
     if(edit?.display){collection.open(edit);return}
     if(room.shop()?.readonly())return;
     const prior=edit&&world.get(edit.x,edit.y,edit.z);
@@ -675,7 +679,7 @@ view.onpointerup=e=>{
       if(prior&&edit.type&&(list[t].food||list[t].note!=null||list[t].firework))useProp(edit)
       else if(list[t].liquid)fx('splash',5,null,.3);
       else fx(edit.type===door&&prior===door?(edit.state?'doorOpen':'doorClose'):edit.type?'put':'cut',t);
-      if(t===63)fx('fountain');else if(list[t].glow||list[t].fixture)fx('lamp');
+      if(t===63)fx('fountain');else if(list[t].glow||list[t].fixture||prior&&(t===305||t===352))fx('lamp');
       wave=1;dirty=true;
     }else if(selected||copying||removeMode||edit){fx('deny');say(room.deny(pick()))}
     if(firstPerson){defaultAim();dirty=true}
@@ -716,7 +720,7 @@ function soloFind(e){
   try{localStorage.setItem(lampKey,JSON.stringify(lampBook))}catch{}
 }
 const beltDefaults=[1,5,7,8,37,45,47,12,2,3]
-let trialProps=false
+const trialProps=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('trialProps')
 let belt,beltKey,slot=0,shownRot
 function loadBelt(seat){
   beltKey='island-belt-'+seat
@@ -839,7 +843,7 @@ const lockedHint='挖地或蓋東西時有機會發現';
 function available(t){
   if(world.localPlay&&list[t]?.slots)return true
   if(world.localPlay&&list[t]?.units&&trialProps)return true
-  if(t>=258&&!world.localPlay)return false
+  if(t>=258&&!world.localPlay&&!world.g431)return false
   if(world.localPlay&&list[t]?.fixture)return islandNight.supported&&(!list[t].rare||lampBook.own.includes(t))
   if(list[t]?.fixture)return islandNight.supported&&(!list[t].rare||(modernItems?unlocked.has(t):lampBook.own.includes(t)))
   return !!list[t]&&(list[t].slots?collection.supports(list[t]):list[t].liquid?buckets:t<=67||modernItems&&(!list[t].rare||unlocked.has(t)));
@@ -899,14 +903,14 @@ function menu(group,index=slot){
         target.replaceWith(cubeIcon(+target.dataset.t));thumbnails.unobserve(target)
       }
     },{root:grid,rootMargin:'80px'})
-    const items=list.slice(1).filter(d=>!(room.active&&(d.units||d.slots&&!collection.supports(d)))&&
+    const items=list.slice(1).filter(d=>!(room.active&&(d.slots&&!collection.supports(d)))&&
       (!d.fixture||islandNight.supported)&&(!d.liquid||buckets)&&(modernItems||d.type<=67||d.fixture||d.liquid))
     function tile(parent,d,variants){
       const t=d.type,locked=!available(t),wrap=document.createElement('div')
       wrap.className='packTile';parent.append(wrap)
       function pick(){
         if(locked){
-          say(room.active?'還沒解鎖，'+lockedHint:'驚喜款還沒解鎖');$('notice').classList.add('aboveBag');return
+          say(t>=258&&room.active&&!world.g431?'小島更新中，稍後再進島':room.active?'還沒解鎖，'+lockedHint:'驚喜款還沒解鎖');$('notice').classList.add('aboveBag');return
         }
         if(d.bundle){colors[d.bundle]=t;store(prefs,colors)}
         assign(t)
@@ -916,7 +920,7 @@ function menu(group,index=slot){
       const b=button(wrap,label,pick,locked?'undiscovered':'')
       b.title=d.name;b.dataset.item=t
       const icon=document.createElement('canvas');icon.dataset.t=t;b.prepend(icon);thumbnails.observe(icon)
-      if(locked){const tag=document.createElement('span');tag.textContent='未解鎖';b.append(tag)}
+      if(locked){const tag=document.createElement('span');tag.textContent=t>=258&&room.active&&!world.g431?'更新中':'未解鎖';b.append(tag)}
       else{
         const star=button(wrap,stars.includes(t)?'★':'☆',()=>{
           stars=stars.includes(t)?stars.filter(i=>i!==t):[t,...stars]
@@ -1092,9 +1096,9 @@ function guide(i=0){
     ...(last?[]:[['略過',closePanel]]),[last?'開始玩':'下一步',last?closePanel:()=>guide(i+1),'primary']]);
 }
 $('info').onclick=()=>panel('方塊島 · 更新說明',(room.canFly()?flightGuide:'')+(buckets?waterGuide:'')+(world.minY===0?'這座島還在用舊版地基，現在只能挖三層。':'可以往下多挖 24 層！新挖的地道是乾的，帶盞燈照亮路。往下看，跳起來在腳下放方塊，就能一層一層爬回來。')+'兩指張開或合起來調遠近，電腦用 Ctrl 加滾輪或 ＋、－。在地圖可恢復預設遠近。'+(room.shop()?
-  '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時可以看、開關門'+(modernItems?'、坐下和躺下':'')+'。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝、配色。大廳逛衣櫃不計時，進島後會繼續計時。':
+  '每人能建一座島，已有兩座都保留。新島只讓你和夥伴進入。想讓同學用 4 碼房號來玩，先開放參觀。按視角或 V 換視角，按收起藏工具。背包（E）可換 10 格物品，再點選好的格子就能空手開門。進島用 1 張券玩 15 分鐘，離開後剩下的時間可以下次用。點左上角「小島選單」離開。參觀時可以看、開關門'+(modernItems?'、吃東西、坐下和躺下':'')+'。夥伴只能拆自己蓋的作品，除非島主開放互相拆。打開「靈感」看成品，或點笑臉進衣櫃換裝、配色。大廳逛衣櫃不計時，進島後會繼續計時。':
   '打開「靈感」看成品，按「開始蓋」就能邊看小圖邊蓋。點笑臉進衣櫃換裝、配色。自己玩的作品存在這台裝置，舊房號房間只能試穿。'),[
-  [eco?'關閉省電模式':'開啟省電模式',()=>{eco=!eco;rememberView('eco',eco);closePanel()}],...(!room.active?[[trialProps?'結束試放':'試放新驚喜',()=>{trialProps=!trialProps;loadBelt('solo');closePanel()}]]:[]),['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
+  [eco?'關閉省電模式':'開啟省電模式',()=>{eco=!eco;rememberView('eco',eco);closePanel()}],['調整按鈕',controls.open],['怎麼玩',()=>guide()],room.active?['房間',room.panelRoom]:['重新開始',()=>restart()],...(!room.active?[['一起玩',()=>room.lobby()]]:[]),['回小島',closePanel,'primary']]);
 const book=ideaBook();
 const wardrobe=createWardrobe();
 const room=islandRoom();room.title();
@@ -1175,12 +1179,13 @@ const dotMatrix=new T.Matrix4(),dotColor=new T.Color()
 let burst=null,lastRocket=-Infinity,eco=preference('eco')||navigator.connection?.saveData
 function useProp(e){
   const d=list[e.type],now=performance.now()
-  if(d.note!=null){fx('note'+d.note);return}
+  if(d.note!=null){fx('note'+d.note);if(!eco)burst={x:e.x+.5,y:e.y+1.02,z:e.z+.5,time:now,note:true};return}
   if(d.firework){
     if(eco){say('省電模式已關閉煙火');return}
     if(now-lastRocket<1500)return
     lastRocket=now;fx('rocket')
   }else if(d.food&&e.state)fx('bite')
+  else if(d.food)return fx('put')
   else return
   burst={x:e.x+.5,y:e.y+world.shift(e)[1]+.55,z:e.z+.5,time:now,rocket:d.firework}
 }
@@ -1195,7 +1200,7 @@ function particles(now){
     if(u>=1||rocket&&eco)burst=null
     else for(let i=0;i<(rocket?24:7);i++){
       const f=rocket?Math.max(0,u-.25)*2:u*.5
-      dot(x+Math.cos(i*2.4)*f,y+(rocket?Math.min(2,u*8)+Math.sin(i*4)*f-f*f*.45:u*(1.8-2*u)),z+Math.sin(i*2.4)*f,(1-u)*(rocket?1:.55),rocket?[0xff3366,0xffcf22,0x44fff2,0xffffff][i%4]:0xffc45c)
+      dot(x+Math.cos(i*2.4)*f,y+(rocket?Math.min(2,u*8)+Math.sin(i*4)*f-f*f*.45:u*(1.8-2*u)),z+Math.sin(i*2.4)*f,(1-u)*(rocket?1:.55),burst.note?0x42e4ff:rocket?[0xff3366,0xffcf22,0x44fff2,0xffffff][i%4]:0xffc45c)
     }
   }
   if(!eco)for(const {x,y,z} of world.chimneys.values()){

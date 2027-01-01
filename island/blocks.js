@@ -665,7 +665,7 @@ const IslandBlocks=(()=>{
   const chute=(x,y,w,t)=>[...B(x,y,3,w,1,13,t),false,0,0,11]
   list[121].art=[chute(2,12,12,blue),...pair(i=>[chute(i*13+1,14,1.9,gold),B(1+i*12,0,0,2,16,2,tomato)]),
     B(1,12,0,14,1,3,blue),...seq(4,i=>B(3,2+i*3,0,10,1,1,gold))]
-  list[231].art=seq(3,i=>[B(3+5*i,i*2,1,1,16-i*2,1,leaf),...seq(3,j=>B(1+i*5+j%2*2,i*2+j*4,1.7,3,3,1.3,(i+j)%2?lime:leaf))]).flat()
+  list[231].art=seq(3,i=>[B(2.6+5*i,i*2,.84,1.52,16-i*2,1.64,leaf),...seq(3,j=>B(1+i*5+j%2*1.55,i*2+j*4,1.46,3.2,3,1.62,(i+j)%2?lime:leaf))]).flat()
   const pool=[center(0,16,3,16,steel),center(3,14,.5,14,sky)]
   list[63].art=[...pool,...stack(3.5,[4,3,steel],[10,1.5,steel],[8,.6,blue],[2,7,sky]),...pair(i=>[B(3+i*9,3.5,7,1,5,2,blue),B(5+i*5,11,7,1,3,2,sky),B(6+i*3,13,7,1,1,2,sky)])]
   list[122].art=[...pool,center(3.5,7,3,8,snow),center(6,9,5,7,gold),B(6,10,8,5,5,5,gold),B(6,11,13,5,1,2,orange),B(7,3,14,2,8,1,sky),...pair(i=>[B(6+i*4,13,13,1,1,.4,coal),B(2+i*10,7,6,2,3,4,orange)])]

@@ -663,6 +663,7 @@ function createAvatar(options={}){
       const pack=this.gear[2];
       pack.scale.z=asleep?.18:rest?.58:1;
       pack.position.z=pack.cloth?(rest?-.31:-.4):rest?-.26*(1-pack.scale.z):0
+      if(pack.jets)for(const jet of pack.jets)jet.visible=fly
       const cloth=pack.cloth?pack:pack.tails
       if(cloth){
         const moving=rest||reduceIslandMotion.matches||eco?0:walk
@@ -761,8 +762,9 @@ function createAvatar(options={}){
       f.leg.rotation.x=Math.atan2(dz,dy);
       f.leg.scale.y=Math.max(.25,Math.hypot(dy,dz)+.055)/.33;
       f.arm=hands[i].rotation.x;
-      if(i){
-        const blade=this.gear?.[4]
+      const blade=this.gear?.[4]
+      // Face points toward +Z, so the anatomical right is local -X.
+      if(i===(blade?.scale.x<0?0:1)){
         if(this.outfit?.[4]>=127){
           hands[i].rotation.x=T.MathUtils.clamp(hands[i].rotation.x*.46-wave*.95,-1.38,.29)
           blade.rotation.x=-.58-hands[i].rotation.x*.53-body.rotation.x

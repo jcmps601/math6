@@ -233,3 +233,41 @@ function islandDesigns(){
   return cards
 }
 if(typeof module!=='undefined')module.exports=islandDesigns
+
+function islandNewIdeas(){
+  const cards=[]
+  function scene(name,hint,level,floor,place){
+    const blocks=[],put=(x,y,z,type,rot=0)=>blocks.push({x,y,z,type,rot})
+    for(let x=-4;x<=4;x++)for(let z=-3;z<=3;z++)put(x,0,z,floor)
+    place(put)
+    cards.push({name,hint,level,blocks})
+  }
+  scene('小餐廳','兩張方餐桌排在一起，放上漢堡、薯條和珍珠奶茶。空手點餐點就能吃！',1,314,p=>{
+    for(let x=-4;x<=4;x++)p(x,1,-3,[337,68,74,68,75,68,68,340,341][x+4])
+    for(const x of [-2,2]){
+      for(let z=0;z<=1;z++){
+        p(x,1,z,80);p(x,2,z,(x<0?258:261)+z)
+        p(x-1,1,z,82,1);p(x+1,1,z,82,3)
+      }
+    }
+  })
+  scene('教室','先放黑板和講桌，再讓每一排課桌椅都朝向黑板。',2,314,p=>{
+    for(let x=-4;x<=4;x++)for(let y=1;y<=3;y++)p(x,y,-3,306)
+    for(let x=-1;x<=1;x++)p(x,2,-2,333)
+    p(0,1,-1,335);p(-4,1,-2,337);p(4,1,-2,337)
+    for(const x of [-3,-1,1,3])for(const z of [1,3])p(x,1,z,334)
+  })
+  scene('花園農場','沿著小路種花，另一邊種蔬菜。用欄杆圍出菜園。',1,1,p=>{
+    for(let z=-2;z<=3;z++){
+      p(0,1,z,187)
+      for(let x=1;x<=4;x++){p(-x,1,z,z===-2?319:317+(x+z+4)%4);p(x,1,z,327+x)}
+    }
+    for(let x=-4;x<=4;x++)if(x)p(x,1,-3,316)
+  })
+  scene('音樂廣場','把八個音排成一列，空手點一下試聽。最後點煙火筒慶祝！',2,307,p=>{
+    for(let x=-4;x<=3;x++)p(x,1,0,357+x)
+    for(const x of [-4,4]){p(x,1,-2,361);p(x,1,2,344)}
+    for(let x=-3;x<=3;x++)for(let y=1;y<=3-Math.abs(x)%3;y++)p(x,y,-3,[9,27,10,28,33,11,29][x+3])
+  })
+  return cards
+}

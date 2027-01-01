@@ -149,7 +149,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422&hover=1',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422&g=431&hover=1',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -265,6 +265,11 @@ function islandRoom(){
         clearTimeout(watch);check();return
       }
       const m=JSON.parse(e.data)
+      if(m.kind==='fx'){
+        const e=world.read(m.x,m.y,m.z),d=list[e.type]
+        if(d?.note!=null||d?.firework)useProp(e)
+        return
+      }
       islandNight.receive(m)
       if(m.kind==='time'||m.kind==='manage'){
         const allowed=school?.allowed()
@@ -275,7 +280,7 @@ function islandRoom(){
       if(m.kind==='gift'){wardrobe.sync();return}
       if(m.kind==='end'&&m.released&&school)return school.release(code)
       if(m.kind==='end')return disconnect(m.code)
-      if(m.kind==='permission'){permission(m.visitor);say(visitor?(modernItems?'參觀時可以開關門、坐下和躺下。':'現在是參觀中，可以點門開關。'):'你是夥伴了，可以一起蓋！',5000);if(!overlay.hidden&&school?.allowed())panelRoom()}
+      if(m.kind==='permission'){permission(m.visitor);say(visitor?(modernItems?'參觀時可以開關門、吃東西、坐下和躺下。':'現在是參觀中，可以點門開關。'):'你是夥伴了，可以一起蓋！',5000);if(!overlay.hidden&&school?.allowed())panelRoom()}
       if(m.kind==='rules'){
         shared=m.shared
         if(typeof m.flight==='boolean'){
@@ -326,10 +331,10 @@ function islandRoom(){
     climb=drift=null;vy=0;ground=true;dirty=true;lastPose=''
   }
   function restore(buf){
-    const capabilitiesChanged=buckets!==(start.flow===411)||collection.pets!==!!(school&&start.pets===418)||collection.fishing!==!!(school&&start.fish===416)||collection.enabled!==!!(school&&start.displays)
+    const capabilitiesChanged=world.g431!==(start.g===431)||buckets!==(start.flow===411)||collection.pets!==!!(school&&start.pets===418)||collection.fishing!==!!(school&&start.fish===416)||collection.enabled!==!!(school&&start.displays)
     refreshNests=!!school&&start.pets===418
     collection.reset(school&&start.displays,school,start.fish,start.pets)
-    world.localPlay=false;buckets=start.flow===411;modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
+    world.localPlay=false;world.g431=start.g===431;buckets=start.flow===411;modernItems=Array.isArray(start.unlocked);unlocked=new Set(start.unlocked||[])
     resting=null;climbing=false
     if(!solo)landNow()
     const reconnect=!!solo
@@ -361,7 +366,7 @@ function islandRoom(){
     school?.connected(start.features,visitor,code)
     if(school?.trial()){
       wardrobe.load(school.seat())
-      if(start.features===2){const [items,dye]=wardrobe.current();send(['wear',items.slice(0,5),dye])}
+      if(start.features===2){const [items,dye]=wardrobe.current();send(['wear',world.g431?items:items.slice(0,5).map(id=>id<=100?id:0),dye])}
     }
     // Ticket and gift writes share pay330. Finish admission before claiming rewards.
     school?.start().then(()=>{
@@ -569,6 +574,8 @@ function islandRoom(){
   }
   function action(id,e,old){
     const f=friends.get(id);if(f)f.wave=1
+    if(e.type===old.type&&list[e.type]?.food)return useProp(e)
+    if(e.type===old.type&&(e.type===305||e.type===352))return fx('lamp')
     const now=performance.now()
     if(now-lastSound<145||p.distanceTo(e)>15)return
     lastSound=now

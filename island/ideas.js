@@ -17,7 +17,7 @@ function ideaModel(card){
       const n=xyz.length/3
       index.push(n,n+1,n+2,n,n+2,n+3)
       for(let k=0;k<24;k+=6){
-        xyz.push(x+verts[k],y+verts[k+1],z+verts[k+2])
+        xyz.push(x+verts[k],y+(IslandBlocks.list[type].food?-.175:0)+verts[k+1],z+verts[k+2])
         uv.push(verts[k+3],verts[k+4])
         const dim=top&&(cells.has(key(x+(k===6||k===12?1:-1),y+1,z))||cells.has(key(x,y+1,z+(k>=12?-1:1))))
         const light=verts[k+5]*(dim?.77:1)
@@ -75,7 +75,7 @@ function ideaBook(){
   }
   function thumb(parent,i){
     const img=element(parent,'img')
-    if(i===25){const preview=ideaModel(cards[i]);preview.draw(.55);img.src=preview.canvas.toDataURL();preview.dispose();img.alt=cards[i].name;return}
+    if(i>=25){const preview=ideaModel(cards[i]);preview.draw(.55);img.src=preview.canvas.toDataURL();preview.dispose();img.alt=cards[i].name;return}
     img.alt=cards[i].name;img.loading='lazy';img.src='island/ideas/'+i+'.webp'
   }
   function gallery(){
@@ -85,7 +85,14 @@ function ideaBook(){
       for(const [x,z,name,rot=0] of [[-3,-2,'冰箱'],[-2,-2,'水槽'],[-1,-2,'瓦斯爐'],[0,-2,'流理臺'],[2,-2,'落地燈'],[2,0,'粉沙發',3],[0,1,'圓餐桌'],[-1,1,'餐椅',1],[0,2,'餐椅',2],[1,1,'條紋地毯']])
         blocks.push({x,y:1,z,type:list.find(d=>d?.name===name).type,rot});
       cards.push({name:'小島早餐店',hint:'轉動餐椅，讓大家面對圓桌。空手點水槽試試看！',level:1,blocks});listing=null;
-    }else if(!modernItems&&cards.length>25){cards.pop();listing=null}
+    }
+    const showNew=world.localPlay||world.g431
+    if(!modernItems&&cards.length>25){cards.length=25;listing=null}
+    else if(!showNew&&cards.length>26){cards.length=26;listing=null}
+    else if(showNew&&cards.length===26){
+      for(const card of islandNewIdeas())cards.push(card)
+      listing=null
+    }
 
     panel('靈感圖鑑','',[])
     overlay.className='ideaBook'

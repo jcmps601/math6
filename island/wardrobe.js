@@ -20,12 +20,13 @@ const battleColors=[
 function battlePiece(a,n,box){
   const k=Math.floor(n/7),slot=n%7,[m,b,l]=battleColors[k],dark=0x0c1221
   const {head,body,rightHand,leftFoot}=a.joints
-  const p=[head,head,body,body,rightHand,leftFoot.leg,leftFoot][slot]
+  const p=[head,head,body,body,k===7||k===3?rightHand:a.joints.leftHand,leftFoot.leg,leftFoot][slot]
   const part=(...args)=>box(p,...args)
   const sides=fn=>{for(const s of [-1,1])fn(s)}
   const pair=(c,x,y,z,w,h,d,r=0)=>sides(s=>part(c,x*s,y,z,w,h,d,s*r))
   if(slot===0){
     // Wrap the hood on five sides, leaving a window for interchangeable masks.
+    part(m,0,-.392,0,1.083,.149,.987)
     part(m,0,.03,-.28,1.12,.9,.48)
     part(m,0,.405,0,1.09,.19,1.01)
     pair(m,.49,.015,.16,.15,.79,.71)
@@ -98,17 +99,19 @@ function battlePiece(a,n,box){
       if(k===2){part(b,0,-.27,-.075,.245,.245,.045,.785);part(l,0,-.27,-.108,.13,.13,.027,.785)}
     }else if(k===3){
       part(b,0,.24,-.38,1.18,.17,.29)
-      pair(m,.285,.026,-.526,.31,.72,.41)
-      pair(b,.285,.12,-.48,.33,.23,.34)
-      pair(l,.285,-.37,-.48,.2,.12,.21)
-      pair(l,.285,.12,-.663,.18,.043,.03)
+      pair(dark,.306,.02,-.56,.382,.74,.38)
+      pair(b,.306,.04,-.57,.406,.48,.402)
+      pair(m,.306,.314,-.56,.332,.19,.348)
+      pair(l,.306,.04,-.784,.089,.32,.038)
+      pair(dark,.306,-.341,-.57,.29,.159,.302)
+      pair(l,.306,-.426,-.57,.206,.064,.216)
     }else if(k===4||k===5){
-      const x=k===5?.32:0
-      part(dark,x,.04,-.461,.13,.31,.46)
-      part(b,x,.57,-.67,.064,1.68,.07)
-      part(m,x,.83,-.737,k===4?.39:.56,1,.065)
-      part(b,x,1.32,-.74,.59,.064,.085)
-      for(let j=0;j<3;j++)part(j===1?l:b,x,1.06-j*.22,-.785,.16,.16,.04,.785)
+      const x=k===5?.59:0
+      part(dark,x/2,.04,-.461,x+.13,.15,.46)
+      part(b,x,.73,-.67,.049,1.79,.052)
+      part(m,x,1,-.72,k===4?.39:.281,1.15,.062)
+      part(b,x,1.566,-.74,.435,.064,.085)
+      for(let j=0;j<3;j++)part(j===1?l:b,x,1.24-j*.22,-.756,.16,.16,.04,.785)
     }else if(k===6){
       part(b,0,.09,-.48,.34,.19,.47)
       pair(dark,0,.13,-.69,.094,1.46,.085,-.87)
@@ -116,8 +119,8 @@ function battlePiece(a,n,box){
       pair(l,.424,.448,-.69,.27,.056,.14,.7)
     }else{
       part(dark,0,.04,-.5,.74,.48,.52)
-      for(let i=0;i<3;i++)pair(i===1?b:m,.73-i*.04,.42-i*.265,-.73,.21,1.16-i*.21,.16,-.83)
-      pair(l,.8,.42,-.822,.065,.85,.045,-.83)
+      for(let i=0;i<3;i++)pair(i===1?b:m,.73-i*.04,.42-i*.265,-.73-i*.032,.21,1.16-i*.21,.16,-.83)
+      pair(l,.8,.42,-.828,.065,.85,.045,-.83)
     }
   }else if(slot===3){
     part(m,0,.074,0,.713,.61,.57)
@@ -549,8 +552,14 @@ function accessory(a,i,dye,hatOn){
       cuff.position.y=-.274;hand.add(cuff);return cuff
     })
   }
-  if(battle&&slot===4){if(kind===7)mesh.rotation.y=-.81;mesh.position.set(0,-.37,0);mesh.rotation.x=-.42}
+  if(battle&&slot===4){if(kind===7)mesh.rotation.y=-.81;else if(kind!==3)mesh.scale.x=-1;mesh.position.set(0,-.37,0);mesh.rotation.x=-.42}
   if(battle&&slot===2){
+    if(kind===3){
+      mesh.jets=[-1,1].map(sign=>{
+        const jet=new T.Mesh(new T.BoxGeometry(.169,.33,.172),new T.MeshBasicMaterial({color:0x69ffff}))
+        jet.position.set(sign*.306,-.595,-.57);jet.visible=false;mesh.add(jet);return jet
+      })
+    }
     if(kind<3){mesh.position.set(0,.24,-.386);mesh.cloth=true}
     if(kind===6){
       mesh.tails=new T.Group();mesh.add(mesh.tails);mesh.tails.position.set(0,.26,-.78)
@@ -580,6 +589,7 @@ function dress(a,items,dyes=[0,0,0]){
     if(old){
       a.materials?.delete(old.material);old.removeFromParent();old.mate?.removeFromParent()
       old.bracers?.forEach(o=>{o.removeFromParent();o.geometry.dispose();o.material.dispose()})
+      old.jets?.forEach(o=>{o.geometry.dispose();o.material.dispose()})
       old.tails?.children.forEach(o=>{o.geometry.dispose();o.material.dispose()})
       old.geometry.dispose();old.material.dispose()
     }
@@ -587,7 +597,8 @@ function dress(a,items,dyes=[0,0,0]){
   })
   if(a.gear[5])a.gear[5].scale.setScalar(next[0]>=127?.001:1)
   const suit=next[3]>=127?battleColors[Math.floor((next[3]-127)/7)]:null
-  if(suit)a.tint(suit[0],fabric[dyes[1]]||(next[5]?0x613928:null),skinTones[dyes[2]])
+  const helmet=next[0]>=127?battleColors[(next[0]-127)/7]:null
+  if(suit||helmet)a.tint(suit?.[0]||fabric[dyes[0]],helmet?.[0]||fabric[dyes[1]]||(next[5]?0x613928:null),skinTones[dyes[2]])
   a.hairTint=dyes[1];a.shade=dyes[0];a.outfit=next
 }
 function createWardrobe(){
@@ -756,7 +767,7 @@ function createWardrobe(){
       if(wear){
         items=wear.slice();dyes=tints.slice()
         try{localStorage.setItem(storageKey,JSON.stringify(items));localStorage.setItem(storageKey+'-colors',JSON.stringify(dyes))}catch{say('這次穿搭只保留到離島。')}
-        if(room.active)room.wear(items.slice(0,5),dyes)
+        if(room.active)room.wear(world.g431?items:items.slice(0,5).map(n=>n<=100?n:0),dyes)
       }
       state={free:true,own:school?outfitSlots.flat():trialProps?[...IslandStyles.free,...IslandStyles.rare.filter(n=>n>100)]:IslandStyles.free}
       if(!school||room.active)dress(avatar,items,dyes)
@@ -766,7 +777,7 @@ function createWardrobe(){
       if(epoch!==generation)return false
       const w=school.wallet()
       if(!w)return false
-      const profile=await school.closet({own:w.own,harvest:w.harvest,code:room.shopCode(),claim,...(wear?{wear:wear.slice(0,5),dye:tints}:{})})
+      const profile=await school.closet({own:w.own,harvest:w.harvest,code:room.shopCode(),claim,...(wear?{wear:state?.g===431?wear:wear.slice(0,5),dye:tints}:{})})
       if(epoch!==generation)return false
       items=cleanOutfit(profile.wear)
       dyes=IslandStyles.valid(profile.dye)?profile.dye:[0,0,0]
@@ -948,19 +959,21 @@ function createWardrobe(){
           b.setAttribute('aria-pressed',tints[channel]===j)
         })
       }else if(slot===8){
-        const order=IslandStyles.sets.slice(0,world.localPlay?20:12).map((set,k)=>({set,k,rank:Math.max(...set.filter(Boolean).map(rank))}))
+        const order=IslandStyles.sets.slice(0,extended?20:12).map((set,k)=>({set,k,rank:Math.max(...set.filter(Boolean).map(rank))}))
         order.sort((a,b)=>a.rank-b.rank||Number(b.k>=12)-Number(a.k>=12)).forEach(({set,k})=>tile('s'+k,set[0],IslandStyles.themes[k][0],setIndex===k,()=>{draft=set.length===8?set.map(n=>n):[...set,...draft.slice(5)];if(set.length===8)draft[5]=0;update()},set))
       }else{
-        for(const id of [...outfitSlots[slot].filter(id=>(id<127||world.localPlay)&&(id<=40||state.free||state.extras)).sort((a,b)=>rank(a)-rank(b)),0])tile(id,id,outfitNames[id],draft[slot]===id,()=>{draft[slot]=id;update()})
+        for(const id of [...outfitSlots[slot].filter(id=>(id<=100||extended)&&(id<=40||state.free||state.extras)).sort((a,b)=>rank(a)-rank(b)),0])tile(id,id,outfitNames[id],draft[slot]===id,()=>{draft[slot]=id;update()})
       }
       choices.scrollTop=offset
       dress(preview,draft,tints);draw();controls()
     }
+    const extended=state.free?world.localPlay||world.g431:state.g===431
     const names=['頭飾','臉部','背部','服裝','手拿','髮型','褲子','鞋子']
     if(state.free||state.extras)names.push('整套','配色')
     names.forEach((label,j)=>button(tabs,label,()=>{
       slot=j;angle=j===2?2.65:.32;choices.scrollTop=0;update()
     }))
+    if(!extended)for(const i of [5,6,7])tabs.children[i].style.display='none'
     refresh=()=>{clock();update()}
     stage.onpointerdown=e=>{x=e.clientX;stage.setPointerCapture(e.pointerId)}
     stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){angle+=(e.clientX-x)*.021;x=e.clientX;draw()}}

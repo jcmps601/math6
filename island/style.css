@@ -632,3 +632,19 @@ body:not(.flying):not(.arranging) #descend{visibility:hidden}
  #overlay.catalog.searchable .bagSlots button,#fitting aside span,#fitting aside small{font-size:15px}
  #fitting nav button{font-size:16px}
 }
+/* Keep the outfit picker and apply action together on small screens. */
+@media(min-width:480px) and (max-width:649px) and (max-height:460px){
+ #fitting[open]{width:96vw;grid-template-columns:minmax(0,1fr) 295px;gap:3px 8px;padding:8px}
+ #fitting section{grid-column:1;grid-row:1/8;height:100%;min-height:0}
+ #fitting aside{grid-auto-rows:83px;max-height:83px}
+ #fitting aside canvas{height:42px;width:45px}
+ #fitting div button,#fitting nav button,#fitting footer button{min-height:36px}
+}
+@media(min-width:480px) and (max-height:360px){
+ #fitting[open]{gap:2px 8px;padding:6px}
+ #fitting div button,#fitting nav button,#fitting footer button{min-height:32px}
+ #fitting>small:last-of-type{font-size:14px;padding:1px}
+}
+@media(max-width:479px) and (max-height:640px){
+ #fitting aside{max-height:94px}
+}

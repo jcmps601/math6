@@ -64,7 +64,7 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     const controller=new AbortController()
     const timer=setTimeout(()=>controller.abort(),timeout)
     try{
-      const r=await fetch(ISLAND_SERVER+'/'+path+(path==='list'||path==='wardrobe'?'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422':''),{method:'POST',headers:{'Content-Type':'application/json',...(ticket?{Authorization:'Bearer '+ticket}:{})},body:JSON.stringify(data),signal:controller.signal,credentials:'omit',redirect:'error'})
+      const r=await fetch(ISLAND_SERVER+'/'+path+(path==='list'||path==='wardrobe'?'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422&g=431':''),{method:'POST',headers:{'Content-Type':'application/json',...(ticket?{Authorization:'Bearer '+ticket}:{})},body:JSON.stringify(data),signal:controller.signal,credentials:'omit',redirect:'error'})
       if(r.status>=500)throw 503
       if(r.status===429)throw 429
       const result=await r.json()
@@ -568,5 +568,5 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     // Local previews may continue while paused. Only a live lease can send them.
     previewAllowed:()=>!intent&&!!pass&&!expired&&(pass.free||pass.left>0),
     canSend,allowed:()=>!intent&&canSend(),
-    open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2&format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422&hover=1',['island',auth.ticket,'c'+hue])}
+    open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2&format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422&g=431&hover=1',['island',auth.ticket,'c'+hue])}
 }
