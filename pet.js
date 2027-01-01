@@ -419,14 +419,22 @@
   }
   function fuStyle(id, z, Z, U) {
     const [, x, y, h] = Z[z], k = FU[id][3] || 1, [dx = 0, dy = 0, s = 1, r = 0, f = 0] = U || [];
-    const L = Z[z][5] === 'i' ? `calc(50% + ${x - 50} * var(--room-unit, max(1cqw, 1.5006cqh)) + ${dx}%)` : `calc(${x}% + ${dx}%)`;   // 房間圖寬＝max(場景寬, 場景高×1.5)
+    const L = Z[z][5] === 'i' ? `calc(50% + ${x - 50} * var(--room-unit, 1%) + ${dx}%)` : `calc(${x}% + ${dx}%)`;   // 房間圖寬＝max(場景寬, 場景高×1.5)
     const base = z === 'w' || z === 's' ? 'translate(-50%,50%)' : 'translate(-50%,6.25%)';
     return `left:${L};bottom:${(y - dy).toFixed(2)}%;height:${(h * k * s).toFixed(1)}%${U ? `;transform:${base}${r ? ` rotate(${r}deg)` : ''}${f ? ' scaleX(-1)' : ''}` : ''}`;
   }
+  // 隱藏偏好和擺設一起由 fzu 合併。舊版只讀 FZ_ORD 的位置，保留其餘鍵。
+  const HOME_DEFAULT = {
+    b: { name: '原本的床', file: 'default-bed', hide: 'hideBed' },
+    l: { name: '原本的櫃子', file: 'default-cabinet', hide: 'hideCabinet' }
+  };
+  function placed(p, rid, z) {
+    const id = p.fz?.[rid]?.[z];
+    return typeof id === 'string' && roomFits(id, rid) && FU[id][2] === z && (TST() || p.fo?.[id]) ? id : '';
+  }
   function furLayer(p, rid) {
-    const Z = FZ_ROOM[rid], put = (p.fz && p.fz[rid]) || {}; if (!Z) return '';
-    const own = id => roomFits(id, rid) && (TST() || (p.fo && p.fo[id]));
-    const imgs = FZ_ORD.filter(z => Z[z] && own(put[z]) && FU[put[z]][2] === z).map(z => { const id = put[z];
+    const Z = FZ_ROOM[rid]; if (!Z) return '';
+    const imgs = FZ_ORD.filter(z => Z[z] && placed(p, rid, z)).map(z => { const id = p.fz[rid][z];
       return `<img class="pfu z${z}" data-fu="${id}" src="${IMG}${id}.webp" alt="" draggable="false" style="${fuStyle(id, z, Z, faClean((p.fa || {})[id]))}">`; }).join('');
     return imgs ? `<div class="pfur">${imgs}</div>` : '';
   }
@@ -1325,16 +1333,15 @@
     if (checkAch(p)) save(p);Pn.appendChild(nextEggCard(p));   // 打開寵物頁也檢查一次：條件是練習結束後才達成的（例如最後一回拿到 3 顆星），不用再答一題才拿得到蛋
     const L = lvOf(p.xp || 0), st = artStage(p.sp, L.lv, p.bts?.[p.sp]), S = SPECIES[p.sp];
     const Sg = el('div', 'cd pstage' + (night() ? ' night' : '') + (SKILL[p.sp] ? ' leg' : '')); Sg.id = 'pstage'; Sg.dataset.xmRoom = p.room || 'home';
-    Sg.innerHTML = `${roomArt(p.room)}${furLayer(p, p.room || 'home')}<div class="proomhead"><div class="ptag"><b>${nameOf(p)}</b><small>${S.f[st]}（${S.n}）${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pcoin">🪙 <b id="pcoin">${p.coin || 0}</b></div></div>
+    Sg.innerHTML = `${roomArt(p.room, p)}${furLayer(p, p.room || 'home')}<div class="proomhead"><div class="ptag"><b>${nameOf(p)}</b><small>${S.f[st]}（${S.n}）${S.r ? `<i class="ptier r${S.r}">${TIER[S.r]}</i>` : ''}</small></div><div class="pcoin">🪙 <b id="pcoin">${p.coin || 0}</b></div></div>
       <div class="pbub" id="pbub">${moodLine(p)}</div><div class="ppet" id="ppet">${petArt(look(p, { mood: moodOf(p), cls: 'big' }))}</div><div id="pfx"></div><div id="plikes"></div>`;
     /* 名牌與對話依文字高度排列，寵物留在下方的正方形內。 */
+    loadRoomArt(Sg);
     const head = Sg.querySelector('.proomhead'), bubble = Sg.querySelector('.pbub');
     const sizeRoom = new ResizeObserver(() => {
       const w = Sg.clientWidth, h = Sg.clientHeight;
       if (!w) return;
-      const cover = Math.max(w, h * 1.5006);
-      Sg.style.setProperty('--room-unit', cover / 100 + 'px');
-      Sg.style.setProperty('--room-height', cover / 1.5006 + 'px');
+      sizeArt(Sg);
       const free = h * .98 - bubble.offsetTop - bubble.offsetHeight - 18;
       Sg.style.setProperty('--pet-size', Math.max(0, Math.min(w * .9, free)) + 'px');
     });
@@ -1376,9 +1383,54 @@
     clearInterval(page.t); page.t = setInterval(() => { if (view !== 'pet' || !document.getElementById('pstage')) return clearInterval(page.t); refresh(); }, 60000);
   }
   /* 房間：有圖用圖，沒有圖用 SVG */
-  function roomArt(id) {
+  // 所有房間共用 cover 的像素大小，舊版 Safari 也能定位。
+  function sizeArt(stage) {
+    const cover = Math.max(stage.clientWidth, stage.clientHeight * 1.5006);
+    stage.style.setProperty('--room-unit', cover / 100 + 'px');
+    stage.style.setProperty('--room-height', cover / 1.5006 + 'px');
+  }
+  const roomImages = new Map();
+  function loadRoomArt(root) {
+    root.querySelectorAll('.proom[data-clean]').forEach(room => {
+      const url = room.dataset.clean;
+      if (!roomImages.has(url)) {
+        const img = new Image();
+        const entry = { img, ready: false };
+        roomImages.set(url, entry);
+        entry.loaded = new Promise(resolve => {
+          img.onload = () => { entry.ready = true; resolve(true); };
+          img.onerror = () => { roomImages.delete(url); resolve(false); };
+        });
+        img.src = url;
+      }
+      roomImages.get(url).loaded.then(ok => {
+        if (!ok) return;
+        room.style.backgroundImage = 'url(' + url + ')';
+        room.removeAttribute('data-clean');
+      });
+    });
+  }
+  function preparePreview(root) {
+    loadRoomArt(root);
+    const observer = new ResizeObserver(entries => entries.forEach(e => sizeArt(e.target)));
+    root.querySelectorAll('.ptry, .proomb .prv').forEach(stage => observer.observe(stage));
+  }
+  function roomArt(id, p) {
     const r = ROOMS.find(x => x.id === id) || ROOMS[0], n = night();
-    if (ROOM_ART.has(r.id)) return `<div class="proom pimg" style="background-image:url(img/pet/room-${r.id}.webp)">${n ? '<i class="pnight"></i>' : ''}</div>`;
+    if (ROOM_ART.has(r.id)) {
+      const base = IMG + 'room-' + r.id;
+      const clean = r.id === 'observatory' ? '' : base + '2.webp';
+      const ready = roomImages.get(clean)?.ready;
+      const pending = clean && !ready ? ' data-clean="' + clean + '"' : '';
+      let art = '';
+      if (r.id === 'home') {
+        const defaults = Object.entries(HOME_DEFAULT).map(([z, d]) =>
+          placed(p, 'home', z) || p.fz?.home?.[d.hide] ? '' :
+          `<img class="${d.file}" alt="" draggable="false" src="${IMG}${d.file}.webp" onerror="this.hidden=true">`).join('');
+        if (defaults) art += '<div class="phomebase">' + defaults + '</div>';
+      }
+      return `<div class="proom pimg${r.id === 'home' ? ' phome' : ''}"${pending} style="background-image:url(${ready ? clean : base + '.webp'})">${art}${n ? '<i class="pnight"></i>' : ''}</div>`;
+    }
     if (r.id === 'home') return roomSVG();
     const sky = n ? ['#262b5c', '#3b3f6b'] : r.id === 'space' ? ['#1d1b4b', '#4b3f8f'] : ['#9bd4ff', '#e3f4ff'];
     let g = `<defs><linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="260" fill="url(#rs)"/>`;
@@ -1531,8 +1583,9 @@
       h += `<div class="psec">🎨 異色 <small>每隻寵物各自買・看${nameOf(p)}的等級</small></div><div class="pgrid cols">`;
       XS.forEach((x, i) => { const cur = (p.x | 0) === i, has = !i || (p.xo || {})[i], lock = !has && !TST() && L < x.lv; h += `<button class="pcol${cur ? ' on' : ''}${lock ? ' lock' : ''}" data-x="${i}" style="--m:${x.c}"><i>${i === 4 ? '✨' : ''}</i><small>${x.n}</small><em>${cur ? '✅' : has ? '換上' : lock ? `🔒Lv.${x.lv}` : `🪙${x.p}`}</em></button>`; });
       h += `</div><div class="psec">🏡 房間</div><div class="pgrid rooms">`;
-      ROOMS.forEach(r => { const cur = (p.room || 'home') === r.id, has = !r.p || p.rooms[r.id], lock = !has && !TST() && ML < r.lv; h += `<button class="proomb${cur ? ' on' : ''}${lock ? ' lock' : ''}" data-r="${r.id}"><span class="prv">${roomArt(r.id)}</span><b>${r.n}</b><em>${cur ? '✅ 使用中' : has ? '換上' : lock ? `🔒 Lv.${r.lv}` : `🪙 ${r.p}`}</em></button>`; });
+      ROOMS.forEach(r => { const cur = (p.room || 'home') === r.id, has = !r.p || p.rooms[r.id], lock = !has && !TST() && ML < r.lv; h += `<button class="proomb${cur ? ' on' : ''}${lock ? ' lock' : ''}" data-r="${r.id}"><span class="prv${night() ? ' night' : ''}">${roomArt(r.id, p)}${furLayer(p, r.id)}</span><b>${r.n}</b><em>${cur ? '✅ 使用中' : has ? '換上' : lock ? `🔒 Lv.${r.lv}` : `🪙 ${r.p}`}</em></button>`; });
       C.innerHTML = h + '</div>';
+      preparePreview(C);
       C.querySelectorAll('[data-i]').forEach(b => tap(b, () => wear(b.dataset.i)));
       C.querySelectorAll('[data-adj]').forEach(b => tap(b, () => adjOpen(b.dataset.adj)));
       C.querySelectorAll('[data-x]').forEach(b => tap(b, () => shiny(+b.dataset.x)));
@@ -1545,6 +1598,7 @@
      kind：'i' 配件、'x' 異色、'r' 房間。按「買下」才會回傳 true；等級不夠、金幣不夠的也能看，只是不能買 */
   // 清單可能在購買後重畫，只攔截落在清單上的殘留點擊。
   function bindPreview(m, res) {
+    preparePreview(m);
     const close = bought => {
       const block = e => {
         if (!e.target.closest('#ptab')) return;
@@ -1568,7 +1622,7 @@
     const btn = need ? `🔒 寵物升到 Lv.${need} 才能買` : lack ? `金幣不夠，還差 🪙${lack}` : `🪙 ${price} ${verb}`;
     return new Promise(res => {
       const m = el('div', 'netDialog pmod pask ptrym', `<div class="pmc"><div class="pmh2">👀 試穿看看：${nm}</div>
-        <div class="pstage ptry${night() ? ' night' : ''}">${roomArt(rid)}${furLayer(p, rid)}<div class="ppet">${petArt(look(p, Object.assign({ mood: 'happy', cls: 'big' }, ex)))}</div></div>
+        <div class="pstage ptry${night() ? ' night' : ''}">${roomArt(rid, p)}${furLayer(p, rid)}<div class="ppet">${petArt(look(p, Object.assign({ mood: 'happy', cls: 'big' }, ex)))}</div></div>
         <div class="ptryi">${note}${ok ? '' : `<br><b>${need ? `現在 Lv.${kind === 'x' ? L : ML}，還要再升 ${need - (kind === 'x' ? L : ML)} 級` : `你現在有 🪙${c}`}</b>`}</div>
         <div class="pbtns"><button class="go" data-a="1"${ok ? '' : ' disabled'}>${btn}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
       document.body.appendChild(m);
@@ -1583,7 +1637,7 @@
     let U = ajClean(((p.ajm || {})[key] || {})[k]) || ZERO.slice();
     const slotN = { h: '帽子', g: '眼鏡', k: '腳下', b: '身邊' }[k] || '配件';
     const m = el('div', 'netDialog pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整${slotN}：${I.n}</div>
-      <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(p.room || 'home')}<div class="ppet" id="padjpet"></div></div>
+      <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(p.room || 'home', p)}${furLayer(p, p.room || 'home')}<div class="ppet" id="padjpet"></div></div>
       <div class="padjc"><div class="ptryi">用手指在寵物身上<b>拖曳</b>，配件就會跟著移動</div>
       <label class="padjl"><span>大小</span><input type="range" id="padjS" min="50" max="180" step="1"><b id="padjSv"></b></label>
       <label class="padjl"><span>角度</span><input type="range" id="padjR" min="-45" max="45" step="1"><b id="padjRv"></b></label>
@@ -1591,6 +1645,7 @@
       <div class="pbtns"><button class="gray" id="padjF">左右翻轉</button><button class="gray" id="padjZ">恢復原本</button></div>
       <div class="pbtns"><button class="go" id="padjOk">完成</button><button class="gray" id="padjX">取消</button></div></div></div>`);
     document.body.appendChild(m);
+    preparePreview(m);
     const pet = m.querySelector('#padjpet'), S = m.querySelector('#padjS'), Rg = m.querySelector('#padjR'), stg = m.querySelector('.padjst');
     const draw = () => {
       const ajm = Object.assign({}, p.ajm || {}), a = Object.assign({}, ajm[key] || {}); a[k] = U; ajm[key] = a;
@@ -1679,13 +1734,24 @@
     if (!zs.includes(fuZ)) fuZ = zs.includes('b') ? 'b' : zs[0];
     const put = (p.fz && p.fz[rid]) || {}, has = id => TST() || !!(p.fo && p.fo[id]), c = p.coin || 0;
     const ids = Object.keys(FU).filter(id => roomFits(id, rid) && FU[id][2] === fuZ);
-    const cur = put[fuZ] && FU[put[fuZ]] && has(put[fuZ]) ? put[fuZ] : '';
+    const cur = placed(p, rid, fuZ), def = rid === 'home' && HOME_DEFAULT[fuZ];
+    const label = z => FU[placed(p, rid, z)]?.[0] ||
+      (rid === 'home' && HOME_DEFAULT[z] && !put[HOME_DEFAULT[z].hide] ? HOME_DEFAULT[z].name : '空的');
     let h = `<div class="psec">🛋️ ${R.n}的擺設 <small>每個位置放一件・換房間在「👒 衣櫃」</small>${cur ? ` <button class="padjb" data-fadj="${cur}">調整位置</button>` : ''}</div>
-      <div class="pfuz">${zs.map(z => `<button data-z="${z}" class="${z === fuZ ? 'on' : ''}">${Z[z][0]}<small>${put[z] && FU[put[z]] && has(put[z]) ? FU[put[z]][0] : '空的'}</small></button>`).join('')}</div><div class="pgrid pfug">`;
+      <div class="pfuz">${zs.map(z => `<button data-z="${z}" class="${z === fuZ ? 'on' : ''}">${Z[z][0]}<small>${label(z)}</small></button>`).join('')}</div><div class="pgrid pfug">`;
+    if (def && !cur) h += `<button class="pfuc${put[def.hide] ? '' : ' on'}" data-default><img src="${IMG}${def.file}.webp" alt="" onerror="this.hidden=true"><b>${def.name}</b><em>${put[def.hide] ? '免費擺回' : '收起來'}</em></button>`;
     ids.forEach(id => { const on = put[fuZ] === id && has(id), pr = fuPrice(id);
       h += `<button class="pfuc${on ? ' on' : ''}${has(id) ? '' : ' lock'}" data-f="${id}"><img src="${IMG}${id}.webp" alt="" draggable="false"><b>${FU[id][0]}</b><em>${on ? '✅ 擺著' : has(id) ? '擺上去' : `🪙 ${pr}`}</em></button>`; });
     C.innerHTML = h + '</div>';
     C.querySelectorAll('[data-z]').forEach(b => tap(b, () => { fuZ = b.dataset.z; paintTab(); }));
+    const toggle = C.querySelector('[data-default]');
+    if (toggle) tap(toggle, () => {
+      const q = P();
+      if ((q.room || 'home') !== 'home' || placed(q, 'home', fuZ)) return;
+      const home = (q.fz ||= {}).home ||= {};
+      if (home[def.hide]) delete home[def.hide]; else home[def.hide] = 1;
+      q.fzu = Date.now(); save(q); render();
+    });
     C.querySelectorAll('[data-f]').forEach(b => tap(b, () => furPut(b.dataset.f)));
     C.querySelectorAll('[data-fadj]').forEach(b => tap(b, () => furAdj(b.dataset.fadj)));
   }
@@ -1694,13 +1760,14 @@
     const p = P(), F = FU[id]; if (!F) return; const [n, , z] = F, rid = p.room || 'home', Z = FZ_ROOM[rid]; if (!Z || !Z[z]) return;
     const ZERO = [0, 0, 1, 0, 0]; let U = faClean((p.fa || {})[id]) || ZERO.slice();
     const m = el('div', 'netDialog pmod pask ptrym padjm', `<div class="pmc"><div class="pmh2">調整擺設：${n}</div>
-      <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(rid)}${furLayer(p, rid)}<div class="ppet">${petArt(look(p, { mood: 'happy', cls: 'big' }))}</div></div>
+      <div class="pstage ptry padjst${night() ? ' night' : ''}">${roomArt(rid, p)}${furLayer(p, rid)}<div class="ppet">${petArt(look(p, { mood: 'happy', cls: 'big' }))}</div></div>
       <div class="padjc"><div class="ptryi">用手指在房間裡<b>拖曳</b>，${n}就會跟著移動</div>
       <label class="padjl"><span>大小</span><input type="range" id="pfaS" min="50" max="180" step="1"><b id="pfaSv"></b></label>
       <label class="padjl"><span>角度</span><input type="range" id="pfaR" min="-45" max="45" step="1"><b id="pfaRv"></b></label>
       <div class="pbtns"><button class="gray" id="pfaF">左右翻轉</button><button class="gray" id="pfaZ">恢復原本</button></div>
       <div class="pbtns"><button class="go" id="pfaOk">完成</button><button class="gray" id="pfaX">取消</button></div></div></div>`);
     document.body.appendChild(m);
+    preparePreview(m);
     const S = m.querySelector('#pfaS'), Rg = m.querySelector('#pfaR'), stg = m.querySelector('.padjst'), lay = m.querySelector('.pfur');
     const img = () => m.querySelector(`.pfu[data-fu="${id}"]`);
     const fix = () => {
@@ -1732,7 +1799,7 @@
     const tmp = Object.assign({}, p, { fz, fo: Object.assign({}, p.fo || {}, { [id]: 1 }) });
     return new Promise(res => {
       const m = el('div', 'netDialog pmod pask ptrym', `<div class="pmc"><div class="pmh2">👀 擺擺看：${n}</div>
-        <div class="pstage ptry${night() ? ' night' : ''}">${roomArt(rid)}${furLayer(tmp, rid)}<div class="ppet">${petArt(look(p, { mood: 'happy', cls: 'big' }))}</div></div>
+        <div class="pstage ptry${night() ? ' night' : ''}">${roomArt(rid, tmp)}${furLayer(tmp, rid)}<div class="ppet">${petArt(look(p, { mood: 'happy', cls: 'big' }))}</div></div>
         <div class="ptryi">放在${FZ_ROOM[rid][z][0]}，每一隻寵物的房間都看得到${lack ? `<br><b>你現在有 🪙${c}</b>` : ''}</div>
         <div class="pbtns"><button class="go" data-a="1"${lack ? ' disabled' : ''}>${lack ? `金幣不夠，還差 🪙${lack}` : `🪙 ${pr} 買下並擺上去`}</button><button class="gray pmx" data-a="0">先不要</button></div></div>`);
       document.body.appendChild(m);
@@ -2003,15 +2070,22 @@
   .psktx{position:absolute;left:0;right:0;bottom:0;background:#fff;border:3px solid var(--c);border-radius:16px;padding:.35rem .6rem;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.12)}
   .psktx b{display:block;color:var(--c);font-size:.95rem}.psktx span{font-size:.85rem;font-weight:700;color:#343a40}
   @keyframes pskin{0%{transform:translateX(-120%)}12%{transform:translateX(0)}85%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(-30%)}}
-  .pfur{position:absolute;left:0;right:0;bottom:0;height:100%;height:max(100cqh,66.64cqw);pointer-events:none}   /* 跟房間圖一樣高（房間圖 cover、靠下對齊） */
+  .pfur{position:absolute;left:0;right:0;bottom:0;height:var(--room-height,100%);pointer-events:none}   /* 跟房間圖一樣高（房間圖 cover、靠下對齊） */
   .pfu{position:absolute;aspect-ratio:1;transform:translate(-50%,6.25%);max-width:none}.pfu.zw,.pfu.zs{transform:translate(-50%,50%)}
-  .pstage.night .pfu{filter:brightness(.62) saturate(.85)}
+  .pstage.night .pfu,.prv.night .pfu{filter:brightness(.62) saturate(.85)}
   .pfuz{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem}.pfuz button{flex:1;min-width:5.2rem;border:3px solid #f1f3f5;background:#fff;border-radius:14px;padding:.3rem .2rem;font:900 1rem inherit;font-family:inherit;color:#555;display:flex;flex-direction:column;align-items:center}
   .pfuz button small{font-size:.75rem;color:#999;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfuz button.on{border-color:#f06595;color:#d6336c;background:#fff0f6}
   .pfug{grid-template-columns:repeat(auto-fill,minmax(8rem,1fr))}.pfuc{background:#fff;border:3px solid #f1f3f5;border-radius:16px;padding:.4rem;display:flex;flex-direction:column;align-items:center;font-family:inherit}
   .pfuc img{width:6rem;height:6rem;object-fit:contain}.pfuc b{font-size:1rem;color:#444}.pfuc em{font-style:normal;font-size:.9rem;font-weight:900;color:#e67700}.pfuc.on{border-color:#f06595;background:#fff0f6}.pfuc.on em{color:#2b8a3e}
   .paskf img{width:8rem;height:8rem;object-fit:contain}
   .ptabs button{white-space:nowrap}@media (max-width:430px){.ptabs{gap:.25rem}.ptabs button{font-size:.86rem!important;padding:.55rem .05rem!important}}   /* 5 個分頁：手機上不要換行 */
+  .proom.pimg{overflow:hidden;background-color:#f6d8b8}
+  /* 舊圖已經畫了床與櫃子，新圖載入後才一起切換。 */
+  .phome[data-clean] .phomebase,.phome[data-clean]+.pfur .zb,.phome[data-clean]+.pfur .zl{visibility:hidden}
+  .phomebase{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:calc(100 * var(--room-unit));height:var(--room-height);pointer-events:none}
+  .phomebase img{position:absolute;max-width:none;filter:drop-shadow(0 4px 5px #63271038)}
+  .phomebase .default-bed{left:74.22%;top:25.44%;width:28.2%;height:42.7%}
+  .phomebase .default-cabinet{right:73.5%;top:2.1%;width:39.3%;height:59%}
   .pstage .proom{position:absolute;inset:0;width:100%;height:100%}.proom.pimg{background-size:cover;background-position:50% 100%}.proom .pnight{position:absolute;inset:0;background:#1b1f4b;opacity:.35}
   .pstage .ppet{position:absolute;left:50%;bottom:2%;height:calc(100% - 5.6rem);aspect-ratio:1;max-width:82%;transform:translateX(-50%);cursor:pointer;touch-action:manipulation}
   .pstage .ppet>.pa,.pstage .ppet>.psvg{animation:pbob 2.6s ease-in-out infinite;transform-origin:50% 92%}
@@ -2171,7 +2245,6 @@
   .ptop .pbub{position:relative;left:auto;top:auto;transform:none;width:fit-content;margin:0 auto;font-size:1rem}
   .ptop .pstage .ppet{width:var(--pet-size);height:var(--pet-size);max-width:none}
   .ptop .xe-pet-sleigh{position:relative;display:block;top:auto;right:auto;width:21%;height:12%;margin:.4rem 4% 0 auto}
-  .ptop .pfur{height:var(--room-height,100%)}
   @media (max-width:700px){.pacts{grid-template-columns:repeat(3,minmax(0,1fr))}.pstage{height:min(22rem,48vh)}.pstage .ppet{height:calc(100% - 8.2rem)}.pbub{font-size:1rem;top:4.6rem}.ptag b{font-size:1.2rem}.pcoin{font-size:1.1rem}
     .pspg{grid-template-columns:repeat(2,minmax(0,1fr))}.pspg .pa{width:5.4rem;height:5.4rem}.ptabs button{font-size:1rem;padding:.6rem .15rem}.pdex{grid-template-columns:repeat(auto-fill,minmax(6.6rem,1fr))}}`;
   const S = document.createElement('style'); S.textContent = css + `
