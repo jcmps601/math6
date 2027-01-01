@@ -1877,11 +1877,8 @@ body:has(#mechCue.on) #powerPop.show{display:none}
    $('donePK').onclick=()=>{mode298='';$('atelier').hidden=true;thumbs=[];dropPreview351();model298.position.y=0;model298.rotation.set(0,0,0);demo.nodes.forEach(o=>o.visible=false);demo.shoes.forEach(o=>o.visible=true);[...demo.legs,...demo.arms].forEach(o=>o.rotation.set(0,0,0));lens298.position.set(0,1.65,4.6);lens298.lookAt(0,1.36,0);apply();$('atelierBtn').focus()};
    apply();
    // 只合併穿上的部件，身體和四肢各一次繪製。三位同學共用一個半透明材質。
-   function opponent(look,materials){
+   function opponent(look,material){
      const w=empty().map((_,i)=>clamp(Math.trunc(+look?.kit?.[i]||0),0,[10,10,7,3,5][i]));
-     if(!materials.has('peer'))materials.set('peer',new THREE.MeshLambertMaterial({
-       vertexColors:true,transparent:true,opacity:.44,depthWrite:false
-     }));
      function bake(group){
        group.updateWorldMatrix(true,true);
        const local=group.matrixWorld.clone().invert(),pieces=[];
@@ -1899,7 +1896,7 @@ body:has(#mechCue.on) #powerPop.show{display:none}
        });
        const geometry=THREE.BufferGeometryUtils.mergeGeometries(pieces);
        if(!geometry)throw Error('model');
-       return new THREE.Mesh(geometry,materials.get('peer'))
+       return new THREE.Mesh(geometry,material)
      }
      try{
        fit(demo,w,+look?.base||0);
@@ -6534,6 +6531,15 @@ window.addEventListener('resize',()=>{
   function pkOut(){
     if(!race.out)pk.lose(race.start+Math.round(race.tick*1000/60),Math.floor(distance));
   }
+  function buildPeer(id,look){
+    // 每人各用一份材質，身體和四肢一起淡出。
+    const material=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false});
+    let peer;
+    try{peer=workshop.opponent(look,material)}
+    catch{peer=workshop.opponent(null,material)}
+    race.peers.set(id,peer);scene.add(peer.root);
+    return peer;
+  }
   function pkFrame(dt){
     const net=pk.frame();
     if(net&&net.ms>=0){
@@ -6549,14 +6555,32 @@ window.addEventListener('resize',()=>{
     }
     player.visible=!race.out&&!(invincible>0&&Math.floor(runTime*12)%2===0);
     if(race.out)shadow343.visible=false;
-    let k=0;
-    for(const [id,{root,limbs,move}] of race.peers){
-      root.visible=!net?.dead[id];
-      if(!root.visible)continue;
-      const p=net?.pos[id],ok=p?.g===race.g;
-      const x=ok?p.x:0,offset=Math.abs(x-playerX)<.8?[-.94,.94,0][k++]:0,y=ok?p.y:0,slide=ok&&p.slide;
-      const z=ok?clamp(distance-p.m-baseSpeed()*clamp((net.start+net.ms-p.t)/1000,0,.5),-10,1):0;
-      const a=1-Math.exp(-dt*14);
+    if(!net?.showPeers)return;
+    let k=0,built=false;
+    for(const id of race.others){
+      const p=net.pos[id];
+      let peer=race.peers.get(id);
+      if(net.dead[id]||net.players[id]?.off||p?.g!==race.g){
+        if(peer)peer.root.visible=false;
+        continue;
+      }
+      if(!peer){
+        // 中途開啟只補建有本局位置的同學，每幀最多一人。
+        if(built)continue;
+        built=true;
+        peer=buildPeer(id,net.players[id]?.look);
+        peer.root.visible=false;
+      }
+      const {root,limbs,move}=peer;
+      const {x,y,slide}=p;
+      const same=Math.abs(x-playerX)<.8,offset=same?[-.94,.94,0][k++]:0;
+      const gap=distance-p.m-baseSpeed()*clamp((net.start+net.ms-p.t)/1000,0,.5);
+      const z=clamp(gap,-10,1);
+      // 首次顯示或重連時直接定位，之後沿用原本的平滑移動。
+      const a=root.visible?1-Math.exp(-dt*14):1;
+      root.visible=true;
+      // 用未截斷的距離判斷，同道 2 公尺內幾乎透明，3 公尺外恢復原色。
+      root.material.opacity=same ? .015+.425*clamp(Math.abs(gap)-2,0,1) : .44;
       root.position.x+=(clamp(x+offset,-2.4,2.4)-root.position.x)*a;
       root.position.z+=(z-(offset?1:2.6)-root.position.z)*a;
       root.position.y+=((slide?-.48:y+.08*Math.abs(Math.sin(runTime*12)))-root.position.y)*a;
@@ -6570,10 +6594,16 @@ window.addEventListener('resize',()=>{
       });
     }
   }
+  function clearPeers(){
+    if(!race)return;
+    for(const {root} of race.peers.values()){
+      scene.remove(root);root.traverse(m=>m.geometry.dispose());root.material.dispose();
+    }
+    race.peers.clear();
+  }
   function pkReset(){
     if(!race)return;
-    for(const {root} of race.peers.values()){scene.remove(root);root.traverse(m=>m.geometry.dispose())}
-    race.materials.forEach(m=>m.dispose());
+    clearPeers();
     race=null;document.body.classList.remove('pkRun','pkWatch');
     player.visible=true;state='menu';resetRun();musicSetMode('menu',true);
     $('toast').classList.remove('show');
@@ -6588,24 +6618,26 @@ window.addEventListener('resize',()=>{
       button.onclick=()=>toast('請更新平台後再玩搗蛋箱') : window.mountRunPK(window.RunPK,{
       prank:tricks,bind:controller=>pk=controller,toast,look:workshop.look,
       menu(show){$('menuOverlay').classList.toggle('show',show);state=show?'menu':'room';if(show)updateTicketLine()},
-      prepare(s,me){
+      prepare(s,me,showPeers){
         pkReset();
-        race={seed:s.seed,g:s.g,row:0,tick:0,out:false,badAt:0,chaseEnd:0,ahead:[],materials:new Map(),peers:new Map()};
+        race={seed:s.seed,g:s.g,row:0,tick:0,out:false,badAt:0,chaseEnd:0,ahead:[],others:s.order.split(',').filter(i=>i!==me),peers:new Map()};
         document.body.classList.add('pkRun');beginRun();
-        for(const i of s.order.split(','))if(i!==me){
-          let peer;
-          try{peer=workshop.opponent(s.players[i].look,race.materials)}
-          catch{peer=workshop.opponent(null,race.materials)}
-          race.peers.set(i,peer);scene.add(peer.root);
+        // 預熱時仍送出繪製指令，讓 WebGL 編譯並上傳幾何，但不寫入顏色或深度。
+        if(showPeers)for(const id of race.others){
+          buildPeer(id,s.players[id]?.look).root.material.colorWrite=false;
         }
         renderer.render(scene,camera);
+        for(const {root} of race.peers.values()){
+          root.visible=false;
+          root.material.colorWrite=true;
+        }
       },
       watch(){
         tricks?.clear();race.out=true;document.body.classList.add('pkWatch');
         clearHazard();endBoulder(true);hideMechCue();lane=1;sliding=0;
         magnetT=doubleT=starT=bootsT=boostT=ghostT=scoreT=invincible=0;shieldOn=false;fxClear();
       },
-      reset:pkReset,
+      reset:pkReset,clearPeers,
       position:()=>({tick:race?.tick||0,x:+playerX.toFixed(2),y:+playerY.toFixed(2),lane,slide:sliding>0,m:Math.floor(distance)})
     });
     document.head.append(script);
