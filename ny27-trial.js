@@ -221,9 +221,11 @@ window.openNY27=function(owner){
    if(elapsed>2400)stage.classList.add('lit');if(elapsed>6000)stage.classList.add('wish');if(elapsed>=10000)return end();frame=requestAnimationFrame(loop)}
   restart=()=>{cancelAnimationFrame(frame);prev=0;if(!paused)frame=requestAnimationFrame(loop)};restart();
  }
+ // Match the frame's 51.3%, 51.5% centre and 190% image width.
+ const frameFx='<ny-fire aria-hidden="true" style="position:absolute;pointer-events:none;width:52.632%;aspect-ratio:1;left:24.984%;top:18.91%"></ny-fire>'
  function gift(){
   if(!state.gift){m.innerHTML='<div class="center"><small>1/1 — 1/10　限定贈禮</small><h1>你的第一份新年禮物</h1>'+button('unwrap',pic('gift','打開金色禮盒'),'box')+'<p>送給一直努力的你。<br>五件限定收藏，一次收齊。</p>'+button('unwrap','打開禮盒','gold')+'</div>';return}
-  const g=gifts[chosen];m.innerHTML='<section class="content"><small>2027　·　'+(trial?'試領成功':'領取成功')+'</small><h1>星光收藏室</h1><div class="loot"><b>2,027 金幣</b><b>10 張券</b><b>27 滴水</b><b>7 份肥料</b></div><div class="exhibit g'+chosen+'">'+pic(g[0],g[1])+(chosen<2?'<strong>'+seat+(chosen?' 號':'')+'</strong>':'')+'</div><h2>'+g[1]+' <small>'+g[2]+'</small></h2><div class="shelf">'+gifts.map(([id,n,t],j)=>button('pick'+j,pic(id)+'<span>'+t.replace('裝飾','<span>裝飾</span>')+'</span>',j===chosen?'picked':'')).join('')+'</div><p>點選收藏預覽外觀，不會更改裝備。</p>'+(phase==='claim'?button('tab4','查看合作獎勵','gold'):button('book','翻開 2026 回顧','gold'))+'</section>'
+  const g=gifts[chosen];m.innerHTML='<section class="content"><small>2027　·　'+(trial?'試領成功':'領取成功')+'</small><h1>星光收藏室</h1><div class="loot"><b>2,027 金幣</b><b>10 張券</b><b>27 滴水</b><b>7 份肥料</b></div><div class="exhibit g'+chosen+'">'+pic(g[0],g[1])+(chosen?'':frameFx)+(chosen<2?'<strong>'+seat+(chosen?' 號':'')+'</strong>':'')+'</div><h2>'+g[1]+' <small>'+g[2]+'</small></h2><div class="shelf">'+gifts.map(([id,n,t],j)=>button('pick'+j,(j?pic(id):'<span class="ny-thumb"><span>'+pic(id)+frameFx+'</span></span>')+'<span>'+t.replace('裝飾','<span>裝飾</span>')+'</span>',j===chosen?'picked':'')).join('')+'</div><p>點選收藏預覽外觀，不會更改裝備。</p>'+(phase==='claim'?button('tab4','查看合作獎勵','gold'):button('book','翻開 2026 回顧','gold'))+'</section>'
  }
  function book(){
   const pages=['我的足跡','冒險收藏','寫給你的話'],months=R.months,top=Math.max(1,...months);

@@ -1418,7 +1418,14 @@ body.qapv #pback,body.qapv #ptk,body.qapv #acts{visibility:hidden}
 #shome .shr .lkid .f-fr-myth3.mini{margin-block:.52rem .63rem}
 .br .lkid .lkav.mini.g3{margin:.78rem .78rem calc(.776rem - 1px)}
 #shome .shr .lkid .lkav.mini.g3{margin:.66rem .66rem calc(.652rem - 1px)}
-/* 璀璨煙火原圖 320×259，透明洞中心約 (164,133.4)。預留放大 6% 時的邊界。 */
+/* 璀璨煙火原圖 320×259，透明洞中心約 (164,133.4)。沿用原圖定位，僅煙火播放動畫。 */
+.f-fr-ny27.g3 .lkfr,.f-fr-ny27.g3::after{animation:none!important;will-change:auto}
+.f-fr-ny27.g3::after{display:none}
+/* 橫向小螢幕的固定雪人會蓋到最後一欄；移到登入頁標題左側。 */
+@media(orientation:landscape) and (max-height:520px){
+ #login.ny-seats .xe-login{position:absolute;inset:8px auto auto 12px;width:56px;height:56px}
+}
+.f-fr-ny27 ny-fire{position:absolute;inset:0;pointer-events:none}
 .f-fr-ny27{--a1:#203679;--a2:#121f55}
 .f-fr-ny27 .lkfr{width:190%;height:auto;left:-47.47%;top:-29.2%;transform-origin:51.3% 51.5%}
 .lkav.f-fr-ny27:not(.nf)>i,#meav.lkme.f-fr-ny27:not(.nf) .lknum{transform:scale(1.13)}
@@ -3430,7 +3437,9 @@ function logPush(v,key){if(!user)return;enqueue(`${base()}/log/${key||uid()}`,Ob
 async function lkSeats(){let v;try{v=await lkLoad()}catch(e){return}if(!v)return;
   seats.querySelectorAll('button[data-s]').forEach(b=>{const s=+b.dataset.s,L=lkOf(s,v[s]||{});
     b.classList.toggle('lkseat',!!(L.fr||L.np||L.tt));b.classList.toggle('hfr',!!L.fr);b.classList.toggle('htt',!!L.tt);
-    b.innerHTML=`<span class="sn">${lkSeatFace(s,L,'seat',s)}</span>`+(L.tt?lkTitle346(L.tt):'<em class="lkt e" aria-hidden="true">　</em>')})}   // 每一格都是「上面座號、下面稱號」兩層（沒有稱號也留空位），同一排的座號才會對齊
+    b.innerHTML=`<span class="sn">${lkSeatFace(s,L,'seat',s)}</span>`+(L.tt?lkTitle346(L.tt):'<em class="lkt e" aria-hidden="true">　</em>')})
+  document.getElementById('login').classList.toggle('ny-seats',!!seats.querySelector('.f-fr-ny27'))
+}   // 每一格都是「上面座號、下面稱號」兩層（沒有稱號也留空位），同一排的座號才會對齊
 
 function testLock(seat,failed=false){
   if(!isTest(seat))return '';
@@ -4723,6 +4732,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v426',d:'1/1',it:[['','戴上璀璨煙火頭像框，小火光會飛上去，咻～砰！在座號旁開出彩色煙火！','img/ny27/frame.webp']]},
 {v:'v425',d:'1/1',it:[['','頭像框變圓了！排行榜上的稱號也往下移一點，座號和寵物都看得更清楚了。','img/look/fr-star.webp']]},
 {v:'v424',d:'1/1',it:[['','新年煙火頭像框擺正了！座號在正中間，稱號也不會被煙火擋住了。','img/ny27/frame.webp']]},
 {v:'v423',d:'1/1',it:[['','電視放在電視櫃上、檯燈放在桌上，都不會飄在半空中了！','img/ui/vs-island.svg'],['','方塊島可以飛了！快按兩下「跳」就能起飛，再按兩下慢慢降落。按住「跳」往上飛，按「下降」往下飛，放手就停在空中。島主也能關掉飛行。','img/ui/vs-island.svg'],['','方塊島有白天和黑夜了！晚上很安全，試著用火把照亮山洞，或掛一排串燈。島主還能選一直白天或一直黑夜。','img/ui/vs-island.svg']]},
@@ -6908,7 +6918,26 @@ function lkTitle346(id){
 function lkName(seat,text,pv,full=false){const L=lkOf(seat,pv);return `${full&&LK_PLATES.has(L.np)?lkPlate(L.np,text):`<span class="lkn${L.np?' '+L.np:''}">${text}</span>`}${lkTitle346(L.tt)}`}
 const lkAvatarNumber=(number,np)=>`<span class="lknum${np?' lkn '+np:''}">${number}</span>`;
 function lkAv(seat,inner,cls,pv,fr,np=''){const f=fr!==undefined?fr:lkOf(seat,pv).fr,I=LK[f];
-  return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${I?`<img class="lkfr" src="${lkFrameSrc(f)}" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}</span>`}
+  return `<span class="lkav${cls?' '+cls:''}${I?' g'+I.t+' f-'+f:''}" style="--fc:${I?LK_TIER[I.t][2]:'transparent'}"><i>${I?lkAvatarNumber(inner,np):inner}</i>${I?`<img class="lkfr" src="${lkFrameSrc(f)}" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">${f==='fr-ny27'?'<ny-fire aria-hidden="true"></ny-fire>':''}`:''}</span>`}
+// The tag survives string templates, including the New Year dialog's shadow root.
+if(window.customElements && window.IntersectionObserver && window.ResizeObserver && Element.prototype.animate && HTMLImageElement.prototype.decode){
+ const pending=new Set()
+ let started=false
+ customElements.define('ny-fire',class extends HTMLElement{
+  connectedCallback(){
+   if(window.nyFire426)return window.nyFire426(this,true)
+   pending.add(this)
+   if(started)return
+   started=true
+   const file=document.createElement('script')
+   file.src='firework426.js'
+   file.onerror=()=>{started=false;pending.clear();file.remove()}
+   file.onload=()=>{for(const el of pending)window.nyFire426?.(el,true);pending.clear()}
+   document.head.append(file)
+  }
+  disconnectedCallback(){pending.delete(this);window.nyFire426?.(this,false)}
+ })
+}
 function lkFrameSrc(f){return f==='fr-ny27'?'img/ny27/frame.webp':'img/look/'+f+'.webp'}
 const lkSeatFace=(seat,L,size,text)=>L.fr
   ? lkAv(seat,seat,size,null,L.fr,L.np)
@@ -6921,7 +6950,7 @@ function lkPub(){try{const p=PET.P();if(p)PET.pub(p)}catch(e){}}
 function paintMeLook(){if(!user)return;const a=document.getElementById('meav'),n=document.getElementById('menm');if(!a||isTest(user.seat)&&!lkMe().fr)return;
   const L=lkOf(user.seat),I=LK[L.fr];a.classList.toggle('lkme',!!I);a.style.setProperty('--fc',I?LK_TIER[I.t][2]:'transparent');a.className='av'+(I?' lkme g'+I.t+' f-'+L.fr:'');
   const number=isTest(user.seat)?'🧪':user.seat;
-  a.innerHTML=`${I?lkAvatarNumber(number,L.np):number}${I?`<img class="lkfr" src="${lkFrameSrc(L.fr)}" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">`:''}`;
+  a.innerHTML=`${I?lkAvatarNumber(number,L.np):number}${I?`<img class="lkfr" src="${lkFrameSrc(L.fr)}" alt="" draggable="false" onerror="this.parentNode.classList.add('nf');this.remove()">${L.fr==='fr-ny27'?'<ny-fire aria-hidden="true"></ny-fire>':''}`:''}`;
   if(!isTest(user.seat))n.innerHTML=`${lkName(user.seat,user.seat+' 號')}<small>601</small>`}
 /* 名片商店 */
 const lkGameLook=slot=>{const id=sum?.look?.[slot];return LK[id]?.slot===slot&&lkHas(id)?id:''};
@@ -9349,7 +9378,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v425';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v426';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

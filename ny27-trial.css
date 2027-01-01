@@ -99,3 +99,9 @@ footer span:only-child{margin:auto} .sample:empty{display:none}
   .greet .pet{--space:330px}
  }
 }
+
+.shelf .ny-thumb{display:grid;place-items:center;height:60px;margin:4px auto}
+.shelf .ny-thumb>span{position:relative;width:min(90%,74px);aspect-ratio:320/259}
+.shelf .ny-thumb img{width:100%;height:100%;margin:0}
+@media(max-width:600px){.shelf .ny-thumb{height:46px}.shelf .ny-thumb>span{max-width:56px}}
+.exhibit.g0{margin-top:clamp(46px,8vh,74px)}
