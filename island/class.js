@@ -568,5 +568,5 @@ function classIsland({occupants,key,send,probe,enter,exit,live,waiting,refresh,b
     // Local previews may continue while paused. Only a live lease can send them.
     previewAllowed:()=>!intent&&!!pass&&!expired&&(pass.free||pass.left>0),
     canSend,allowed:()=>!intent&&canSend(),
-    open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2&format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422',['island',auth.ticket,'c'+hue])}
+    open:(code,hue)=>new WebSocket(ISLAND_SERVER.replace(/^http/,'ws')+'/'+code+'?v=2&format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422&hover=1',['island',auth.ticket,'c'+hue])}
 }

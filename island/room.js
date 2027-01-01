@@ -149,7 +149,7 @@ function islandRoom(){
       token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
       invite.token=token;keep(key,token)
     }
-    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
+    return new WebSocket(base+'/'+path+'?format=4&items=410&flow=411&looks=412&titles=414&fish=416&pets=418&night=422&hover=1',['island','p'+pass,'t'+token,'n'+name.toString(16),'c'+hue])
   }
   let probeError
   function probe(region){
@@ -184,8 +184,14 @@ function islandRoom(){
   badge.onclick=panelRoom
   function landNow(){
     if(!flying&&!gliding)return
-    if(ready&&start?.flight!==undefined)send(['land'])
+    if(ready&&start?.flight!==undefined){
+      // Use the same departure point on both ends, even between pose ticks.
+      if(start.overWater&&room.canFly()&&world.overWater(p.x,p.y,p.z))position(poseNow())
+      send(['land'])
+    }
     relocate(world.landing(p.x,p.y,p.z))
+    // A delayed edit must not replay an airborne pose after landing.
+    for(const q of pending)if(!q.sent&&q.pose[9]>1)q.pose=poseNow()
   }
   function leave(silent=false){
     landNow()
@@ -274,9 +280,9 @@ function islandRoom(){
         shared=m.shared
         if(typeof m.flight==='boolean'){
           start.flight=m.flight
-          if(!m.flight&&flying&&!school?.teacher()){
-            if(world.wet(p.x,p.z))landNow()
-            else flight(false,true)
+          if(!m.flight&&(flying||gliding)&&!school?.teacher()){
+            if(world.overWater(p.x,p.y,p.z))landNow()
+            else if(flying)flight(false,true)
             say('島主關掉飛行了，正在降落。')
           }
         }
@@ -300,7 +306,15 @@ function islandRoom(){
         const ms=performance.now()-m.num;quality=ms<130?'好':ms<270?'普通':'差';status()
       }
       if(m.kind==='bounce'){resting=null;climbing=false;relocate(m.at);steam()}
-      if(m.kind==='correct')relocate(m.at)
+      if(m.kind==='correct'){
+        if(m.hover){
+          // Ignore a delayed flight correction after landing or losing permission.
+          if((flying||gliding)&&room.canFly()){
+            if(blocked(...m.at))landNow()
+            else {p.set(...m.at);visual.copy(p);camY=peakY=p.y;lastPose=''}
+          }
+        }else relocate(m.at)
+      }
       if(m.kind==='retryPose')lastPose=''
       if(m.kind==='home'&&ready){ready=false;status();send(['sync'])}
       if(ready&&(m.kind==='edit'||m.kind==='deny'))reconcile(m)
@@ -459,7 +473,7 @@ function islandRoom(){
     if(blocked(p.x,p.y,p.z))relocate([p.x,p.y,p.z])
     dirty=true
   }
-  // Only batch overlapping peers. Normal avatars keep their original shading.
+  // Share base geometry in larger groups, including fully opaque peers.
   const batches=[]
   function releaseBatches(){
     for(const mesh of batches)if(mesh){
@@ -485,10 +499,10 @@ function islandRoom(){
   }
   function batchPeers(){
     let count=0
-    for(const f of friends.values())if(f.root.visible&&f.opacity<1)count++
+    for(const f of friends.values())if(f.root.visible)count++
     for(const mesh of batches)if(mesh)mesh.count=0
     for(const f of friends.values()){
-      const batch=count>=4&&count<=64&&f.opacity<1&&f.root.visible
+      const batch=count>=4&&count<=64&&f.root.visible
       if(batch)f.root.updateMatrixWorld()
       if(batch||f.batched){
         const tint=f.root.userData.nightTint.value
@@ -575,12 +589,19 @@ function islandRoom(){
       const u=Math.min(1,(performance.now()-f.since)/(start.instant?210:145))
       for(let i=0;i<f.pose.length;i++)f.pose[i]=f.from[i]+(f.to[i]-f.from[i])*u
       const [,,,x,y,z,angle,a,w,air,down,stride,t,h,remaining,travel]=f.pose
+      // A missed update (or a faster legacy cadence) must never be replayed
+      // in one interpolation interval. Keep the display clock monotonic.
+      if(f.beat==null)f.beat=a
+      const advance=Math.max(0,a-(f.sample??a))
+      f.beat+=Math.min(advance,dt*(14.5+5*stride))
+      f.sample=a
       f.root.rotation.set(0,angle,0)
       f.root.visible=Math.hypot(x-p.x,y-p.y,z-p.z)<=38
       if(!f.root.visible)f.placed=false
       f.wave=Math.max(0,f.wave-dt*3.6)
-      if(f.root.visible)f.animate(now*.001,a,w,air>.5,down,Math.sin(f.wave*Math.PI),stride,
-        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null,f.rest,f.ladder,!!world.flow.touch(x,y,z,1,.24,.64,true),f.to[9]===2)
+      if(f.root.visible)f.animate(now*.001,f.beat,w,air>.5,down,Math.sin(f.wave*Math.PI),stride,
+        h>.02?{u:t,height:h,remaining,travel,foot:f.to[16]}:null,f.rest,f.ladder,!!world.flow.touch(x,y,z,1,.24,.64,true),f.to[9]===2,
+        air<.5&&w&&!h&&!f.rest&&treadLimits(x,y,z,angle))
     }
   }
   // Only the render root moves. Reserve the local player's spot first, then
@@ -798,6 +819,7 @@ function islandRoom(){
   })
   return {title,lobby,panelRoom,tick,labels,
     land:landNow,
+    flightPath:()=>world.coast(p.x,p.z,!solo||start?.overWater?p.y:undefined),
     flightSupported:()=>!solo||typeof start?.flight==="boolean",
     canFly:()=>!solo||ready&&typeof start?.flight==='boolean'&&(school?.teacher()||start.flight&&(!school||school.allowed())),
     shop:()=>school,shopCode:()=>solo&&ready?code:null,

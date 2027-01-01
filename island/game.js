@@ -117,10 +117,10 @@ function support(x,y,z,centerOnly=false){
   }
   return {floor,type};
 }
-function tread(volume=1){
+function tread(volume=1,side=1-foot){
   const tile=world.get(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));
   const t=tile===53?tile:support(p.x,p.y,p.z).type;
-  foot=1-foot;fx('step',t,null,volume,foot?1:-1);
+  foot=side;fx('step',t,null,volume,foot?1:-1);
 }
 const home=world.home;
 let flying=false,gliding=false,lastJump=-Infinity,launchY=0;
@@ -172,10 +172,11 @@ function stridePose(dt){
   const axis=c.axis,other=axis==='x'?'z':'x';
   visual[other]=p[other];
   const past=(p[axis]-c.edge)*c.sign;
-  const advance=smooth(Math.max(0,Math.min(1,1-c.remaining/.46)));
+  // Keep the trailing shoe behind the lip until its upward swing.
+  const advance=smooth(Math.max(0,Math.min(1,1-c.remaining/Math.min(.36,c.height*.48))));
   visual[axis]=past>0?c.edge+c.sign*past*advance:p[axis];
   c.travel=Math.max(0,(visual[axis]-c.edge)*c.sign);
-  if(ground&&!c.contact&&t>=.55){c.contact=true;tread(.9)}
+  if(ground&&!c.contact&&t>=.55){c.contact=true;tread(.9,c.foot)}
   camY+=(visual.y-camY)*(1-Math.exp(-dt*24));
   if((t===1||!ground)&&visual.y>=p.y-.00001){
     visual.copy(p);climb=null;
@@ -207,13 +208,13 @@ function jump(){
   if(lost||!overlay.hidden||drift)return;
   if(flying||gliding){
     if(gap<=300){
-      if(flying&&world.wet(p.x,p.z)&&world.top(Math.floor(p.x),Math.floor(p.z))<3)room.land();
+      if(flying&&world.overWater(p.x,p.y,p.z))room.land();
       else if(flying||room.canFly())flight(!flying,flying);
     }else lastJump=now;
     return;
   }
   if(room.canFly()&&!ground&&!climbing&&!resting&&!swimming&&gap<=300&&
-    vy>0&&p.y>launchY+.08&&!blocked(p.x,p.y-.03,p.z)&&world.coast(p.x,p.z)&&!jumpingStep()){
+    vy>0&&p.y>launchY+.08&&!blocked(p.x,p.y-.03,p.z)&&room.flightPath()&&!jumpingStep()){
     flight(true);fx("jump");return;
   }
   lastJump=ground&&!swimming&&!resting&&!climbing?now:-Infinity;
@@ -242,11 +243,12 @@ function flyStep(dt,x,z,len,vertical){
     if(axis!=='y'){
       const prev=p[axis];
       world.move(p,axis,delta,false);
-      if(!world.coast(p.x,p.z)||p.y>=1&&p.y<3&&world.wet(p.x,p.z))p[axis]=prev;
+      if(!room.flightPath()||p.y>=1&&p.y<3&&world.wet(p.x,p.z))p[axis]=prev;
       if(p[axis]===prev)velocity[axis]=0;
     }else{
       // Hover above the shoreline until the player explicitly stops.
-      const minimum=flying&&p.y>=3&&world.wet(p.x,p.z)?3:world.minY;
+      const minimum=p.y>=3&&world.wet(p.x,p.z)?3:world.minY;
+      if(gliding&&minimum===3&&p.y+delta<=3&&!blocked(p.x,3,p.z)){room.land();return}
       const y=T.MathUtils.clamp(p.y+delta,minimum,world.height+8);
       if(!blocked(p.x,y,p.z))p.y=y;
       else if(delta<0){
@@ -254,8 +256,9 @@ function flyStep(dt,x,z,len,vertical){
       }else velocity.y=0;
     }
   }
-  walk=Math.min(1,Math.hypot(velocity.x,velocity.z)/6.6);
-  if(walk){
+  const speed=Math.hypot(velocity.x,velocity.z);
+  walk+=T.MathUtils.clamp(Math.min(1,speed/6.6)-walk,-dt*8,dt*8);
+  if(speed){
     const angle=Math.atan2(velocity.x,velocity.z)-avatar.root.rotation.y;
     avatar.root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*19);
   }
@@ -330,11 +333,14 @@ function step(dt){
   move('x',(x*Math.cos(yaw)+z*Math.sin(yaw))*speed+(water?.dx||0)*dt*.62);
   move('z',(z*Math.cos(yaw)-x*Math.sin(yaw))*speed+(water?.dz||0)*dt*.62);
   const dx=p.x-oldX,dz=p.z-oldZ,d=Math.hypot(dx,dz);
-  walk=Math.min(1,d/(dt*2));
+  // Ease the stride even at a hard stop. Only actual travel advances the beat.
+  const facing=len&&d?Math.max(0,(dx*Math.sin(avatar.root.rotation.y)+dz*Math.cos(avatar.root.rotation.y))/d):1;
+  const weight=Math.min(1,d/(dt*2))*(.35+.65*facing);
+  walk+=T.MathUtils.clamp(weight-walk,-dt*8,dt*8);
   if(d>.00001){
     const before=Math.floor(phase/Math.PI+.5);
-    phase+=d*Math.PI/(.52+.13*run);
-    if(!swimming&&ground&&!climb&&before!==Math.floor(phase/Math.PI+.5))tread(.75+.2*run);
+    phase+=d*Math.PI/(1+.025*run);
+    if(!swimming&&ground&&!climb&&before!==Math.floor(phase/Math.PI+.5))tread(.75+.2*run,before%2);
     const delta=Math.atan2(dx,dz)-avatar.root.rotation.y;
     avatar.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*19);
   }
@@ -964,7 +970,7 @@ function restart(confirming=false){
       writable=true;world.reset();terrain.all();spawn();select(1);save();closePanel();
     },'danger']]);
 }
-const flightGuide='快按兩下「跳」或空白鍵起飛。按住就上升，放手停在空中。按「下降」或 Shift 往下飛。再快按兩下「跳」就會慢慢落地。島主可以在設定裡關掉飛行。跳樓梯時若想起飛，先放開方向鍵。';
+const flightGuide='快按兩下「跳」或空白鍵起飛。按住就上升，放手停在空中。按「下降」或 Shift 往下飛。再快按兩下「跳」就會慢慢落地，在湖面或海面上會回到岸邊。島主可以在設定裡關掉飛行。跳樓梯時若想起飛，先放開方向鍵。';
 const waterGuide='背包的「自然」有水桶和岩漿桶。水流 7 格，岩漿流 3 格，遇到方塊就繞路。兩種碰在一起會變石頭。找有小方框的源頭，按「拆」再點它，水就會退。推搖桿游泳，按住跳能爬上岸、逆游瀑布，放開慢慢下沉。碰到岩漿會冒煙彈開，東西都還在！原本的岩漿方塊不燙。';
 function guide(i=0){
   const steps=[
@@ -1028,10 +1034,26 @@ function restPose(f,e){
   f.root.position.set((e.sx??e.x)+.5+k*Math.sin(a),(e.sy??e.y)+(d.lie?(e.height??d.lie)/16+.53:d.sit/16-.18),(e.sz??e.z)+.5+k*Math.cos(a));
   if(d.lie)f.root.rotation.x=-Math.PI/2;
 }
+// Probe with the same footprint as movement. Only search for the edge
+// when a wall or a drop is within one stride of the character.
+function treadLimits(x,y,z,angle){
+  const dx=Math.sin(angle),dz=Math.cos(angle);
+  const hit=(d,h)=>blocked(x+d*dx,h,z+d*dz);
+  const wall=hit(.36,y);
+  if(!wall&&hit(.75,y-.02))return null;
+  let lo=0,hi=wall?.36:.75;
+  for(let i=0;i<5;i++){
+    const mid=(lo+hi)/2;
+    if(hit(mid,wall?y:y-.02)===wall)hi=mid;
+    else lo=mid;
+  }
+  return wall?{toe:.07+lo}:{drop:1-lo/.75};
+}
 function pose(t){
   avatar.root.rotation.x=0;
   avatar.root.position.copy(visual);
-  avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI),run,climb,resting,climbing,swimming,flying);
+  const limits=ground&&walk&&!climb&&!resting&&!swimming&&treadLimits(visual.x,visual.y,visual.z,avatar.root.rotation.y);
+  avatar.animate(t,phase,walk,!ground,land,Math.sin(wave*Math.PI),run,climb,resting,climbing,swimming,flying,limits);
   const {floor}=support(visual.x,visual.y,visual.z,true);
   shadow.position.set(visual.x,floor+.012,visual.z);shadow.visible=!resting&&(floor>=3||floor<1||!world.wet(visual.x,visual.z));
 }
@@ -1061,8 +1083,10 @@ function frame(now){
       m.scale.setScalar(Math.max(0,1.8-age*2.5));
     });
   }
-  if(controls.editing&&!gliding)return;
-  if(gliding||overlay.hidden&&!wardrobe.showing)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
+  // Only a forced descent after flight permission is revoked overrides menus.
+  const forced=gliding&&!room.canFly();
+  if(controls.editing&&!forced)return;
+  if(forced||overlay.hidden&&!wardrobe.showing)while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}
   const t=now*.001;
   pose(t);audioFX.update(world,p);
   follow();room.labels();terrain.update(camera);skyView();

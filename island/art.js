@@ -519,7 +519,15 @@ function createAvatar(options={}){
     const puff=new T.Mesh(new T.BoxGeometry(w,x ? .17 : .24,x ? .44 : .56),new T.MeshBasicMaterial({color:x?0xc5f3ff:0xffffff}));
     puff.position.set(x,y,0);cloud.add(puff);
   }
-  function animate(t,phase,walk,air,land,wave,stride=0,step=null,rest=null,ladder=false,swim=false,fly=false){
+  let lastTime,backFoot;
+  // The rounded sole has a .087 radius and extends farther at the toe.
+  function soleFloor(angle){
+    const s=Math.sin(angle);
+    return .087*(1-Math.cos(angle))+.1255*Math.abs(s)+.045*s;
+  }
+  function animate(t,phase,walk,air,land,wave,stride=0,step=null,rest=null,ladder=false,swim=false,fly=false,limits=null){
+    const dt=lastTime==null?1:Math.min(.08,Math.max(0,t-lastTime));
+    lastTime=t;
     cloud.visible=fly;
     const bob=fly ? .045*Math.sin(t*3):0;
     cloud.position.y=bob;
@@ -539,27 +547,39 @@ function createAvatar(options={}){
     if(fly){body.rotation.x=.11+.21*walk;body.position.y=.67+bob}
     head.rotation.z=.035*Math.sin(t*2);
     eyes.forEach(e=>e.scale.y=asleep||t%3.4<.13?.08:1);
+    const walking=!air&&!step&&!rest&&!swim&&!fly&&!ladder;
+    const swing=Math.sin(phase),beat=Math.cos(phase);
+    if(!limits?.drop)backFoot=null;
+    else if(backFoot==null)backFoot=swing>0?1:0;
     feet.forEach((f,i)=>{
       const a=phase+i*Math.PI;
-      f.position.z=air?(i?.16:-.16):walk*(.26+.065*stride)*(2/Math.PI)*Math.asin(Math.sin(a));
-      f.position.y=air?(i?.16:.04):walk*(.15+.045*stride)*Math.max(0,Math.cos(a));
-      hands[i].rotation.x=air?-1.15:walk*(.68+.27*stride)*Math.sin(a);
-      f.rotation.x=0;
+      const oldZ=f.position.z,oldY=f.position.y-soleFloor(f.rotation.x),oldPitch=f.rotation.x,oldArm=f.arm??0;
+      const side=i?-1:1,drive=side*swing*walk;
+      // Sweep from the hip. Roll the boot from heel to toe on the
+      // supporting half of the cycle and lift it on the return arc.
+      const angle=-(.77+.085*stride)*drive;
+      const lift=Math.max(0,side*beat);
+      f.rotation.x=walking?angle*(.4+.24*lift):0;
+      f.position.z=air?(i?.16:-.16):walking?-.47*Math.sin(angle):0;
+      f.position.y=air?(i?.16:.04):walking?walk*(.115+.035*stride)*lift*lift:0;
+      hands[i].rotation.x=air?-1.15:(.68+.27*stride)*drive;
       if(step&&!air){
-        const front=i===step.foot,reach=Math.min(1,u/.49),push=Math.max(0,(u-.51)/.49);
+        const front=i===step.foot,reach=Math.min(1,u/.46);
+        const transfer=Math.min(1,Math.max(0,(u-.46)/.28));
         const h=step.height,remaining=step.remaining;
         if(front){
           f.position.y=Math.max(0,remaining-h*(1-reach**1.48))+.04*Math.sin(reach*Math.PI);
-          const plant=Math.min(1,Math.max(0,(u-.46)/.105));
-          const planted=Math.max(-.25,.49-step.travel);
-          f.position.z=.05*reach*(1-plant)+planted*plant;
+          const plant=Math.min(1,Math.max(0,(u-.42)/.18));
+          const planted=Math.max(-.22,.42-step.travel);
+          f.position.z=.07*reach*(1-plant)+planted*plant;
           f.rotation.x=-.28*Math.sin(reach*Math.PI);
         }else{
-          f.position.y=-Math.min(.48,h-remaining)*(1-push)**2+.18*Math.sin(push*Math.PI);
-          f.position.z=-.16*lean-Math.min(.22,step.travel)*(1-push);
-          // Clear the lip before the trailing sole passes over it.
-          if(step.travel+f.position.z>.075)f.position.y=Math.max(f.position.y,remaining+.04);
-          f.rotation.x=.32*lean;
+          // Stay on the lower tread until the leading shoe takes the load.
+          // Raise the trailing boot before its toe crosses the riser.
+          const push=transfer;
+          f.position.y=remaining-h*(1-push);
+          f.position.z=-.28*lean-.1*Math.sin(push*Math.PI);
+          f.rotation.x=.24*lean;
         }
         hands[i].rotation.x=(front?.83:-1.24)*lean;
       }
@@ -581,12 +601,36 @@ function createAvatar(options={}){
         f.position.y=.18+.16*Math.sin(a);
         hands[i].rotation.x=-2.4+.5*Math.sin(a);
       }
-      // Link the ankle to the moving hip, keeping the sole independent.
-      const ankle=f.position.y+.16,hip=body.position.y-.12;
-      const dy=hip-ankle,dz=body.position.z-f.position.z;
-      f.leg.position.set(f.position.x,(ankle+hip)/2,(f.position.z+body.position.z)/2);
+      if(walking&&limits){
+        if(limits.toe!=null)f.position.z=Math.min(f.position.z,limits.toe);
+        if(i===backFoot){
+          // Hold the last supporting foot on the lip until gravity takes over.
+          const plant=T.MathUtils.smoothstep(limits.drop,0,.58);
+          f.position.z+=(-.35-f.position.z)*plant;
+          f.position.y*=1-plant;
+          f.rotation.x*=1-plant;
+        }
+      }
+      // Limit changes across mode boundaries, including blocked flight.
+      if(!rest&&!f.resting){
+        const limit=(step?7:7.6)*dt;
+        f.position.z=oldZ+T.MathUtils.clamp(f.position.z-oldZ,-limit,limit);
+        f.rotation.x=oldPitch+T.MathUtils.clamp(f.rotation.x-oldPitch,-12*dt,12*dt);
+        if(!step){
+          const y=oldY+T.MathUtils.clamp(f.position.y-oldY,-6*dt,6*dt);
+          f.position.y=walking&&side*beat<=0?0:y;
+        }
+        hands[i].rotation.x=oldArm+T.MathUtils.clamp(hands[i].rotation.x-oldArm,-14*dt,14*dt);
+      }
+      f.resting=!!rest;
+      f.position.y+=soleFloor(f.rotation.x);
+      const ankle=f.position.y+.16*Math.cos(f.rotation.x),hip=body.position.y-.12;
+      const ankleZ=f.position.z+.16*Math.sin(f.rotation.x);
+      const dy=hip-ankle,dz=body.position.z-ankleZ;
+      f.leg.position.set(f.position.x,(ankle+hip)/2,(ankleZ+body.position.z)/2);
       f.leg.rotation.x=Math.atan2(dz,dy);
       f.leg.scale.y=Math.max(.25,Math.hypot(dy,dz)+.055)/.33;
+      f.arm=hands[i].rotation.x;
       if(i)hands[i].rotation.x-=wave*1.95;
     });
   }

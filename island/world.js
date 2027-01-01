@@ -334,8 +334,13 @@ function createIsland(player, changed=()=>{},visual=null) {
     return x>=.34&&x<=N-.34&&z>=.34&&z<=N-.34&&!(wet(x,z)&&y>=1&&y<3)&&
       !blocked(x,y,z)&&!hot(x,y,z)&&Math.abs(surface(x,y-.04,z)-y)<.001;
   }
-  // The first sea cell is the shoreline. Bridges remain traversable.
-  function coast(x,z){
+  // Old foundations mark every column wet, including the whole island.
+  function overWater(x,y,z){
+    return y>=3&&wet(x,z)&&(min!==0||top(Math.floor(x),Math.floor(z))<3);
+  }
+  // Omit altitude for rooms still enforcing the original shore limit.
+  function coast(x,z,y){
+    if(y>=3)return x>=.35&&z>=.35&&x<=N-.35&&z<=N-.35;
     if(!wet(x,z))return true;
     const i=Math.floor(x),k=Math.floor(z);
     return top(i,k)>=3||!wet(i-1,k)||!wet(i+1,k)||!wet(i,k-1)||!wet(i,k+1);
@@ -348,7 +353,9 @@ function createIsland(player, changed=()=>{},visual=null) {
           !flow.touch(a,t,b,1,.34,1.77)&&(!wet(a,b)||t>=3||h<1))return [a,t,b];
       }
     }
-    const below=floor(x,z,y);
+    // Over open water search for exposed shore, never a room under a roof.
+    const offshore=overWater(x,y,z)&&!foothold(x,y,z);
+    const below=!offshore&&floor(x,z,y);
     if(below)return below;
     let best,dist=Infinity;
     for(let r=0;r<=N&&r<=dist+1;r++){
@@ -356,7 +363,9 @@ function createIsland(player, changed=()=>{},visual=null) {
         if(Math.max(Math.abs(i),Math.abs(k))!==r)continue;
         const a=Math.floor(x)+i+.5,b=Math.floor(z)+k+.5,d=Math.hypot(a-x,b-z);
         if(d>=dist||a<0||b<0||a>=N||b>=N||wet(a,b)&&top(Math.floor(a),Math.floor(b))<3)continue;
+        if(offshore&&min!==0&&wet(a,b))continue;
         const spot=floor(a,b,H);
+        if(offshore&&spot&&spot[1]<top(Math.floor(a),Math.floor(b))-.001)continue;
         if(spot){best=spot;dist=d}
       }
     }
@@ -620,7 +629,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     legacySave=version!==4;
     return color;
   }
-  return {...islandSize,flow,hot,coast,landing,foothold,refuge,get minY(){return min},volume:cells.length,index,lit,
+  return {...islandSize,flow,hot,coast,overWater,landing,foothold,refuge,get minY(){return min},volume:cells.length,index,lit,
     get waterVersion(){return waterVersion},water,wet,freezeWater,
     native:e=>base[index(e.x,e.y,e.z)]===raw(e.x,e.y,e.z),ore,ladder,shape,fit,light,shift:placementOffset,hits,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
     get legacySave(){return legacySave},undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};

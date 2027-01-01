@@ -489,7 +489,7 @@ function createWardrobe(){
     clearTimeout(guard)
     guard=setTimeout(()=>buttons.forEach(b=>b.disabled=b===confirm),600)
     notice.oncancel=e=>{if(busy||performance.now()<until)e.preventDefault()}
-    if(!notice.open)notice.showModal()
+    if(!notice.open){clearInput();notice.showModal()}
   }
   function sync(wear,tints,claim){
     const school=room.shop(),epoch=generation
@@ -710,5 +710,5 @@ function createWardrobe(){
     modal.showModal();update()
     const observer=new ResizeObserver(draw);observer.observe(stage);modal.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();refresh=null},{once:true})
   }
-  return {load,clear,open,sync,close,badge,hint,get showing(){return !!opening||modal?.open},current:()=>[items,dyes]}
+  return {load,clear,open,sync,close,badge,hint,get showing(){return !!opening||modal?.open||notice?.open},current:()=>[items,dyes]}
 }
