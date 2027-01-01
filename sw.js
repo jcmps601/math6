@@ -1,5 +1,5 @@
 /* 601 學習平台。版本與 learn.html APP_VER 一起更新。 */
-const CACHE = 'learn601-v433';
+const CACHE = 'learn601-v434';
 /* 圖片、錄音另外放一個「不跟著版本清掉」的櫃子：學生按「帶回家前準備」下載的東西，平台改版後還在 */
 const ASSETS = 'learn601-assets';
 // learn.html 的 modules376 在 pako 或 run296 載入失敗時會中止啟動。
@@ -24,7 +24,7 @@ const SDK = ['app', 'database', 'auth'].map(n => `https://www.gstatic.com/fireba
 // 版本相依的 HTML、JS、CSS 只從同版讀取。跨版複製前核對實際內容（忽略換行格式）。
 // 改版時執行 node tools/refresh-site.cjs 更新檔案摘要與題型索引。
 const HASH432=/* digest */{
-  "./learn.html": "qApWGImC9z7B77BifkczpWtLs/lpb3Tb7dChqGHxM9E=",
+  "./learn.html": "cjsVD2Y/556aFxIFY33abe8w9lG2ezZ7kQH98/VBG5U=",
   "./pako-2.1.0.js": "a8ly/L8k8pUerRZA+VsNrI9UWMYeBckkyAZvyJl/zmg=",
   "./run296.js": "ZMZZn1iP5hDiAIMpmTNoxU0Dkb1s4QqrEg9V+olMvHg=",
   "./island-trial401.html": "1TSuRa54qANwf2fFi9St7rKRFWaOY0UrrR9aB0iGKzw=",
