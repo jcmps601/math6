@@ -60,6 +60,7 @@ export async function createAquarium(scene,entries,catalog,world){
     const p=new T.Object3D(),angle=d.rot*Math.PI/2
     p.rotation.y=angle
     p.position.set(d.x+.5,d.y,d.z+.5)
+    if(d.offset)p.position.add(new T.Vector3(...d.offset))
     p.translateX((d.def.width-1)/2)
     p.scale.set(.994,height,depth);p.updateMatrix()
     return p
@@ -67,7 +68,7 @@ export async function createAquarium(scene,entries,catalog,world){
   function shell(p,key,shape,material,x,y,z,w,h,d,order){
     if(!shells.has(key))shells.set(key,{shape,material,order,matrices:[]})
     const m=new T.Matrix4().makeScale(w,h,d)
-    if(key==='surface')m.premultiply(new T.Matrix4().makeRotationX(-Math.PI/2))
+    if(key==='surface'||key==='lid')m.premultiply(new T.Matrix4().makeRotationX(-Math.PI/2))
     shells.get(key).matrices.push(m.setPosition(x,y,z).premultiply(p.matrix))
   }
   // Glass maps are already painted in display colors. Blend after opaque
@@ -188,6 +189,8 @@ uniform sampler2D sheet;varying vec2 coord;
     for(let k=0;k<n;k++)b((rand()-.5)*(n-.19),.373,D-.037,.04+rand()*.037,.016,.009,k%2?'#e4ad5c':'#fff1b4')
 
     glass(p,n-.078,H-.48,2*D-.078,(H+.28)/2)
+    // A clear cover at the rim supports small objects above a one-cell tank.
+    if(n===1)shell(p,'lid',plane,glassMaps[2],0,H+.028,0,n-.078,2*D-.078,1,5)
     const school={p,n,W,D,H,extent:d.rot%2?[.5,.5,W]:[W,.5,.5],fish:[],air:[],sphere:new T.Sphere(p.position.clone().add(new T.Vector3(0,.5,0)),Math.hypot(W,.71))}
     schools.push(school)
     for(let i=0;i<n*5;i++)school.air.push(sprite('air',bubbles.canvas))
@@ -249,7 +252,7 @@ uniform sampler2D sheet;varying vec2 coord;
     }
     label(c,d.label,W/2,643,42,ink)
 
-    const p=mount(d,1,1);p.position.y+=.5;p.translateZ(-.455);p.updateMatrix()
+    const p=mount(d,1,1);p.position.y+=.5;p.translateZ(-.4655);p.updateMatrix()
     const b=blocks(p)
     b(0,0,0,wide,.995,.069,'#4e3028')
     const paper=canvas(wide*512,512)

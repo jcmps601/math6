@@ -131,12 +131,29 @@ function islandLighting(world,chunks){
     const lamp=d.auto?2:d.fixture?(v.type!==257||c>>12===2?1:0):d.glow||v.type===87||d.lamp&&v.state?1:0
     return flags[c]=block|(lamp<<6)
   }
-  function cell(x,y,z){
+  // Several lamps can share a voxel after fitting. Track both ends so
+  // deleting the support also clears the old source across chunk borders.
+  const emitters=new Map(),counts=[new Uint8Array(length),new Uint8Array(length)]
+  function cell(x,y,z,touch){
     const i=index(x,y,z),c=world.raw(x,y,z)
     const f=c?flags[c]??describe(c):0
-    const b=f&63,s=(f>>6)|lava[i]
-    if(mask[i]===b&&source[i]===s)return false
-    mask[i]=b;source[i]=s;return true
+    const b=f&63,kind=f>>6,old=emitters.get(i)
+    if(old){
+      counts[old.kind-1][old.key]--
+      emitters.delete(i)
+      touch(old.key)
+    }
+    if(kind){
+      const key=index(...world.light(c,x,y,z).map(Math.floor))
+      counts[kind-1][key]++
+      emitters.set(i,{kind,key})
+      touch(key)
+    }
+    if(mask[i]!==b){mask[i]=b;touch(i)}
+    if(lava[i]!== (source[i]&1)&&!counts[0][i])touch(i)
+  }
+  function refresh(i){
+    source[i]=lava[i]|+(counts[0][i]>0)|(counts[1][i]>0?2:0)
   }
   function spread(field,bit,x0,x1,y0,y1,z0,z1,local){
     let end=0
@@ -169,7 +186,8 @@ function islandLighting(world,chunks){
   }
   function reset(){
     mask.fill(63);source.fill(0);lava.fill(0)
-    for(let y=L;y<H;y++)for(let z=0;z<N;z++)for(let x=0;x<N;x++)cell(x,y,z)
+    emitters.clear();counts.forEach(a=>a.fill(0))
+    for(let y=L;y<H;y++)for(let z=0;z<N;z++)for(let x=0;x<N;x++)cell(x,y,z,refresh)
     fields.forEach((f,i)=>spread(f,1<<i,0,N-1,L,H-1,0,N-1,false))
   }
   // Pack the face-side anchor and the two tangent neighbour directions.
@@ -179,8 +197,8 @@ function islandLighting(world,chunks){
       const dir=(j===0?0:j===1?4:2)+1-b[k+j]
       if(u===6)u=dir;else v=dir
     }
-    return index(x+Math.floor(b[k]+.01*a[0]),y+Math.floor(b[k+1]+.01*a[1]),
-      z+Math.floor(b[k+2]+.01*a[2]))|(u<<20)|(v<<23)
+    return index(Math.floor(x+b[k]+.01*a[0]),Math.floor(y+b[k+1]+.01*a[1]),
+      Math.floor(z+b[k+2]+.01*a[2]))|(u<<20)|(v<<23)
   }
   function open(i,j){return j!==6&&!(mask[i]>>j&1)&&!(mask[i+steps[j]]>>(j^1)&1)}
   function sample(key,out,k){
@@ -194,10 +212,13 @@ function islandLighting(world,chunks){
   }
   function edit(cells){
     let x0=N,y0=H,z0=N,x1=-1,y1=L,z1=-1
-    for(const {x,y,z} of cells)if(cell(x,y,z)){
+    function touch(key){
+      refresh(key)
+      const x=key%W-1,y=Math.floor(key/A)+L-1,z=Math.floor(key/W)%W-1
       x0=Math.min(x0,x-7);x1=Math.max(x1,x+7);y0=Math.min(y0,y-7)
       y1=Math.max(y1,y+7);z0=Math.min(z0,z-7);z1=Math.max(z1,z+7)
     }
+    for(const {x,y,z} of cells)cell(x,y,z,touch)
     if(x1<0)return
     fields.forEach((f,i)=>spread(f,1<<i,Math.max(0,x0),Math.min(N-1,x1),
       Math.max(L,y0),Math.min(H-1,y1),Math.max(0,z0),Math.min(N-1,z1),true))

@@ -143,6 +143,105 @@ function createIsland(player, changed=()=>{},visual=null) {
     }
     return c;
   }
+  // Distances in model units. Sweep until the first pair of faces with
+  // positive projected area touches (e.g. a pan can miss a stove ring).
+  const zero=[0,0,0],contacts=new Map()
+  function contact(a,b,axis){
+    const key=(a*16384+b)*3+axis
+    if(contacts.has(key))return contacts.get(key)
+    const u=(axis+1)%3,v=(axis+2)%3
+    let delta=-Infinity
+    for(const m of part(a).contact)for(const n of part(b).contact){
+      if(m[u]>=n[u+3]||m[u+3]<=n[u]||m[v]>=n[v+3]||m[v+3]<=n[v])continue
+      if(m[axis+3]-16-n[axis]<=delta)continue
+      const end=m.length>7?catalog.roundedEdge(m,variant(a).rot,n,axis,1):m[axis+3]
+      const start=n.length>7?catalog.roundedEdge(n,variant(b).rot,m,axis,-1):-n[axis]
+      delta=Math.max(delta,end+start-16)
+    }
+    contacts.set(key,delta)
+    return delta
+  }
+  const slabs=new Set([36,40,211,214,217,220])
+  const wallTypes=new Set([...slabs,38,42,46,64,212,215,218,221,224])
+  function fit(c,x,y,z){
+    if(!c)return zero
+    const v=variant(c),d=list[v.type]
+    if(!d.fit)return zero
+    const mount=d.mounts?v.state:0
+    if(d.hanging||mount===2){
+      const up=raw(x,y+1,z)
+      const ceiling=slabs.has(get(x,y+1,z))?up:1
+      return [0,-contact(c,ceiling,1)/16,0]
+    }
+    if(d.panel||mount===1){
+      const [a,b]=catalog.dirs[v.rot],axis=a?0:2
+      const [ox,,oz]=v.offsets[c>>12&3]
+      let distance=Infinity
+      for(const [u,,w] of v.offsets){
+        const i=x+a+u-ox,k=z+b+w-oz,t=get(i,y,k)
+        if(!t||list[t].liquid)continue
+        if((v.type===98||v.type===256)&&!wallTypes.has(t)&&!list[t].solid&&!list[t].glass)continue
+        const wall=wallTypes.has(t)?raw(i,y,k):1
+        distance=Math.min(distance,a+b<0?-contact(wall,c,axis):-contact(c,wall,axis))
+      }
+      if(Number.isFinite(distance))return [a*distance/16,0,b*distance/16]
+      if(!d.floor||mount===1)return zero
+    }
+    const below=raw(x,y-1,z),base=list[get(x,y-1,z)]
+    if(!base?.table||([58,228].includes(base.type)&&variant(below).state))
+      return d.fixture||v.type===98&&below?[0,contact(1,c,1)/16,0]:zero
+    const delta=contact(below,c,1)
+    if(!Number.isFinite(delta))return zero
+    return [0,delta/16+(base.floor?fit(below,x,y-1,z)[1]:0),0]
+  }
+  function light(c,x,y,z){
+    const [a,b,d]=fit(c,x,y,z),v=variant(c)
+    const [u,w]=catalog.dirs[v.rot]
+    const inset=v.type===251||v.state===1&&list[v.type].mounts ? .25 : 0
+    return [x+a+.5+u*inset,y+b+(v.type===248?.77:v.type===252?.18:.5),z+d+.5+w*inset]
+  }
+  const placementOffset=e=>fit(catalog.codeOf(list[e.type],e.rot,e.state),e.x,e.y,e.z)
+  // Index translated collision boxes in every physical cell they occupy.
+  // The original cells, owner keys and undo records never change.
+  const moved=new Map(),extra=new Map()
+  function refit(i){
+    for(const key of moved.get(i)||[]){
+      const bucket=extra.get(key)
+      bucket.delete(i)
+      if(!bucket.size)extra.delete(key)
+    }
+    moved.delete(i)
+    const c=cells[i]
+    if(!c||!list[variant(c).type].fit||!part(c).hit.length)return
+    const {x,y,z}=coords(i),offset=fit(c,x,y,z)
+    if(!offset.some(Boolean))return
+    const keys=[]
+    moved.set(i,keys)
+    for(const box of part(c).hit){
+      const m=box.slice(0,6).map((n,j)=>n+16*offset[j%3])
+      for(let a=Math.floor(m[0]/16);a*16<m[3];a++)
+        for(let b=Math.floor(m[1]/16);b*16<m[4];b++)
+          for(let d=Math.floor(m[2]/16);d*16<m[5];d++){
+            const key=index(x+a,y+b,z+d)
+            if(!extra.has(key))extra.set(key,new Map())
+            const bucket=extra.get(key)
+            if(!bucket.has(i)){bucket.set(i,[]);keys.push(key)}
+            bucket.get(i).push(m.map((n,j)=>n-16*[a,b,d][j%3]))
+          }
+    }
+  }
+  function reindex(){
+    for(let i=0;i<cells.length;i++)if(cells[i]&&list[variant(cells[i]).type].fit)refit(i)
+  }
+  const empty=[]
+  function hits(x,y,z,c=raw(x,y,z)){
+    if(!moved.size)return c?part(shape(c,x,y,z)).hit:empty
+    if(!inside(x,y,z))return empty
+    const i=index(x,y,z)
+    const own=c&&!moved.has(i)?part(shape(c,x,y,z)).hit:empty
+    const bucket=extra.get(i)
+    return bucket?own.concat(...bucket.values()):own
+  }
   function ladder(x,y,z){
     for(const dy of [.05,.8,1.35]){
       const i=Math.floor(x),k=Math.floor(z),j=Math.floor(y+dy);
@@ -187,9 +286,9 @@ function createIsland(player, changed=()=>{},visual=null) {
     for(let i=Math.floor(x-.3399);i<=x+.3399;i++)for(let k=Math.floor(z-.3399);k<=z+.3399;k++)
       for(let j=Math.floor(y);j<y+1.7799;j++){
         if(flow.counts[2]&&flow.at(i,j,k)?.k===3){h=Math.max(h,j+1);continue}
-        const c=raw(i,j,k);if(!c)continue;
-        for(const b of part(shape(c,i,j,k)).hit)if(touches(b,i,j,k,pos)){
-          if(walking&&list[variant(c).type].fence)return Infinity;
+        const c=raw(i,j,k);if(!c&&!extra.size)continue;
+        for(const b of hits(i,j,k,c))if(touches(b,i,j,k,pos)){
+          if(walking&&c&&list[variant(c).type].fence)return Infinity;
           h=Math.max(h,j+b[4]/16);
         }
       }
@@ -314,7 +413,8 @@ function createIsland(player, changed=()=>{},visual=null) {
     if(type)for(const [i,c] of next){
       if(!old.type&&cells[i])return;
       const a=coords(i);
-      if(players.some(p=>part(c).hit.some(b=>touches(b,a.x,a.y,a.z,p))))return;
+      const [dx,dy,dz]=fit(c,a.x,a.y,a.z)
+      if(players.some(p=>part(c).hit.some(b=>touches(b,a.x+dx,a.y+dy,a.z+dz,p))))return;
     }
     return {old,changes:type?next:entries(old).map(([i])=>[i,0])};
   }
@@ -333,24 +433,44 @@ function createIsland(player, changed=()=>{},visual=null) {
       if(!(z%C)&&z&&affects(x,z-1))dirty.add(chunk-R);
       if(z%C===C-1&&z<N-1&&affects(x,z+1))dirty.add(chunk+R);
     }
-    changed.lighting?.(op.changes.map(([i])=>coords(i)));
+    const affected=new Set(op.changes.map(([i])=>i))
+    for(const [i] of op.changes){
+      const {x,y,z}=coords(i)
+      if(list[get(x,y-1,z)]?.fit)affected.add(index(x,y-1,z))
+      for(const [a,b] of catalog.dirs)if(list[get(x+a,y,z+b)]?.fit)affected.add(index(x+a,y,z+b))
+      for(let j=y+1;list[get(x,j,z)]?.floor;j++)affected.add(index(x,j,z))
+    }
+    let high=edit.y
+    for(const i of affected){
+      const {x,y,z}=coords(i)
+      high=Math.max(high,y)
+      // A two-cell print moves as one frame across chunk edges.
+      if(get(x,y,z)===246&&cells[i]>>12){
+        const root=read(x,y,z)
+        affected.add(index(root.x,y,root.z))
+      }
+      refit(i)
+    }
+    const updates=Array.from(affected,coords)
+    changed.lighting?.(updates)
+    changed.attachments?.(updates)
     const old=op.old;
     if(list[old.type]?.liquid||list[edit.type]?.liquid){changed([],{source:true});return true}
     if(edit.y<2&&(list[old.type]?.glow||list[edit.type]?.glow||list[edit.type]?.lamp||list[old.type]?.lamp)){
       markLamp(edit.x,edit.z,dirty);
-      changed([...dirty],{from:Math.max(min,edit.y-2),to:Math.min(H,edit.y+3)});
+      changed([...dirty],{from:Math.max(min,edit.y-2),to:Math.min(H,Math.max(edit.y+3,high+2))});
       return true;
     }
     const low=Math.min(old.y,edit.y);
     // Faces at the layer above and below can change. Leaves cast shade up to six layers down.
     changed([...dirty],{from:Math.max(min,low-(old.type===6||edit.type===6?6:1)),
-      to:Math.min(H,Math.max(...op.changes.map(([i])=>coords(i).y))+2)});return true;
+      to:Math.min(H,high+2)});return true;
   }
   function undo(){
     if(!applyEdit(history[history.length-1],undefined,false))return false;
     history.pop();return true;
   }
-  function reset(){flow.clear();cells.set(base);min=L;endLayer=deep;layers.fill(0);lit.fill(0);freezeWater();history.length=0}
+  function reset(){moved.clear();extra.clear();flow.clear();cells.set(base);min=L;endLayer=deep;layers.fill(0);lit.fill(0);freezeWater();history.length=0}
   // v4: bits 0..11 fixed variant (including rotation/state), 12..13 part,
   // 14 reserved state, 15 liquid source. Derived parts and flow are never stored.
   function pack(){
@@ -451,6 +571,7 @@ function createIsland(player, changed=()=>{},visual=null) {
     reset();
     if(old){for(let i=plane;i<volume;i++)cells[migrate(i)]=tmp[i]}
     else cells.set(tmp);
+    reindex()
     for(const [i,k] of springs)flow.edit(i,k);
     for(const i of lamps)markLamp(i%N,Math.floor(i/N)%N);
     if(modern){
@@ -494,14 +615,14 @@ function createIsland(player, changed=()=>{},visual=null) {
         check(Number.isInteger(i)&&i>=2304&&i<55296&&Number.isInteger(t)&&t>=0&&t<=12);
         tmp[migrate(i)]=t;
       }
-      cells.set(tmp);freezeWater();history.length=0;
+      cells.set(tmp);moved.clear();extra.clear();reindex();freezeWater();history.length=0;
     }
     legacySave=version!==4;
     return color;
   }
   return {...islandSize,flow,hot,coast,landing,foothold,refuge,get minY(){return min},volume:cells.length,index,lit,
     get waterVersion(){return waterVersion},water,wet,freezeWater,
-    native:e=>base[index(e.x,e.y,e.z)]===raw(e.x,e.y,e.z),ore,ladder,shape,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
+    native:e=>base[index(e.x,e.y,e.z)]===raw(e.x,e.y,e.z),ore,ladder,shape,fit,light,shift:placementOffset,hits,home,scan,entries,get,raw,part,read,top,applyEdit,canEdit:(e,players)=>!!plan(e,players),
     get legacySave(){return legacySave},undo,reset,load,save,history,pack,unpack,blocked,safe,surface,move};
 }
 createIsland.index=islandIndex;

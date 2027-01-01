@@ -479,9 +479,25 @@ const IslandBlocks=(()=>{
       if(id>4095||variants[id])throw Error('variant ID');
       variants[id]={type:d.type,rot,state,offset,offsets,parts:parts.map(part=>{
         const model=part.map(b=>rotate(b,rot));
-        return {model,hit:d.type===door?[model[0]]:d.pass?[]:d.hit?d.hit.map(b=>rotate(b,rot)):model};
+        // The award artwork has a narrow plinth inside its generous tap box.
+        const contact=d.type===239?[rotate(B(1.9,0,6.515,12.2,2.1,2.97,34),rot)]:model
+        return {model,contact,hit:d.type===door?[model[0]]:d.pass?[]:d.hit?d.hit.map(b=>rotate(b,rot)):model};
       })};
     }
+  }
+  // Attachment policy is independent of saved codes. Only flat, stable
+  // appliances may pass their own displacement on to another ornament.
+  const tabletops=new Set([36,40,48,53,58,68,74,75,76,78,80,81,92,93,100,102,108,109,211,214,217,220,228,242])
+  const small=new Set([16,17,18,19,54,55,57,61,62,66,67,76,79,84,85,86,87,88,89,94,95,98,102,103,239,242,248,249,252,254,255,256])
+  const hanging=new Set([56,59,250])
+  const panels=new Set([70,77,98,99,113,240,245,246,251,256])
+  for(const d of list.slice(1)){
+    d.glass=d.type===8||d.family==='彩色玻璃'
+    d.table=tabletops.has(d.type)||d.type>=175&&d.type<=192
+    d.floor=small.has(d.type)
+    d.panel=panels.has(d.type)||d.type>=193&&d.type<=210
+    d.hanging=hanging.has(d.type)
+    d.fit=d.floor||d.panel||d.hanging
   }
   // Derived corners and rails have render-only codes. Never write them to cells.
   const connections=new Map();
@@ -500,6 +516,72 @@ const IslandBlocks=(()=>{
     variants.push({...v,derived:true,parts:[{hit:m,model:m}]});
     connections.set(key,code);return code;
   }
-  return {pets,petNames,fish,textures,connected,dirs,codeOf,list,groups,variants,door,bed};
+  // Normal, horizontal and vertical axes, lower left corner, brightness.
+  const faces=[
+    [0,1,0, 1,0,0, 0,0,-1, 0,1,1, 1],
+    [0,-1,0, 1,0,0, 0,0,1, 0,0,0, .46],
+    [1,0,0, 0,0,-1, 0,1,0, 1,0,1, .64],
+    [-1,0,0, 0,0,1, 0,1,0, 0,0,0, .83],
+    [0,0,1, 1,0,0, 0,1,0, 0,0,1, .83],
+    [0,0,-1, -1,0,0, 0,1,0, 1,0,0, .61]
+  ];
+  // The renderer and support queries use exactly the same rounded mesh.
+  const radiusOf=b=>Math.min(b[9]||1.95,...[0,1,2].map(j=>(b[j+3]-b[j])*.48))
+  function corner(b,rot,a,u,v,radius){
+    const point=[],normal=[]
+    for(let j=0;j<3;j++){
+      const t=a[9+j]+a[3+j]*u+a[6+j]*v
+      const x=b[j]+(b[j+3]-b[j])*t
+      point.push(x);normal.push(x-Math.max(b[j]+radius,Math.min(b[j+3]-radius,x)))
+    }
+    const len=Math.hypot(...normal)
+    for(let j=0;j<3;j++)point[j]=(point[j]+normal[j]*(radius/len-1))/16
+    if(b[8]){
+      const axis=rot%2?2:0
+      const angle=b[8]*([1,2].includes(rot)?-1:1),cos=Math.cos(angle),sin=Math.sin(angle)
+      const x=(b[axis]+b[axis+3])/32,y=(b[1]+b[4])/32,u=point[axis]-x,v=point[1]-y
+      point[axis]=x+cos*u-sin*v;point[1]=y+sin*u+cos*v
+    }
+    return {point,normal,len}
+  }
+  // Clip the projected triangles to a narrow support, retaining depth.
+  // A full slab already touches the centre of the rounded face.
+  function clip(poly,k,edge,sign){
+    const out=[]
+    let p=poly[poly.length-1]
+    for(const q of poly){
+      if((p[k]<edge)!==(q[k]<edge)){
+        const t=(edge-p[k])/(q[k]-p[k])
+        out.push(p.map((x,j)=>x+t*(q[j]-x)))
+      }
+      if((q[k]-edge)*sign>=0)out.push(q)
+      p=q
+    }
+    return out
+  }
+  const triangles=new WeakMap()
+  function roundedEdge(box,rot,support,k,sign){
+    const axes=[(k+1)%3,(k+2)%3]
+    if(!box[8]&&axes.every(j=>{
+      const mid=(box[j]+box[j+3])/2
+      return mid>=support[j]&&mid<=support[j+3]
+    }))return sign*box[k+(sign>0?3:0)]
+    if(!triangles.has(box)){
+      const tris=[],r=radiusOf(box)
+      for(const face of faces){
+        const grid=[0,.5,1].flatMap(v=>[0,.5,1].map(u=>corner(box,rot,face,u,v,r).point.map(n=>n*16)))
+        for(const i of [0,1,3,4])tris.push([grid[i],grid[i+1],grid[i+4]],[grid[i],grid[i+4],grid[i+3]])
+      }
+      triangles.set(box,tris)
+    }
+    let best=-Infinity
+    for(let tri of triangles.get(box)){
+      if(tri.every(p=>sign*p[k]<=best))continue
+      for(const j of axes)tri=clip(clip(tri,j,support[j],1),j,support[j+3],-1)
+      for(const p of tri)best=Math.max(best,sign*p[k])
+    }
+    return best
+  }
+  return {corner,radiusOf,faces,roundedEdge,pets,petNames,fish,textures,connected,dirs,codeOf,list,groups,variants,door,bed};
 })();
 if(typeof module!=='undefined')module.exports=IslandBlocks;

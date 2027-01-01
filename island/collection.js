@@ -43,6 +43,8 @@ function islandCollection(scene){
       const mesh=new T.Mesh(box,targetMaterial)
       mesh.scale.set((X-x)/16,(Y-y)/16,(Z-z)/16)
       mesh.position.set(cell.x+(x+X)/32,cell.y+(y+Y)/32,cell.z+(z+Z)/32)
+      mesh.position.add(new T.Vector3(...world.shift(e)))
+      mesh.userData.cell=cell
       mesh.updateMatrixWorld();group.push(mesh)
     }
     targets.set(i,group)
@@ -75,7 +77,7 @@ function islandCollection(scene){
     const entries=[]
     if(fishing)for(const d of Object.values(rows)){
       const {x,y,z}=d,{type,rot}=world.read(x,y,z),def=list[type]
-      if(def?.fish)entries.push({...d,rot,def,label:owner(d)+(trial(d)?' 試放':'')})
+      if(def?.fish)entries.push({...d,offset:world.shift(world.read(x,y,z)),rot,def,label:owner(d)+(trial(d)?' 試放':'')})
     }
     if(!entries.length){aquarium?.dispose();aquarium=null;return}
     try{
@@ -310,7 +312,7 @@ function islandCollection(scene){
     const {x,y,z}=d,{type,rot}=world.read(x,y,z)
     if(!list[type]?.slots||list[type].nest||list[type].fish)return
     const group=new T.Group()
-    group.position.set(x+.5,y,z+.5);group.rotation.y=rot*Math.PI/2
+    group.position.set(x+.5,y,z+.5).add(new T.Vector3(...world.shift(world.read(x,y,z))));group.rotation.y=rot*Math.PI/2
     models.set(i,group)
     function part(mat,x,y,z,w,h,depth=0,back=false){
       const o=new T.Mesh(depth?box:plane,mat)
@@ -512,7 +514,21 @@ function islandCollection(scene){
       e.preventDefault();e.stopImmediatePropagation()
     }
   },{capture:true,passive:false})
-  return {reset,open,pick,get fishing(){return fishing},get pets(){return pets},refreshPets,showing,
+  function refit(cells){
+    if(!rows)return
+    let fish=false,awards=false
+    for(const {x,y,z} of cells){
+      const type=world.get(x,y,z)
+      if(!list[type]?.fit||!list[type].slots)continue
+      const i=world.index(x,y,z),d=rows[i]
+      if(!d)continue
+      if(list[type].fish){target(i,d);fish=true}
+      else {model(i,d);awards=true}
+    }
+    if(awards)batch()
+    if(fish)rebuildFish()
+  }
+  return {refit,reset,open,pick,get fishing(){return fishing},get pets(){return pets},refreshPets,showing,
     togglePets(){rememberView('hidePets',showing());rebuildPets()},
     petHit:(ray,chunks)=>walkers?.hit(ray,pick(ray,ray.intersectObjects(chunks,false)[0])?.distance??Infinity),
     supports:d=>d.nest?pets:d.fish?fishing:!!rows,

@@ -105,7 +105,7 @@ function createPlacement(scene,terrain){
     if(edit&&(e.type!==edit.type||edit.rot!==e.rot||edit.state!==e.state)){
       animation=null;root.rotation.y=0;
     }
-    edit=e;root.visible=true;root.position.set(e.x+.5,e.y,e.z+.5);
+    edit=e;root.visible=true;root.position.set(e.x+.5,e.y,e.z+.5).add(new T.Vector3(...world.shift(e)));
     surface.color.set(valid?0xffffff:0xff5252);surface.depthTest=valid;
     active.frames[0].visible=valid;active.frames[1].visible=!valid;
     arrow.visible=!!d.dir;
@@ -127,7 +127,7 @@ function createPlacement(scene,terrain){
     const mesh=model(IslandBlocks.codeOf(list[e.type],e.rot,e.state)).mesh
     ghost=new T.Mesh(mesh.geometry,surface.clone())
     ghost.material.color.set(0xff7979);ghost.material.depthTest=false
-    ghost.position.set(e.x+.5,e.y,e.z+.5);ghost.renderOrder=4
+    ghost.position.set(e.x+.5,e.y,e.z+.5).add(new T.Vector3(...world.shift(e)));ghost.renderOrder=4
     ghost.start=performance.now();scene.add(ghost)
   }
   function update(now,yaw,camera){

@@ -24,9 +24,8 @@ function clear(w,node,h,dx,dz,height=1){
   for(let y=Math.floor(h);y<h+height;y++){
     if(w.flow.at(x,y,z))return false
     const c=w.raw(x,y,z)
-    if(!c)continue
     if(w.get(x,y,z)===15)return false
-    for(const b of w.part(w.shape(c,x,y,z)).hit){
+    for(const b of w.hits(x,y,z,c)){
       if(y+b[4]/16<=h||y+b[1]/16>=h+height)continue
       if(b[0]<14+2*dx&&b[3]>2+2*dx&&b[2]<14+2*dz&&b[5]>2+2*dz)return false
     }

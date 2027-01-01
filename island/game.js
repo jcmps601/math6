@@ -45,6 +45,7 @@ const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:devicePixel
 const terrain=createTerrain(scene,world), avatar=createAvatar({color});
 const collection=islandCollection(scene);
 terrainChanged.lighting=terrain.lighting.edit
+terrainChanged.attachments=collection.refit
 const liquids=liquidView(scene,world,terrain.halo,terrain.lighting);
 scene.add(avatar.root,new T.HemisphereLight(0xfffaf1,0xffe4db,1.95));
 const sun=new T.DirectionalLight(0xfff5dc,2.05);sun.position.set(-6,10,5);scene.add(sun);
@@ -102,8 +103,8 @@ function support(x,y,z,centerOnly=false){
     const a=x+dx,b=z+dz,i=Math.floor(a),k=Math.floor(b);
     for(let j=Math.min(world.height-1,Math.floor(y));j>=Math.floor(floor);j--){
       if(world.flow.counts[2]&&j+1<=y+.001&&world.flow.at(i,j,k)?.k===3){floor=j+1;type=3;break}
-      const c=world.raw(i,j,k);if(!c)continue;
-      for(const r of world.part(world.shape(c,i,j,k)).hit){
+      const c=world.raw(i,j,k);
+      for(const r of world.hits(i,j,k,c)){
         const top=j+r[4]/16;
         if(top>floor&&top<=y+.001&&a>=i+r[0]/16&&a<=i+r[3]/16&&b>=k+r[2]/16&&b<=k+r[5]/16){
           floor=top;type=world.get(i,j,k);
@@ -416,7 +417,7 @@ function follow(){
       {
         const i=Math.floor(x+a),j=Math.floor(y+b),k=Math.floor(z+c),code=world.raw(i,j,k);
         if(world.flow.counts[2]&&world.flow.at(i,j,k)?.k===3)hit=true;
-        if(code&&world.part(world.shape(code,i,j,k)).hit.some(r=>x+a>=i+r[0]/16&&x+a<=i+r[3]/16&&y+b>=j+r[1]/16&&y+b<=j+r[4]/16&&z+c>=k+r[2]/16&&z+c<=k+r[5]/16))hit=true;
+        if(world.hits(i,j,k,code).some(r=>x+a>=i+r[0]/16&&x+a<=i+r[3]/16&&y+b>=j+r[1]/16&&y+b<=j+r[4]/16&&z+c>=k+r[2]/16&&z+c<=k+r[5]/16))hit=true;
       }
     const seaBarrier=world.wet(x,z)&&(target.y>=2.32?y<2.43:y>2.21);
     if(hit||seaBarrier||y<2.43&&(x<0||z<0||x>=N||z>=N)){distance=Math.max(.01,d-.055);break}
@@ -474,6 +475,9 @@ function pick(){
     const axis=['x','y','z'].sort((a,b)=>Math.abs(normal[b])-Math.abs(normal[a]))[0]
     const sign=Math.sign(normal[axis]);normal.set(0,0,0);normal[axis]=sign
   }
+  const owner=hit.object.geometry.userData.owners?.[hit.faceIndex>>1]-1
+  if(owner>=0)cell.set(owner&127,(owner>>14)+islandSize.minY,(owner>>7)&127)
+  else if(hit.object.userData.cell)cell.copy(hit.object.userData.cell)
   const old=world.read(cell.x,cell.y,cell.z);
   const mineral=old.type===3&&world.visibleOre?.(cell.x,cell.y,cell.z);
   if(mineral&&overlay.hidden){
@@ -510,7 +514,8 @@ function preview(){
   if(placing&&e)placement.show(e,valid);else placement.hide();
   outline.visible=!resting&&!placing&&valid;
   if(outline.visible){
-    outline.position.set(e.x+.5,e.y+.5,e.z+.5);
+    const [a,b,c]=world.fit(world.raw(e.x,e.y,e.z),e.x,e.y,e.z)
+    outline.position.set(e.x+.5+a,e.y+.5+b,e.z+.5+c);
     // Keep the target readable even when the avatar stands in front of it.
     const screen=outline.position.clone().project(camera);
     stroke.depthTest=!(Math.abs(screen.x*camera.aspect)<.32&&screen.y<.25&&screen.y>-.8);

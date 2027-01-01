@@ -219,15 +219,7 @@ function createTerrain(scene,world){
       }`
   }))
   scene.add(bulbs)
-  // Normal, horizontal and vertical axes, lower left corner, brightness.
-  const faces=[
-    [0,1,0, 1,0,0, 0,0,-1, 0,1,1, 1],
-    [0,-1,0, 1,0,0, 0,0,1, 0,0,0, .46],
-    [1,0,0, 0,0,-1, 0,1,0, 1,0,1, .64],
-    [-1,0,0, 0,0,1, 0,1,0, 0,0,0, .83],
-    [0,0,1, 1,0,0, 0,1,0, 0,0,1, .83],
-    [0,0,-1, -1,0,0, 0,1,0, 1,0,0, .61]
-  ];
+  const {faces}=IslandBlocks
   // Bake local quads once. Skip covered full faces at chunk boundaries.
   const lampOffsets=[[0,0,0],...faces.map(f=>f.slice(0,3))];
   const templates=new Map();
@@ -247,22 +239,9 @@ function createTerrain(scene,world){
       }
       if(d.nest||d.fixture){
         // Rounded rails baked once into the existing terrain batch.
-        const radius=Math.min(b[9]||1.95,...[0,1,2].map(j=>(b[j+3]-b[j])*.48))
+        const radius=IslandBlocks.radiusOf(b),rot=IslandBlocks.variants[c&4095].rot
         function corner(u,v){
-          const point=[],normal=[]
-          for(let j=0;j<3;j++){
-            const t=a[9+j]+a[3+j]*u+a[6+j]*v
-            const x=b[j]+(b[j+3]-b[j])*t
-            point.push(x);normal.push(x-Math.max(b[j]+radius,Math.min(b[j+3]-radius,x)))
-          }
-          const len=Math.hypot(...normal)
-          for(let j=0;j<3;j++)point[j]=(point[j]+normal[j]*(radius/len-1))/16
-          if(b[8]){
-            const rot=IslandBlocks.variants[c&4095].rot,axis=rot%2?2:0
-            const angle=b[8]*([1,2].includes(rot)?-1:1),cos=Math.cos(angle),sin=Math.sin(angle)
-            const x=(b[axis]+b[axis+3])/32,y=(b[1]+b[4])/32,u=point[axis]-x,v=point[1]-y
-            point[axis]=x+cos*u-sin*v;point[1]=y+sin*u+cos*v
-          }
+          const {point,normal,len}=IslandBlocks.corner(b,rot,a,u,v,radius)
           // Encode the local footprint in the solid swatch for picking overhanging rails.
           return [...point,((d.fixture?count:b[6])-.75+.5*point[0])/count,(d.fixture?.75:.42)+.16*point[2],.81+(.18*normal[1]-.09*normal[0]+.045*normal[2])/len]
         }
@@ -272,7 +251,12 @@ function createTerrain(scene,world){
           quads.push({a,outer:false,pigment,core:b[7],verts:[...grid[j][i],...grid[j][i+1],...grid[j+1][i+1],...grid[j+1][i]]})
         continue
       }
-      quads.push({a,outer,verts,top:!row&&d.solid&&!d.glow});
+      // For a repeated extrusion the neighbouring end cap is identical.
+      // Keep decorative edges and asymmetric parts (doors, arms, handles).
+      const cap=outer&&!d.solid&&!d.fit&&b[axis]===0&&b[axis+3]===16
+      const keys=[]
+      for(let k=0;k<24;k+=6)keys[k]=lighting.anchor(0,0,0,a,verts,k)-lighting.index(0,0,0)
+      quads.push({a,outer,cap,keys,verts,top:!row&&d.solid&&!d.glow});
     }
     // Flatten the small rounded faces once per variant. A dense street can
     // reuse the same UVs, pigment and light anchor thousands of times.
@@ -292,11 +276,11 @@ function createTerrain(scene,world){
     }
     templates.set(c,quads);return quads;
   }
-  let max=0,pos,uv,rgb,idx,lamp,anchors;
+  let max=0,pos,uv,rgb,idx,lamp,anchors,owners;
   function reserve(size){
     if(size<=max)return;
     max=Math.max(size,16384);
-    pos=new Float32Array(max*3);uv=new Float32Array(max*2);
+    owners=new Uint32Array(max/4);pos=new Float32Array(max*3);uv=new Float32Array(max*2);
     lamp=new Uint8Array(max*4);anchors=new Uint32Array(max);rgb=new Uint8Array(max*3);idx=new Uint32Array(max*1.5);
     for(let i=0;i<max;i+=4)idx.set([i,i+1,i+2,i,i+2,i+3],i*1.5);
   }
@@ -310,7 +294,7 @@ function createTerrain(scene,world){
     const from=cached?range.from:bottom,to=cached?range.to:height;
     const offsets=layers[id]??=new Uint32Array(depth+1);
     const X=id%R*C,Z=Math.floor(id/R)*C,minY=world.minY,side=world.size,lit=world.lit[id];
-    let n=0,size=0,high=0;
+    let n=0,size=0,high=0,pad=0;
     const length=world.scan(X,Z,occupied),previous=lights[id];
     const priorAuto=autoLights[id]
     autoLights[id]=[]
@@ -322,13 +306,14 @@ function createTerrain(scene,world){
       size+=(templates.get(c)||bake(c)).length*4;
       high=Math.max(high,occupied[i-2]+1);
     }
-    reserve(size);
+    reserve(size);owners.fill(0,0,size/4)
     function copyVertices(start,end){
       if(end<=start)return;
       for(const [attribute,target] of [[old.attributes.position,pos],[old.attributes.lamp,lamp],[old.attributes.color,rgb],[old.attributes.uv,uv]]){
         const width=attribute.itemSize;
         target.set(attribute.array.subarray(start*width,end*width),n*width);
       }
+      owners.set(old.userData.owners.subarray(start/4,end/4),n/4)
       anchors.set(old.userData.anchors.subarray(start,end),n);n+=end-start;
     }
     if(cached)copyVertices(0,offsets[from-bottom]);
@@ -337,14 +322,17 @@ function createTerrain(scene,world){
       const x=occupied[i],y=occupied[i+1],z=occupied[i+2],c=occupied[i+3]&65535;
       const type=IslandBlocks.variants[c&4095].type;
       const def=IslandBlocks.list[type]
+      const offset=def.fit?world.fit(c,x,y,z):null
+      const X0=offset?x+offset[0]:x,Y0=offset?y+offset[1]:y,Z0=offset?z+offset[2]:z
+      if(offset){high=Math.max(high,Y0+1);if(offset[0]||offset[2])pad=1}
       if(def.auto){
         if(type===253){
           const alongZ=IslandBlocks.variants[c&4095].rot%2
           for(let i=-1;i<=1;i++)autoLights[id].push(x+.5+(alongZ?0:i*.4),y+.4+.16*i*i,z+.5+(alongZ?i*.4:0),.48)
-        }else autoLights[id].push(x+.5,y+(type===97?.78:.18),z+.5,1)
+        }else autoLights[id].push(X0+.5,Y0+(type===97?.78:.18),Z0+.5,1)
       }
-      if(luminous(c)&&!def.auto||type===87||def.fixture&&!def.auto&&(type!==257||c>>12===2))
-        lights[id].push(x+.5,y+(type===248?.77:.5),z+.5);
+      const emitter=def.fixture||luminous(c)&&!def.auto||type===87?world.light(c,x,y,z):null
+      if(emitter&&!def.auto&&(type!==257||c>>12===2))lights[id].push(...emitter)
       if(y<from||y>=to||IslandBlocks.list[type].fish)continue;
       while(layer<=y)offsets[(layer++)-bottom]=n;
       const variation=1-((x*71+z*31+y*43)%11)*.009;
@@ -352,23 +340,32 @@ function createTerrain(scene,world){
       const mineral=c===3&&y<=-6&&world.visibleOre?.(x,y,z);
       const surfaceCode=mineral?IslandBlocks.list[mineral].code:c;
       const quads=templates.get(surfaceCode)||bake(surfaceCode)
+      // A fitted face can be outside the saved voxel. Retain its owner
+      // through partial layer copies so a ray always edits the saved cell.
+      const start=n/4
       if(quads.fixture){
+        owners.fill(1+x+128*z+16384*(y-bottom),start,start+quads.length)
         const {xyz,tex,colors,emission,size}=quads.fixture
         uv.set(tex,2*n);rgb.set(colors,3*n)
-        const cell=lighting.index(x,y,z),warm=lighting.fields[0][cell]*31,auto=lighting.fields[1][cell]*31
+        const cell=lighting.index(Math.floor(emitter[0]),Math.floor(emitter[1]),Math.floor(emitter[2])),warm=lighting.fields[0][cell]*31,auto=lighting.fields[1][cell]*31
         anchors.fill(cell|(6<<20)|(6<<23),n,n+size)
         for(let j=0;j<size;j++,n++){
-          pos[n*3]=x+xyz[3*j];pos[n*3+1]=y+xyz[3*j+1];pos[n*3+2]=z+xyz[3*j+2]
+          pos[n*3]=X0+xyz[3*j];pos[n*3+1]=Y0+xyz[3*j+1];pos[n*3+2]=Z0+xyz[3*j+2]
           lamp[4*n]=warm;lamp[4*n+1]=auto;lamp[4*n+2]=emission[j];lamp[4*n+3]=y<0?255:0
         }
         continue
       }
+      const origin=lighting.index(x,y,z),translated=X0!==x||Y0!==y||Z0!==z
       const self=def.auto?255:luminous(c)||type===87?128:0
       for(const q of quads){
         const a=q.a,b=q.verts;
-        if(q.outer){
+        if(q.outer&&!offset){
           const other=get(x+a[0],y+a[1],z+a[2]);
           if(y+a[1]<minY||other&&IslandBlocks.list[other].solid&&(other!==8||type===8))continue;
+          // Coloured glass is transparent and non-solid. Cull paired panes
+          // explicitly so the two coplanar internal faces never compete.
+          if(def.glass&&IslandBlocks.list[other]?.glass)continue
+          if(q.cap&&other===type&&world.raw(x+a[0],y+a[1],z+a[2])===c)continue
           if(y<0&&(x+a[0]<0||z+a[2]<0||x+a[0]>=side||z+a[2]>=side))continue;
         }
         let shade=1;
@@ -382,7 +379,7 @@ function createTerrain(scene,world){
           }
         }
         for(let k=0;k<24;k+=6,n++){
-          pos[n*3]=x+b[k];pos[n*3+1]=y+b[k+1];pos[n*3+2]=z+b[k+2];
+          pos[n*3]=X0+b[k];pos[n*3+1]=Y0+b[k+1];pos[n*3+2]=Z0+b[k+2];
           uv[n*2]=b[k+3];uv[n*2+1]=b[k+4];
           let light=b[k+5]*variation;
           if(q.top){
@@ -390,13 +387,14 @@ function createTerrain(scene,world){
             if(adj)light*=adj===12?1.35:.77;
             if(type===1)for(let dy=2;dy<=6;dy++)if(get(x,y+dy,z)===6){light*=.79;break}
           }
-          anchors[n]=lighting.anchor(x,y,z,a,b,k)
+          anchors[n]=translated||!q.keys?lighting.anchor(X0,Y0,Z0,a,b,k):origin+q.keys[k]
           lighting.sample(anchors[n],lamp,4*n)
           lamp[4*n+2]=self
           lamp[4*n+3]=y<0?255:0
           rgb[3*n]=rgb[3*n+1]=rgb[3*n+2]=Math.min(255,light*shade*255);
         }
       }
+      if(offset)owners.fill(1+x+128*z+16384*(y-bottom),start,n/4)
     }
     while(layer<to)offsets[(layer++)-bottom]=n;
     if(cached){
@@ -412,6 +410,7 @@ function createTerrain(scene,world){
       g?.dispose();
       g=new T.BufferGeometry();
       g.setAttribute('position',new T.BufferAttribute(new Float32Array(capacity*3),3));
+      g.userData.owners=new Uint32Array(capacity/4)
       g.userData.anchors=new Uint32Array(capacity)
       g.setAttribute('lamp',new T.BufferAttribute(new Uint8Array(capacity*4),4,true))
       g.setAttribute('color',new T.BufferAttribute(new Uint8Array(capacity*3),3,true));
@@ -420,16 +419,17 @@ function createTerrain(scene,world){
       indices.set(idx.subarray(0,indices.length));
       for(let j=max;j<capacity;j+=4)indices.set([j,j+1,j+2,j,j+2,j+3],j*1.5);
       g.setIndex(new T.BufferAttribute(indices,1));
-      g.boundingBox=new T.Box3(new T.Vector3(X,0,Z),new T.Vector3(X+C,high,Z+C));
+      g.boundingBox=new T.Box3(new T.Vector3(),new T.Vector3());
       g.boundingSphere=new T.Sphere();
       if(mesh)mesh.geometry=g;
       else {chunks[id]=new T.Mesh(g,material);scene.add(chunks[id])}
     }
     g.setDrawRange(0,n*1.5);
-    g.boundingBox.min.y=length?Math.min(0,occupied[1]):0;g.boundingBox.max.y=high;g.boundingBox.getBoundingSphere(g.boundingSphere);
+    g.boundingBox.min.set(X-pad,length?Math.min(0,occupied[1]):0,Z-pad);g.boundingBox.max.set(X+C+pad,high,Z+C+pad);g.boundingBox.getBoundingSphere(g.boundingSphere);
     function upload(attr,data){
       attr.array.set(data.subarray(0,n*attr.itemSize));attr.needsUpdate=true;
     }
+    g.userData.owners.set(owners.subarray(0,n/4))
     g.userData.anchors.set(anchors.subarray(0,n))
     g.attributes.lamp.clearUpdateRanges()
     if(n)g.attributes.lamp.addUpdateRange(0,4*n)
