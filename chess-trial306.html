@@ -218,6 +218,10 @@ button{font-family:inherit;cursor:pointer}
  #home .logo{grid-row:1}#home #pdRule{grid-row:2}#home #me{grid-row:3}#home #rec{grid-row:4}#home #mode{grid-row:5}
  #home .menu{grid-row:1/3}#home #pdOpt{grid-column:2;grid-row:3/5}#home #msg{grid-row:5}
 }
+/* v427 */
+#home :is(button,input,summary){min-width:44px;min-height:44px}
+#home summary{padding-block:6px}
+@media(max-height:450px){#home .sites button{flex-direction:column;font-size:13px;gap:2px}}
 </style></head><body>
 
 <section class="scr on" id="home">

@@ -1635,6 +1635,20 @@ html:not(.rm) body:not(.lite) :is(.lkav.big,.av.lkme).g4 .lkfr{animation:lkpulse
 @media(min-width:560px){.grid395{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:760px){.grid395{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.games395 *,.all395{transition:none!important;animation:none!important}}
+/* v427 */
+.games395 button {min-height:48px;min-width:44px}
+.games395 .tabs395 button {font-size:clamp(18px,2vw,21px);min-height:52px}
+.games395 .tile395 strong {font-size:clamp(20px,2vw,23px)}
+.games395 .tile395 span,.games395 .tile395 small,.games395 #tkcard .hint395 {font-size:15px;line-height:1.4}
+.games395 .tile395 span {font-weight:800}
+.games395 .minor395,.games395 .mini395,.games395 .inv395 button {font-size:18px}
+.games395 .grid395 {grid-auto-rows:auto}
+.games395 .tile395 {padding-block:9px;gap:4px}
+.games395 .tickets395 {font-size:16px}
+.games395 .hint395 {font-size:16px}
+.games395 .choices395 button.minor395 {font-size:18px;min-height:48px}
+.games395 #tkcard .hint395 {text-wrap:balance}
+@media(max-width:350px){.games395 .tabs395 button{font-size:16px}}
 </style>
 </head><body>
 
@@ -4732,6 +4746,7 @@ function progCard(){const c=el('div','cd');c.id='prog';const R=sum.rh||{};let ke
    每次改版有學生看得到的變化，就在 NEWS 最上面加一筆 {v 版本, d 日期, it:[[圖示, 說明], …]}（只寫學生看得懂、跟他們有關的）。
    學生打開平台時，有還沒看過的就跳出來（只跳最新的 3 筆）；「更多 → 更新說明」可以看全部。看過的版本記在這台平板（learn601_news_座號） */
 const NEWS=[
+{v:'v427',d:'1/1',it:[['','遊戲大廳和教材的按鈕變大了！釣魚時，打開機率表就能看清楚哪種魚餌比較容易釣到稀有魚。','img/ui/fish-entry.webp']]},
 {v:'v426',d:'1/1',it:[['','戴上璀璨煙火頭像框，小火光會飛上去，咻～砰！在座號旁開出彩色煙火！','img/ny27/frame.webp']]},
 {v:'v425',d:'1/1',it:[['','頭像框變圓了！排行榜上的稱號也往下移一點，座號和寵物都看得更清楚了。','img/look/fr-star.webp']]},
 {v:'v424',d:'1/1',it:[['','新年煙火頭像框擺正了！座號在正中間，稱號也不會被煙火擋住了。','img/ny27/frame.webp']]},
@@ -9378,7 +9393,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
    所以：打開平台、從背景切回來、每 5 分鐘，各看一次網路上 sw.js 的版本號，跟這一頁的 APP_VER 不一樣就是有新版。
    在首頁、登入畫面（沒有在練習、玩遊戲、看結算）就直接重新載入；正在練習就先在上方提示，回到首頁時再更新。
    進度都先存在平板上，重新載入不會不見。每次改版 APP_VER 要跟 sw.js 的 CACHE 一起改。 */
-const APP_VER='learn601-v426';let verNew=false,verBusy=false,verForce=false;
+const APP_VER='learn601-v427';let verNew=false,verBusy=false,verForce=false;
 /* 版本號（數字）：上傳進度時記在 sum.kv。別台用比較新的版本存過，這台（舊版）就不能再蓋上去 */
 function KV(){const m=/v(\d+)$/.exec(APP_VER);return m?+m[1]:0}
 /* 一定要更新：拿掉「稍後」，在首頁就請學生按更新（進度還在平板上，更新後會自動上傳） */

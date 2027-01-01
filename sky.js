@@ -335,6 +335,7 @@ function tell(text){
   noteUntil=clock+2.35;
 }
 function openCover(state,tag,title,description,button){
+  document.body.classList.toggle('skyLobby',state==='ready');
   mode=state;
   el('tag').textContent=tag;
   el('title').textContent=title;
@@ -355,6 +356,7 @@ function play(){
     try{P?.skyHold?.(0)}catch(e){}
   }
   lastTime=0;accumulator=0;
+  document.body.classList.remove('skyLobby');
   mode='play';
   el('veil').hidden=true;
   el('pause').hidden=false;
