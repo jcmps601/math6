@@ -89,7 +89,7 @@ const G={
  eqf(){let n,d;do{d=ri(2,9);n=ri(1,d-1)}while(gcd(n,d)!==1);const k=ri(2,8);const up=Math.random()<.5,askN=Math.random()<.5;
   const [A,B,C,Dd]=up?[n,d,n*k,d*k]:[n*k,d*k,n,d];const ans=askN?C:Dd;
   const L=up?fr(A,B):fr(A,B),Rr=askN?`<span class="fr"><i>□</i><i>${Dd}</i></span>`:`<span class="fr"><i>${C}</i><i>□</i></span>`;
-  return Q({text:`${up?'擴分':'約分'}：□ 裡是多少？`,big:`<div class="bx">${L} ＝ ${Rr}</div>`,ans,hints:[up?'分子、分母要乘以同一個數':'分子、分母要除以同一個數',up?`分母從 ${B} 變成 ${Dd}，乘以 ${k}`:`${askN?'分母':'分子'}從 ${askN?B:A} 變成 ${askN?Dd:C}，除以 ${k}`],sol:[up?`${fr(A,B)} ＝ ${fr(A+' × '+k,B+' × '+k)} ＝ ${fr(C,Dd)}`:`${fr(A,B)} ＝ ${fr(A+' ÷ '+k,B+' ÷ '+k)} ＝ ${fr(C,Dd)}`]})},
+  return Q({text:`${up?'擴分':'約分'}：□ 裡是多少？`,big:`<div class="bx">${L} ＝ ${Rr}</div>`,ans,hints:[up?'分子、分母要乘以同一個數':'分子、分母要除以同一個數',up?askN?'看兩個分母，右邊的分母是左邊的幾倍？分子也要乘以相同的倍數。':'看兩個分子，右邊的分子是左邊的幾倍？分母也要乘以相同的倍數。':`${askN?'分母':'分子'}從 ${askN?B:A} 變成 ${askN?Dd:C}，除以 ${k}`],sol:[up?`${fr(A,B)} ＝ ${fr(A+' × '+k,B+' × '+k)} ＝ ${fr(C,Dd)}`:`${fr(A,B)} ＝ ${fr(A+' ÷ '+k,B+' ÷ '+k)} ＝ ${fr(C,Dd)}`]})},
  /* NC-5-4-2 異分母分數加減、比大小 */
  adf(){const pairs=[[2,3],[2,5],[3,4],[3,5],[4,5],[2,7],[3,7],[4,6],[6,8],[4,8],[3,6],[2,8],[6,9],[4,10],[5,10],[3,9],[8,12],[6,10]];const [b,d]=shuf(pick(pairs));
   let a,c;do{a=ri(1,b-1);c=ri(1,d-1)}while(gcd(a,b)!==1||gcd(c,d)!==1);const L=lcm(b,d),A=a*L/b,C=c*L/d;
@@ -191,7 +191,7 @@ const G={
  /* NC-4-5-2 假分數和帶分數互換 */
  mxf(){let n,d;do{d=ri(2,9);n=ri(d+1,d*5)}while(n%d===0||gcd(n,d)!==1);const w=Math.floor(n/d),r=n%d;
   if(Math.random()<.5)return Q({text:`把帶分數 ${w}${fr(r,d)} 化成假分數，分子是多少？`,big:`<div class="bx">${w}${fr(r,d)} ＝ <span class="fr"><i>□</i><i>${d}</i></span></div>`,ans:n,hints:[`${w} 個 1 就是 ${w} 個 ${fr(d,d)}`,`${w} × ${d} ＋ ${r}`],sol:[`${w} × ${d} ＋ ${r} ＝ ${n}`,`${w}${fr(r,d)} ＝ ${fr(n,d)}`]});
-  return {type:'frac',text:`把假分數 ${fr(n,d)} 化成帶分數。`,big:`<div class="bx">${fr(n,d)} ＝ ？</div>`,ans:Fr(n,d),hints:[`${n} 裡面有幾個 ${d}？`,`${n} ÷ ${d} ＝ ${w} … ${r}`],sol:[`${n} ÷ ${d} ＝ ${w} … ${r}`,`${fr(n,d)} ＝ ${w}${fr(r,d)}`]}},
+  return {type:'frac',t:'mxf',text:`把假分數 ${fr(n,d)} 化成帶分數。`,big:`<div class="bx">${fr(n,d)} ＝ ？</div>`,ans:Fr(n,d),hints:[`${n} 裡面有幾個 ${d}？`,`${n} ÷ ${d} ＝ ${w} … ${r}`],sol:[`${n} ÷ ${d} ＝ ${w} … ${r}`,`${fr(n,d)} ＝ ${w}${fr(r,d)}`]}},
  /* NC-4-4 概數：無條件進入、無條件捨去、四捨五入 */
  rnd4(){const n=ri(1000,99999),p=pick([10,100,1000]),k=ri(0,2);if(n<p*2)return G.rnd4();const pn={10:'十位',100:'百位',1000:'千位'}[p];const lo=Math.floor(n/p)*p,hi=lo===n?n:lo+p,rd=Math.round(n/p)*p;
   const nm=['無條件進入法','無條件捨去法','四捨五入法'][k],ans=[hi,lo,rd][k];

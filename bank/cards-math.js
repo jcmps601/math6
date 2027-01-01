@@ -78,7 +78,7 @@ window.STUDY_CARDS=Object.assign(window.STUDY_CARDS||{},{
       "title": "相等的比",
       "key": "比值相等的比，叫作**相等的比**。",
       "example": "5：3＝10：6＝15：9。前項和後項**同乘以**或**同除以**一個不等於 0 的整數，比會相等。",
-      "warn": "只能同乘、同除。同加、同減都不行。",
+      "warn": "同加、同減不能保證比值相同。",
       "svg": "<svg viewBox=\"0 0 320 140\" role=\"img\"><text x=\"70\" y=\"82\" font-size=\"28\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">5：3</text><text x=\"245\" y=\"82\" font-size=\"28\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">10：6</text><text x=\"157\" y=\"82\" font-size=\"26\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">＝</text><path d=\"M52 52C80 24 190 24 226 52\" fill=\"none\" stroke=\"#d6336c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M90 96C120 124 230 124 262 96\" fill=\"none\" stroke=\"#d6336c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><text x=\"139\" y=\"22\" font-size=\"18\" fill=\"#d6336c\" text-anchor=\"middle\" font-weight=\"600\">×2</text><text x=\"178\" y=\"137\" font-size=\"18\" fill=\"#d6336c\" text-anchor=\"middle\" font-weight=\"600\">×2</text></svg>",
       "quiz": [
        {
@@ -138,8 +138,8 @@ window.STUDY_CARDS=Object.assign(window.STUDY_CARDS||{},{
       "title": "分數比、小數比",
       "key": "先變成**整數比**，再化成最簡單。",
       "example": "{3/4}：{2/3}＝{9/12}：{8/12}＝9：8。<br>1.6：5.6＝16：56＝2：7。",
-      "warn": "分數先**通分**再乘以分母；小數同乘以 10。",
-      "svg": "<svg viewBox=\"0 0 320 92\" role=\"img\"><text x=\"88\" y=\"34\" font-size=\"18\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">分數比</text><line x1=\"130\" y1=\"28\" x2=\"190\" y2=\"28\" stroke=\"#d6336c\" stroke-width=\"4\" /><path d=\"M190 28l-12 -7v14z\" fill=\"#d6336c\" stroke=\"#d6336c\" stroke-width=\"2\" stroke-linejoin=\"round\"/><text x=\"250\" y=\"34\" font-size=\"18\" fill=\"#d6336c\" text-anchor=\"middle\" font-weight=\"600\">先通分</text><text x=\"88\" y=\"76\" font-size=\"18\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">小數比</text><line x1=\"130\" y1=\"70\" x2=\"190\" y2=\"70\" stroke=\"#1c7ed6\" stroke-width=\"4\" /><path d=\"M190 70l-12 -7v14z\" fill=\"#1c7ed6\" stroke=\"#1c7ed6\" stroke-width=\"2\" stroke-linejoin=\"round\"/><text x=\"250\" y=\"76\" font-size=\"18\" fill=\"#1c7ed6\" text-anchor=\"middle\" font-weight=\"600\">同乘以 10</text></svg>",
+      "warn": "分數先**通分**再乘以分母；小數看前、後項中最多有幾位小數，最多一位就同乘以 10，兩位同乘以 100，三位同乘以 1000，依此類推。",
+      "svg": "<svg viewBox=\"0 0 320 92\" role=\"img\"><text x=\"88\" y=\"34\" font-size=\"18\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">分數比</text><line x1=\"130\" y1=\"28\" x2=\"190\" y2=\"28\" stroke=\"#d6336c\" stroke-width=\"4\" /><path d=\"M190 28l-12 -7v14z\" fill=\"#d6336c\" stroke=\"#d6336c\" stroke-width=\"2\" stroke-linejoin=\"round\"/><text x=\"250\" y=\"34\" font-size=\"18\" fill=\"#d6336c\" text-anchor=\"middle\" font-weight=\"600\">先通分</text><text x=\"88\" y=\"76\" font-size=\"18\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">小數比</text><line x1=\"130\" y1=\"70\" x2=\"190\" y2=\"70\" stroke=\"#1c7ed6\" stroke-width=\"4\" /><path d=\"M190 70l-12 -7v14z\" fill=\"#1c7ed6\" stroke=\"#1c7ed6\" stroke-width=\"2\" stroke-linejoin=\"round\"/><text x=\"250\" y=\"76\" font-size=\"18\" fill=\"#1c7ed6\" text-anchor=\"middle\" font-weight=\"600\">同乘 10、100…</text></svg>",
       "quiz": [
        {
         "q": "把 0.6：1.5 化成最簡單整數比。",
@@ -446,13 +446,13 @@ window.STUDY_CARDS=Object.assign(window.STUDY_CARDS||{},{
      {
       "id": "m6-8",
       "title": "拴狗問題",
-      "key": "狗拴在房屋的角落，能走 **{3/4} 圓**。",
+      "key": "狗拴在長方形房屋的直角處，繩子不比兩旁的牆長時，能走 **{3/4} 圓**。",
       "example": "繩長 10 公尺、房屋邊長 14 公尺：10×10×3.14×{3/4}＝235.5（平方公尺）。",
-      "warn": "繩子比牆長，就會繞過轉角，要**再加一塊** {1/4} 圓，半徑是「繩長－牆長」。",
+      "warn": "兩旁只有一面牆比繩子短時，繩子能繞過那面牆的轉角，要**再加一塊** {1/4} 圓，半徑是「繩長－牆長」。",
       "svg": "<svg viewBox=\"0 0 320 170\" role=\"img\"><path d=\"M150 80L220 80A70 70 0 1 0 150 150Z\" fill=\"#d8f5a2\" stroke=\"#333\" stroke-width=\"2\" stroke-linejoin=\"round\"/><rect x=\"150\" y=\"80\" width=\"96\" height=\"80\" rx=\"0\" fill=\"#ffc078\" stroke=\"#333\" stroke-width=\"2\"/><circle cx=\"150\" cy=\"80\" r=\"5\" fill=\"#d6336c\" stroke=\"#d6336c\" stroke-width=\"2\" /><text x=\"198\" y=\"126\" font-size=\"17\" fill=\"#333\" text-anchor=\"middle\" font-weight=\"600\">房屋</text><line x1=\"150\" y1=\"80\" x2=\"96\" y2=\"35\" stroke=\"#d6336c\" stroke-width=\"3\" /><text x=\"104\" y=\"72\" font-size=\"15\" fill=\"#d6336c\" text-anchor=\"middle\" font-weight=\"600\">繩長</text></svg>",
       "quiz": [
        {
-        "q": "繩長 10 公尺，拴在房屋角落，旁邊的牆長 8 公尺。繞過轉角後，多走的 {1/4} 圓半徑是幾公尺？",
+        "q": "繩長 10 公尺，拴在長方形房屋的直角處，兩旁的牆分別長 8 公尺和 14 公尺。繞過轉角後，多走的 {1/4} 圓半徑是幾公尺？",
         "opts": [
          "2",
          "8",

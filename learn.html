@@ -2649,7 +2649,12 @@ const M5_HINT={'比的記法':['「甲對乙的比」「甲和乙的比」：甲
  '比的應用':['先寫出題目的比，用 □ 表示不知道的量','相等的比：前項、後項乘以同一個數','按比分配：先算全部共有幾份，1 份是多少'],
  '圖形的比':['先算出兩個圖形的周長、面積（或體積）','再照題目的順序寫成比']};
 const txtLen=o=>String(o).replace(/<[^>]+>/g,'').length;
-function m5Q(it,p){p=p||'m5';const q={id:`${p}|${it.q}|${it.big||''}|${it.img||''}${it.html?'|t':''}|${JSON.stringify(it.a)}`,type:it.type,text:it.q,subj:'math',kind:it.img||it.html?'look':'think',
+// legacy 只用來重建原題 id，讓訂正、複習和每日計分沿用同一筆紀錄。
+function mathBankId(it,p){
+  const {q,big,a}={...it,...it.legacy};
+  return `${p}|${q}|${big||''}|${it.img||''}${it.html?'|t':''}|${JSON.stringify(a)}`
+}
+function m5Q(it,p){p=p||'m5';const q={id:mathBankId(it,p),type:it.type,text:it.q,subj:'math',kind:it.img||it.html?'look':'think',
    big:(it.img?`<img class="qimg" src="${it.img}" alt="">`:'')+(it.html||'')+(it.big?`<div class="bx${it.bc?' '+it.bc:''}">${it.big}</div>`:''),hints:(it.hint||(p==='m6'?M6_HINT:M5_HINT)[it.t]||[]).slice(),sol:(it.exp||[]).slice(),unit:it.unit||'',pre:''};
   if(it.type==='mc'){q.opts=shuf(it.opts);q.ans=it.a;q.row=!!it.row||it.opts.length<=2}
   else if(it.type==='frac')q.ans={n:it.a[0],d:it.a[1]};
@@ -2657,7 +2662,7 @@ function m5Q(it,p){p=p||'m5';const q={id:`${p}|${it.q}|${it.big||''}|${it.img||'
   else q.ans=it.a;
   return q}
 // v432 題型索引，更新題庫時同步重建。無題幹、選項與解答。
-const bankIndex432={"units":[{"key":"zh1","s":"zh","term":"fin","no":"1","ic":"✍️","name":"生字","nav":"生字","c":"#1c7ed6","cb":"#e7f5ff","types":["改錯字","部首","字形"]},{"key":"zh2","s":"zh","term":"fin","no":"2","ic":"🔤","name":"注音","nav":"注音","c":"#f76707","cb":"#fff4e6","types":["字音與字義","字音"]},{"key":"zh3","s":"zh","term":"fin","no":"3","ic":"📝","name":"語詞","nav":"語詞","c":"#7048e8","cb":"#f3f0ff","types":["詞語運用","綜合判斷","選詞填空","詞語用法","相似詞與相反詞","詞義","一字多義"]},{"key":"zh4","s":"zh","term":"fin","no":"4","ic":"🐉","name":"成語","nav":"成語","c":"#0ca678","cb":"#e6fcf5","types":["成語意思與字形","成語運用"]},{"key":"zh5","s":"zh","term":"fin","no":"5","ic":"🧩","name":"句型與修辭","nav":"句型與修辭","c":"#d6336c","cb":"#fff0f6","types":["句型","標點符號","詞性與短語","句子改寫","寫作技巧"]},{"key":"zh6","s":"zh","term":"fin","no":"6","ic":"🦌","name":"課文理解","nav":"課文理解","c":"#f59f00","cb":"#fff9db","types":["課文文意","課文填空","是非判斷"]},{"key":"zh7","s":"zh","term":"fin","no":"7","ic":"📖","name":"閱讀測驗","nav":"閱讀測驗","c":"#1c7ed6","cb":"#e7f5ff","types":["閱讀測驗"]},{"key":"en1","s":"en","term":"mid","no":"1","ic":"👂","name":"聽音辨字（發音）","nav":"發音","c":"#1c7ed6","cb":"#e7f5ff","types":["聽音填音組","聽音選單字","聽音選音組","發音一樣嗎"]},{"key":"en2","s":"en","term":"mid","no":"2","ic":"🎧","name":"單字聽力","nav":"單字聽力","c":"#f76707","cb":"#fff4e6","types":["聽音選單字","聽音選圖","聽句子選單字","聽音排順序"]},{"key":"en3","s":"en","term":"mid","no":"3","ic":"🗣️","name":"句子聽力","nav":"句子聽力","c":"#7048e8","cb":"#f3f0ff","types":["聽音選句子","聽音選圖","聽音選回應","聽音判斷圖片"]},{"key":"en4","s":"en","term":"mid","no":"4","ic":"🖼️","name":"看圖認單字","nav":"看圖單字","c":"#0ca678","cb":"#e6fcf5","types":["找不同主題","看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en5","s":"en","term":"mid","no":"5","ic":"📝","name":"看圖讀句子","nav":"看圖句子","c":"#d6336c","cb":"#fff0f6","types":["看圖選句子","圖文相符嗎","讀句子選圖"]},{"key":"en6","s":"en","term":"mid","no":"6","ic":"💬","name":"文法與對話","nav":"文法對話","c":"#f59f00","cb":"#fff9db","types":["文法選擇","看上下文選答案","選對應句"]},{"key":"en7","s":"en","term":"mid","no":"7","ic":"📚","name":"短文閱讀","nav":"閱讀","c":"#1c7ed6","cb":"#e7f5ff","types":["短文填空","閱讀測驗"]},{"key":"en8","s":"en","term":"fin","no":"8","ic":"👂","name":"U3 聽音辨字（發音）","nav":"U3 發音","c":"#f76707","cb":"#fff4e6","types":["聽音選單字","聽音選音組","發音一樣嗎"]},{"key":"en9","s":"en","term":"fin","no":"9","ic":"🎧","name":"U3 單字聽力","nav":"U3 單字聽力","c":"#7048e8","cb":"#f3f0ff","types":["聽音選圖","聽句子選單字","聽音排順序","聽音選單字"]},{"key":"en10","s":"en","term":"fin","no":"10","ic":"🗣️","name":"U3 句子聽力","nav":"U3 句子聽力","c":"#0ca678","cb":"#e6fcf5","types":["聽對話選句子","聽音選句子","聽音選圖","聽對話回答","聽音判斷圖片"]},{"key":"en11","s":"en","term":"fin","no":"11","ic":"🖼️","name":"U3 看圖認單字","nav":"U3 看圖單字","c":"#d6336c","cb":"#fff0f6","types":["看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en12","s":"en","term":"fin","no":"12","ic":"📝","name":"U3 看圖讀句子","nav":"U3 看圖句子","c":"#f59f00","cb":"#fff9db","types":["看圖選句子","圖文相符嗎","讀句子選圖"]},{"key":"en13","s":"en","term":"fin","no":"13","ic":"💬","name":"U3 文法與對話","nav":"U3 文法對話","c":"#1c7ed6","cb":"#e7f5ff","types":["文法選擇","看上下文選答案","選對應句"]},{"key":"en14","s":"en","term":"fin","no":"14","ic":"📚","name":"U3 短文閱讀","nav":"U3 閱讀","c":"#f76707","cb":"#fff4e6","types":["短文填空","閱讀測驗"]},{"key":"en15","s":"en","term":"fin","no":"15","ic":"👂","name":"U4 聽音辨字（發音）","nav":"U4 發音","c":"#7048e8","cb":"#f3f0ff","types":["聽音選音組","聽音填音組","聽音選單字","發音一樣嗎","聽音排順序"]},{"key":"en16","s":"en","term":"fin","no":"16","ic":"🎧","name":"U4 單字聽力","nav":"U4 單字聽力","c":"#0ca678","cb":"#e6fcf5","types":["聽音選單字","聽音選圖","聽句子選單字","聽音排順序"]},{"key":"en17","s":"en","term":"fin","no":"17","ic":"🗣️","name":"U4 句子聽力","nav":"U4 句子聽力","c":"#d6336c","cb":"#fff0f6","types":["聽對話回答","聽音判斷句子","聽對話選句子","聽音選句子","聽音選圖","聽音選回應","聽音判斷圖片"]},{"key":"en18","s":"en","term":"fin","no":"18","ic":"🖼️","name":"U4 看圖認單字","nav":"U4 看圖單字","c":"#f59f00","cb":"#fff9db","types":["找不同主題","看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en19","s":"en","term":"fin","no":"19","ic":"📝","name":"U4 看圖讀句子","nav":"U4 看圖句子","c":"#1c7ed6","cb":"#e7f5ff","types":["看圖選句子","圖文相符嗎","讀句子選圖","看圖填句子"]},{"key":"en20","s":"en","term":"fin","no":"20","ic":"💬","name":"U4 文法與對話","nav":"U4 文法對話","c":"#f76707","cb":"#fff4e6","types":["文法選擇","看上下文選答案","選對應句","句子重組"]},{"key":"en21","s":"en","term":"fin","no":"21","ic":"📚","name":"U4 短文閱讀","nav":"U4 閱讀","c":"#7048e8","cb":"#f3f0ff","types":["短文填空","閱讀測驗"]},{"key":"sci3-1","s":"sci","term":"fin","no":"3-1","ic":"🏞️","name":"3-1 大地的變動與影響","nav":"3-1 大地變動","c":"#1c7ed6","cb":"#e7f5ff","types":["改變地表的力量","河流地形","土堆實驗","海岸地形"]},{"key":"sci3-2","s":"sci","term":"fin","no":"3-2","ic":"💎","name":"3-2 岩石、礦物與土壤","nav":"3-2 岩石礦物","c":"#f76707","cb":"#fff4e6","types":["岩石的種類","礦物的特性","岩石礦物的用途","土壤","化石"]},{"key":"sci3-3","s":"sci","term":"fin","no":"3-3","ic":"🛟","name":"3-3 防災與地景保育","nav":"3-3 防災保育","c":"#7048e8","cb":"#f3f0ff","types":["地震報告","地震防災","天然災害","地景保育","閱讀素養"]},{"key":"sci4-1","s":"sci","term":"fin","no":"4-1","ic":"🧭","name":"4-1 地球像個大磁鐵","nav":"4-1 地球磁鐵","c":"#0ca678","cb":"#e6fcf5","types":["指北針與地磁","磁鐵靠近指北針","磁力線與磁場","閱讀素養"]},{"key":"sci4-2","s":"sci","term":"fin","no":"4-2","ic":"🔋","name":"4-2 認識電磁鐵","nav":"4-2 電磁鐵","c":"#d6336c","cb":"#fff0f6","types":["通電的電線","電磁鐵的磁極","磁力強弱","電磁鐵與磁鐵","電磁鐵的製作","閱讀素養"]},{"key":"sci4-3","s":"sci","term":"fin","no":"4-3","ic":"🚄","name":"4-3 生活中電磁鐵的應用","nav":"4-3 電磁應用","c":"#f59f00","cb":"#fff9db","types":["電磁鐵的應用","磁浮列車","電磁波與安全","閱讀素養"]},{"key":"soc3-1","s":"soc","term":"fin","no":"3-1","ic":"🌾","name":"3-1 戰後經濟發展如何影響人們生活？","nav":"3-1 戰後經濟","c":"#1c7ed6","cb":"#e7f5ff","types":["土地改革","美援","加工出口區","公共建設"]},{"key":"soc3-2","s":"soc","term":"fin","no":"3-2","ic":"💻","name":"3-2 臺灣如何邁向科技島？","nav":"3-2 科技島","c":"#f76707","cb":"#fff4e6","types":["產業轉型","新竹科學園區","代工與自有品牌","增設科學園區","科技與生活"]},{"key":"soc4-1","s":"soc","term":"fin","no":"4-1","ic":"🏭","name":"4-1 工業化與都市化如何影響人們生活？","nav":"4-1 工業都市","c":"#7048e8","cb":"#f3f0ff","types":["都市化與城鄉問題","工業化","南港與林園","綠川整治"]},{"key":"soc4-2","s":"soc","term":"fin","no":"4-2","ic":"🚌","name":"4-2 生活圈如何形成與發展？","nav":"4-2 生活圈","c":"#0ca678","cb":"#e6fcf5","types":["生活圈","跨縣市合作","生活圈擴大","十五分鐘生活圈"]},{"key":"soc4-3","s":"soc","term":"fin","no":"4-3","ic":"🌾","name":"4-3 都市與鄉村如何邁向永續發展？","nav":"4-3 城鄉永續","c":"#d6336c","cb":"#fff0f6","types":["地方創生","防災與永續","城鄉關係","居住與照顧"]}],"m5":["比的記法","比值","最簡單整數比","相等的比","求□","比值比大小","比的應用","圖形的比"],"m6":["扇形的認識","幾分之幾圓","弧長與周長","扇形的面積","塗色部分","生活應用"],"xz":["部首和字義","聲旁和字音","選出正確的字","從句子猜詞義","意思相近或相反","四字語詞","連接詞","長句找重點","段落大意","推論"],"read":[["贈汪倫",4],["寺廟之美",4],["彩繪生活",3],["掌中藝術",3],["思念的味道",3],["廟會",4],["媽媽的眼睛",4],["音樂神童馬友友",4],["歸園田居",4],["曹沖秤象",3],["江村（杜甫）",2],["歌仔戲",1],["一張餅",3],["辟邪物的文化意義",3],["兩則日記",2],["衣錦還鄉",4],["滄海桑田",3],["青梅竹馬",3],["雕蟲小技",3],["巧取豪奪",3],["河東獅吼",3],["裹足不前",3],["名不副實",4],["結草銜環",3],["臨淵羨魚",4],["克勤克儉",3],["指鹿為馬",3],["街談巷議",4],["怨天尤人",4]],"cy":{"start":"2026-11-18","L":[{"c":"雕蟲小技"},{"c":"青梅竹馬"},{"c":"指鹿為馬"},{"c":"竭澤而漁"},{"c":"衣錦還鄉"},{"c":"銅牆鐵壁"},{"c":"齜牙咧嘴"},{"c":"名不副實"},{"c":"頭昏腦脹"},{"c":"筋疲力盡"},{"c":"吉人天相"},{"c":"臨淵羨魚"},{"c":"咫尺天涯"},{"c":"河東獅吼"},{"c":"跳梁小丑"},{"c":"甘拜下風"},{"c":"坐井觀天"},{"c":"引經據典"},{"c":"康莊大道"},{"c":"暢所欲言"},{"c":"軒然大波"},{"c":"滄海桑田"},{"c":"殷鑑不遠"},{"c":"恬不知恥"},{"c":"為民喉舌"},{"c":"街談巷議"},{"c":"狹路相逢"},{"c":"欲擒故縱"},{"c":"裹足不前"},{"c":"嬌生慣養"},{"c":"巧取豪奪"},{"c":"碩果僅存"},{"c":"心如刀割"},{"c":"為人作嫁"},{"c":"穿鑿附會"},{"c":"瓜熟蒂落"}]},"signatures":{"zh":-1742432461,"en":2112780617,"sci":-1143387372,"soc":650825128,"m5":-162485930,"m6":-2086588424,"am_cy":-242041307,"am_zh":1133049831}};
+const bankIndex432={"units":[{"key":"zh1","s":"zh","term":"fin","no":"1","ic":"✍️","name":"生字","nav":"生字","c":"#1c7ed6","cb":"#e7f5ff","types":["改錯字","部首","字形"]},{"key":"zh2","s":"zh","term":"fin","no":"2","ic":"🔤","name":"注音","nav":"注音","c":"#f76707","cb":"#fff4e6","types":["字音與字義","字音"]},{"key":"zh3","s":"zh","term":"fin","no":"3","ic":"📝","name":"語詞","nav":"語詞","c":"#7048e8","cb":"#f3f0ff","types":["詞語運用","綜合判斷","選詞填空","詞語用法","相似詞與相反詞","詞義","一字多義"]},{"key":"zh4","s":"zh","term":"fin","no":"4","ic":"🐉","name":"成語","nav":"成語","c":"#0ca678","cb":"#e6fcf5","types":["成語意思與字形","成語運用"]},{"key":"zh5","s":"zh","term":"fin","no":"5","ic":"🧩","name":"句型與修辭","nav":"句型與修辭","c":"#d6336c","cb":"#fff0f6","types":["句型","標點符號","詞性與短語","句子改寫","寫作技巧"]},{"key":"zh6","s":"zh","term":"fin","no":"6","ic":"🦌","name":"課文理解","nav":"課文理解","c":"#f59f00","cb":"#fff9db","types":["課文文意","課文填空","是非判斷"]},{"key":"zh7","s":"zh","term":"fin","no":"7","ic":"📖","name":"閱讀測驗","nav":"閱讀測驗","c":"#1c7ed6","cb":"#e7f5ff","types":["閱讀測驗"]},{"key":"en1","s":"en","term":"mid","no":"1","ic":"👂","name":"聽音辨字（發音）","nav":"發音","c":"#1c7ed6","cb":"#e7f5ff","types":["聽音填音組","聽音選單字","聽音選音組","發音一樣嗎"]},{"key":"en2","s":"en","term":"mid","no":"2","ic":"🎧","name":"單字聽力","nav":"單字聽力","c":"#f76707","cb":"#fff4e6","types":["聽音選單字","聽音選圖","聽句子選單字","聽音排順序"]},{"key":"en3","s":"en","term":"mid","no":"3","ic":"🗣️","name":"句子聽力","nav":"句子聽力","c":"#7048e8","cb":"#f3f0ff","types":["聽音選句子","聽音選圖","聽音選回應","聽音判斷圖片"]},{"key":"en4","s":"en","term":"mid","no":"4","ic":"🖼️","name":"看圖認單字","nav":"看圖單字","c":"#0ca678","cb":"#e6fcf5","types":["找不同主題","看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en5","s":"en","term":"mid","no":"5","ic":"📝","name":"看圖讀句子","nav":"看圖句子","c":"#d6336c","cb":"#fff0f6","types":["看圖選句子","圖文相符嗎","讀句子選圖"]},{"key":"en6","s":"en","term":"mid","no":"6","ic":"💬","name":"文法與對話","nav":"文法對話","c":"#f59f00","cb":"#fff9db","types":["文法選擇","看上下文選答案","選對應句"]},{"key":"en7","s":"en","term":"mid","no":"7","ic":"📚","name":"短文閱讀","nav":"閱讀","c":"#1c7ed6","cb":"#e7f5ff","types":["短文填空","閱讀測驗"]},{"key":"en8","s":"en","term":"fin","no":"8","ic":"👂","name":"U3 聽音辨字（發音）","nav":"U3 發音","c":"#f76707","cb":"#fff4e6","types":["聽音選單字","聽音選音組","發音一樣嗎"]},{"key":"en9","s":"en","term":"fin","no":"9","ic":"🎧","name":"U3 單字聽力","nav":"U3 單字聽力","c":"#7048e8","cb":"#f3f0ff","types":["聽音選圖","聽句子選單字","聽音排順序","聽音選單字"]},{"key":"en10","s":"en","term":"fin","no":"10","ic":"🗣️","name":"U3 句子聽力","nav":"U3 句子聽力","c":"#0ca678","cb":"#e6fcf5","types":["聽對話選句子","聽音選句子","聽音選圖","聽對話回答","聽音判斷圖片"]},{"key":"en11","s":"en","term":"fin","no":"11","ic":"🖼️","name":"U3 看圖認單字","nav":"U3 看圖單字","c":"#d6336c","cb":"#fff0f6","types":["看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en12","s":"en","term":"fin","no":"12","ic":"📝","name":"U3 看圖讀句子","nav":"U3 看圖句子","c":"#f59f00","cb":"#fff9db","types":["看圖選句子","圖文相符嗎","讀句子選圖"]},{"key":"en13","s":"en","term":"fin","no":"13","ic":"💬","name":"U3 文法與對話","nav":"U3 文法對話","c":"#1c7ed6","cb":"#e7f5ff","types":["文法選擇","看上下文選答案","選對應句"]},{"key":"en14","s":"en","term":"fin","no":"14","ic":"📚","name":"U3 短文閱讀","nav":"U3 閱讀","c":"#f76707","cb":"#fff4e6","types":["短文填空","閱讀測驗"]},{"key":"en15","s":"en","term":"fin","no":"15","ic":"👂","name":"U4 聽音辨字（發音）","nav":"U4 發音","c":"#7048e8","cb":"#f3f0ff","types":["聽音選音組","聽音填音組","聽音選單字","發音一樣嗎","聽音排順序"]},{"key":"en16","s":"en","term":"fin","no":"16","ic":"🎧","name":"U4 單字聽力","nav":"U4 單字聽力","c":"#0ca678","cb":"#e6fcf5","types":["聽音選單字","聽音選圖","聽句子選單字","聽音排順序"]},{"key":"en17","s":"en","term":"fin","no":"17","ic":"🗣️","name":"U4 句子聽力","nav":"U4 句子聽力","c":"#d6336c","cb":"#fff0f6","types":["聽對話回答","聽音判斷句子","聽對話選句子","聽音選句子","聽音選圖","聽音選回應","聽音判斷圖片"]},{"key":"en18","s":"en","term":"fin","no":"18","ic":"🖼️","name":"U4 看圖認單字","nav":"U4 看圖單字","c":"#f59f00","cb":"#fff9db","types":["找不同主題","看圖填單字","看圖選單字","圖字相符嗎","看圖選拼字"]},{"key":"en19","s":"en","term":"fin","no":"19","ic":"📝","name":"U4 看圖讀句子","nav":"U4 看圖句子","c":"#1c7ed6","cb":"#e7f5ff","types":["看圖選句子","圖文相符嗎","讀句子選圖","看圖填句子"]},{"key":"en20","s":"en","term":"fin","no":"20","ic":"💬","name":"U4 文法與對話","nav":"U4 文法對話","c":"#f76707","cb":"#fff4e6","types":["文法選擇","看上下文選答案","選對應句","句子重組"]},{"key":"en21","s":"en","term":"fin","no":"21","ic":"📚","name":"U4 短文閱讀","nav":"U4 閱讀","c":"#7048e8","cb":"#f3f0ff","types":["短文填空","閱讀測驗"]},{"key":"sci3-1","s":"sci","term":"fin","no":"3-1","ic":"🏞️","name":"3-1 大地的變動與影響","nav":"3-1 大地變動","c":"#1c7ed6","cb":"#e7f5ff","types":["改變地表的力量","河流地形","土堆實驗","海岸地形"]},{"key":"sci3-2","s":"sci","term":"fin","no":"3-2","ic":"💎","name":"3-2 岩石、礦物與土壤","nav":"3-2 岩石礦物","c":"#f76707","cb":"#fff4e6","types":["岩石的種類","礦物的特性","岩石礦物的用途","土壤","化石"]},{"key":"sci3-3","s":"sci","term":"fin","no":"3-3","ic":"🛟","name":"3-3 防災與地景保育","nav":"3-3 防災保育","c":"#7048e8","cb":"#f3f0ff","types":["地震報告","地震防災","天然災害","地景保育","閱讀素養"]},{"key":"sci4-1","s":"sci","term":"fin","no":"4-1","ic":"🧭","name":"4-1 地球像個大磁鐵","nav":"4-1 地球磁鐵","c":"#0ca678","cb":"#e6fcf5","types":["指北針與地磁","磁鐵靠近指北針","磁力線與磁場","閱讀素養"]},{"key":"sci4-2","s":"sci","term":"fin","no":"4-2","ic":"🔋","name":"4-2 認識電磁鐵","nav":"4-2 電磁鐵","c":"#d6336c","cb":"#fff0f6","types":["通電的電線","電磁鐵的磁極","磁力強弱","電磁鐵與磁鐵","電磁鐵的製作","閱讀素養"]},{"key":"sci4-3","s":"sci","term":"fin","no":"4-3","ic":"🚄","name":"4-3 生活中電磁鐵的應用","nav":"4-3 電磁應用","c":"#f59f00","cb":"#fff9db","types":["電磁鐵的應用","磁浮列車","電磁波與安全","閱讀素養"]},{"key":"soc3-1","s":"soc","term":"fin","no":"3-1","ic":"🌾","name":"3-1 戰後經濟發展如何影響人們生活？","nav":"3-1 戰後經濟","c":"#1c7ed6","cb":"#e7f5ff","types":["土地改革","美援","加工出口區","公共建設"]},{"key":"soc3-2","s":"soc","term":"fin","no":"3-2","ic":"💻","name":"3-2 臺灣如何邁向科技島？","nav":"3-2 科技島","c":"#f76707","cb":"#fff4e6","types":["產業轉型","新竹科學園區","代工與自有品牌","增設科學園區","科技與生活"]},{"key":"soc4-1","s":"soc","term":"fin","no":"4-1","ic":"🏭","name":"4-1 工業化與都市化如何影響人們生活？","nav":"4-1 工業都市","c":"#7048e8","cb":"#f3f0ff","types":["都市化與城鄉問題","工業化","南港與林園","綠川整治"]},{"key":"soc4-2","s":"soc","term":"fin","no":"4-2","ic":"🚌","name":"4-2 生活圈如何形成與發展？","nav":"4-2 生活圈","c":"#0ca678","cb":"#e6fcf5","types":["生活圈","跨縣市合作","生活圈擴大","十五分鐘生活圈"]},{"key":"soc4-3","s":"soc","term":"fin","no":"4-3","ic":"🌾","name":"4-3 都市與鄉村如何邁向永續發展？","nav":"4-3 城鄉永續","c":"#d6336c","cb":"#fff0f6","types":["地方創生","防災與永續","城鄉關係","居住與照顧"]}],"m5":["比的記法","比值","最簡單整數比","相等的比","求□","比值比大小","比的應用","圖形的比"],"m6":["扇形的認識","幾分之幾圓","弧長與周長","扇形的面積","塗色部分","生活應用"],"xz":["部首和字義","聲旁和字音","選出正確的字","從句子猜詞義","意思相近或相反","四字語詞","連接詞","長句找重點","段落大意","推論"],"read":[["贈汪倫",4],["寺廟之美",4],["彩繪生活",3],["掌中藝術",3],["思念的味道",3],["廟會",4],["媽媽的眼睛",4],["音樂神童馬友友",4],["歸園田居",4],["曹沖秤象",3],["江村（杜甫）",2],["歌仔戲",1],["一張餅",3],["辟邪物的文化意義",3],["兩則日記",2],["衣錦還鄉",4],["滄海桑田",3],["青梅竹馬",3],["雕蟲小技",3],["巧取豪奪",3],["河東獅吼",3],["裹足不前",3],["名不副實",4],["結草銜環",3],["臨淵羨魚",4],["克勤克儉",3],["指鹿為馬",3],["街談巷議",4],["怨天尤人",4]],"cy":{"start":"2026-11-18","L":[{"c":"雕蟲小技"},{"c":"青梅竹馬"},{"c":"指鹿為馬"},{"c":"竭澤而漁"},{"c":"衣錦還鄉"},{"c":"銅牆鐵壁"},{"c":"齜牙咧嘴"},{"c":"名不副實"},{"c":"頭昏腦脹"},{"c":"筋疲力盡"},{"c":"吉人天相"},{"c":"臨淵羨魚"},{"c":"咫尺天涯"},{"c":"河東獅吼"},{"c":"跳梁小丑"},{"c":"甘拜下風"},{"c":"坐井觀天"},{"c":"引經據典"},{"c":"康莊大道"},{"c":"暢所欲言"},{"c":"軒然大波"},{"c":"滄海桑田"},{"c":"殷鑑不遠"},{"c":"恬不知恥"},{"c":"為民喉舌"},{"c":"街談巷議"},{"c":"狹路相逢"},{"c":"欲擒故縱"},{"c":"裹足不前"},{"c":"嬌生慣養"},{"c":"巧取豪奪"},{"c":"碩果僅存"},{"c":"心如刀割"},{"c":"為人作嫁"},{"c":"穿鑿附會"},{"c":"瓜熟蒂落"}]},"signatures":{"zh":-1214720175,"en":1555076324,"sci":-1461769668,"soc":-35933051,"m5":1083988309,"m6":723999980,"am_cy":-242041307,"am_zh":1133049831}};
 const types432=types=>Object.fromEntries(types.map(t=>[t,()=>{throw Error('題目尚未準備好')}]));
 const U5=types432(bankIndex432.m5);
 /* ================= 第6單元 扇形 =================
@@ -2746,7 +2751,19 @@ function zyRun(t){let o='',i=0;while(i<t.length){if(ZYL.test(t[i])||(t[i]==='˙'
 function zyH(v){if(typeof v!=='string'||!/[\u3105-\u3129]/.test(v))return v;
   v=v.replace(/\[([^\]|]{1,2})\|([^\]]+)\]/g,(m,c,z)=>`<span class="zyr">${c==='□'?'<i class="qbx"></i>':`<span class="zc">${c}</span>`}${zyRun(z)}</span>`);
   return v.split(/(<[^>]+>)/).map(p=>p[0]==='<'?p:zyRun(p)).join('')}
-function bankQ(it,s,ordered=false){if(it.grp)return grpQ(it,s);
+const summaryOpt=o=>/^以上(?:都|皆|因素|三種)/.test(o);
+function bankOpts(opts,shuffle,source=opts){
+  if(!opts.some(summaryOpt))return shuffle?shuf(opts):opts.slice();
+  const rest=opts.filter(o=>!summaryOpt(o));
+  return (shuffle?shuf(rest):rest).concat(source.filter(summaryOpt))
+}
+function bankQ(it,s,ordered=false){
+  if(it.legacy){
+    const q=bankQ({...it,legacy:null},s,ordered);
+    q.id=bankQ({...it,...it.legacy,legacy:null},s,true).id;
+    return q
+  }
+  if(it.grp)return grpQ(it,s);
   if(s==='zh'&&!it._zy){const row0=it.opts.length<=3&&it.opts.every(o=>o.length<=1);it=Object.assign({},it,{_zy:1,_row:row0,q:zyH(it.q),big:zyH(it.big),opts:it.opts.map(zyH),a:zyH(it.a),exp:Array.isArray(it.exp)?it.exp.map(zyH):zyH(it.exp),hint:Array.isArray(it.hint)?it.hint.map(zyH):zyH(it.hint)})}if(s==='en'){const o={};for(const k in it)o[k]=enQ(it[k]);it=o}let big=it.big==null?'':String(it.big);const n=[...big.replace(/<[^>]+>/g,'')].length,kind=bankKind(it);
   /* 短文填空:其他還沒輪到的格子也畫成淡淡的底線,學生才看得出哪裡是空格 */
   /* 題目問「畫線的部分」:畫線的字一開始就要看得到(以前答完才出現) */
@@ -2755,7 +2772,7 @@ function bankQ(it,s,ordered=false){if(it.grp)return grpQ(it,s);
   if(it.t==='短文填空')big=big.replace(/(^|[^>])\((\d)\)(?!＿)/g,'$1<span class="ob">($2)＿＿</span>');
   /* 字的大小看長度:對話、句子用大字,只有長的短文才用小字 */
   const bc=it.bc==='p'?(n>160?'p':'p big'):it.bc!=null?it.bc:n>6?'s':'';
-  return {type:'mc',id:`${s}|${it.q}|${big}|${it.img||''}|${it.a}`,opts:ordered||it.opts.every(o=>/^[○╳]/.test(o))?it.opts.slice():shuf(it.opts),text:it.q,ans:it.a,row:it._zy?it._row||it.opts.every(o=>/^(<span class="zy">.*?<\/span>)+$/.test(o)&&o.split('class="zy"').length<=3):it.opts.every(isImg)||it.opts.length<=3&&it.opts.every(o=>o.length<=(s==='zh'||s==='soc'||s==='sci'?1:s==='en'?2:3)),   // 並排:圖片,或很短的(ar、ee;國語只有單一個字才並排)
+  return {type:'mc',id:`${s}|${it.q}|${big}|${it.img||''}|${it.a}`,opts:ordered||it.opts.every(o=>/^[○╳]/.test(o))?it.opts.slice():bankOpts(it.opts,true),text:it.q,ans:it.a,row:it._zy?it._row||it.opts.every(o=>/^(<span class="zy">.*?<\/span>)+$/.test(o)&&o.split('class="zy"').length<=3):it.opts.every(isImg)||it.opts.length<=3&&it.opts.every(o=>o.length<=(s==='zh'||s==='soc'||s==='sci'?1:s==='en'?2:3)),   // 並排:圖片,或很短的(ar、ee;國語只有單一個字才並排)
     big:(it.img?`<img class="qimg${it.tall?' tall':''}" src="${it.img}" alt="">`:'')+(big?`<div class="bx${bc?' '+bc:''}">${big}</div>`:''),
     say:it.say||'',au:it.au||'',rv:it.reveal||'',hd:it.au&&it.exp?it.exp:'',speak:s==='en'&&!it.au&&!isImg(it.a)&&/^[\x20-\x7e]+$/.test(it.a)?it.a:'',
     subj:s,kind,hints:it.hint?[].concat(it.hint):KIND_HINT[kind].slice(),
@@ -8405,7 +8422,7 @@ function qfAdd(q){if(pu==='wb')return;const D=qfDay(),k=qdKey(q);if(!D.k.include
 /* 早自修中途離開：記住今天這 10 題和做到哪裡，下次「繼續」從下一題開始，不會回到第一題 */
 const amRunK=()=>'learn601_amrun_'+(user?user.seat:0);
 function amRunSave(){if(pu!=='am'||!round)return;if(round.amDay&&round.amDay!==dkey()&&LS.get?.(amRunK(),null)?.d===dkey())return;LS.set(amRunK(),{d:round.amDay||round.amp?.d||dkey(),wbFirst:round.wbFirst,qs:round.qs,res:round.res,det:round.det,amr:round.amr,amp:round.amp,lgd:round.lgd||[],aqBonuses:round.aqBonuses||{},aqRew:round.aqRew||{},aqRushed:!!(round.rushed||round.aqRushed)})}
-function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;let replaced=false;R.qs=R.qs.map((q,i)=>{if(R.res[i])return q;q=rdUpgrade(q);const j=fixU(q,'am'),u=j==null?null:UN[j];if(!isMidU(u))return q;
+function amRunLoad(){const R=LS.get(amRunK(),null);if(!R||R.d!==dkey()||!Array.isArray(R.qs)||!R.qs.length||!R.res.some(x=>!x))return null;let replaced=false;R.qs=R.qs.map((q,i)=>{if(R.res[i])return q;q=rdUpgrade(wbUpgrade(q));const j=fixU(q,'am'),u=j==null?null:UN[j];if(!isMidU(u))return q;
   // Retain already answered history; replace only unanswered, now-retired questions in a saved session.
   const next=amPick(amLive(u.s||'math'),1)[0];if(!next)return q;next.uk=UN[next.u]?.key;replaced=true;return next});if(replaced)LS.set(amRunK(),R);return R}
 /* v275 (3412241) 至 v389：逐版用 bankQ、qKey 比對同一題，僅列 id 改過的舊鍵 → 現行鍵。
@@ -8430,6 +8447,7 @@ function wbBankIndex(items,s){
     if(q.type==='grp'?!q.grp.length:!q.opts.includes(q.ans))continue;
     const k=qKey(q);
     if(!index.has(k))index.set(k,[]);
+    runSources.set(q,{sig:runSig(it),id:q.id});
     index.get(k).push(q);
   }catch(e){} // 單題格式異常不影響其他題
   wbIndexes.set(items,index);return index;
@@ -8437,7 +8455,17 @@ function wbBankIndex(items,s){
 const wbSameOpts=(a,b)=>JSON.stringify(a.slice().sort())===JSON.stringify(b.slice().sort());
 function wbUpgrade(q){
   try{
-    if(!q||typeof q.id!=='string'||!Array.isArray(q.opts)||!['mc','grp'].includes(q.type))return q;
+    if(q?.t==='eqf'&&q.text?.startsWith('擴分')&&q.hints?.length===2)
+      return {...q,hints:[q.hints[0],q.big?.includes('<i>□</i></span>')?'看兩個分子，右邊的分子是左邊的幾倍？分母也要乘以相同的倍數。':'看兩個分母，右邊的分母是左邊的幾倍？分子也要乘以相同的倍數。']};
+    if(!q||typeof q.id!=='string')return q;
+    if(/^m[56]\|/.test(q.id)){
+      const p=q.id.slice(0,2),it=window[p.toUpperCase()]?.find(x=>x.legacy&&mathBankId(x,p)===q.id);
+      if(!it)return q;
+      const c=m5Q(it,p);
+      if(c.opts&&q.opts&&wbSameOpts(q.opts,c.opts))c.opts=q.opts;
+      return {...q,...c}
+    }
+    if(!Array.isArray(q.opts)||!['mc','grp'].includes(q.type))return q;
     const s=q.id.slice(0,q.id.indexOf('|'));
     if(!['zh','sci','soc','en'].includes(s))return q;
     const units=window.BANK?.[s],xz=s==='zh'&&window.AMZ?.XZ,k=qKey(q);
@@ -8459,7 +8487,8 @@ function wbUpgrade(q){
     }
     if(rows.length!==1||rows[0].type!==q.type)return q;
     const c=rows[0],out={...q,...c,id:q.id};
-    if(wbSameOpts(q.opts,c.opts))out.opts=q.opts;
+    if(wbSameOpts(q.opts,c.opts))out.opts=bankOpts(q.opts,false,c.opts);
+    runSources.set(out,runSources.get(c));
     if(q.rv===1)out.rv=1; // 間隔複習也用 rv 作旗標
     return out;
   }catch(e){return q}
@@ -8577,9 +8606,19 @@ function resumeUnitRun(M,fresh,seen,inR){
   R.qs.forEach((q,i)=>{
     if(!q&&!R.res[i]){stale.push(i);return}
     const j=ukIdx(q.uk),U=UN[j];
+    if(!R.res[i]&&(/^m[56]\|/.test(q.id)||q.opts?.some(summaryOpt)))R.qs[i]=q=wbUpgrade(q);
+    // 舊版未答題若能以同一個 id 找到唯一新版，保留題位和紀錄，再核對來源。
+    const sources=U?.g?.[q.t]?.sources,prev=R.ids?.[i];
+    let outdated=!R.res[i]&&sources&&(!prev||prev.id!==q.id||!sources.some(it=>runSig(it)===prev.sig));
+    if(outdated&&prev&&prev.id===q.id){
+      const next=wbUpgrade(q),ref=runSources.get(next);
+      if(ref&&ref.id===q.id&&sources.some(it=>runSig(it)===ref.sig)){
+        R.qs[i]=q=next;R.ids[i]=ref;outdated=false
+      }
+    }
     if(!R.res[i]&&(!units.includes(j)||!U?.g?.[q.t]||isMidU(U)||!q.type||!Array.isArray(q.sol)||
         (q.fig&&typeof F[q.fig[0]]!=='function')||
-        (U.g[q.t].sources&&(!R.ids?.[i]||!U.g[q.t].sources.some(it=>runSig(it)===R.ids[i].sig&&q.id===R.ids[i].id))))){
+        outdated)){
       stale.push(i);return
     }
     if(U){q.u=j;R.det[i].u=j}
@@ -8727,10 +8766,13 @@ function check(){const q=round.qs[cur];
     F2.className='';void F2.offsetWidth;F2.className='no';waSet(q,`${fv.n}：${fv.d}`);wrong(a*x===b*y?'前項、後項的順序弄反了':null);return}
   if(q.type==='frac'){const w=fv.w===''?0:+fv.w,hasF=fv.n!==''||fv.d!=='';
     if(!hasF&&fv.w==='')return;
+    if(q.t==='mxf'&&(!Number.isInteger(w)||w<1||!hasF||+fv.n>=+fv.d)){
+      $('#fb').className='bad';$('#fb').textContent='請改成帶分數，填上整數部分，分子要比分母小。';return
+    }
     if(hasF&&(fv.n===''||fv.d==='')){$('#fb').className='bad';$('#fb').textContent='分子、分母都要填喔';act=fv.n===''?'n':'d';paintF();return}
     const n=hasF?+fv.n:0,d=hasF?+fv.d:1;if(d===0){$('#fb').className='bad';$('#fb').textContent='分母不能是 0';return}
     const v=w+n/d,a=q.ans.n/q.ans.d,F2=$('#fbx');
-    if(near(v,a)){
+    if(q.t==='mxf'?(w*d+n)*q.ans.d===q.ans.n*d:near(v,a)){
       if(hasF&&n!==0&&gcd(n,d)>1){F2.className='';void F2.offsetWidth;F2.className='no';$('#fb').className='bad';$('#fb').textContent='數值對了！還要約成最簡分數';return}
       if(hasF&&fv.w!==''&&n>=d){F2.className='';void F2.offsetWidth;F2.className='no';$('#fb').className='bad';$('#fb').textContent='帶分數的分數部分要比 1 小';return}
       ['bw','bn','bd'].forEach(id=>$('#'+id).classList.add('ok'));right(q);return}

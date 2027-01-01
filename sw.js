@@ -24,7 +24,7 @@ const SDK = ['app', 'database', 'auth'].map(n => `https://www.gstatic.com/fireba
 // 版本相依的 HTML、JS、CSS 只從同版讀取。跨版複製前核對實際內容（忽略換行格式）。
 // 改版時執行 node tools/refresh-site.cjs 更新檔案摘要與題型索引。
 const HASH432=/* digest */{
-  "./learn.html": "LsWUVJs3JwwPEfyWf1DfYpdgcFUS02bzflbG6cOlsZg=",
+  "./learn.html": "qApWGImC9z7B77BifkczpWtLs/lpb3Tb7dChqGHxM9E=",
   "./pako-2.1.0.js": "a8ly/L8k8pUerRZA+VsNrI9UWMYeBckkyAZvyJl/zmg=",
   "./run296.js": "ZMZZn1iP5hDiAIMpmTNoxU0Dkb1s4QqrEg9V+olMvHg=",
   "./island-trial401.html": "1TSuRa54qANwf2fFi9St7rKRFWaOY0UrrR9aB0iGKzw=",
@@ -92,7 +92,7 @@ const HASH432=/* digest */{
   "./myth-preview377.html": "+GVPRJ8czWvM2yPfQ6fg0VZIGVVpvFhivGxDa5M9DNg=",
   "./ny27-trial.js": "64s2Jm1/5jl+O8y8LXMgfzc8zfL9FVldxyB/sEXy6kk=",
   "./ny27-trial.css": "k1ZKk3Jbceh87DbMjCdWaSTmeZoVem68I1nIy5boiz0=",
-  "./bank/cards-math.js": "4eZOGbr8cz+pwDNbJY/0qX1Xb7pVKF1Iypi5wvqP9F8=",
+  "./bank/cards-math.js": "EIOuFPw4ccT6pBu19smu9oyqhDcJNZ6Y0J3QoBmn3J4=",
   "./bank/cards-zh.js": "CROvpoVuf/z+frCXtYJIVCKpUHVh5MrWddMdOhKQhrI=",
   "./study-cards.js": "Gz8f02ekwtNa/vFSY3/x08mokFrR0Bus9dvgYftarwg=",
   "./study-cards.css": "9o3+E4Ib4UvWJEr+Hrq9wgAxUNLlsadnPrOn5wmmm2o=",
@@ -137,7 +137,7 @@ const HASH432=/* digest */{
   "./skyrace.js": "fubWWdx0gsCPZvYUjM2bNnq3JhAfUlg+2fyCZPc+ERw=",
   "./draw.html": "NqEVBDUBuQ9DBnb6LIzcF+MviawaWUW6H/XCPNsxn+M=",
   "./ico.js": "0uGq3Gx00Ge1oYYQFodCIgCWSrGzWBSjeofR0M9LsS0=",
-  "./am.js": "DjStRsnlRiyQEOpJKE57M23sCifpXjjt+1o6sey1PFY=",
+  "./am.js": "oaQ6kdiDzNDdQMqYl1jK+QOGvcYKyONTgmqgHlUlgpI=",
   "./pet.js": "E5lMDsXN0Jw/pTYvEU3sYEBnPdNfFFCVbNgJo/lzzCw=",
   "./farm.js": "AtkVaTDRILLONPWXR57QUMCY8R5fhFH1bQG01fUhzIQ=",
   "./aqua.js": "ldXU07GC4ojx/fUKFPU1E/RP5Ua+YkViPtBvuAwSlWU=",
@@ -150,12 +150,12 @@ const HASH432=/* digest */{
   "./xmas-polish.css": "+5h9kqEUx7nFVUASvlnWPZvBNtvrgW+u8o3EjUF8EGk=",
   "./xmas-eggs.js": "qW3A2pt/fGgi+sDjKH5KHQS2Eeo65enyUMz80Crv7dg=",
   "./xmas-eggs.css": "RET04iCjB8JjfAm5DKPA5a5TbCn30uutJJUd2ZWIaSc=",
-  "./bank/m5.js": "jvEj1Abh6aE7tVr7v+JDRRPH34whwy72CPZ6PFxRUuU=",
-  "./bank/m6.js": "RR0RfBQIa/rVu5yel2GCR8eONobHlFn6Shx7bD7ZceQ=",
-  "./bank/zh.js": "H8B6BEkiJlLACAQDuR+jvBzSKCba2SIIy8RRyqgyQ3M=",
-  "./bank/en.js": "IxzMO9HPInitjn32BDe6RyXWtVu3BTIEDEgd3Sg1F3s=",
-  "./bank/sci.js": "FOcpdAWHvgwNUabWYgsHQn7f6LsMkCRc0RF3JV623Ks=",
-  "./bank/soc.js": "QjmqfDw4+/ajXzSYa5TGJkze8b4JXucTm1uvHj0CJrM=",
+  "./bank/m5.js": "Kk2PY77wZvpG7exqX47e5WsueJ1q0NfWurJIh5Zerrk=",
+  "./bank/m6.js": "fKnM9mV0ZcHLOTsG8shE37NENwnZE1WootE3DrdYBrc=",
+  "./bank/zh.js": "RlrqjOZEN1XkybLims8VoudaCvxcdEPBoecnWmta0xo=",
+  "./bank/en.js": "a2yOXUHnIvTiVW27cSTbc/768+VevPxdJlDN9T4CR4g=",
+  "./bank/sci.js": "rXR5YOqbugFeu3nsBIo4HKwSNKy41FFTkMZ9FyXzQgA=",
+  "./bank/soc.js": "D6YYOruUlkJw0t4RgGMOmGdXuDWTR0QditlWiGUw66M=",
   "./bank/am_zh.js": "/mSkhXjOemTOIFvvdxrRHa4NZAmDw17if3XpWyRlmG8=",
   "./bank/am_cy.js": "UtNSUiaz73PthzrWWoc+nepw/A8J9JNEvZ0Dp0LKM2A="
 }/* end digest */;
